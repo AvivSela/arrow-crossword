@@ -31,7 +31,13 @@ export default function App() {
   // placements (a crossing) resolves to the same filled_cells entry.
   const analysis = useMemo(() => (board ? analyzeBoard(board) : null), [board])
 
-  if (!board) return <p>Loading…</p>
+  if (!board) {
+    return (
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <p>Loading…</p>
+      </div>
+    )
+  }
 
   const handleChange = async (r, c, value) => {
     const next = { ...filled, [cellKey(r, c)]: value.toUpperCase() }
@@ -40,54 +46,57 @@ export default function App() {
   }
 
   return (
-    <div
-      style={{
-        display: 'grid',
-        gridTemplateColumns: `repeat(${board.cols}, 40px)`,
-        gridTemplateRows: `repeat(${board.rows}, 40px)`,
-        gap: 4,
-      }}
-    >
-      {Array.from({ length: board.rows }).map((_, r) =>
-        Array.from({ length: board.cols }).map((_, c) => {
-          const info = getCellInfo(board, analysis, r, c)
-          const key = `${r}-${c}`
+    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: `repeat(${board.cols}, 40px)`,
+          gridTemplateRows: `repeat(${board.rows}, 40px)`,
+          gap: 4,
+          direction: 'rtl',
+        }}
+      >
+        {Array.from({ length: board.rows }).map((_, r) =>
+          Array.from({ length: board.cols }).map((_, c) => {
+            const info = getCellInfo(board, analysis, r, c, { rtl: true })
+            const key = `${r}-${c}`
 
-          if (info.type === 'block') {
-            return <div key={key} style={{ width: 40, height: 40, background: '#111' }} />
-          }
+            if (info.type === 'block') {
+              return <div key={key} style={{ width: 40, height: 40, background: '#111' }} />
+            }
 
-          if (info.type === 'clue') {
-            return (
-              <div
-                key={key}
-                style={{
-                  width: 40, height: 40, background: '#333', color: '#fff',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  fontSize: 9, textAlign: 'center', overflow: 'hidden', padding: 2,
-                }}
-              >
-                {info.placement.snapshot.clue} {info.arrow}
-              </div>
-            )
-          }
+            if (info.type === 'clue') {
+              return (
+                <div
+                  key={key}
+                  style={{
+                    width: 40, height: 40, background: '#E4EDF2', color: '#1a1a1a',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    fontSize: 9, textAlign: 'center', overflow: 'hidden', padding: 2,
+                  }}
+                >
+                  {info.placement.snapshot.clue} {info.arrow}
+                </div>
+              )
+            }
 
-          if (info.type === 'answer') {
-            const cellId = cellKey(r, c)
-            return (
-              <input
-                key={key}
-                value={filled[cellId] || ''}
-                maxLength={1}
-                style={{ width: 40, height: 40, textAlign: 'center', fontSize: 20 }}
-                onChange={(e) => handleChange(r, c, e.target.value)}
-              />
-            )
-          }
+            if (info.type === 'answer') {
+              const cellId = cellKey(r, c)
+              return (
+                <input
+                  key={key}
+                  value={filled[cellId] || ''}
+                  maxLength={1}
+                  style={{ width: 40, height: 40, textAlign: 'center', fontSize: 20, fontFamily: 'inherit' }}
+                  onChange={(e) => handleChange(r, c, e.target.value)}
+                />
+              )
+            }
 
-          return <div key={key} style={{ width: 40, height: 40 }} />
-        })
-      )}
+            return <div key={key} style={{ width: 40, height: 40 }} />
+          })
+        )}
+      </div>
     </div>
   )
 }

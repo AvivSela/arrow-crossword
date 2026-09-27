@@ -5,6 +5,18 @@
 -- (board-1 keeps its baked-in placement.snapshot), and there is no
 -- authoring UI to write to it — entries are managed via the SQL editor
 -- until that UI exists.
+--
+-- RLS below only grants SELECT; there is no INSERT/UPDATE/DELETE policy,
+-- so writes are only possible via the SQL editor / service role today —
+-- by design, not an oversight. When an authoring UI is built, adding
+-- write policies is a real access-control decision, not a formality:
+-- this project has no auth system at all yet (no supabase.auth usage
+-- anywhere), and the one existing "writable table" precedent
+-- (solver_sessions) uses fully open anon-write policies, which is fine
+-- for that table's ephemeral per-board session state but would let
+-- anyone with the anon key deface the clue_bank — a permanent library
+-- shared across every board. Don't copy that pattern here without
+-- deciding how writes should actually be gated (likely requires auth).
 
 create table clue_bank (
   id text primary key,
