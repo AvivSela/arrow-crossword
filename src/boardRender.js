@@ -7,9 +7,19 @@ export function cellKey(r, c) {
 }
 
 export function direction(from, to) {
-  if (to.r < from.r) return 'up'
-  if (to.r > from.r) return 'down'
-  if (to.c < from.c) return 'left'
+  const dr = to.r - from.r
+  const dc = to.c - from.c
+
+  // Adjacency isn't validated on write yet (see CLAUDE.md), so a bad
+  // clueCellPos/path entry must fail loudly here rather than silently
+  // picking a row-based direction that ignores a simultaneous column shift.
+  if (Math.abs(dr) + Math.abs(dc) !== 1) {
+    throw new Error(`direction(): expected orthogonally adjacent cells, got ${JSON.stringify(from)} -> ${JSON.stringify(to)}`)
+  }
+
+  if (dr < 0) return 'up'
+  if (dr > 0) return 'down'
+  if (dc < 0) return 'left'
   return 'right'
 }
 
@@ -52,8 +62,16 @@ export function getCellInfo(board, analysis, r, c, { rtl = false } = {}) {
 
   const clue = analysis.clueCells.get(key)
   if (clue) {
-    const arrowDirection = displayArrow(direction(clue.clueCellPos, clue.path[0]), rtl)
-    return { type: 'clue', placement: clue, arrowDirection }
+    const entry = direction(clue.clueCellPos, clue.path[0])
+    const arrowDirection = displayArrow(entry, rtl)
+
+    // A path that changes direction right after its first cell gets a bent
+    // arrow (e.g. down-then-left). Like the entry direction, the turn is
+    // derived from path geometry rather than stored.
+    const next = clue.path.length > 1 ? direction(clue.path[0], clue.path[1]) : entry
+    const turnDirection = next !== entry ? displayArrow(next, rtl) : null
+
+    return { type: 'clue', placement: clue, arrowDirection, turnDirection }
   }
 
   const entries = analysis.pathCells.get(key)
