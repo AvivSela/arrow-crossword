@@ -17,11 +17,11 @@ export const ARROWS = { up: '↑', down: '↓', left: '←', right: '→' }
 
 // direction() is pure path geometry (independent of how the board is drawn).
 // The board itself renders RTL (CSS `direction: rtl` mirrors the grid), so
-// the arrow glyph shown to the solver needs its left/right flipped to match.
+// the arrow shown to the solver needs its left/right flipped to match.
 export function displayArrow(dir, rtl) {
-  if (rtl && dir === 'left') return ARROWS.right
-  if (rtl && dir === 'right') return ARROWS.left
-  return ARROWS[dir]
+  if (rtl && dir === 'left') return 'right'
+  if (rtl && dir === 'right') return 'left'
+  return dir
 }
 
 // One pass over all placements, building lookup maps keyed by "r,c" so
@@ -52,8 +52,8 @@ export function getCellInfo(board, analysis, r, c, { rtl = false } = {}) {
 
   const clue = analysis.clueCells.get(key)
   if (clue) {
-    const arrow = displayArrow(direction(clue.clueCellPos, clue.path[0]), rtl)
-    return { type: 'clue', placement: clue, arrow }
+    const arrowDirection = displayArrow(direction(clue.clueCellPos, clue.path[0]), rtl)
+    return { type: 'clue', placement: clue, arrowDirection }
   }
 
   const entries = analysis.pathCells.get(key)
