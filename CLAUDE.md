@@ -5,9 +5,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Commands
 
 - `npm run dev` — start the Vite dev server (default `localhost:5173`)
-- `npm run build` — production build
+- `npm run build` — production build (outputs to `dist/`, which is untracked build output — ignore it)
 - `npm run preview` — preview the production build locally
-- `node test-connection.mjs` — sanity-checks the Supabase connection outside the browser (reads `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY` from `process.env`, so run with those exported, not just present in `.env`); fetches `board-1` and exits non-zero on failure
+- `node test-connection.mjs` — sanity-checks the Supabase connection outside the browser (reads `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY` from `process.env`, so run with those exported, not just present in `.env`); fetches `board-1` and exits non-zero on failure (it's hardcoded to `board-1`, so it will fail if that board is ever unpublished or removed, even if the connection itself is fine)
 
 There is no test suite, linter, or type checker configured yet.
 
@@ -17,7 +17,7 @@ Copy `.env.example` to `.env` and fill in `VITE_SUPABASE_URL` and `VITE_SUPABASE
 
 ## Database changes
 
-There is no Supabase CLI or migration runner — all SQL is pasted into the Supabase dashboard's SQL editor by hand. `supabase/migrations/` only holds `clue_bank`; the DDL for `boards` and `solver_sessions` exists only in the MVP guide (Step 2). Board content edits (e.g. `add_vertical_placement.sql` and `add_board_2_4x4.sql` in the repo root) are one-off SQL scripts for the same reason: `boards` has no anon write policy, so the app can't modify boards. When changing schema or board data, write the SQL as a file and have the user run it — the anon key can't apply it.
+There is no Supabase CLI or migration runner — all SQL is pasted into the Supabase dashboard's SQL editor by hand. `supabase/migrations/` only holds `clue_bank`; the DDL for `boards` and `solver_sessions` exists only in the MVP guide (Step 2). Board content edits (e.g. `add_vertical_placement.sql` and `add_board_2_4x4.sql` in the repo root) are one-off SQL scripts (use them as templates for future board edits/additions) for the same reason: `boards` has no anon write policy, so the app can't modify boards. When changing schema or board data, write the SQL as a file and have the user run it — the anon key can't apply it.
 
 ## Architecture
 
