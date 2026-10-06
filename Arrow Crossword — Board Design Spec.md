@@ -107,7 +107,7 @@ Keeping `cells` this thin is deliberate: a cell's meaning (block, clue display, 
 | --- | --- | --- |
 | `id` | string | Unique within the board. |
 | `clueId` | string | Reference into the Clue Bank. Resolved live while `status: "draft"`. |
-| `clueCellPos` | `{r, c}` | The single cell where this placement's clue text and arrow are displayed. Must be adjacent to `path[0]` (the direction from `clueCellPos` to `path[0]` is what the arrow points). |
+| `clueCellPos` | `{r, c}` | The single cell where this placement's clue text and arrow are displayed. A cell may host up to 2 placements' clues (rendered as stacked halves, array order = top to bottom). Must be adjacent to `path[0]` (the direction from `clueCellPos` to `path[0]` is what the arrow points). |
 | `path` | `{r, c}`\[\] | Ordered cells the answer occupies, `path[0]` = first letter. Length must equal the referenced clue's `answer.length`. |
 | `snapshot` | object \| `null` | `null` while draft. Set to `{clue, answer, length}` at publish time; from then on rendering reads this instead of the live bank entry. |
 
@@ -143,6 +143,7 @@ Run continuously while authoring (to surface problems early) and as a hard gate 
 | Adjacency | `clueCellPos` is orthogonally adjacent to `path[0]`; each consecutive pair in `path` is orthogonally adjacent | Blocks publish |
 | Crossing agreement | For any cell shared by two or more placements' paths, the letter each placement implies at that position (from its answer string and index) must match | Blocks publish |
 | Orphaned reference | `clueId` does not exist in the Clue Bank (only relevant while draft — published boards are immune via snapshot) | Warns in editor |
+| Clue cell capacity | At most 2 placements share the same `clueCellPos` | Blocks publish |
 | Duplicate clue in one board | The same `clueId` used by more than one placement on the same board | Warns in editor (allowed, but flagged — some puzzles intentionally reuse an answer) |
 
 Publish should be an all-or-nothing action: if any "Blocks publish" rule fails, list every failure to the author and do not flip `status`.
@@ -155,7 +156,8 @@ Nothing about a cell's *displayed* role is stored on the cell itself — it is c
 for each cell (r, c):
   if cells[r][c].role == "block":        → render as a solid block
   else if (r, c) matches some placement.clueCellPos:
-                                          → render as a clue tile:
+                                          → render as a clue tile (split into stacked halves if 2 placements match),
+                                            for each matching placement:
                                               text  = live bank clue (draft) or snapshot.clue (published)
                                               arrow = direction(clueCellPos → path[0]) of that placement
   else if (r, c) appears in some placement.path:

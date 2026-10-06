@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from './supabaseClient'
-import { analyzeBoard, cellKey, getCellInfo } from './boardRender'
+import { analyzeBoard, cellKey, getCellInfo, layoutClues } from './boardRender'
 
 // One fixed session row per board for the MVP (solver_sessions.id is uuid).
 // Each board needs its own row: filled_cells is keyed by "r,c", so sharing a
 // row across boards would leak one board's letters into the other's cells.
 // board-1's row: 'b8982108-4d07-4b05-9f2a-77ec7219649f'
 const SESSION_ID = 'a2e45f9d-6c12-4144-8c2a-ec7101c46d7a'
-const BOARD_ID = 'board-2'
+const BOARD_ID = 'board-3'
 
 // Unit screen vectors (x right, y down) for mapping the arrow glyphs.
 const VEC = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }
@@ -22,6 +22,19 @@ const BORDER_POINT = {
   right: ['100% + 1px', '50%'],
 }
 
+// In a split clue cell the tail slides along the border to line up with its
+// own half (see layoutClues in boardRender.js; slot 0 = top / left half).
+// Stacked halves only move side-pointing arrows (y = 25%/75%); up/down arrows
+// stay centred since layoutClues puts them in the half next to their edge.
+// Side-by-side halves (two arrows on the same top/bottom edge) move x instead.
+function borderPoint(entry, slot, orientation) {
+  const [x, y] = BORDER_POINT[entry]
+  const along = slot === 0 ? '25%' : '75%'
+  if (orientation === 'stacked' && (entry === 'left' || entry === 'right')) return [x, along]
+  if (orientation === 'side') return [along, y]
+  return [x, y]
+}
+
 // Clue arrows are drawn once in canonical form and mapped onto the real
 // direction with a linear transform, so straight and bent arrows share one
 // look (2px shaft, 7x10 head). Straight: drawn pointing down; the y axis
@@ -30,13 +43,13 @@ const BORDER_POINT = {
 // Both shapes start at their tail point (ORIGIN), which is pinned to the
 // border and used as the transform origin, so the arrow starts on the
 // border and runs into the first answer cell rather than sitting in the clue.
-function Arrow({ entry, turn }) {
+function Arrow({ entry, turn, slot, orientation }) {
   const [ex, ey] = VEC[entry]
   const matrix = turn
     ? [-VEC[turn][0], -VEC[turn][1], ex, ey]
     : [ey, -ex, ex, ey]
   const [ox, oy] = turn ? [10.5, 0] : [6, 0]
-  const [bx, by] = BORDER_POINT[entry]
+  const [bx, by] = borderPoint(entry, slot, orientation)
   return (
     <svg
       width={12}
@@ -127,22 +140,33 @@ export default function App() {
             }
 
             if (info.type === 'clue') {
+              const { orientation, clues } = layoutClues(info.clues)
+              const split = orientation !== 'single'
+              const side = orientation === 'side'
               return (
                 <div
                   key={key}
-                  style={{ width: 40, height: 40, background: '#E4EDF2', color: '#1a1a1a', position: 'relative', boxSizing: 'border-box', border: '1px solid #1a1a1a' }}
+                  // ltr so halves are ordered left-to-right as layoutClues returns them
+                  style={{ width: 40, height: 40, background: '#E4EDF2', color: '#1a1a1a', position: 'relative', boxSizing: 'border-box', border: '1px solid #1a1a1a', display: 'flex', flexDirection: side ? 'row' : 'column', direction: 'ltr' }}
                 >
-                  <div
-                    style={{
-                      width: '100%', height: '100%', boxSizing: 'border-box',
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      fontSize: 9, textAlign: 'center', overflow: 'hidden',
-                      padding: 3,
-                    }}
-                  >
-                    {info.placement.snapshot.clue}
-                  </div>
-                  <Arrow entry={info.arrowDirection} turn={info.turnDirection} />
+                  {clues.map((clue, i) => (
+                    <div
+                      key={clue.placement.id}
+                      style={{
+                        flex: 1, minWidth: 0, minHeight: 0, boxSizing: 'border-box',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        direction: 'rtl',
+                        fontSize: split ? 7 : 9, lineHeight: split ? 1 : undefined, textAlign: 'center', overflow: 'hidden',
+                        padding: split ? 1 : 3,
+                        [side ? 'borderLeft' : 'borderTop']: i > 0 ? '1px solid #1a1a1a' : undefined,
+                      }}
+                    >
+                      {clue.placement.snapshot.clue}
+                    </div>
+                  ))}
+                  {clues.map((clue, i) => (
+                    <Arrow key={clue.placement.id} entry={clue.arrowDirection} turn={clue.turnDirection} slot={i} orientation={orientation} />
+                  ))}
                 </div>
               )
             }
