@@ -98,9 +98,12 @@ export default function App() {
   }
 
   const handleChange = async (r, c, value) => {
-    const next = { ...filled, [cellKey(r, c)]: value.toUpperCase() }
-    setFilled(next)
-    await supabase.from('solver_sessions').update({ filled_cells: next }).eq('id', SESSION_ID)
+    // Per-cell write via set_cell (atomic jsonb merge) so concurrent typing in
+    // different cells can't clobber each other. An empty letter clears the key.
+    const key = cellKey(r, c)
+    const letter = value.toUpperCase()
+    setFilled(({ [key]: _prev, ...rest }) => (letter ? { ...rest, [key]: letter } : rest))
+    await supabase.rpc('set_cell', { p_session_id: SESSION_ID, p_key: key, p_letter: letter })
   }
 
   return (
