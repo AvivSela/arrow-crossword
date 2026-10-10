@@ -13,6 +13,9 @@ Future features, consolidated from the design docs. Not in build order unless no
 - **Manual Check button** for the whole board (session doc, Later #1)
 - **Clear this word** (session doc, Later #3; also covered by the context menu above)
 - Cursors and per-letter attribution (session doc, Later #6)
+- ~~Pencil mode (draft letters)~~ Done: a "✎ עיפרון" toggle (Alt+P) writes small grey tentative letters into a shared `pencil_cells` map via `set_pencil_cell` (`add_pencil_cells.sql`). Pen overwrites pencil, pencil never overwrites pen, pencil never counts toward solved. Follow-ups:
+  - "Ink all pencil letters" action (whole board, and per word in the clue context menu)
+  - Private per-player pencil layer instead of shared
 
 ## Sessions and sharing
 

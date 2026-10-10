@@ -96,6 +96,9 @@ export default function SessionPage() {
   const { boardId, sessionId } = useParams()
   const [board, setBoard] = useState(null)
   const [filled, setFilled] = useState({})
+  // Tentative letters, shared across the session; a cell holds a pen or a pencil letter, never both.
+  const [pencil, setPencil] = useState({})
+  const [pencilMode, setPencilMode] = useState(false)
   // 'loading' | 'ready' | 'no-board' | 'no-session' | 'error'
   const [status, setStatus] = useState('loading')
   // The cursor: which placement is selected and which index along its path.
@@ -111,13 +114,15 @@ export default function SessionPage() {
     setStatus('loading')
     setBoard(null)
     setFilled({})
+    setPencil({})
+    setPencilMode(false)
     setActive(null)
     setCompletedAt(null)
     setDismissed(false)
 
     Promise.all([
       supabase.from('boards').select('*').eq('id', boardId).maybeSingle(),
-      supabase.from('solver_sessions').select('board_id, filled_cells, completed_at').eq('id', sessionId).maybeSingle(),
+      supabase.from('solver_sessions').select('*').eq('id', sessionId).maybeSingle(),
     ]).then(([boardRes, sessionRes]) => {
       if (cancelled) return
       if (boardRes.error || sessionRes.error) return setStatus('error')
@@ -126,6 +131,7 @@ export default function SessionPage() {
       if (!sessionRes.data || sessionRes.data.board_id !== boardId) return setStatus('no-session')
       setBoard(boardRes.data)
       setFilled(sessionRes.data.filled_cells)
+      setPencil(sessionRes.data.pencil_cells ?? {})
       setCompletedAt(sessionRes.data.completed_at)
       setStatus('ready')
     })
@@ -135,6 +141,7 @@ export default function SessionPage() {
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'solver_sessions', filter: `id=eq.${sessionId}` },
         (payload) => {
           setFilled(payload.new.filled_cells)
+          setPencil(payload.new.pencil_cells ?? {})
           setCompletedAt(payload.new.completed_at)
         })
       .subscribe()
@@ -181,8 +188,18 @@ export default function SessionPage() {
 
   const focusInput = () => !solved && inputRef.current?.focus()
 
-  const writeCell = (key, letter) => {
+  const writeCell = (key, letter, asPencil = false) => {
     if (solved) return
+    if (asPencil) {
+      // A guess never overwrites a committed letter (the server ignores it too).
+      if (filled[key]) return
+      setPencil(({ [key]: _prev, ...rest }) => (letter ? { ...rest, [key]: letter } : rest))
+      supabase.rpc('set_pencil_cell', { p_session_id: sessionId, p_key: key, p_letter: letter })
+        .then(({ error }) => error && console.error('set_pencil_cell failed', error))
+      return
+    }
+    // A pen write (or clear) replaces any pencil letter, as set_cell does server-side.
+    setPencil(({ [key]: _p, ...rest }) => rest)
     // Per-cell write via set_cell (atomic jsonb merge) so concurrent typing in
     // different cells can't clobber each other. An empty letter clears the key.
     setFilled(({ [key]: _prev, ...rest }) => (letter ? { ...rest, [key]: letter } : rest))
@@ -240,7 +257,7 @@ export default function SessionPage() {
     if (!activePlacement) return
     let i = active.i
     for (const letter of letters) {
-      writeCell(keyAt(activePlacement, i), letter)
+      writeCell(keyAt(activePlacement, i), letter, pencilMode)
       i = Math.min(i + 1, activePlacement.path.length - 1) // stay on the last cell
     }
     setActive({ pid: active.pid, i })
@@ -248,9 +265,11 @@ export default function SessionPage() {
 
   const backspace = () => {
     if (!activePlacement) return
-    if (filled[keyAt(activePlacement, active.i)]) return writeCell(keyAt(activePlacement, active.i), '')
+    const clear = (key) => writeCell(key, '', !filled[key])
+    const here = keyAt(activePlacement, active.i)
+    if (filled[here] || pencil[here]) return clear(here)
     if (active.i > 0) {
-      writeCell(keyAt(activePlacement, active.i - 1), '')
+      clear(keyAt(activePlacement, active.i - 1))
       setActive({ pid: active.pid, i: active.i - 1 })
     }
   }
@@ -265,7 +284,12 @@ export default function SessionPage() {
 
   const handleKeyDown = (e) => {
     if (solved) return
-    if (e.nativeEvent.isComposing || e.ctrlKey || e.metaKey || e.altKey) return
+    if (e.nativeEvent.isComposing) return
+    if (e.altKey && e.code === 'KeyP') {
+      e.preventDefault()
+      return setPencilMode((m) => !m)
+    }
+    if (e.ctrlKey || e.metaKey || e.altKey) return
     if (e.key === 'Backspace') {
       e.preventDefault()
       backspace()
@@ -288,6 +312,17 @@ export default function SessionPage() {
     <div style={{ minHeight: '100dvh', boxSizing: 'border-box', padding: 8, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
       <div style={{ position: 'relative', display: 'flex', gap: 8, alignItems: 'center' }} dir="rtl">
         <PlayerBadge name={myName} onRename={rename} />
+        <button
+          type="button"
+          onMouseDown={keepFocus}
+          onClick={() => { setPencilMode((m) => !m); focusInput() }}
+          disabled={solved}
+          aria-pressed={pencilMode}
+          title="Pencil mode (Alt+P)"
+          style={{ fontSize: 14, padding: '4px 10px', borderRadius: 6, border: '1px solid #1a1a1a', cursor: 'pointer', background: pencilMode ? COLORS.active : '#fff', color: '#1a1a1a' }}
+        >
+          ✎ עיפרון
+        </button>
         <InviteButton title={board.title} />
         <SessionMenu boardId={boardId} solved={solved} />
       </div>
@@ -365,7 +400,11 @@ export default function SessionPage() {
                       fontSize: `calc(${cellSize} * 0.5)`,
                     }}
                   >
-                    {filled[cellId] || ''}
+                    {filled[cellId] || (pencil[cellId] && (
+                      <span style={{ fontSize: '0.55em', color: '#7a7a7a', fontWeight: 300, transform: 'rotate(-8deg) translate(8%, 12%)' }}>
+                        {pencil[cellId]}
+                      </span>
+                    ))}
                   </div>
                 )
               }
