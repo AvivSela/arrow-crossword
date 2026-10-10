@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../supabaseClient'
 import { Message, NotFound } from './Message'
+import { createSession } from '../sessions'
 
 export default function BoardLandingPage() {
   const { boardId } = useParams()
@@ -22,13 +23,11 @@ export default function BoardLandingPage() {
       })
   }, [boardId])
 
-  // The only place a session row is created (the solver page never upserts).
   const startSession = async () => {
     setStarting(true)
     setStartFailed(false)
-    const id = crypto.randomUUID()
-    const { error } = await supabase.from('solver_sessions').insert({ id, board_id: boardId, filled_cells: {} })
-    if (error) {
+    const id = await createSession(boardId)
+    if (!id) {
       setStarting(false)
       setStartFailed(true)
       return

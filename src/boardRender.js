@@ -115,3 +115,28 @@ export function getCellInfo(board, analysis, r, c, { rtl = false } = {}) {
 
   return { type: 'empty' }
 }
+
+// Hebrew final forms are stored as their regular letters so a cell's value
+// doesn't depend on where in the word it falls (or which word crosses it).
+const FINALS = { ך: 'כ', ם: 'מ', ן: 'נ', ף: 'פ', ץ: 'צ' }
+
+// Returns the regular Hebrew letter for a typed character, or null if it isn't one.
+export function normalizeLetter(ch) {
+  const l = FINALS[ch] || ch
+  return l >= 'א' && l <= 'ת' ? l : null
+}
+
+// Every answer cell matches its placement's expected letter. Compared after
+// normalizing both sides so answers containing final letters still match.
+// Crossings need no special case: a shared cell has one stored value that is
+// checked against each word through it.
+export function isSolved(board, filled) {
+  return board.placements.every(({ path, snapshot }) => {
+    const answer = [...snapshot.answer]
+    if (answer.length !== path.length) {
+      console.error(`isSolved(): answer/path length mismatch for "${snapshot.answer}"`)
+      return false
+    }
+    return path.every((cell, i) => filled[cellKey(cell.r, cell.c)] === normalizeLetter(answer[i]))
+  })
+}

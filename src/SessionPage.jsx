@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { supabase } from './supabaseClient'
 import { Message, NotFound } from './pages/Message'
 import InviteButton from './InviteButton'
-import { analyzeBoard, cellKey, getCellInfo, layoutClues } from './boardRender'
+import SolvedOverlay from './SolvedOverlay'
+import { createSession } from './sessions'
+import { analyzeBoard, cellKey, getCellInfo, isSolved, layoutClues, normalizeLetter } from './boardRender'
 
 // Unit screen vectors (x right, y down) for mapping the arrow glyphs.
 const VEC = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }
@@ -77,14 +79,6 @@ function Arrow({ entry, turn, slot, orientation }) {
 // input) still shows up as a change to ''.
 const SENTINEL = '​'
 
-// Hebrew final forms are stored as their regular letters so a cell's value
-// doesn't depend on where in the word it falls (or which word crosses it).
-const FINALS = { ך: 'כ', ם: 'מ', ן: 'נ', ף: 'פ', ץ: 'צ' }
-function normalizeLetter(ch) {
-  const l = FINALS[ch] || ch
-  return l >= 'א' && l <= 'ת' ? l : null
-}
-
 // Screen direction -> logical (dr, dc). The grid is RTL, so screen-right is c - 1.
 const ARROW_KEYS = {
   ArrowUp: [-1, 0],
@@ -98,12 +92,17 @@ const COLORS = { path: '#FFF3B0', active: '#FFD54F', clue: '#E4EDF2', clueActive
 
 export default function SessionPage() {
   const { boardId, sessionId } = useParams()
+  const navigate = useNavigate()
   const [board, setBoard] = useState(null)
   const [filled, setFilled] = useState({})
   // 'loading' | 'ready' | 'no-board' | 'no-session' | 'error'
   const [status, setStatus] = useState('loading')
   // The cursor: which placement is selected and which index along its path.
   const [active, setActive] = useState(null) // { pid, i }
+  const [completedAt, setCompletedAt] = useState(null)
+  const [dismissed, setDismissed] = useState(false)
+  const [playingAgain, setPlayingAgain] = useState(false)
+  const [playAgainFailed, setPlayAgainFailed] = useState(false)
   const inputRef = useRef(null)
 
   useEffect(() => {
@@ -112,10 +111,12 @@ export default function SessionPage() {
     setBoard(null)
     setFilled({})
     setActive(null)
+    setCompletedAt(null)
+    setDismissed(false)
 
     Promise.all([
       supabase.from('boards').select('*').eq('id', boardId).maybeSingle(),
-      supabase.from('solver_sessions').select('board_id, filled_cells').eq('id', sessionId).maybeSingle(),
+      supabase.from('solver_sessions').select('board_id, filled_cells, completed_at').eq('id', sessionId).maybeSingle(),
     ]).then(([boardRes, sessionRes]) => {
       if (cancelled) return
       if (boardRes.error || sessionRes.error) return setStatus('error')
@@ -124,13 +125,17 @@ export default function SessionPage() {
       if (!sessionRes.data || sessionRes.data.board_id !== boardId) return setStatus('no-session')
       setBoard(boardRes.data)
       setFilled(sessionRes.data.filled_cells)
+      setCompletedAt(sessionRes.data.completed_at)
       setStatus('ready')
     })
 
     const channel = supabase
       .channel(`session-${sessionId}`)
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'solver_sessions', filter: `id=eq.${sessionId}` },
-        (payload) => setFilled(payload.new.filled_cells))
+        (payload) => {
+          setFilled(payload.new.filled_cells)
+          setCompletedAt(payload.new.completed_at)
+        })
       .subscribe()
 
     return () => {
@@ -143,6 +148,22 @@ export default function SessionPage() {
   // placements (a crossing) resolves to the same filled_cells entry.
   const analysis = useMemo(() => (board ? analyzeBoard(board) : null), [board])
   const byId = useMemo(() => (board ? new Map(board.placements.map((p) => [p.id, p])) : null), [board])
+
+  // Derived on every render so all clients agree without any coordination.
+  const solved = !!board && (completedAt != null || isSolved(board, filled))
+  const needsStamp = solved && completedAt == null
+
+  // Idempotent, so two clients noticing at once is harmless. Skipped when the
+  // session is already stamped; a failure retries on the next change.
+  useEffect(() => {
+    // rpc() is a lazy builder: the request only goes out once it's awaited/then'd.
+    if (needsStamp) supabase.rpc('mark_completed', { p_session_id: sessionId }).then(() => {})
+  }, [needsStamp, sessionId])
+
+  // Solved boards are read-only: drop the keyboard.
+  useEffect(() => {
+    if (solved) inputRef.current?.blur()
+  }, [solved])
 
   if (status === 'loading') return <Message>Loading…</Message>
   if (status === 'error') return <Message retry>Couldn't load the puzzle.</Message>
@@ -157,16 +178,20 @@ export default function SessionPage() {
   const activePathKeys = new Set(activePlacement ? activePlacement.path.map((p) => cellKey(p.r, p.c)) : [])
   const keyAt = (p, i) => cellKey(p.path[i].r, p.path[i].c)
 
-  const focusInput = () => inputRef.current?.focus()
+  const focusInput = () => !solved && inputRef.current?.focus()
 
   const writeCell = (key, letter) => {
+    if (solved) return
     // Per-cell write via set_cell (atomic jsonb merge) so concurrent typing in
     // different cells can't clobber each other. An empty letter clears the key.
     setFilled(({ [key]: _prev, ...rest }) => (letter ? { ...rest, [key]: letter } : rest))
+    // .then() is required: rpc() is a lazy builder and sends nothing until then'd.
     supabase.rpc('set_cell', { p_session_id: sessionId, p_key: key, p_letter: letter })
+      .then(({ error }) => error && console.error('set_cell failed', error))
   }
 
   const selectPlacement = (p) => {
+    if (solved) return
     const firstEmpty = p.path.findIndex((_, i) => !filled[keyAt(p, i)])
     setActive({ pid: p.id, i: Math.max(firstEmpty, 0) })
     focusInput()
@@ -174,6 +199,7 @@ export default function SessionPage() {
 
   // Re-tapping the selected cell flips to the other word through it (crossings).
   const selectCell = (r, c) => {
+    if (solved) return
     const entries = analysis.pathCells.get(cellKey(r, c))
     const onCursor = activeCell && activeCell.r === r && activeCell.c === c
     let entry
@@ -229,6 +255,7 @@ export default function SessionPage() {
   }
 
   const handleInput = (e) => {
+    if (solved) return
     if (e.nativeEvent.isComposing) return
     const v = e.target.value
     if (v === '') return backspace() // sentinel deleted (soft keyboard)
@@ -236,6 +263,7 @@ export default function SessionPage() {
   }
 
   const handleKeyDown = (e) => {
+    if (solved) return
     if (e.nativeEvent.isComposing || e.ctrlKey || e.metaKey || e.altKey) return
     if (e.key === 'Backspace') {
       e.preventDefault()
@@ -253,11 +281,24 @@ export default function SessionPage() {
   // the mobile keyboard between cells.
   const keepFocus = (e) => e.preventDefault()
 
+  const playAgain = async () => {
+    setPlayingAgain(true)
+    setPlayAgainFailed(false)
+    const id = await createSession(boardId)
+    if (!id) {
+      setPlayingAgain(false)
+      setPlayAgainFailed(true)
+      return
+    }
+    navigate(`/b/${boardId}/s/${id}`)
+  }
+
   const cellSize = `calc(100cqw / ${cols})`
 
   return (
     <div style={{ minHeight: '100dvh', boxSizing: 'border-box', padding: 8, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
       <InviteButton title={board.title} />
+      {solved && dismissed && <p dir="rtl" style={{ margin: 0, fontWeight: 700 }}>פתרתם! ✓</p>}
       <div style={{ position: 'relative', width: 'min(100%, 560px)', containerType: 'inline-size', touchAction: 'manipulation', userSelect: 'none', WebkitUserSelect: 'none', WebkitTapHighlightColor: 'transparent' }}>
         <div
           style={{
@@ -344,6 +385,7 @@ export default function SessionPage() {
         <input
           ref={inputRef}
           value={SENTINEL}
+          readOnly={solved}
           onChange={handleInput}
           onKeyDown={handleKeyDown}
           aria-label="Type the answer letter"
@@ -363,6 +405,9 @@ export default function SessionPage() {
           }}
         />
       </div>
+      {solved && !dismissed && (
+        <SolvedOverlay onViewGrid={() => setDismissed(true)} onPlayAgain={playAgain} playingAgain={playingAgain} playAgainFailed={playAgainFailed} />
+      )}
     </div>
   )
 }
