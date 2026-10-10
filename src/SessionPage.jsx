@@ -173,6 +173,19 @@ export default function SessionPage() {
     if (solved) inputRef.current?.blur()
   }, [solved])
 
+  // Window-level so Alt+P works before any cell has focus.
+  useEffect(() => {
+    if (solved) return
+    const onKey = (e) => {
+      if (e.altKey && e.code === 'KeyP' && !e.nativeEvent?.isComposing) {
+        e.preventDefault()
+        setPencilMode((m) => !m)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [solved])
+
   if (status === 'loading') return <Message>Loading…</Message>
   if (status === 'error') return <Message retry>Couldn't load the puzzle.</Message>
   if (status === 'no-board') return <NotFound message="This puzzle isn't available right now." />
@@ -285,10 +298,6 @@ export default function SessionPage() {
   const handleKeyDown = (e) => {
     if (solved) return
     if (e.nativeEvent.isComposing) return
-    if (e.altKey && e.code === 'KeyP') {
-      e.preventDefault()
-      return setPencilMode((m) => !m)
-    }
     if (e.ctrlKey || e.metaKey || e.altKey) return
     if (e.key === 'Backspace') {
       e.preventDefault()
