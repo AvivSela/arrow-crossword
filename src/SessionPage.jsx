@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { supabase } from './supabaseClient'
 import { Message, NotFound } from './pages/Message'
@@ -72,18 +72,46 @@ function Arrow({ entry, turn, slot, orientation }) {
   )
 }
 
+// The hidden input always holds this zero-width sentinel so a soft-keyboard
+// Backspace (which Android reports as keydown 229 and never fires on an empty
+// input) still shows up as a change to ''.
+const SENTINEL = '​'
+
+// Hebrew final forms are stored as their regular letters so a cell's value
+// doesn't depend on where in the word it falls (or which word crosses it).
+const FINALS = { ך: 'כ', ם: 'מ', ן: 'נ', ף: 'פ', ץ: 'צ' }
+function normalizeLetter(ch) {
+  const l = FINALS[ch] || ch
+  return l >= 'א' && l <= 'ת' ? l : null
+}
+
+// Screen direction -> logical (dr, dc). The grid is RTL, so screen-right is c - 1.
+const ARROW_KEYS = {
+  ArrowUp: [-1, 0],
+  ArrowDown: [1, 0],
+  ArrowLeft: [0, 1],
+  ArrowRight: [0, -1],
+}
+
+const BORDER = '1px solid #1a1a1a'
+const COLORS = { path: '#FFF3B0', active: '#FFD54F', clue: '#E4EDF2', clueActive: '#C3D9E6' }
+
 export default function SessionPage() {
   const { boardId, sessionId } = useParams()
   const [board, setBoard] = useState(null)
   const [filled, setFilled] = useState({})
   // 'loading' | 'ready' | 'no-board' | 'no-session' | 'error'
   const [status, setStatus] = useState('loading')
+  // The cursor: which placement is selected and which index along its path.
+  const [active, setActive] = useState(null) // { pid, i }
+  const inputRef = useRef(null)
 
   useEffect(() => {
     let cancelled = false
     setStatus('loading')
     setBoard(null)
     setFilled({})
+    setActive(null)
 
     Promise.all([
       supabase.from('boards').select('*').eq('id', boardId).maybeSingle(),
@@ -114,6 +142,7 @@ export default function SessionPage() {
   // Cell coordinates, not positional index, so a cell shared by two
   // placements (a crossing) resolves to the same filled_cells entry.
   const analysis = useMemo(() => (board ? analyzeBoard(board) : null), [board])
+  const byId = useMemo(() => (board ? new Map(board.placements.map((p) => [p.id, p])) : null), [board])
 
   if (status === 'loading') return <Message>Loading…</Message>
   if (status === 'error') return <Message retry>Couldn't load the puzzle.</Message>
@@ -122,84 +151,217 @@ export default function SessionPage() {
     return <NotFound message="Session not found." action={{ to: `/b/${boardId}`, label: 'Start a new session on this puzzle' }} />
   }
 
-  const handleChange = async (r, c, value) => {
+  const { rows, cols } = board
+  const activePlacement = active ? byId.get(active.pid) : null
+  const activeCell = activePlacement ? activePlacement.path[active.i] : null
+  const activePathKeys = new Set(activePlacement ? activePlacement.path.map((p) => cellKey(p.r, p.c)) : [])
+  const keyAt = (p, i) => cellKey(p.path[i].r, p.path[i].c)
+
+  const focusInput = () => inputRef.current?.focus()
+
+  const writeCell = (key, letter) => {
     // Per-cell write via set_cell (atomic jsonb merge) so concurrent typing in
     // different cells can't clobber each other. An empty letter clears the key.
-    const key = cellKey(r, c)
-    const letter = value.toUpperCase()
     setFilled(({ [key]: _prev, ...rest }) => (letter ? { ...rest, [key]: letter } : rest))
-    await supabase.rpc('set_cell', { p_session_id: sessionId, p_key: key, p_letter: letter })
+    supabase.rpc('set_cell', { p_session_id: sessionId, p_key: key, p_letter: letter })
   }
 
+  const selectPlacement = (p) => {
+    const firstEmpty = p.path.findIndex((_, i) => !filled[keyAt(p, i)])
+    setActive({ pid: p.id, i: Math.max(firstEmpty, 0) })
+    focusInput()
+  }
+
+  // Re-tapping the selected cell flips to the other word through it (crossings).
+  const selectCell = (r, c) => {
+    const entries = analysis.pathCells.get(cellKey(r, c))
+    const onCursor = activeCell && activeCell.r === r && activeCell.c === c
+    let entry
+    if (onCursor && entries.length > 1) {
+      const at = entries.findIndex((e) => e.placement.id === active.pid)
+      entry = entries[(at + 1) % entries.length]
+    } else {
+      entry = entries.find((e) => e.placement.id === active?.pid) || entries[0]
+    }
+    setActive({ pid: entry.placement.id, i: entry.index })
+    focusInput()
+  }
+
+  const moveBySteps = ([dr, dc]) => {
+    if (!activeCell) return
+    let { r, c } = activeCell
+    for (;;) {
+      r += dr
+      c += dc
+      if (r < 0 || c < 0 || r >= rows || c >= cols) return
+      const entries = analysis.pathCells.get(cellKey(r, c))
+      if (entries) {
+        const entry = entries.find((e) => e.placement.id === active.pid) || entries[0]
+        setActive({ pid: entry.placement.id, i: entry.index })
+        return
+      }
+    }
+  }
+
+  const jumpWord = (delta) => {
+    const list = board.placements
+    const at = active ? list.findIndex((p) => p.id === active.pid) : -1
+    selectPlacement(list[(at + delta + list.length) % list.length])
+  }
+
+  const typeLetters = (letters) => {
+    if (!activePlacement) return
+    let i = active.i
+    for (const letter of letters) {
+      writeCell(keyAt(activePlacement, i), letter)
+      i = Math.min(i + 1, activePlacement.path.length - 1) // stay on the last cell
+    }
+    setActive({ pid: active.pid, i })
+  }
+
+  const backspace = () => {
+    if (!activePlacement) return
+    if (filled[keyAt(activePlacement, active.i)]) return writeCell(keyAt(activePlacement, active.i), '')
+    if (active.i > 0) {
+      writeCell(keyAt(activePlacement, active.i - 1), '')
+      setActive({ pid: active.pid, i: active.i - 1 })
+    }
+  }
+
+  const handleInput = (e) => {
+    if (e.nativeEvent.isComposing) return
+    const v = e.target.value
+    if (v === '') return backspace() // sentinel deleted (soft keyboard)
+    typeLetters([...v].map(normalizeLetter).filter(Boolean))
+  }
+
+  const handleKeyDown = (e) => {
+    if (e.nativeEvent.isComposing || e.ctrlKey || e.metaKey || e.altKey) return
+    if (e.key === 'Backspace') {
+      e.preventDefault()
+      backspace()
+    } else if (e.key === 'Tab') {
+      e.preventDefault()
+      jumpWord(e.shiftKey ? -1 : 1)
+    } else if (ARROW_KEYS[e.key]) {
+      e.preventDefault()
+      moveBySteps(ARROW_KEYS[e.key])
+    }
+  }
+
+  // Keep taps from stealing focus from the hidden input, which would dismiss
+  // the mobile keyboard between cells.
+  const keepFocus = (e) => e.preventDefault()
+
+  const cellSize = `calc(100cqw / ${cols})`
+
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
+    <div style={{ minHeight: '100dvh', boxSizing: 'border-box', padding: 8, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
       <InviteButton title={board.title} />
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: `repeat(${board.cols}, 40px)`,
-          gridTemplateRows: `repeat(${board.rows}, 40px)`,
-          direction: 'rtl',
-          border: '1px solid #1a1a1a',
-        }}
-      >
-        {Array.from({ length: board.rows }).map((_, r) =>
-          Array.from({ length: board.cols }).map((_, c) => {
-            const info = getCellInfo(board, analysis, r, c, { rtl: true })
-            const key = `${r}-${c}`
+      <div style={{ position: 'relative', width: 'min(100%, 560px)', containerType: 'inline-size', touchAction: 'manipulation', userSelect: 'none', WebkitUserSelect: 'none', WebkitTapHighlightColor: 'transparent' }}>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
+            direction: 'rtl',
+            borderTop: BORDER,
+            borderRight: BORDER,
+          }}
+        >
+          {Array.from({ length: rows }).map((_, r) =>
+            Array.from({ length: cols }).map((_, c) => {
+              const info = getCellInfo(board, analysis, r, c, { rtl: true })
+              const key = `${r}-${c}`
+              // Each cell draws its own left/bottom border; the grid supplies top/right.
+              const base = { aspectRatio: '1', minWidth: 0, boxSizing: 'border-box', borderLeft: BORDER, borderBottom: BORDER }
 
-            if (info.type === 'block') {
-              return <div key={key} style={{ width: 40, height: 40, background: '#111', boxSizing: 'border-box', border: '1px solid #1a1a1a' }} />
-            }
+              if (info.type === 'block') {
+                return <div key={key} style={{ ...base, background: '#111' }} />
+              }
 
-            if (info.type === 'clue') {
-              const { orientation, clues } = layoutClues(info.clues)
-              const split = orientation !== 'single'
-              const side = orientation === 'side'
-              return (
-                <div
-                  key={key}
-                  // ltr so halves are ordered left-to-right as layoutClues returns them
-                  style={{ width: 40, height: 40, background: '#E4EDF2', color: '#1a1a1a', position: 'relative', boxSizing: 'border-box', border: '1px solid #1a1a1a', display: 'flex', flexDirection: side ? 'row' : 'column', direction: 'ltr' }}
-                >
-                  {clues.map((clue, i) => (
-                    <div
-                      key={clue.placement.id}
-                      style={{
-                        flex: 1, minWidth: 0, minHeight: 0, boxSizing: 'border-box',
-                        display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        direction: 'rtl',
-                        fontSize: split ? 7 : 9, lineHeight: split ? 1 : undefined, textAlign: 'center', overflow: 'hidden',
-                        padding: split ? 1 : 3,
-                        [side ? 'borderLeft' : 'borderTop']: i > 0 ? '1px solid #1a1a1a' : undefined,
-                      }}
-                    >
-                      {clue.placement.snapshot.clue}
-                    </div>
-                  ))}
-                  {clues.map((clue, i) => (
-                    <Arrow key={clue.placement.id} entry={clue.arrowDirection} turn={clue.turnDirection} slot={i} orientation={orientation} />
-                  ))}
-                </div>
-              )
-            }
+              if (info.type === 'clue') {
+                const { orientation, clues } = layoutClues(info.clues)
+                const split = orientation !== 'single'
+                const side = orientation === 'side'
+                return (
+                  <div
+                    key={key}
+                    // ltr so halves are ordered left-to-right as layoutClues returns them
+                    style={{ ...base, background: COLORS.clue, color: '#1a1a1a', position: 'relative', display: 'flex', flexDirection: side ? 'row' : 'column', direction: 'ltr' }}
+                  >
+                    {clues.map((clue, i) => (
+                      <div
+                        key={clue.placement.id}
+                        onMouseDown={keepFocus}
+                        onClick={() => selectPlacement(clue.placement)}
+                        style={{
+                          flex: 1, minWidth: 0, minHeight: 0, boxSizing: 'border-box', cursor: 'pointer',
+                          display: 'flex', alignItems: 'center', justifyContent: 'center',
+                          direction: 'rtl',
+                          background: active?.pid === clue.placement.id ? COLORS.clueActive : undefined,
+                          fontSize: `max(7px, calc(${cellSize} * ${split ? 0.17 : 0.22}))`, lineHeight: split ? 1 : undefined, textAlign: 'center', overflow: 'hidden',
+                          padding: split ? 1 : 3,
+                          [side ? 'borderLeft' : 'borderTop']: i > 0 ? BORDER : undefined,
+                        }}
+                      >
+                        {clue.placement.snapshot.clue}
+                      </div>
+                    ))}
+                    {clues.map((clue, i) => (
+                      <Arrow key={clue.placement.id} entry={clue.arrowDirection} turn={clue.turnDirection} slot={i} orientation={orientation} />
+                    ))}
+                  </div>
+                )
+              }
 
-            if (info.type === 'answer') {
-              const cellId = cellKey(r, c)
-              return (
-                <input
-                  key={key}
-                  value={filled[cellId] || ''}
-                  maxLength={1}
-                  style={{ width: 40, height: 40, textAlign: 'center', fontSize: 20, fontFamily: 'inherit', boxSizing: 'border-box', border: '1px solid #1a1a1a', borderRadius: 0, margin: 0, padding: 0 }}
-                  onChange={(e) => handleChange(r, c, e.target.value)}
-                />
-              )
-            }
+              if (info.type === 'answer') {
+                const cellId = cellKey(r, c)
+                const isCursor = activeCell && activeCell.r === r && activeCell.c === c
+                return (
+                  <div
+                    key={key}
+                    onMouseDown={keepFocus}
+                    onClick={() => selectCell(r, c)}
+                    style={{
+                      ...base, cursor: 'pointer',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      background: isCursor ? COLORS.active : activePathKeys.has(cellId) ? COLORS.path : '#fff',
+                      fontSize: `calc(${cellSize} * 0.5)`,
+                    }}
+                  >
+                    {filled[cellId] || ''}
+                  </div>
+                )
+              }
 
-            return <div key={key} style={{ width: 40, height: 40, boxSizing: 'border-box', border: '1px solid #1a1a1a' }} />
-          })
-        )}
+              return <div key={key} style={base} />
+            })
+          )}
+        </div>
+        {/* One hidden input receives all typing; it sits over the cursor cell so
+            the browser scrolls it (and the keyboard) into view. 16px+ font stops
+            iOS from zooming on focus. */}
+        <input
+          ref={inputRef}
+          value={SENTINEL}
+          onChange={handleInput}
+          onKeyDown={handleKeyDown}
+          aria-label="Type the answer letter"
+          lang="he"
+          dir="rtl"
+          autoComplete="off"
+          autoCorrect="off"
+          autoCapitalize="off"
+          spellCheck={false}
+          enterKeyHint="next"
+          style={{
+            position: 'absolute', opacity: 0, border: 0, padding: 0, margin: 0, background: 'transparent',
+            fontSize: 16, caretColor: 'transparent', pointerEvents: 'none',
+            right: activeCell ? `${(activeCell.c / cols) * 100}%` : 0,
+            top: activeCell ? `${(activeCell.r / rows) * 100}%` : 0,
+            width: `${100 / cols}%`, height: `${100 / rows}%`,
+          }}
+        />
       </div>
     </div>
   )
