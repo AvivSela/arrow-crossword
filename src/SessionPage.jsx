@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { supabase } from './supabaseClient'
 import { Message, NotFound } from './pages/Message'
+import InviteButton from './InviteButton'
 import { analyzeBoard, cellKey, getCellInfo, layoutClues } from './boardRender'
 
 // Unit screen vectors (x right, y down) for mapping the arrow glyphs.
@@ -131,7 +132,8 @@ export default function SessionPage() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
+      <InviteButton title={board.title} />
       <div
         style={{
           display: 'grid',
