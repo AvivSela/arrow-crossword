@@ -394,14 +394,14 @@ export default function SessionPage() {
                     onMouseDown={keepFocus}
                     onClick={() => selectCell(r, c)}
                     style={{
-                      ...base, cursor: 'pointer',
+                      ...base, cursor: 'pointer', position: 'relative',
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
                       background: isCursor ? COLORS.active : activePathKeys.has(cellId) ? COLORS.path : '#fff',
                       fontSize: `calc(${cellSize} * 0.5)`,
                     }}
                   >
                     {filled[cellId] || (pencil[cellId] && (
-                      <span style={{ fontSize: '0.55em', color: '#7a7a7a', fontWeight: 300, transform: 'rotate(-8deg) translate(8%, 12%)' }}>
+                      <span style={{ position: 'absolute', left: '6%', bottom: '2%', fontSize: '0.5em', lineHeight: 1, color: '#7a7a7a', fontWeight: 300, transform: 'rotate(-8deg)' }}>
                         {pencil[cellId]}
                       </span>
                     ))}
