@@ -401,7 +401,7 @@ export default function SessionPage() {
                     }}
                   >
                     {filled[cellId] || (pencil[cellId] && (
-                      <span style={{ position: 'absolute', left: '6%', bottom: '2%', fontSize: '0.5em', lineHeight: 1, color: '#7a7a7a', fontWeight: 300, transform: 'rotate(-8deg)' }}>
+                      <span style={{ position: 'absolute', left: '6%', bottom: '2%', fontSize: '0.36em', lineHeight: 1, color: '#7a7a7a', fontWeight: 300, transform: 'rotate(-8deg)' }}>
                         {pencil[cellId]}
                       </span>
                     ))}
