@@ -10,9 +10,14 @@ const norm = (s) => clean(s).toLowerCase()
 const validName = (s) => typeof s === 'string' && s.length >= 1 && s.length <= MAX_NAME && /^[\p{L}\p{N} ]+$/u.test(s)
 
 const colorFor = (name) => {
-  let h = 0
-  for (const ch of norm(name)) h = (h * 31 + ch.codePointAt(0)) % 360
-  return `hsl(${h}, 65%, 85%)`
+  // FNV-1a plus a final avalanche, so names differing by one character (like
+  // "41" and "42") still land on very different hues.
+  let h = 0x811c9dc5
+  for (const ch of norm(name)) h = Math.imul(h ^ ch.codePointAt(0), 0x01000193)
+  h ^= h >>> 16
+  h = Math.imul(h, 0x85ebca6b)
+  h ^= h >>> 13
+  return `hsl(${(h >>> 0) % 360}, 70%, 80%)`
 }
 
 function newClientId() {
