@@ -177,7 +177,7 @@ export default function SessionPage() {
   useEffect(() => {
     if (solved) return
     const onKey = (e) => {
-      if (e.altKey && e.code === 'KeyP' && !e.nativeEvent?.isComposing) {
+      if (e.altKey && e.code === 'KeyP' && !e.isComposing) {
         e.preventDefault()
         setPencilMode((m) => !m)
       }
