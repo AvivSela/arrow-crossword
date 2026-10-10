@@ -1,16 +1,14 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { supabase } from '../supabaseClient'
 import { Message, NotFound } from './Message'
-import { createSession } from '../sessions'
+import { useStartSession } from '../sessions'
 
 export default function BoardLandingPage() {
   const { boardId } = useParams()
-  const navigate = useNavigate()
   const [board, setBoard] = useState(null)
   const [status, setStatus] = useState('loading') // 'loading' | 'ready' | 'missing' | 'error'
-  const [starting, setStarting] = useState(false)
-  const [startFailed, setStartFailed] = useState(false)
+  const { start, starting, failed: startFailed } = useStartSession(boardId)
 
   useEffect(() => {
     setStatus('loading')
@@ -23,18 +21,6 @@ export default function BoardLandingPage() {
       })
   }, [boardId])
 
-  const startSession = async () => {
-    setStarting(true)
-    setStartFailed(false)
-    const id = await createSession(boardId)
-    if (!id) {
-      setStarting(false)
-      setStartFailed(true)
-      return
-    }
-    navigate(`/b/${boardId}/s/${id}`)
-  }
-
   if (status === 'loading') return <Message>Loading…</Message>
   if (status === 'error') return <Message retry>Couldn't load the puzzle.</Message>
   if (status === 'missing') return <NotFound message="This puzzle isn't available right now." />
@@ -43,7 +29,7 @@ export default function BoardLandingPage() {
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, padding: 16, textAlign: 'center' }} dir="rtl">
       <h1>{board.title}</h1>
       <p style={{ opacity: 0.6 }}>{board.rows}×{board.cols}</p>
-      <button onClick={startSession} disabled={starting} style={{ fontSize: 18, padding: '10px 20px' }}>
+      <button onClick={start} disabled={starting} style={{ fontSize: 18, padding: '10px 20px' }}>
         {starting ? 'מתחילים…' : 'התחל משחק חדש'}
       </button>
       {startFailed && <p>Couldn't start a session. Try again.</p>}

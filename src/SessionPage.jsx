@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { supabase } from './supabaseClient'
 import { Message, NotFound } from './pages/Message'
 import InviteButton from './InviteButton'
 import SolvedOverlay from './SolvedOverlay'
-import { createSession } from './sessions'
+import SessionMenu from './SessionMenu'
+import { useStartSession } from './sessions'
 import { analyzeBoard, cellKey, getCellInfo, isSolved, layoutClues, normalizeLetter } from './boardRender'
 
 // Unit screen vectors (x right, y down) for mapping the arrow glyphs.
@@ -92,7 +93,6 @@ const COLORS = { path: '#FFF3B0', active: '#FFD54F', clue: '#E4EDF2', clueActive
 
 export default function SessionPage() {
   const { boardId, sessionId } = useParams()
-  const navigate = useNavigate()
   const [board, setBoard] = useState(null)
   const [filled, setFilled] = useState({})
   // 'loading' | 'ready' | 'no-board' | 'no-session' | 'error'
@@ -101,8 +101,7 @@ export default function SessionPage() {
   const [active, setActive] = useState(null) // { pid, i }
   const [completedAt, setCompletedAt] = useState(null)
   const [dismissed, setDismissed] = useState(false)
-  const [playingAgain, setPlayingAgain] = useState(false)
-  const [playAgainFailed, setPlayAgainFailed] = useState(false)
+  const { start: playAgain, starting: playingAgain, failed: playAgainFailed } = useStartSession(boardId)
   const inputRef = useRef(null)
 
   useEffect(() => {
@@ -281,23 +280,14 @@ export default function SessionPage() {
   // the mobile keyboard between cells.
   const keepFocus = (e) => e.preventDefault()
 
-  const playAgain = async () => {
-    setPlayingAgain(true)
-    setPlayAgainFailed(false)
-    const id = await createSession(boardId)
-    if (!id) {
-      setPlayingAgain(false)
-      setPlayAgainFailed(true)
-      return
-    }
-    navigate(`/b/${boardId}/s/${id}`)
-  }
-
   const cellSize = `calc(100cqw / ${cols})`
 
   return (
     <div style={{ minHeight: '100dvh', boxSizing: 'border-box', padding: 8, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
-      <InviteButton title={board.title} />
+      <div style={{ position: 'relative', display: 'flex', gap: 8, alignItems: 'center' }} dir="rtl">
+        <InviteButton title={board.title} />
+        <SessionMenu boardId={boardId} solved={solved} />
+      </div>
       {solved && dismissed && <p dir="rtl" style={{ margin: 0, fontWeight: 700 }}>פתרתם! ✓</p>}
       <div style={{ position: 'relative', width: 'min(100%, 560px)', containerType: 'inline-size', touchAction: 'manipulation', userSelect: 'none', WebkitUserSelect: 'none', WebkitTapHighlightColor: 'transparent' }}>
         <div

@@ -24,7 +24,7 @@ export default function InviteButton({ title }) {
   }
 
   return (
-    <button onClick={invite} style={{ fontSize: 16, padding: '8px 16px' }}>
+    <button onClick={invite} style={{ fontSize: 16, padding: '8px 16px', minHeight: 44 }}>
       {copied ? 'הקישור הועתק ✓' : 'הזמן חברים'}
     </button>
   )
