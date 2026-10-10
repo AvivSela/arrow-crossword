@@ -18,12 +18,16 @@ Future features, consolidated from the design docs. Not in build order unless no
 
 - **Shared clue focus** (live partner focus): show other solvers which clue they're on, so it's easy to talk through the board. Related to the next item and to "Cursors" under Solver. Design notes from discussion:
   - Transport: Supabase Realtime Presence on a per-session channel (e.g. `presence:${sessionId}`), not the `solver_sessions` row. Focus is ephemeral and frequent, no SQL or schema change is needed, and presence cleans up on disconnect.
-  - Payload via `track`: `{ clientId, color, focus: { cell: {r,c}, placement } }`. Share the active placement as well as the cell, since the clue is what people talk about.
+  - Payload via `track`: `{ clientId, name, focus: { cell: {r,c}, placement } }` (extend the existing `presence:${sessionId}` channel from `usePlayers`; color already derives from `name`). Share the active placement as well as the cell, since the clue is what people talk about.
   - Display: tint the partner's active answer path in their color, stronger border on their current cell, small marker on their clue cell. Own focus styling stays as is. Must not hide letters or the solved/read-only state.
-  - Color: random on join, persisted in `localStorage` so it's stable across reloads.
+  - Color: already derived from the player's name (`colorFor` in `src/PlayerBadge.jsx`), so it is stable across reloads.
   - Edge cases: two people on the same clue (stripes or dual border), crossings (follow the active placement/direction), two-clue cells (mark only the active half), hide indicators once solved.
   - Open decisions: colors only vs. optional name/initials tag (leaning colors only first); highlight whole path + clue cell vs. single cell (leaning whole path); a "N people here" indicator near `InviteButton`/`SessionMenu` (nearly free with Presence).
-- Auto color and name, then a presence count (session doc, Later #2)
+- ~~Auto color and name, then a presence count (session doc, Later #2)~~ Done as player names: random 1-99 name per browser per session, live roster via Presence, rename with in-session uniqueness, color derived from the name (see `CLAUDE.md`, "Player names"). Follow-ups:
+  - "N people here" count, or a collapsed roster on narrow phones (the others row currently wraps under the buttons)
+  - Optionally remember the last custom name as the suggestion for new sessions
+  - Reserve names while offline (needs server state; today a returning player whose name was taken gets a random number)
+  - Same-browser tabs show as one person (shared `clientId`); would need a per-tab id to distinguish them
 - `/my-sessions` via `localStorage` (session doc, Later #3)
 - Short share URLs, `/s/:sessionId` redirecting to the full URL (session doc, Later #6)
 - Session expiry: about 90 days idle, soft expiry first (session doc, Later #4)

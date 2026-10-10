@@ -4,7 +4,7 @@
 
 ## Goal
 
-A user opens a board URL, starts a new session, and shares the session link. Friends open it and solve together in real time. No signup, no nicknames.
+A user opens a board URL, starts a new session, and shares the session link. Friends open it and solve together in real time. No signup and no nickname prompt. Each player is auto-assigned a short name (a random number) that they can rename, and everyone in the session sees who is there.
 
 Stack constraints: React + Vite, Supabase (Postgres + realtime), anon key only, no auth. SQL is applied by hand (`add_session_sharing.sql`).
 
@@ -60,7 +60,7 @@ Later: `/my-sessions` (this browser's sessions via `localStorage`), `/s/:session
 
 1. The friend taps the link and the browser opens `/b/board-2/s/<uuid>`.
 2. The page loads the board and session, and letters already typed appear immediately.
-3. No signup, no nickname. The friend taps a cell and types.
+3. No signup, no nickname prompt. The friend gets a random name (shown as a chip next to Invite) and appears in everyone else's roster. The friend taps a cell and types.
 4. A realtime subscription delivers others' letters in about 1–2s, and theirs reach the host the same way.
 
 Mobile: tapping an answer cell opens the Hebrew keyboard, focus auto-advances along the placement's path, and tapping a clue cell selects that word and highlights its path. The grid scales to viewport width with no horizontal page scroll, and Invite stays reachable.
@@ -111,20 +111,28 @@ Nobody's progress is silently erased. The worst case is two people fighting over
 3. Friends in the old session are not moved. The host shares the new link.
 4. There is no reset on an existing session (see Decisions).
 
+### H. Two people end up with the same name
+
+1. A player taps their own chip, types a new name and saves. The name is saved in `localStorage` and published through Presence, so others see it within a couple of seconds.
+2. A name that someone online already uses (ignoring case and extra spaces), an empty name, or one that is too long is rejected inline. The old name stays.
+3. If two players save the same name at the same moment, or both join with the same random number, the one with the larger `clientId` loses. It gets a free random number and a short note saying why.
+4. Names are not reserved while someone is offline. A returning player whose name was taken meanwhile loses the tie-break and gets a random number.
+5. Several tabs of one browser share one `clientId`, so they appear as a single person.
+
 ## Decisions
 
 | # | Topic | Decision | Revisit when |
 | --- | --- | --- | --- |
 | 1 | Session privacy | **Link is the secret.** Unlisted, UUID in the URL. | Before any public launch (enumeration, see gaps). |
-| 2 | Player identity | **Fully anonymous** for the MVP. Next step: auto color and name in `localStorage`, never a nickname prompt. | When presence or colors are wanted. |
-| 3 | Presence / cursors | **None** for the MVP. Next: presence count via Supabase realtime Presence (no table). Cursors only if people step on each other. | After first real play sessions. |
+| 2 | Player identity | **Auto name, no accounts. Shipped.** Each browser gets a random 1-99 name per session, stored in `localStorage` (`player:${sessionId}` = `{ name, clientId }`), never a nickname prompt. The player can rename (1-12 letters, digits, spaces). Names are unique among people online (case- and whitespace-insensitive), best-effort with no server arbiter. Color is a hash of the name. | If names need to be reserved while offline, or tied to a person across browsers (needs server state or auth). |
+| 3 | Presence / cursors | **Presence roster shipped**, via Supabase Realtime Presence on `presence:${sessionId}` (no table). Everyone sees the others' names. **Cursors and shared clue focus are still deferred**, only if people step on each other. | After first real play sessions. |
 | 4 | Check / hints | **Completion only** for the MVP. Next: manual **Check** button (client-side, ephemeral). Reveal and live auto-check are skipped. | After first real play sessions. |
 | 5 | Session lifetime | **Forever** for now, but `created_at` and `last_active_at` are recorded from day one. Later: about 90 days idle with soft expiry. | When row count or abandoned links matter. |
 | 6 | Reset | **No reset.** Fresh start means a new session. Later: "Clear this word", not a full reset. | If users ask to clear their own mistakes. |
 
 ### Still open
 
-- Per-letter attribution (`filled_cells` values would change from `"ש"` to `{ch, by}`). Deferred, since it is a bigger migration.
+- Per-letter attribution (`filled_cells` values would change from `"ש"` to `{ch, by}`). Deferred, since it is a bigger migration. The likely "by" key is the player's `clientId`, which is per browser rather than per person, and a name can change, so store the `clientId` and not the name.
 - Whether `/my-sessions` and short share URLs are worth building after launch.
 - Letter-entry details on mobile Hebrew keyboards (per-letter versus per-word input), to be settled while building the solver.
 - Exact retention window if and when expiry is added.
@@ -161,7 +169,7 @@ All covered by `add_session_sharing.sql` unless noted.
 ### Later
 
 1. Manual **Check** button.
-2. Auto color and name, then presence count.
+2. ~~Auto color and name, then presence count.~~ Done (names, roster, rename; a count is still open, see `BACKLOG.md`).
 3. `/my-sessions` via `localStorage`, and "Clear this word".
 4. Session expiry (about 90 days idle, soft expiry first).
 5. Hardening: close session enumeration (`get_session` RPC plus Realtime Broadcast).
