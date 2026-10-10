@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom'
 import { supabase } from './supabaseClient'
 import { Message, NotFound } from './pages/Message'
 import InviteButton from './InviteButton'
+import PlayerBadge, { PlayerChips, usePlayers } from './PlayerBadge'
 import SolvedOverlay from './SolvedOverlay'
 import SessionMenu from './SessionMenu'
 import { useStartSession } from './sessions'
@@ -103,6 +104,7 @@ export default function SessionPage() {
   const [dismissed, setDismissed] = useState(false)
   const { start: playAgain, starting: playingAgain, failed: playAgainFailed } = useStartSession(boardId)
   const inputRef = useRef(null)
+  const { name: myName, others, rename, notice } = usePlayers(sessionId)
 
   useEffect(() => {
     let cancelled = false
@@ -285,9 +287,12 @@ export default function SessionPage() {
   return (
     <div style={{ minHeight: '100dvh', boxSizing: 'border-box', padding: 8, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
       <div style={{ position: 'relative', display: 'flex', gap: 8, alignItems: 'center' }} dir="rtl">
+        <PlayerBadge name={myName} onRename={rename} />
         <InviteButton title={board.title} />
         <SessionMenu boardId={boardId} solved={solved} />
       </div>
+      {notice && <p dir="rtl" role="status" style={{ margin: 0, fontSize: 14 }}>{notice}</p>}
+      <PlayerChips others={others} />
       {solved && dismissed && <p dir="rtl" style={{ margin: 0, fontWeight: 700 }}>פתרתם! ✓</p>}
       <div style={{ position: 'relative', width: 'min(100%, 560px)', containerType: 'inline-size', touchAction: 'manipulation', userSelect: 'none', WebkitUserSelect: 'none', WebkitTapHighlightColor: 'transparent' }}>
         <div
