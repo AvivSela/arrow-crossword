@@ -41,7 +41,7 @@ Future features, consolidated from the design docs. Not in build order unless no
 - Authoring UI for the clue bank (needs an auth system first; see `supabase/migrations/0001_create_clue_bank.sql`)
 - Board editor with a draft/published toggle and snapshot-on-publish
 - Placements carry a `clueId` resolved against the bank
-- Validation rules enforced on write (length match, in-bounds, adjacency, crossing agreement, 2 clues per cell)
+- Validation rules enforced on write (length match, in-bounds, adjacency, crossing agreement, 2 clues per cell) — `validate-board.mjs` covers these pre-paste; on-write enforcement and the bank rules remain
 - Clue metadata for discovery: tags, difficulty, category, dialect (spec)
 - Multiple phrasings per answer (spec)
 - Auto-fill and generator assistance: suggest bank entries that fit a gap by length (spec)

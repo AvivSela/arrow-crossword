@@ -8,6 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `npm run build` — production build (outputs to `dist/`, which is untracked build output — ignore it)
 - `npm run preview` — preview the production build locally
 - `node test-connection.mjs` — sanity-checks the Supabase connection outside the browser (reads `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY` from `process.env`, so run with those exported, not just present in `.env`); fetches `board-1` and exits non-zero on failure (it's hardcoded to `board-1`, so it will fail if that board is ever unpublished or removed, even if the connection itself is fine)
+- `node validate-board.mjs <file.sql|file.json>...` — checks a board against the spec's validation rules (see "Validation") before you paste it into Supabase; exits 1 on any error. `--board <id>` instead fetches a published board (same env vars as `test-connection.mjs`)
 - Testing multi-user features (realtime sync, the player roster) needs two separate browsers or profiles on the same session URL. Tabs of one browser share `localStorage`, so they count as one person. `localhost:5173` and the LAN-IP URL are different origins with separate storage, so they also act as different players.
 
 There is no test suite, linter, or type checker configured yet.
@@ -42,7 +43,7 @@ A clue cell can hold two clues (two placements sharing a `clueCellPos`): `analyz
 
 ### Validation
 
-None of the spec's validation rules are enforced on write yet (the DB accepts any `placements` JSON). The only guard is `direction()` throwing on non-adjacent cells, so a malformed `clueCellPos`/`path` crashes the render rather than drawing a wrong arrow. Likewise the 2-clues-per-cell cap is enforced only by `analyzeBoard` throwing.
+Nothing is enforced on write (the DB accepts any `placements` JSON), and the render still crashes on a malformed `clueCellPos`/`path` (`direction()` and `analyzeBoard` throw). Instead, run `validate-board.mjs` on a board script before pasting it. The rules live in `src/validateBoard.js` (pure, so a future authoring UI can import it): structure, in-bounds, no blocked clue/path cells, adjacency, length match, crossing agreement, 2-clues-per-cell, plus a clue cell that is also in a path. It only supports snapshot-based placements; the bank rules (orphaned/duplicate `clueId`) are not implemented. Incremental `update boards ... placements = placements || ...` scripts (like `add_vertical_placement.sql`) are skipped, since the result depends on existing rows; validate those with `--board <id>` after running them.
 
 ### Data flow (current MVP)
 

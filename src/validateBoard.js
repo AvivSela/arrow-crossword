@@ -1,0 +1,129 @@
+// Board validation per "Arrow Crossword — Board Design Spec.md" (Validation
+// rules). Pure: no Node/browser APIs, never throws, collects every failure so
+// an author sees them all at once.
+//
+// Not implemented (they need the clue bank, which no placement references yet):
+// orphaned clueId and duplicate clueId warnings. Placements must carry a
+// snapshot; draft placements that resolve clueId live aren't supported.
+
+import { cellKey, isAdjacent, normalizeLetter, MAX_CLUES_PER_CELL } from './boardRender.js'
+
+const isCoord = (p) => p != null && Number.isInteger(p.r) && Number.isInteger(p.c)
+
+export function validateBoard(board) {
+  const errors = []
+  const warnings = []
+  const err = (rule, placementId, message) => errors.push({ rule, placementId, message })
+
+  const { rows, cols, cells, placements } = board ?? {}
+
+  if (!Number.isInteger(rows) || !Number.isInteger(cols) || rows < 1 || cols < 1) {
+    err('structure', undefined, `rows/cols must be positive integers, got ${rows} x ${cols}`)
+    return { errors, warnings }
+  }
+  if (!Array.isArray(cells) || cells.length !== rows || cells.some((row) => !Array.isArray(row) || row.length !== cols)) {
+    err('structure', undefined, `cells must be a ${rows} x ${cols} array`)
+    return { errors, warnings }
+  }
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const role = cells[r][c]?.role
+      if (role !== 'open' && role !== 'block') {
+        err('structure', undefined, `cell (${r},${c}) has role ${JSON.stringify(role)}, expected "open" or "block"`)
+      }
+    }
+  }
+  if (!Array.isArray(placements)) {
+    err('structure', undefined, 'placements must be an array')
+    return { errors, warnings }
+  }
+
+  const inBounds = (p) => isCoord(p) && p.r >= 0 && p.r < rows && p.c >= 0 && p.c < cols
+  const label = (p) => `(${p?.r},${p?.c})`
+
+  const ids = new Set()
+  const clueCellCount = new Map() // key -> number of placements
+  const pathLetters = new Map() // key -> { letter, id } first claimant, for crossing agreement
+  const pathCellKeys = new Set()
+  const clueCells = [] // { id, pos } for the clue-inside-path check
+
+  placements.forEach((p, i) => {
+    const id = p?.id ?? `#${i}`
+
+    if (ids.has(id)) err('structure', id, `duplicate placement id "${id}"`)
+    ids.add(id)
+
+    const path = Array.isArray(p?.path) ? p.path : null
+    if (!path || path.length === 0) {
+      err('structure', id, 'path must be a non-empty array')
+      return
+    }
+
+    // clueCellPos: bounds, open, capacity.
+    const pos = p.clueCellPos
+    const posOk = inBounds(pos)
+    if (!posOk) {
+      err('in-bounds', id, `clueCellPos ${label(pos)} is outside the ${rows} x ${cols} grid (or malformed)`)
+    } else {
+      if (cells[pos.r][pos.c]?.role === 'block') err('blocked-cell', id, `clueCellPos ${label(pos)} is a block cell`)
+      const key = cellKey(pos.r, pos.c)
+      const n = (clueCellCount.get(key) || 0) + 1
+      clueCellCount.set(key, n)
+      if (n === MAX_CLUES_PER_CELL + 1) {
+        err('clue-cell-capacity', id, `more than ${MAX_CLUES_PER_CELL} clues in cell ${label(pos)}`)
+      }
+      clueCells.push({ id, pos })
+    }
+
+    // path: bounds, blocks, adjacency.
+    const pathOk = path.map(inBounds)
+    path.forEach((cell, j) => {
+      if (!pathOk[j]) {
+        err('in-bounds', id, `path[${j}] ${label(cell)} is outside the ${rows} x ${cols} grid (or malformed)`)
+        return
+      }
+      if (cells[cell.r][cell.c]?.role === 'block') err('blocked-cell', id, `path[${j}] ${label(cell)} is a block cell`)
+      pathCellKeys.add(cellKey(cell.r, cell.c))
+    })
+    if (posOk && pathOk[0] && !isAdjacent(pos, path[0])) {
+      err('adjacency', id, `clueCellPos ${label(pos)} is not adjacent to path[0] ${label(path[0])}`)
+    }
+    for (let j = 1; j < path.length; j++) {
+      if (pathOk[j - 1] && pathOk[j] && !isAdjacent(path[j - 1], path[j])) {
+        err('adjacency', id, `path[${j - 1}] ${label(path[j - 1])} is not adjacent to path[${j}] ${label(path[j])}`)
+      }
+    }
+
+    // snapshot: required, length match, crossing agreement.
+    const answer = p.snapshot?.answer
+    if (typeof answer !== 'string') {
+      err('snapshot', id, 'missing snapshot.answer (only snapshot-based placements are supported)')
+      return
+    }
+    const letters = [...answer]
+    if (letters.length !== path.length) {
+      err('length-match', id, `answer "${answer}" has ${letters.length} letters but path has ${path.length} cells`)
+      return
+    }
+    path.forEach((cell, j) => {
+      if (!pathOk[j]) return
+      const letter = normalizeLetter(letters[j]) ?? letters[j]
+      const key = cellKey(cell.r, cell.c)
+      const prior = pathLetters.get(key)
+      if (!prior) pathLetters.set(key, { letter, id })
+      else if (prior.letter !== letter) {
+        err('crossing-agreement', id, `cell ${label(cell)}: "${letter}" here but "${prior.letter}" in ${prior.id}`)
+      }
+    })
+  })
+
+  // A clue cell that is also an answer cell: the renderer shows the clue and
+  // the answer tile is lost.
+  for (const { id, pos } of clueCells) {
+    if (pathCellKeys.has(cellKey(pos.r, pos.c))) {
+      err('clue-in-path', id, `clueCellPos ${label(pos)} is also part of an answer path`)
+    }
+  }
+
+  return { errors, warnings }
+}

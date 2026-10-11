@@ -6,6 +6,10 @@ export function cellKey(r, c) {
   return `${r},${c}`
 }
 
+export function isAdjacent(from, to) {
+  return Math.abs(to.r - from.r) + Math.abs(to.c - from.c) === 1
+}
+
 export function direction(from, to) {
   const dr = to.r - from.r
   const dc = to.c - from.c
@@ -13,7 +17,7 @@ export function direction(from, to) {
   // Adjacency isn't validated on write yet (see CLAUDE.md), so a bad
   // clueCellPos/path entry must fail loudly here rather than silently
   // picking a row-based direction that ignores a simultaneous column shift.
-  if (Math.abs(dr) + Math.abs(dc) !== 1) {
+  if (!isAdjacent(from, to)) {
     throw new Error(`direction(): expected orthogonally adjacent cells, got ${JSON.stringify(from)} -> ${JSON.stringify(to)}`)
   }
 
