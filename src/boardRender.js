@@ -130,6 +130,13 @@ export function normalizeLetter(ch) {
   return l >= 'א' && l <= 'ת' ? l : null
 }
 
+// The letter a cell should hold, or null for a cell on no path. Crossing words
+// agree (see validateBoard), so the first one is enough.
+export function expectedLetter(analysis, key) {
+  const entry = analysis.pathCells.get(key)?.[0]
+  return entry ? normalizeLetter([...entry.placement.snapshot.answer][entry.index]) : null
+}
+
 // Every answer cell matches its placement's expected letter. Compared after
 // normalizing both sides so answers containing final letters still match.
 // Crossings need no special case: a shared cell has one stored value that is

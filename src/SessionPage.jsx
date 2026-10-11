@@ -7,7 +7,7 @@ import PlayerBadge, { PlayerChips, usePlayers } from './PlayerBadge'
 import SolvedOverlay from './SolvedOverlay'
 import SessionMenu from './SessionMenu'
 import { useStartSession } from './sessions'
-import { analyzeBoard, cellKey, getCellInfo, isSolved, layoutClues, normalizeLetter } from './boardRender'
+import { analyzeBoard, cellKey, expectedLetter, getCellInfo, isSolved, layoutClues, normalizeLetter } from './boardRender'
 
 // Unit screen vectors (x right, y down) for mapping the arrow glyphs.
 const VEC = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }
@@ -90,7 +90,9 @@ const ARROW_KEYS = {
 }
 
 const BORDER = '1px solid #1a1a1a'
-const COLORS = { path: '#FFF3B0', active: '#FFD54F', clue: '#E4EDF2', clueActive: '#C3D9E6' }
+const COLORS = { path: '#FFF3B0', active: '#FFD54F', clue: '#E4EDF2', clueActive: '#C3D9E6', wrong: '#F6B8B8', right: '#B8E6B8' }
+
+const TOOL_BUTTON = { fontSize: 14, padding: '4px 10px', borderRadius: 6, border: '1px solid #1a1a1a', cursor: 'pointer', color: '#1a1a1a' }
 
 export default function SessionPage() {
   const { boardId, sessionId } = useParams()
@@ -99,6 +101,16 @@ export default function SessionPage() {
   // Tentative letters, shared across the session; a cell holds a pen or a pencil letter, never both.
   const [pencil, setPencil] = useState({})
   const [pencilMode, setPencilMode] = useState(false)
+  // Cells a player checked and found wrong, shared across the session; cleared by typing over them.
+  const [checked, setChecked] = useState({})
+  // Cells a Check just found correct; a local, momentary flash (not shared or stored).
+  const [flash, setFlash] = useState({})
+  const flashTimer = useRef(null)
+  // Wrong marks fade after a few seconds: the checking client clears them for everyone.
+  const wrongTimer = useRef(null)
+  const pendingWrong = useRef(new Set())
+  // Open toolbar menu: null | 'check' | 'reveal' | { reveal: 'cell' | 'word' } (awaiting confirm)
+  const [menu, setMenu] = useState(null)
   // 'loading' | 'ready' | 'no-board' | 'no-session' | 'error'
   const [status, setStatus] = useState('loading')
   // The cursor: which placement is selected and which index along its path.
@@ -116,6 +128,9 @@ export default function SessionPage() {
     setFilled({})
     setPencil({})
     setPencilMode(false)
+    setChecked({})
+    setFlash({})
+    setMenu(null)
     setActive(null)
     setCompletedAt(null)
     setDismissed(false)
@@ -132,6 +147,7 @@ export default function SessionPage() {
       setBoard(boardRes.data)
       setFilled(sessionRes.data.filled_cells)
       setPencil(sessionRes.data.pencil_cells ?? {})
+      setChecked(sessionRes.data.checked_cells ?? {})
       setCompletedAt(sessionRes.data.completed_at)
       setStatus('ready')
     })
@@ -142,6 +158,7 @@ export default function SessionPage() {
         (payload) => {
           setFilled(payload.new.filled_cells)
           setPencil(payload.new.pencil_cells ?? {})
+          setChecked(payload.new.checked_cells ?? {})
           setCompletedAt(payload.new.completed_at)
         })
       .subscribe()
@@ -167,6 +184,23 @@ export default function SessionPage() {
     // rpc() is a lazy builder: the request only goes out once it's awaited/then'd.
     if (needsStamp) supabase.rpc('mark_completed', { p_session_id: sessionId }).then(() => {})
   }, [needsStamp, sessionId])
+
+  // Drops the marks this client still owes a clear for (also run on unmount so none are left behind).
+  const clearWrong = () => {
+    clearTimeout(wrongTimer.current)
+    const keys = [...pendingWrong.current]
+    pendingWrong.current.clear()
+    if (!keys.length) return
+    setChecked((prev) => Object.fromEntries(Object.entries(prev).filter(([k]) => !keys.includes(k))))
+    supabase.rpc('set_checked_cells', { p_session_id: sessionId, p_keys: [], p_scope: keys })
+      .then(({ error }) => error && console.error('set_checked_cells failed', error))
+  }
+  const clearWrongRef = useRef(clearWrong)
+  clearWrongRef.current = clearWrong
+  useEffect(() => () => {
+    clearTimeout(flashTimer.current)
+    clearWrongRef.current()
+  }, [])
 
   // Solved boards are read-only: drop the keyboard.
   useEffect(() => {
@@ -213,12 +247,53 @@ export default function SessionPage() {
     }
     // A pen write (or clear) replaces any pencil letter, as set_cell does server-side.
     setPencil(({ [key]: _p, ...rest }) => rest)
+    setChecked(({ [key]: _c, ...rest }) => rest)
     // Per-cell write via set_cell (atomic jsonb merge) so concurrent typing in
     // different cells can't clobber each other. An empty letter clears the key.
     setFilled(({ [key]: _prev, ...rest }) => (letter ? { ...rest, [key]: letter } : rest))
     // .then() is required: rpc() is a lazy builder and sends nothing until then'd.
     supabase.rpc('set_cell', { p_session_id: sessionId, p_key: key, p_letter: letter })
       .then(({ error }) => error && console.error('set_cell failed', error))
+  }
+
+  // Keys the Check/Reveal menus act on: the cursor cell or the whole active word.
+  const scopeKeys = (scope) => {
+    if (!activePlacement) return []
+    return scope === 'cell' ? [keyAt(activePlacement, active.i)] : activePlacement.path.map((_, i) => keyAt(activePlacement, i))
+  }
+
+  // Marks the pen letters in scope that differ from the answer; empty cells and
+  // pencil letters are skipped. Re-checking replaces the marks within the scope.
+  const checkScope = (scope) => {
+    const keys = scopeKeys(scope)
+    const wrong = keys.filter((k) => filled[k] && filled[k] !== expectedLetter(analysis, k))
+    setChecked((prev) => {
+      const next = { ...prev }
+      keys.forEach((k) => delete next[k])
+      wrong.forEach((k) => { next[k] = true })
+      return next
+    })
+    const right = keys.filter((k) => filled[k] && filled[k] === expectedLetter(analysis, k))
+    clearTimeout(flashTimer.current)
+    setFlash(Object.fromEntries(right.map((k) => [k, true])))
+    flashTimer.current = setTimeout(() => setFlash({}), 1000)
+    keys.forEach((k) => pendingWrong.current.delete(k))
+    wrong.forEach((k) => pendingWrong.current.add(k))
+    clearTimeout(wrongTimer.current)
+    if (pendingWrong.current.size) wrongTimer.current = setTimeout(clearWrong, 3000)
+    supabase.rpc('set_checked_cells', { p_session_id: sessionId, p_keys: wrong, p_scope: keys })
+      .then(({ error }) => error && console.error('set_checked_cells failed', error))
+    setMenu(null)
+    focusInput()
+  }
+
+  const revealScope = (scope) => {
+    scopeKeys(scope).forEach((k) => {
+      const letter = expectedLetter(analysis, k)
+      if (letter && filled[k] !== letter) writeCell(k, letter)
+    })
+    setMenu(null)
+    focusInput()
   }
 
   const selectPlacement = (p) => {
@@ -332,8 +407,47 @@ export default function SessionPage() {
         >
           ✎ עיפרון
         </button>
+        {[['check', 'בדיקה'], ['reveal', 'חשיפה']].map(([name, label]) => (
+          <button
+            key={name}
+            type="button"
+            onMouseDown={keepFocus}
+            onClick={() => setMenu((m) => (m === name ? null : name))}
+            disabled={solved || !activePlacement}
+            aria-expanded={menu === name || menu?.reveal != null && name === 'reveal'}
+            style={{ ...TOOL_BUTTON, background: '#fff' }}
+          >
+            {label}
+          </button>
+        ))}
         <InviteButton title={board.title} />
         <SessionMenu boardId={boardId} solved={solved} />
+        {menu && !solved && activePlacement && (
+          <div
+            role="menu"
+            style={{ position: 'absolute', top: '100%', insetInlineStart: 0, marginTop: 4, zIndex: 5, display: 'flex', gap: 6, alignItems: 'center', padding: 6, background: '#fff', border: '1px solid #1a1a1a', borderRadius: 6, fontSize: 14 }}
+          >
+            {menu === 'check' && (
+              <>
+                <button type="button" onMouseDown={keepFocus} onClick={() => checkScope('cell')} style={TOOL_BUTTON}>תא</button>
+                <button type="button" onMouseDown={keepFocus} onClick={() => checkScope('word')} style={TOOL_BUTTON}>מילה</button>
+              </>
+            )}
+            {menu === 'reveal' && (
+              <>
+                <button type="button" onMouseDown={keepFocus} onClick={() => setMenu({ reveal: 'cell' })} style={TOOL_BUTTON}>תא</button>
+                <button type="button" onMouseDown={keepFocus} onClick={() => setMenu({ reveal: 'word' })} style={TOOL_BUTTON}>מילה</button>
+              </>
+            )}
+            {menu.reveal && (
+              <>
+                <span>לחשוף {menu.reveal === 'cell' ? 'את התא' : 'את המילה'}?</span>
+                <button type="button" onMouseDown={keepFocus} onClick={() => revealScope(menu.reveal)} style={{ ...TOOL_BUTTON, background: COLORS.active }}>חשוף</button>
+                <button type="button" onMouseDown={keepFocus} onClick={() => setMenu(null)} style={{ ...TOOL_BUTTON, background: '#fff' }}>ביטול</button>
+              </>
+            )}
+          </div>
+        )}
       </div>
       {notice && <p dir="rtl" role="status" style={{ margin: 0, fontSize: 14 }}>{notice}</p>}
       <PlayerChips others={others} />
@@ -405,7 +519,10 @@ export default function SessionPage() {
                     style={{
                       ...base, cursor: 'pointer', position: 'relative',
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      background: isCursor ? COLORS.active : activePathKeys.has(cellId) ? COLORS.path : '#fff',
+                      // A wrong mark wins over the cursor colour (Check on the cursor cell would
+                      // otherwise be invisible); the cursor keeps an outline instead.
+                      background: checked[cellId] ? COLORS.wrong : flash[cellId] ? COLORS.right : isCursor ? COLORS.active : activePathKeys.has(cellId) ? COLORS.path : '#fff',
+                      boxShadow: isCursor && (checked[cellId] || flash[cellId]) ? `inset 0 0 0 3px ${COLORS.active}` : undefined,
                       fontSize: `calc(${cellSize} * 0.5)`,
                     }}
                   >
