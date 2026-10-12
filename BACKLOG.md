@@ -39,7 +39,10 @@ Future features, consolidated from the design docs. Not in build order unless no
 ## Authoring and data model
 
 - Authoring UI for the clue bank (needs an auth system first; see `supabase/migrations/0001_create_clue_bank.sql`)
-- Board editor with a draft/published toggle and snapshot-on-publish
+- ~~Board editor, simple version~~ Done as the dev-only `/author` page: visual grid/clue/path editor with live validation that exports the same SQL scripts as `add_board_*.sql` (see `CLAUDE.md`). Follow-ups:
+  - Load an existing board (by id, from Supabase) for editing
+  - Move/reorder clues without re-drawing the path
+- Board editor with a draft/published toggle and snapshot-on-publish (the real, auth-backed version; needs auth first)
 - Placements carry a `clueId` resolved against the bank
 - Validation rules enforced on write (length match, in-bounds, adjacency, crossing agreement, 2 clues per cell) — `validate-board.mjs` covers these pre-paste; on-write enforcement and the bank rules remain
 - Clue metadata for discovery: tags, difficulty, category, dialect (spec)
