@@ -12,8 +12,8 @@ Design: §1. Type: human. Depends on: none. Blocks the live check of A2.
 
 ## Done when
 
-- [ ] `curl -s -X POST "$VITE_SUPABASE_URL/auth/v1/signup" -H "apikey: $VITE_SUPABASE_ANON_KEY" -H "Content-Type: application/json" -d '{"email":"x@example.com","password":"Passw0rd!x"}'` returns an error (email signups disabled).
-- [ ] The same POST with body `{}` returns an error (anonymous sign-ins disabled).
+- [x] `curl -s -X POST "$VITE_SUPABASE_URL/auth/v1/signup" -H "apikey: $VITE_SUPABASE_ANON_KEY" -H "Content-Type: application/json" -d '{"email":"x@example.com","password":"Passw0rd!x"}'` returns an error (email signups disabled).
+- [x] The same POST with body `{}` returns an error (anonymous sign-ins disabled).
 - [ ] Consent screen shows "In production"; verification outcome noted below.
 
-Verification note: _(fill in)_
+Verification note: Left in Testing for now (not In production); publish before real users sign in (needed by A10/H4). Scopes: openid, email, profile only. No verification requested. Email provider and anonymous sign-ins disabled; both curl checks returned errors (email_provider_disabled, anonymous_provider_disabled) on 2026-10-18.

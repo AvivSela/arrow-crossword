@@ -6,9 +6,16 @@
 // orphaned clueId and duplicate clueId warnings. Placements must carry a
 // snapshot; draft placements that resolve clueId live aren't supported.
 
-import { cellKey, isAdjacent, normalizeLetter, MAX_CLUES_PER_CELL } from './boardRender.js'
+import { cellKey, isAdjacent, normalizeLetter, MAX_CLUES_PER_CELL, MAX_SIZE } from './boardRender.js'
+
+const MAX_PLACEMENTS = 150
+const MAX_CLUE_LENGTH = 200
 
 const isCoord = (p) => p != null && Number.isInteger(p.r) && Number.isInteger(p.c)
+
+// Control characters and bidi overrides/isolates (U+202A-202E, U+2066-2069).
+const BAD_CLUE_CHARS = /[\u0001-\u001F‪-‮⁦-⁩]/
+const ANSWER_RE = /^[א-ת]{1,30}$/
 
 export function validateBoard(board) {
   const errors = []
@@ -20,6 +27,9 @@ export function validateBoard(board) {
   if (!Number.isInteger(rows) || !Number.isInteger(cols) || rows < 1 || cols < 1) {
     err('structure', undefined, `rows/cols must be positive integers, got ${rows} x ${cols}`)
     return { errors, warnings }
+  }
+  if (rows > MAX_SIZE || cols > MAX_SIZE) {
+    err('structure', undefined, `grid is ${rows} x ${cols}, the maximum is ${MAX_SIZE} x ${MAX_SIZE}`)
   }
   if (!Array.isArray(cells) || cells.length !== rows || cells.some((row) => !Array.isArray(row) || row.length !== cols)) {
     err('structure', undefined, `cells must be a ${rows} x ${cols} array`)
@@ -36,6 +46,9 @@ export function validateBoard(board) {
   if (!Array.isArray(placements)) {
     err('structure', undefined, 'placements must be an array')
     return { errors, warnings }
+  }
+  if (placements.length > MAX_PLACEMENTS) {
+    err('structure', undefined, `${placements.length} placements, the maximum is ${MAX_PLACEMENTS}`)
   }
 
   const inBounds = (p) => isCoord(p) && p.r >= 0 && p.r < rows && p.c >= 0 && p.c < cols
@@ -100,6 +113,18 @@ export function validateBoard(board) {
       err('snapshot', id, 'missing snapshot.answer (only snapshot-based placements are supported)')
       return
     }
+
+    const clue = p.snapshot.clue
+    if (typeof clue !== 'string' || clue.trim().length < 1 || clue.trim().length > MAX_CLUE_LENGTH) {
+      err('clue-text', id, `snapshot.clue must be a string of 1-${MAX_CLUE_LENGTH} characters`)
+    } else if (BAD_CLUE_CHARS.test(clue)) {
+      err('clue-text', id, 'snapshot.clue contains control or bidi-override characters')
+    }
+    if (!ANSWER_RE.test(answer)) {
+      err('answer-charset', id, `answer "${answer}" must be 1-30 Hebrew letters (א-ת)`)
+      return
+    }
+
     const letters = [...answer]
     if (letters.length !== path.length) {
       err('length-match', id, `answer "${answer}" has ${letters.length} letters but path has ${path.length} cells`)

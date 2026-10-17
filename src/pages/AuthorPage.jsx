@@ -5,12 +5,11 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Arrow } from '../Arrow'
-import { analyzeBoard, cellKey, getCellInfo, isAdjacent, layoutClues, MAX_CLUES_PER_CELL } from '../boardRender'
+import { analyzeBoard, cellKey, getCellInfo, isAdjacent, layoutClues, MAX_CLUES_PER_CELL, MAX_SIZE } from '../boardRender'
 import { validateBoard } from '../validateBoard'
 import { boardToSql, toBoardRow } from '../boardSql'
 
 const STORAGE_KEY = 'author:draft'
-const MAX_SIZE = 15
 
 const BORDER = '1px solid #1a1a1a'
 const COLORS = { path: '#FFF3B0', active: '#FFD54F', clue: '#E4EDF2', clueActive: '#C3D9E6', pending: '#F6D6A8' }

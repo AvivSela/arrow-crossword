@@ -1,0 +1,76 @@
+// Asserts validateBoard's rules on small in-memory boards. No test framework:
+// prints one line per assertion and exits 1 if any fails.
+//
+//   node scripts/validate-fixtures.mjs
+
+import { validateBoard } from '../src/validateBoard.js'
+
+// 1 x 3 board: clue cell at (0,0), answer "שלום"-style path across (0,1)..(0,3).
+const placement = (over = {}) => ({
+  id: 'p1',
+  clueCellPos: { r: 0, c: 0 },
+  path: [{ r: 0, c: 1 }, { r: 0, c: 2 }, { r: 0, c: 3 }],
+  snapshot: { clue: 'מילת ברכה', answer: 'שמש', length: 3 },
+  ...over,
+})
+
+const board = (over = {}) => {
+  const { rows = 1, cols = 4 } = over
+  return {
+    rows,
+    cols,
+    cells: Array.from({ length: rows }, () => Array.from({ length: cols }, () => ({ role: 'open' }))),
+    placements: [placement()],
+    ...over,
+  }
+}
+
+const withSnapshot = (snap) => board({ placements: [placement({ snapshot: { clue: 'רמז', answer: 'שמש', ...snap } })] })
+
+const hasRule = (b, rule) => validateBoard(b).errors.some((e) => e.rule === rule)
+
+let failed = 0
+function check(name, ok) {
+  console.log(`${ok ? 'PASS' : 'FAIL'} ${name}`)
+  if (!ok) failed++
+}
+
+// Known-good board: no errors at all.
+check('known-good board has no errors', validateBoard(board()).errors.length === 0)
+
+// structure: size and placement count.
+check('structure: 15 x 15 passes', !hasRule(board({ rows: 15, cols: 15, placements: [] }), 'structure'))
+check('structure: 16 rows fails', hasRule(board({ rows: 16, cols: 4, placements: [] }), 'structure'))
+check('structure: 16 cols fails', hasRule(board({ rows: 1, cols: 16, placements: [] }), 'structure'))
+const many = (n) => Array.from({ length: n }, (_, i) => placement({ id: `p${i}` }))
+check('structure: 150 placements passes', !validateBoard(board({ placements: many(150) })).errors.some((e) => e.rule === 'structure' && /maximum/.test(e.message)))
+check('structure: 151 placements fails', validateBoard(board({ placements: many(151) })).errors.some((e) => e.rule === 'structure' && /maximum/.test(e.message)))
+
+// clue-text.
+check('clue-text: normal clue passes', !hasRule(withSnapshot({ clue: 'כוכב בשמיים' }), 'clue-text'))
+check('clue-text: 200 chars passes', !hasRule(withSnapshot({ clue: 'א'.repeat(200) }), 'clue-text'))
+check('clue-text: empty fails', hasRule(withSnapshot({ clue: '' }), 'clue-text'))
+check('clue-text: whitespace-only fails', hasRule(withSnapshot({ clue: '   ' }), 'clue-text'))
+check('clue-text: 201 chars fails', hasRule(withSnapshot({ clue: 'א'.repeat(201) }), 'clue-text'))
+check('clue-text: non-string fails', hasRule(withSnapshot({ clue: 5 }), 'clue-text'))
+check('clue-text: control char fails', hasRule(withSnapshot({ clue: 'רמז\u0007' }), 'clue-text'))
+check('clue-text: bidi override fails', hasRule(withSnapshot({ clue: 'רמז‮' }), 'clue-text'))
+check('clue-text: bidi isolate fails', hasRule(withSnapshot({ clue: 'רמז⁧' }), 'clue-text'))
+
+// answer-charset.
+check('answer-charset: Hebrew passes', !hasRule(withSnapshot({ answer: 'שמש' }), 'answer-charset'))
+check('answer-charset: final letter passes', !hasRule(withSnapshot({ answer: 'שלום' }), 'answer-charset'))
+check('answer-charset: English fails', hasRule(withSnapshot({ answer: 'SUN' }), 'answer-charset'))
+check('answer-charset: mixed fails', hasRule(withSnapshot({ answer: 'שמ1' }), 'answer-charset'))
+check('answer-charset: empty fails', hasRule(withSnapshot({ answer: '' }), 'answer-charset'))
+check('answer-charset: 31 letters fails', hasRule(withSnapshot({ answer: 'א'.repeat(31) }), 'answer-charset'))
+check(
+  'answer-charset: failure skips length-match',
+  !hasRule(withSnapshot({ answer: 'ABCDE' }), 'length-match'),
+)
+
+// Existing rules still fire.
+check('length-match still fires', hasRule(withSnapshot({ answer: 'שמשש' }), 'length-match'))
+check('missing snapshot still fires', hasRule(board({ placements: [placement({ snapshot: undefined })] }), 'snapshot'))
+
+process.exit(failed ? 1 : 0)

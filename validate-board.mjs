@@ -3,6 +3,7 @@
 //
 //   node validate-board.mjs add_board_2_4x4.sql other.json ...
 //   node validate-board.mjs --board board-1     (needs VITE_SUPABASE_* exported)
+//   node validate-board.mjs --legacy ...        (ignore the Hebrew-only answer-charset rule)
 //
 // .sql files must be a full `insert into boards (...) values (...)`; incremental
 // `update boards ... placements = placements || ...` scripts are skipped since
@@ -102,7 +103,10 @@ function boardFromSql(sql) {
 }
 
 function report(name, board) {
-  const { errors, warnings } = validateBoard(board)
+  const result = validateBoard(board)
+  const { warnings } = result
+  // --legacy: skip the Hebrew-only answer rule so old English boards (board-1) still pass.
+  const errors = legacy ? result.errors.filter((e) => e.rule !== 'answer-charset') : result.errors
   const line = (kind) => ({ rule, placementId, message }) =>
     console.log(`  ${kind} [${rule}]${placementId ? ` ${placementId}:` : ''} ${message}`)
   console.log(`${name}${board.id ? ` (${board.id})` : ''}: ${errors.length ? 'FAILED' : 'OK'}`)
@@ -119,9 +123,10 @@ async function fetchBoard(id) {
   return data
 }
 
-const args = process.argv.slice(2)
+const legacy = process.argv.includes('--legacy')
+const args = process.argv.slice(2).filter((a) => a !== '--legacy')
 if (args.length === 0) {
-  console.error('usage: node validate-board.mjs <file.sql|file.json>... | --board <id>')
+  console.error('usage: node validate-board.mjs [--legacy] <file.sql|file.json>... | --board <id>')
   process.exit(2)
 }
 

@@ -30,6 +30,9 @@ export function direction(from, to) {
 // A clue cell splits into stacked halves when it holds two clues.
 export const MAX_CLUES_PER_CELL = 2
 
+// Largest supported grid, per side.
+export const MAX_SIZE = 15
+
 export const ARROWS = { up: '↑', down: '↓', left: '←', right: '→' }
 
 // direction() is pure path geometry (independent of how the board is drawn).
