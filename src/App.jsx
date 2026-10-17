@@ -5,9 +5,8 @@ import BoardLandingPage from './pages/BoardLandingPage'
 import SessionPage from './SessionPage'
 import { NotFound } from './pages/Message'
 
-// Dev-only board editor; `import.meta.env.DEV` is a build-time constant, so the
-// production bundle drops this chunk entirely.
-const AuthorPage = import.meta.env.DEV ? lazy(() => import('./pages/AuthorPage')) : null
+// Authoring area (auth-guarded); lazy so solver visitors never load it or the auth provider.
+const AuthorRoutes = lazy(() => import('./pages/author/AuthorRoutes'))
 
 export default function App() {
   return (
@@ -15,7 +14,7 @@ export default function App() {
       <Route path="/" element={<HomePage />} />
       <Route path="/b/:boardId" element={<BoardLandingPage />} />
       <Route path="/b/:boardId/s/:sessionId" element={<SessionPage />} />
-      {AuthorPage && <Route path="/author" element={<Suspense fallback={null}><AuthorPage /></Suspense>} />}
+      <Route path="/author/*" element={<Suspense fallback={null}><AuthorRoutes /></Suspense>} />
       <Route path="*" element={<NotFound />} />
     </Routes>
   )
