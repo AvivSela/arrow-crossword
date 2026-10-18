@@ -142,6 +142,8 @@ A draft keeps the editor's inline text: `{ clueCellPos, path, clue, answer }`. A
 
 ### `publish_board`: the only way to reach `published`
 
+`publish_board` ships as its own migration, `supabase/migrations/0003_publish_board.sql`, so `0002` stays unchanged once it has been run.
+
 ```sql
 create or replace function publish_board(p_board_id text)
 returns void
