@@ -16,4 +16,6 @@ Design: §1. Type: human. Depends on: none. Blocks the live check of A2.
 - [x] The same POST with body `{}` returns an error (anonymous sign-ins disabled).
 - [ ] Consent screen shows "In production"; verification outcome noted below.
 
+Status: H1 done 2026-10-18, except the consent-screen item above, deliberately deferred. Do it before A10/H4, since in Testing only listed test users can sign in.
+
 Verification note: Left in Testing for now (not In production); publish before real users sign in (needed by A10/H4). Scopes: openid, email, profile only. No verification requested. Email provider and anonymous sign-ins disabled; both curl checks returned errors (email_provider_disabled, anonymous_provider_disabled) on 2026-10-18.
