@@ -8,7 +8,7 @@ export default function HomePage() {
   const [failed, setFailed] = useState(false)
 
   useEffect(() => {
-    supabase.from('boards').select('id, title, rows, cols').eq('status', 'published').order('id')
+    supabase.from('boards').select('id, title, rows, cols').eq('listed', true).order('id')
       .then(({ data, error }) => (error ? setFailed(true) : setBoards(data)))
   }, [])
 

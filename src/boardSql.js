@@ -33,11 +33,12 @@ export function boardToSql(draft) {
 ${grid}
 -- Run this in the Supabase SQL editor (boards has no anon write policy).
 
-insert into boards (id, title, status, rows, cols, cells, placements)
+insert into boards (id, title, status, listed, rows, cols, cells, placements)
 values (
   ${sqlString(b.id)},
   ${sqlString(b.title)},
   'published',
+  true,
   ${b.rows}, ${b.cols},
   ${sqlJson(b.cells, '  ')},
   ${sqlJson(b.placements, '  ')}
@@ -45,6 +46,7 @@ values (
 on conflict (id) do update set
   title = excluded.title,
   status = excluded.status,
+  listed = excluded.listed,
   rows = excluded.rows,
   cols = excluded.cols,
   cells = excluded.cells,

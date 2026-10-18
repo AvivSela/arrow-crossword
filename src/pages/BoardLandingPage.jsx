@@ -12,7 +12,7 @@ export default function BoardLandingPage() {
 
   useEffect(() => {
     setStatus('loading')
-    supabase.from('boards').select('id, title, rows, cols').eq('id', boardId).maybeSingle()
+    supabase.from('boards').select('id, title, rows, cols').eq('id', boardId).eq('status', 'published').maybeSingle()
       .then(({ data, error }) => {
         if (error) return setStatus('error')
         if (!data) return setStatus('missing')

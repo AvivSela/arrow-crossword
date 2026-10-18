@@ -70,7 +70,7 @@ export default function SessionPage() {
     setDismissed(false)
 
     Promise.all([
-      supabase.from('boards').select('*').eq('id', boardId).maybeSingle(),
+      supabase.from('boards').select('*').eq('id', boardId).eq('status', 'published').maybeSingle(),
       supabase.from('solver_sessions').select('*').eq('id', sessionId).maybeSingle(),
     ]).then(([boardRes, sessionRes]) => {
       if (cancelled) return
