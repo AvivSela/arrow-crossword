@@ -1,0 +1,233 @@
+// Route /author/:boardId: loads a board the signed-in author owns, edits it in
+// <BoardEditor> and autosaves it. A non-draft row opens read-only. Saves are
+// debounced and guarded by `updated_at` (optimistic concurrency, design §4.5): zero
+// rows updated means the row changed elsewhere, so autosave stops until the author
+// reloads or overwrites. Every change is also mirrored to localStorage
+// (`author:draft:${id}`) as a safety net for failed saves and closed tabs.
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useParams } from 'react-router-dom'
+import { supabase } from '../../supabaseClient'
+import { fromRow, toRow } from '../../boardDrafts'
+import { validateBoard } from '../../validateBoard'
+import { boardToSql, toBoardRow } from '../../boardSql'
+import { Message, NotFound } from '../Message'
+import BoardEditor from './BoardEditor'
+
+const SAVE_DELAY = 1500
+const RETRY_BASE = 2000
+const RETRY_MAX = 30000
+
+const BUTTON = { fontSize: 14, padding: '4px 10px', borderRadius: 6, border: '1px solid #1a1a1a', cursor: 'pointer', color: '#1a1a1a', background: '#fff' }
+const INPUT = { fontSize: 16, padding: '4px 8px', borderRadius: 6, border: '1px solid #1a1a1a', boxSizing: 'border-box' }
+
+const localKey = (id) => `author:draft:${id}`
+const sameContent = (a, b) => JSON.stringify(toRow(a)) === JSON.stringify(toRow(b))
+
+function readLocal(id) {
+  try {
+    const v = JSON.parse(localStorage.getItem(localKey(id)))
+    return v?.draft && typeof v.dirty === 'boolean' ? v : null
+  } catch {
+    return null
+  }
+}
+
+function writeLocal(id, draft, dirty) {
+  try {
+    localStorage.setItem(localKey(id), JSON.stringify({ draft, dirty }))
+  } catch {
+    // storage blocked: the server copy is still the source of truth
+  }
+}
+
+export default function DraftEditorPage() {
+  const { boardId } = useParams()
+  const [state, setState] = useState({ phase: 'loading' }) // loading | missing | error | ready
+  const [loadKey, setLoadKey] = useState(0)
+
+  useEffect(() => {
+    let active = true
+    setState({ phase: 'loading' })
+    supabase.from('boards').select('*').eq('id', boardId).single().then(({ data, error }) => {
+      if (!active) return
+      if (data) setState({ phase: 'ready', row: data })
+      else if (error?.code === 'PGRST116') setState({ phase: 'missing' }) // zero rows (RLS hides foreign drafts)
+      else setState({ phase: 'error' })
+    })
+    return () => { active = false }
+  }, [boardId, loadKey])
+
+  if (state.phase === 'loading') return <Message>Loading…</Message>
+  if (state.phase === 'missing') return <NotFound message="Board not found." action={{ to: '/author', label: 'My boards' }} />
+  if (state.phase === 'error') return <Message retry>Couldn't load the board.</Message>
+  return <Editor key={`${boardId}:${loadKey}`} row={state.row} onReload={() => setLoadKey((k) => k + 1)} />
+}
+
+const STATUS_TEXT = {
+  saved: 'Saved',
+  saving: 'Saving…',
+  retrying: 'Offline: retrying…',
+  error: 'Save rejected',
+}
+
+function Editor({ row, onReload }) {
+  const id = row.id
+  const readOnly = row.status !== 'draft'
+  const serverDraft = useMemo(() => fromRow(row), [row])
+
+  // A local copy with unsaved edits that differs from the server's is offered, not applied.
+  const [restorable, setRestorable] = useState(() => {
+    if (readOnly) return null
+    const local = readLocal(id)
+    return local?.dirty && !sameContent(local.draft, serverDraft) ? local.draft : null
+  })
+  const [draft, setDraft] = useState(serverDraft)
+  const [status, setStatus] = useState('saved') // saved | saving | retrying | error | conflict
+  const [detail, setDetail] = useState('')
+  const [message, setMessage] = useState('')
+
+  const draftRef = useRef(draft)
+  const loadedAt = useRef(row.updated_at)
+  const timer = useRef(null)
+  const inFlight = useRef(false)
+  const failures = useRef(0)
+  const halted = useRef(false) // conflict: no autosave until the author decides
+  const dirty = useRef(false)
+
+  const save = useCallback(async () => {
+    clearTimeout(timer.current)
+    if (inFlight.current || halted.current) return
+    const sent = draftRef.current
+    inFlight.current = true
+    setStatus('saving')
+    const { data, error } = await supabase
+      .from('boards').update(toRow(sent)).eq('id', id).eq('updated_at', loadedAt.current).select('updated_at')
+    inFlight.current = false
+
+    if (error) {
+      // No error code means the request never reached the server (offline): keep retrying.
+      // A code means the server refused it (e.g. empty title): wait for the next edit.
+      if (error.code) {
+        failures.current = 0
+        setDetail(error.message)
+        setStatus('error')
+      } else {
+        failures.current += 1
+        setStatus('retrying')
+        timer.current = setTimeout(save, Math.min(RETRY_BASE * 2 ** (failures.current - 1), RETRY_MAX))
+      }
+      return
+    }
+    if (!data?.length) {
+      halted.current = true
+      setStatus('conflict')
+      return
+    }
+    failures.current = 0
+    loadedAt.current = data[0].updated_at
+    if (draftRef.current !== sent) {
+      timer.current = setTimeout(save, SAVE_DELAY) // edited while saving
+      setStatus('saving')
+    } else {
+      dirty.current = false
+      writeLocal(id, sent, false)
+      setStatus('saved')
+    }
+  }, [id])
+
+  const onChange = useCallback((next) => {
+    draftRef.current = next
+    dirty.current = true
+    setDraft(next)
+    writeLocal(id, next, true)
+    if (halted.current) return
+    setStatus((s) => (s === 'retrying' ? s : 'saving'))
+    clearTimeout(timer.current)
+    timer.current = setTimeout(save, SAVE_DELAY)
+  }, [id, save])
+
+  useEffect(() => {
+    const online = () => {
+      if (dirty.current && !halted.current && !inFlight.current) save()
+    }
+    window.addEventListener('online', online)
+    return () => {
+      window.removeEventListener('online', online)
+      clearTimeout(timer.current)
+    }
+  }, [save])
+
+  async function overwrite() {
+    const { data, error } = await supabase.from('boards').select('updated_at').eq('id', id).single()
+    if (error || !data) {
+      setMessage('Could not re-read the board; try again')
+      return
+    }
+    loadedAt.current = data.updated_at
+    halted.current = false
+    setMessage('')
+    save()
+  }
+
+  function reload() {
+    try {
+      localStorage.removeItem(localKey(id))
+    } catch {
+      // nothing to clear
+    }
+    onReload()
+  }
+
+  function restore() {
+    onChange(restorable)
+    setRestorable(null)
+  }
+
+  const board = useMemo(() => toBoardRow(draft), [draft])
+  const { errors } = useMemo(() => validateBoard(board), [board])
+  const sql = useMemo(() => boardToSql(draft), [draft])
+
+  async function copySql() {
+    try {
+      await navigator.clipboard.writeText(sql)
+      setMessage('SQL copied')
+    } catch {
+      setMessage('Copy blocked by the browser: select the text below and copy it')
+    }
+  }
+
+  return (
+    <BoardEditor value={draft} onChange={onChange} readOnly={readOnly}>
+      {readOnly ? (
+        <p role="status" style={{ margin: 0, fontSize: 13 }}>This board is {row.status}: read-only.</p>
+      ) : (
+        <>
+          {restorable && (
+            <div role="alert" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', fontSize: 13 }}>
+              <span>Unsaved edits from this browser were found.</span>
+              <button type="button" onClick={restore} style={BUTTON}>Restore them</button>
+              <button type="button" onClick={() => setRestorable(null)} style={BUTTON}>Discard</button>
+            </div>
+          )}
+          {status === 'conflict' ? (
+            <div role="alert" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', fontSize: 13 }}>
+              <span>This board changed elsewhere. Your edits are kept here but not saved.</span>
+              <button type="button" onClick={reload} style={BUTTON}>Reload</button>
+              <button type="button" onClick={overwrite} style={BUTTON}>Overwrite</button>
+            </div>
+          ) : (
+            <p role="status" style={{ margin: 0, fontSize: 13 }}>
+              {STATUS_TEXT[status]}{status === 'error' && detail ? `: ${detail}` : ''}
+            </p>
+          )}
+        </>
+      )}
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <button type="button" onClick={copySql} disabled={errors.length > 0} style={{ ...BUTTON, opacity: errors.length ? 0.5 : 1, cursor: errors.length ? 'not-allowed' : 'pointer' }}>Copy SQL</button>
+      </div>
+      {message && <p role="status" style={{ margin: 0, fontSize: 13 }}>{message}</p>}
+      <textarea readOnly value={sql} dir="ltr" rows={14} style={{ ...INPUT, fontFamily: 'monospace', fontSize: 12, width: '100%' }} />
+    </BoardEditor>
+  )
+}
