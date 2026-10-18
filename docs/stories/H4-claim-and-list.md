@@ -18,6 +18,6 @@ Type: human. Depends on: A10 merged and deployed.
 - [ ] `board-1..3` appear in My boards and can be forked.
 - [ ] A published board is invisible on `/` until you list it, then visible.
 - [ ] A removed board no longer loads for anonymous visitors.
-- [ ] Google consent screen is in production before you invite anyone (H1 note).
+- [ ] "Allow new users to sign up" is set the way you want before you invite anyone (H1 note; Google's consent screen status does not gate sign-in).
 
 Epic complete. Move the authoring items in `BACKLOG.md` to Done.
