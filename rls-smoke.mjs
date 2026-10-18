@@ -67,7 +67,7 @@ const { data: session, error: sessionError } = await supabase
 report(!sessionError && session?.filled_cells?.['0,0'] === 'א', 'set_cell wrote the letter',
   sessionError?.message ?? JSON.stringify(session?.filled_cells))
 
-// 4. publish_board rejected for anon (the RPC arrives with 0003)
+// 4. publish_board must be denied to anon once 0003 is deployed (42501); SKIP while the RPC is missing
 const pub = await supabase.rpc('publish_board', { p_board_id: target.id })
 if (pub.error?.code === 'PGRST202') {
   console.log('SKIP publish_board (not deployed)')

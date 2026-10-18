@@ -181,4 +181,90 @@ begin;
     raise exception 'UNEXPECTED SUCCESS: anon deleted';
   exception when insufficient_privilege then null; end $$;
   -- DO (permission denied for table boards; checked before any row is looked at)
+
+  ---------------------------------------------------------------- publish_board (0003)
+  -- Needs 0003. Author A freezes a draft with two inline-text placements.
+  reset role;
+  set local role authenticated;
+  select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
+  -- returns the claims json
+
+  insert into boards (title, rows, cols, cells, placements) values
+    ('pub', 2, 4, '[[{"role":"open"},{"role":"open"},{"role":"open"},{"role":"open"}],[{"role":"open"},{"role":"open"},{"role":"open"},{"role":"open"}]]',
+     '[{"id":"zz","clueCellPos":{"r":0,"c":0},"path":[{"r":0,"c":1},{"r":0,"c":2},{"r":0,"c":3}],"clue":"  first clue  ","answer":"א ב\tג"},
+       {"id":"yy","clueCellPos":{"r":1,"c":0},"path":[{"r":1,"c":1},{"r":1,"c":2}],"clue":"second","answer":"דה","snapshot":{"clue":"IGNORED","answer":"X","length":99}}]'),
+    ('pub-empty', 1, 1, '[[{"role":"open"}]]', '[]'),
+    ('pub-long', 1, 3, '[[{"role":"open"},{"role":"open"},{"role":"open"}]]',
+     ('[{"clueCellPos":{"r":0,"c":0},"path":[{"r":0,"c":1},{"r":0,"c":2}],"clue":"' || repeat('x', 201) || '","answer":"אב"}]')::jsonb);
+  -- INSERT 0 3
+
+  select set_config('test.id_pub',   (select id from boards where title = 'pub'),       true),
+         set_config('test.id_empty', (select id from boards where title = 'pub-empty'), true),
+         set_config('test.id_long',  (select id from boards where title = 'pub-long'),  true);
+  -- one row with the three ids
+
+  -- author B cannot publish A's board (same message as for a missing id)
+  select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000b2","role":"authenticated"}', true);
+  -- returns the claims json
+
+  do $$ begin
+    perform publish_board(current_setting('test.id_pub'));
+    raise exception 'UNEXPECTED SUCCESS: B published A''s board';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'board not found' then raise exception 'wrong error: %', sqlerrm; end if;
+  end $$;
+  -- DO (board not found)
+
+  select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
+  -- returns the claims json
+
+  do $$ begin
+    perform publish_board(current_setting('test.id_empty'));
+    raise exception 'UNEXPECTED SUCCESS: empty board published';
+  exception when raise_exception then
+    if sqlerrm <> 'a board needs at least one clue' then raise exception 'wrong error: %', sqlerrm; end if;
+  end $$;
+  -- DO (a board needs at least one clue)
+
+  do $$ begin
+    perform publish_board(current_setting('test.id_long'));
+    raise exception 'UNEXPECTED SUCCESS: 201-character clue published';
+  exception when raise_exception then
+    if sqlerrm <> 'clues must be 1-200 characters with no control characters' then
+      raise exception 'wrong error: %', sqlerrm;
+    end if;
+  end $$;
+  -- DO (clues must be 1-200 characters with no control characters)
+
+  select publish_board(current_setting('test.id_pub'));
+  -- 1 row (void)
+
+  select status, listed, published_at is not null as has_published_at
+    from boards where id = current_setting('test.id_pub');
+  -- status 'published', listed false, has_published_at true
+
+  do $$ declare pl jsonb; begin
+    select placements into pl from boards where id = current_setting('test.id_pub');
+    if pl -> 0 ->> 'id' <> 'p1' or pl -> 1 ->> 'id' <> 'p2' then
+      raise exception 'ids are %, %', pl -> 0 ->> 'id', pl -> 1 ->> 'id'; end if;
+    if pl -> 0 -> 'snapshot' ->> 'clue' <> 'first clue' then
+      raise exception 'clue not trimmed: [%]', pl -> 0 -> 'snapshot' ->> 'clue'; end if;
+    if pl -> 0 -> 'snapshot' ->> 'answer' <> 'אבג' then
+      raise exception 'answer whitespace not stripped: [%]', pl -> 0 -> 'snapshot' ->> 'answer'; end if;
+    if (pl -> 0 -> 'snapshot' ->> 'length')::int <> 3 then
+      raise exception 'length of p1 is %', pl -> 0 -> 'snapshot' ->> 'length'; end if;
+    if pl -> 1 -> 'snapshot' ->> 'clue' <> 'second' or pl -> 1 -> 'snapshot' ->> 'answer' <> 'דה'
+       or (pl -> 1 -> 'snapshot' ->> 'length')::int <> 2 then
+      raise exception 'client-supplied snapshot was not ignored: %', pl -> 1 -> 'snapshot'; end if;
+    if (pl -> 0) ? 'clue' or (pl -> 0) ? 'answer' then
+      raise exception 'inline clue/answer left on the published placement'; end if;
+  end $$;
+  -- DO (p1, p2; snapshot.clue 'first clue'/'second', snapshot.answer 'אבג'/'דה', length 3/2; client snapshot ignored)
+
+  do $$ declare n int; begin
+    update boards set title = 'x' where id = current_setting('test.id_pub');
+    get diagnostics n = row_count;
+    if n <> 0 then raise exception 'UNEXPECTED SUCCESS: owner edited the published board (% row(s))', n; end if;
+  end $$;
+  -- DO (0 rows updated: the published row is locked)
 rollback;
