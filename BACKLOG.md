@@ -42,7 +42,7 @@ Future features, consolidated from the design docs. Not in build order unless no
 - ~~Board editor, simple version~~ Done as the dev-only `/author` page: visual grid/clue/path editor with live validation that exports the same SQL scripts as `add_board_*.sql` (see `CLAUDE.md`). Follow-ups:
   - Load an existing board (by id, from Supabase) for editing
   - Move/reorder clues without re-drawing the path
-- Board editor with a draft/published toggle and snapshot-on-publish (the real, auth-backed version; needs auth first)
+- ~~Board editor with a draft/published toggle and snapshot-on-publish~~ Done as the authoring epic (`docs/authoring-design.md`): Google sign-in, server-persisted drafts at `/author`, Fork, and `publish_board` (see `CLAUDE.md`). Published boards stay unlisted until listed in the SQL editor.
 - Placements carry a `clueId` resolved against the bank
 - Validation rules enforced on write (length match, in-bounds, adjacency, crossing agreement, 2 clues per cell) — `validate-board.mjs` covers these pre-paste; on-write enforcement and the bank rules remain
 - Clue metadata for discovery: tags, difficulty, category, dialect (spec)
