@@ -8,6 +8,7 @@ import { supabase } from '../../supabaseClient'
 import { MAX_SIZE } from '../../boardRender'
 import { blankCells } from './BoardEditor'
 import { Message } from '../Message'
+import { forkBoard, insertErrorMessage } from './boardActions'
 
 const BUTTON = { fontSize: 14, padding: '4px 10px', borderRadius: 6, border: '1px solid #1a1a1a', cursor: 'pointer', color: '#1a1a1a', background: '#fff' }
 const BIG_BUTTON = { fontSize: 16, minHeight: 44, padding: '0 20px' }
@@ -25,13 +26,6 @@ function relativeTime(iso) {
       return `${n} ${name}${n === 1 ? '' : 's'} ago`
     }
   }
-}
-
-function insertErrorMessage(e) {
-  if (e.code === '54000' || /board limit/i.test(e.message ?? '')) {
-    return 'You have reached the limit of 50 boards. Delete a draft to make room.'
-  }
-  return e.message
 }
 
 function NewBoardForm({ onCancel }) {
@@ -87,6 +81,7 @@ function Badges({ board }) {
 }
 
 function BoardRow({ board, onDeleted }) {
+  const navigate = useNavigate()
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -100,6 +95,13 @@ function BoardRow({ board, onDeleted }) {
     else if (!data?.length) setError('Could not delete this board.')
     else { onDeleted(board.id); return }
     setBusy(false)
+  }
+
+  async function fork() {
+    setBusy(true)
+    setError('')
+    const result = await forkBoard(board.id)
+    if (result.error) { setError(result.error); setBusy(false) } else navigate(`/author/${result.id}`)
   }
 
   return (
@@ -117,6 +119,7 @@ function BoardRow({ board, onDeleted }) {
       ) : (
         <button onClick={() => setConfirming(true)} style={BUTTON}>Delete</button>
       ))}
+      {board.status === 'published' && <button onClick={fork} disabled={busy} style={BUTTON}>Fork</button>}
       {error && <span role="alert" style={{ flexBasis: '100%' }}>{error}</span>}
     </li>
   )

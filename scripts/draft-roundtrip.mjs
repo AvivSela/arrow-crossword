@@ -4,7 +4,7 @@
 //   node scripts/draft-roundtrip.mjs
 
 import { strict as assert } from 'node:assert'
-import { fromRow, toRow } from '../src/boardDrafts.js'
+import { forkRow, fromRow, toRow } from '../src/boardDrafts.js'
 
 const open = { role: 'open' }
 const draft = {
@@ -37,5 +37,13 @@ assert.deepEqual(fromRow({ id: draft.id, ...row }), draft)
 // A published row (frozen snapshots) reads into the same editor shape.
 const published = { id: 'b-x', ...row, placements: row.placements.map((p, i) => ({ id: `p${i + 1}`, clueCellPos: p.clueCellPos, path: p.path, snapshot: { clue: p.clue, answer: p.answer, length: p.path.length } })) }
 assert.deepEqual(fromRow(published).placements, draft.placements)
+
+// Fork: a published row becomes a draft row with inline text, no ids and no snapshot,
+// and opens in the editor with the same clues and answers.
+const fork = forkRow(published)
+assert.deepEqual(Object.keys(fork).sort(), ['cells', 'cols', 'placements', 'rows', 'title'])
+for (const p of fork.placements) assert.deepEqual(Object.keys(p).sort(), ['answer', 'clue', 'clueCellPos', 'path'])
+assert.deepEqual(fromRow({ id: 'b-new', ...fork }).placements, fromRow(published).placements)
+assert.equal(fork.title, published.title)
 
 console.log('draft-roundtrip: ok')

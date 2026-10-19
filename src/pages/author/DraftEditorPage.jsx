@@ -6,13 +6,15 @@
 // (`author:draft:${id}`) as a safety net for failed saves and closed tabs.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../../supabaseClient'
+import { useAuth } from '../../auth/AuthProvider'
 import { fromRow, toRow } from '../../boardDrafts'
 import { validateBoard } from '../../validateBoard'
 import { boardToSql, toBoardRow } from '../../boardSql'
 import { Message, NotFound } from '../Message'
 import BoardEditor from './BoardEditor'
+import { forkBoard } from './boardActions'
 
 const SAVE_DELAY = 1500
 const RETRY_BASE = 2000
@@ -74,6 +76,10 @@ const STATUS_TEXT = {
 function Editor({ row, onReload }) {
   const id = row.id
   const readOnly = row.status !== 'draft'
+  const { user } = useAuth()
+  const navigate = useNavigate()
+  const [forking, setForking] = useState(false)
+  const canFork = row.status === 'published' && row.owner_id === user.id
   const serverDraft = useMemo(() => fromRow(row), [row])
 
   // A local copy with unsaved edits that differs from the server's is offered, not applied.
@@ -188,6 +194,13 @@ function Editor({ row, onReload }) {
   const { errors } = useMemo(() => validateBoard(board), [board])
   const sql = useMemo(() => boardToSql(draft), [draft])
 
+  async function fork() {
+    setForking(true)
+    setMessage('')
+    const result = await forkBoard(id)
+    if (result.error) { setMessage(result.error); setForking(false) } else navigate(`/author/${result.id}`)
+  }
+
   async function copySql() {
     try {
       await navigator.clipboard.writeText(sql)
@@ -200,7 +213,14 @@ function Editor({ row, onReload }) {
   return (
     <BoardEditor value={draft} onChange={onChange} readOnly={readOnly}>
       {readOnly ? (
-        <p role="status" style={{ margin: 0, fontSize: 13 }}>This board is {row.status}: read-only.</p>
+        <div role="status" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', fontSize: 13 }}>
+          <span>
+            {row.status === 'published'
+              ? `This board is published, ${row.listed ? 'listed' : 'unlisted'}: read-only.`
+              : `This board is ${row.status}: read-only.`}
+          </span>
+          {canFork && <button type="button" onClick={fork} disabled={forking} style={BUTTON}>Fork</button>}
+        </div>
       ) : (
         <>
           {restorable && (

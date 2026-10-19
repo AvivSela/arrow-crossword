@@ -36,3 +36,20 @@ export function toRow(draft) {
     })),
   }
 }
+
+// A published row as a new draft's writable columns (design §3, "Fork is client-side"):
+// the frozen snapshot text becomes inline text, and no ids or `snapshot` carry over.
+export function forkRow(publishedRow) {
+  return {
+    title: publishedRow.title,
+    rows: publishedRow.rows,
+    cols: publishedRow.cols,
+    cells: publishedRow.cells,
+    placements: publishedRow.placements.map((p) => ({
+      clueCellPos: p.clueCellPos,
+      path: p.path,
+      clue: p.snapshot.clue,
+      answer: p.snapshot.answer,
+    })),
+  }
+}
