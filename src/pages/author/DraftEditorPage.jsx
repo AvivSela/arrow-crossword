@@ -92,6 +92,8 @@ function Editor({ row, onReload }) {
   const [status, setStatus] = useState('saved') // saved | saving | retrying | error | conflict
   const [detail, setDetail] = useState('')
   const [message, setMessage] = useState('')
+  const [confirmingPublish, setConfirmingPublish] = useState(false)
+  const [publishing, setPublishing] = useState(false)
 
   const draftRef = useRef(draft)
   const loadedAt = useRef(row.updated_at)
@@ -176,6 +178,39 @@ function Editor({ row, onReload }) {
     save()
   }
 
+  // Resolves true once nothing is left unsaved. Cancels the debounce, waits out an in-flight
+  // save, and saves again if the draft changed meanwhile.
+  async function flushSave() {
+    for (let i = 0; i < 5; i++) {
+      clearTimeout(timer.current)
+      while (inFlight.current) await new Promise((r) => setTimeout(r, 50))
+      if (halted.current) return false
+      if (!dirty.current) return true
+      await save()
+    }
+    return !dirty.current && !halted.current
+  }
+
+  async function publish() {
+    setPublishing(true)
+    setMessage('')
+    if (!(await flushSave())) {
+      setMessage('Could not save the latest edits; fix that before publishing')
+      setConfirmingPublish(false)
+      setPublishing(false)
+      return
+    }
+    const { error } = await supabase.rpc('publish_board', { p_board_id: id })
+    if (!error) {
+      navigate(`/b/${id}`, { state: { published: true } })
+      return
+    }
+    setConfirmingPublish(false)
+    setPublishing(false)
+    if (error.message.includes('only a draft can be published')) onReload()
+    else setMessage(error.message)
+  }
+
   function reload() {
     try {
       localStorage.removeItem(localKey(id))
@@ -192,6 +227,7 @@ function Editor({ row, onReload }) {
 
   const board = useMemo(() => toBoardRow(draft), [draft])
   const { errors } = useMemo(() => validateBoard(board), [board])
+  const publishBlocked = errors.length > 0 || status !== 'saved' || publishing
   const sql = useMemo(() => boardToSql(draft), [draft])
 
   async function fork() {
@@ -242,6 +278,30 @@ function Editor({ row, onReload }) {
             </p>
           )}
         </>
+      )}
+      {!readOnly && (
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', fontSize: 13 }}>
+          {confirmingPublish ? (
+            <>
+              <span>Publishing locks this board; to change it later you fork. It will be unlisted: only people with the link can play.</span>
+              <button type="button" onClick={publish} disabled={publishing} style={BUTTON}>{publishing ? 'Publishing…' : 'Publish'}</button>
+              <button type="button" onClick={() => setConfirmingPublish(false)} disabled={publishing} style={BUTTON}>Cancel</button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => setConfirmingPublish(true)}
+                disabled={publishBlocked}
+                style={{ ...BUTTON, opacity: publishBlocked ? 0.5 : 1, cursor: publishBlocked ? 'not-allowed' : 'pointer' }}
+              >
+                Publish
+              </button>
+              {errors.length > 0 && <span>Fix the {errors.length} validation error{errors.length === 1 ? '' : 's'} above to publish.</span>}
+              {errors.length === 0 && status !== 'saved' && <span>Waiting for the draft to save.</span>}
+            </>
+          )}
+        </div>
       )}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <button type="button" onClick={copySql} disabled={errors.length > 0} style={{ ...BUTTON, opacity: errors.length ? 0.5 : 1, cursor: errors.length ? 'not-allowed' : 'pointer' }}>Copy SQL</button>
