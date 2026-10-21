@@ -6,11 +6,12 @@
 --   · · · ·
 -- Run this in the Supabase SQL editor (boards has no anon write policy).
 
-insert into boards (id, title, status, rows, cols, cells, placements)
+insert into boards (id, title, status, listed, rows, cols, cells, placements)
 values (
   'golden-board',
   'לוח בדיקה',
   'published',
+  true,
   3, 4,
   '[
     [
@@ -136,6 +137,7 @@ values (
 on conflict (id) do update set
   title = excluded.title,
   status = excluded.status,
+  listed = excluded.listed,
   rows = excluded.rows,
   cols = excluded.cols,
   cells = excluded.cells,
