@@ -419,7 +419,7 @@ export default function SessionPage() {
                       </div>
                     ))}
                     {clues.map((clue, i) => (
-                      <Arrow key={clue.placement.id} entry={clue.arrowDirection} turn={clue.turnDirection} slot={i} orientation={orientation} />
+                      <Arrow key={clue.placement.id} entry={clue.arrowDirection} turn={clue.turnDirection} slot={i} orientation={orientation} inset={0.5} />
                     ))}
                   </div>
                 )
