@@ -51,7 +51,7 @@ export default function SessionPage() {
   const [dismissed, setDismissed] = useState(false)
   const { start: playAgain, starting: playingAgain, failed: playAgainFailed } = useStartSession(boardId)
   const inputRef = useRef(null)
-  const { name: myName, others, rename, notice } = usePlayers(sessionId)
+  const { name: myName, clientId, others, rename, notice } = usePlayers(sessionId)
 
   useEffect(() => {
     let cancelled = false
@@ -343,7 +343,7 @@ export default function SessionPage() {
       <div className="sv-rule"><bdi dir="ltr">{rows}×{cols}</bdi></div>
       <div className="sv-toolbar" dir="rtl">
         <div className="sv-toolbar-row">
-          <PlayerBadge name={myName} onRename={rename} />
+          <PlayerBadge name={myName} clientId={clientId} onRename={rename} />
           <PlayerChips others={others} />
           <InviteButton title={board.title} />
         </div>

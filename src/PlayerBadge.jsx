@@ -9,15 +9,19 @@ const clean = (s) => String(s ?? '').trim().replace(/\s+/g, ' ')
 const norm = (s) => clean(s).toLowerCase()
 const validName = (s) => typeof s === 'string' && s.length >= 1 && s.length <= MAX_NAME && /^[\p{L}\p{N} ]+$/u.test(s)
 
-const colorFor = (name) => {
-  // FNV-1a plus a final avalanche, so names differing by one character (like
-  // "41" and "42") still land on very different hues.
+const SLOTS = ['sky', 'pink', 'sunshine', 'teal']
+
+// Chip colour from the clientId alone, so it never changes when others join,
+// leave or reconnect and every browser computes the same one.
+export const slotFor = (clientId) => {
+  // FNV-1a plus a final avalanche, so ids differing by one character still
+  // land on different slots.
   let h = 0x811c9dc5
-  for (const ch of norm(name)) h = Math.imul(h ^ ch.codePointAt(0), 0x01000193)
+  for (const ch of String(clientId)) h = Math.imul(h ^ ch.codePointAt(0), 0x01000193)
   h ^= h >>> 16
   h = Math.imul(h, 0x85ebca6b)
   h ^= h >>> 13
-  return `hsl(${(h >>> 0) % 360}, 70%, 80%)`
+  return SLOTS[(h >>> 0) % SLOTS.length]
 }
 
 function newClientId() {
@@ -151,13 +155,11 @@ export function usePlayers(sessionId) {
     return null
   }, [sessionId, clientId, publish])
 
-  return { name, others, rename, notice }
+  return { name, clientId, others, rename, notice }
 }
 
-const chipBase = { fontSize: 16, padding: '8px 12px', minHeight: 44, boxSizing: 'border-box', display: 'inline-flex', alignItems: 'center', gap: 4, border: '1px solid #1a1a1a' }
-
 // My own chip. Tap to rename.
-export default function PlayerBadge({ name, onRename }) {
+export default function PlayerBadge({ name, clientId, onRename }) {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
   const [error, setError] = useState(null)
@@ -185,12 +187,12 @@ export default function PlayerBadge({ name, onRename }) {
             aria-invalid={!!error}
             onChange={(e) => { setDraft(e.target.value); setError(null) }}
             onKeyDown={(e) => { if (e.key === 'Escape') cancel() }}
-            style={{ fontSize: 16, width: 110, minHeight: 44, boxSizing: 'border-box', padding: '0 8px' }}
+            className="sv-field"
           />
-          <button type="submit" style={{ fontSize: 16, minHeight: 44, padding: '0 12px' }}>שמור</button>
-          <button type="button" onClick={cancel} style={{ fontSize: 16, minHeight: 44, padding: '0 12px' }}>ביטול</button>
+          <button type="submit" className="sv-btn">שמור</button>
+          <button type="button" onClick={cancel} className="sv-btn">ביטול</button>
         </span>
-        {error && <span role="alert" style={{ fontSize: 13, color: '#b00020' }}>{error}</span>}
+        {error && <span role="alert" style={{ fontSize: 13, color: 'var(--tomato-deep)' }}>{error}</span>}
       </form>
     )
   }
@@ -200,10 +202,10 @@ export default function PlayerBadge({ name, onRename }) {
       type="button"
       onClick={start}
       aria-label={`אתה ${name}, לחיצה לשינוי שם`}
-      style={{ ...chipBase, background: colorFor(name), color: 'inherit', cursor: 'pointer' }}
+      className={`sv-chip sv-chip--me sv-chip--${slotFor(clientId)}`}
     >
       אתה{' '}
-      <bdi dir="auto" style={{ fontWeight: 700 }}>{name}</bdi>
+      <bdi dir="auto">{name}</bdi>
     </button>
   )
 }
@@ -213,18 +215,18 @@ export function PlayerChips({ others }) {
   const shown = others.slice(0, MAX_CHIPS)
   const extra = others.length - shown.length
   return (
-    <div dir="rtl" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, justifyContent: 'center' }}>
+    <div dir="rtl" className="sv-chips">
       {shown.map((o) => (
         <span
           key={o.clientId}
           aria-label={`שחקן ${o.name}`}
-          style={{ fontSize: 13, padding: '2px 8px', border: '1px solid #1a1a1a', background: colorFor(o.name) }}
+          className={`sv-chip sv-chip--${slotFor(o.clientId)}`}
         >
-          <bdi dir="auto" style={{ fontWeight: 700 }}>{o.name}</bdi>
+          <bdi dir="auto">{o.name}</bdi>
         </span>
       ))}
       {extra > 0 && (
-        <span style={{ fontSize: 13, padding: '2px 8px' }}>
+        <span className="sv-chip-more">
           <bdi dir="ltr">+{extra}</bdi>
         </span>
       )}
