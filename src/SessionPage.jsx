@@ -26,8 +26,6 @@ const ARROW_KEYS = {
   ArrowRight: [0, -1],
 }
 
-const TOOL_BUTTON = { fontSize: 14, padding: '4px 10px', borderRadius: 6, border: '1px solid #1a1a1a', cursor: 'pointer', color: '#1a1a1a' }
-
 export default function SessionPage() {
   const { boardId, sessionId } = useParams()
   const [board, setBoard] = useState(null)
@@ -337,63 +335,70 @@ export default function SessionPage() {
       className={cx('sv-page', solved && 'sv-page--solved')}
       style={{ '--section': section.color, '--section-ink': section.ink, '--title-shadow': section.shadow }}
     >
-      <div style={{ position: 'relative', display: 'flex', gap: 8, alignItems: 'center' }} dir="rtl">
-        <PlayerBadge name={myName} onRename={rename} />
-        <button
-          type="button"
-          onMouseDown={keepFocus}
-          onClick={() => { setPencilMode((m) => !m); focusInput() }}
-          disabled={solved}
-          aria-pressed={pencilMode}
-          title="Pencil mode (Alt+P)"
-          style={{ fontSize: 14, padding: '4px 10px', borderRadius: 6, border: '1px solid #1a1a1a', cursor: 'pointer', background: pencilMode ? 'var(--sunshine)' : '#fff', color: '#1a1a1a' }}
-        >
-          ✎ עיפרון
-        </button>
-        {[['check', 'בדיקה'], ['reveal', 'חשיפה']].map(([name, label]) => (
+      {board.title?.trim() && (
+        <header className="sv-header">
+          <h1 className="sv-title">{board.title}</h1>
+        </header>
+      )}
+      <div className="sv-rule"><bdi dir="ltr">{rows}×{cols}</bdi></div>
+      <div className="sv-toolbar" dir="rtl">
+        <div className="sv-toolbar-row">
+          <PlayerBadge name={myName} onRename={rename} />
+          <PlayerChips others={others} />
+          <InviteButton title={board.title} />
+        </div>
+        <div className="sv-toolbar-row">
           <button
-            key={name}
             type="button"
             onMouseDown={keepFocus}
-            onClick={() => setMenu((m) => (m === name ? null : name))}
-            disabled={solved || !activePlacement}
-            aria-expanded={menu === name || menu?.reveal != null && name === 'reveal'}
-            style={{ ...TOOL_BUTTON, background: '#fff' }}
+            onClick={() => { setPencilMode((m) => !m); focusInput() }}
+            disabled={solved}
+            aria-pressed={pencilMode}
+            title="Pencil mode (Alt+P)"
+            className="sv-btn"
           >
-            {label}
+            ✎ עיפרון
           </button>
-        ))}
-        <InviteButton title={board.title} />
-        <SessionMenu boardId={boardId} solved={solved} />
+          {[['check', 'בדיקה'], ['reveal', 'חשיפה']].map(([name, label]) => (
+            <button
+              key={name}
+              type="button"
+              onMouseDown={keepFocus}
+              onClick={() => setMenu((m) => (m === name ? null : name))}
+              disabled={solved || !activePlacement}
+              aria-expanded={menu === name || menu?.reveal != null && name === 'reveal'}
+              className="sv-btn"
+            >
+              {label}
+            </button>
+          ))}
+          <SessionMenu boardId={boardId} solved={solved} />
+        </div>
         {menu && !solved && activePlacement && (
-          <div
-            role="menu"
-            style={{ position: 'absolute', top: '100%', insetInlineStart: 0, marginTop: 4, zIndex: 5, display: 'flex', gap: 6, alignItems: 'center', padding: 6, background: '#fff', border: '1px solid #1a1a1a', borderRadius: 6, fontSize: 14 }}
-          >
+          <div role="menu" className="sv-menu sv-popover">
             {menu === 'check' && (
               <>
-                <button type="button" onMouseDown={keepFocus} onClick={() => checkScope('cell')} style={TOOL_BUTTON}>תא</button>
-                <button type="button" onMouseDown={keepFocus} onClick={() => checkScope('word')} style={TOOL_BUTTON}>מילה</button>
+                <button type="button" onMouseDown={keepFocus} onClick={() => checkScope('cell')} className="sv-btn">תא</button>
+                <button type="button" onMouseDown={keepFocus} onClick={() => checkScope('word')} className="sv-btn">מילה</button>
               </>
             )}
             {menu === 'reveal' && (
               <>
-                <button type="button" onMouseDown={keepFocus} onClick={() => setMenu({ reveal: 'cell' })} style={TOOL_BUTTON}>תא</button>
-                <button type="button" onMouseDown={keepFocus} onClick={() => setMenu({ reveal: 'word' })} style={TOOL_BUTTON}>מילה</button>
+                <button type="button" onMouseDown={keepFocus} onClick={() => setMenu({ reveal: 'cell' })} className="sv-btn">תא</button>
+                <button type="button" onMouseDown={keepFocus} onClick={() => setMenu({ reveal: 'word' })} className="sv-btn">מילה</button>
               </>
             )}
             {menu.reveal && (
               <>
                 <span>לחשוף {menu.reveal === 'cell' ? 'את התא' : 'את המילה'}?</span>
-                <button type="button" onMouseDown={keepFocus} onClick={() => revealScope(menu.reveal)} style={{ ...TOOL_BUTTON, background: 'var(--sunshine)' }}>חשוף</button>
-                <button type="button" onMouseDown={keepFocus} onClick={() => setMenu(null)} style={{ ...TOOL_BUTTON, background: '#fff' }}>ביטול</button>
+                <button type="button" onMouseDown={keepFocus} onClick={() => revealScope(menu.reveal)} className="sv-btn sv-btn--danger">חשוף</button>
+                <button type="button" onMouseDown={keepFocus} onClick={() => setMenu(null)} className="sv-btn">ביטול</button>
               </>
             )}
           </div>
         )}
       </div>
       {notice && <p dir="rtl" role="status" style={{ margin: 0, fontSize: 14 }}>{notice}</p>}
-      <PlayerChips others={others} />
       {solved && dismissed && <p dir="rtl" style={{ margin: 0, fontWeight: 700 }}>פתרתם! ✓</p>}
       <div className="sv-frame" style={{ '--cols': cols }}>
         <div className="sv-grid" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>

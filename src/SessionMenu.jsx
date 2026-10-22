@@ -2,8 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useStartSession } from './sessions'
 
-const item = { display: 'flex', alignItems: 'center', minHeight: 44, padding: '0 12px', boxSizing: 'border-box', width: '100%', fontSize: 16, textAlign: 'start', color: 'inherit', textDecoration: 'none', background: 'none', border: 'none', cursor: 'pointer' }
-
 export default function SessionMenu({ boardId, solved }) {
   const [open, setOpen] = useState(false)
   const [confirming, setConfirming] = useState(false)
@@ -31,32 +29,32 @@ export default function SessionMenu({ boardId, solved }) {
   const onNewSession = () => (solved ? start() : setConfirming(true))
 
   return (
-    <div ref={rootRef}>
+    <div ref={rootRef} className="sv-menu-root">
       <button
         onClick={() => (open ? close() : setOpen(true))}
         aria-label="תפריט"
         aria-haspopup="menu"
         aria-expanded={open}
-        style={{ fontSize: 20, minWidth: 44, minHeight: 44 }}
+        className="sv-btn"
       >
         ⋯
       </button>
       {open && (
-        <div role="menu" dir="rtl" style={{ position: 'absolute', top: '100%', left: '50%', transform: 'translateX(-50%)', marginTop: 4, width: 260, maxWidth: 'calc(100vw - 16px)', background: '#fff', border: '1px solid #1a1a1a', borderRadius: 4, zIndex: 5, boxShadow: '0 4px 12px rgba(0,0,0,0.2)' }}>
+        <div role="menu" dir="rtl" className="sv-menu sv-dropdown">
           {confirming ? (
             <div style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
               <p style={{ margin: 0 }}>הקישור הנוכחי ימשיך לעבוד, אבל חברים שנמצאים בו לא יעברו למשחק החדש.</p>
-              <button onClick={start} disabled={starting} style={{ ...item, justifyContent: 'center', border: '1px solid #1a1a1a', borderRadius: 4, fontWeight: 700 }}>
+              <button onClick={start} disabled={starting} className="sv-btn">
                 {starting ? 'מתחילים…' : 'התחל משחק חדש'}
               </button>
-              <button onClick={() => setConfirming(false)} disabled={starting} style={{ ...item, justifyContent: 'center' }}>ביטול</button>
+              <button onClick={() => setConfirming(false)} disabled={starting} className="sv-btn">ביטול</button>
             </div>
           ) : (
             <>
-              <button role="menuitem" onClick={onNewSession} disabled={starting} style={item}>
+              <button role="menuitem" onClick={onNewSession} disabled={starting} className="sv-menuitem">
                 {starting ? 'מתחילים…' : 'משחק חדש בלוח הזה'}
               </button>
-              <Link role="menuitem" to="/" style={item}>חזרה לחידות</Link>
+              <Link role="menuitem" to="/" className="sv-menuitem">חזרה לחידות</Link>
             </>
           )}
           {failed && <p style={{ margin: 0, padding: '0 12px 12px' }}>Couldn't start a session. Try again.</p>}

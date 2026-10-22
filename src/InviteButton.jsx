@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { cx } from './cx'
 
 // Native share sheet on phones (WhatsApp etc.); clipboard copy elsewhere.
 export default function InviteButton({ title }) {
@@ -24,7 +25,7 @@ export default function InviteButton({ title }) {
   }
 
   return (
-    <button onClick={invite} style={{ fontSize: 16, padding: '8px 16px', minHeight: 44 }}>
+    <button onClick={invite} className={cx('sv-btn sv-btn--primary', copied && 'sv-btn--copied')}>
       {copied ? 'הקישור הועתק ✓' : 'הזמן חברים'}
     </button>
   )
