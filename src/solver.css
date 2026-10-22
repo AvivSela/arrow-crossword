@@ -1,0 +1,192 @@
+body.sv-body {
+  background: var(--paper);
+}
+
+.sv-page {
+  box-sizing: border-box;
+  min-height: 100dvh;
+  padding: 12px;
+  overflow-x: clip;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.sv-frame {
+  box-sizing: border-box;
+  position: relative;
+  width: min(100%, 560px);
+  container-type: inline-size;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  border: 4px solid var(--ink);
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+  box-shadow: var(--shadow);
+}
+
+/* The real cell width: the 1px gaps come out of the frame's width. */
+.sv-grid,
+.sv-input {
+  --cell: calc((100cqw - (var(--cols) - 1) * 1px) / var(--cols));
+}
+
+.sv-grid {
+  display: grid;
+  gap: 1px;
+  direction: rtl;
+  background: var(--ink);
+}
+
+/* No z-index, transform, opacity, filter or isolation here: the arrow's svg
+   (z-index 1) must paint over the neighbouring cell. */
+.sv-cell {
+  position: relative;
+  aspect-ratio: 1;
+  min-width: 0;
+  line-height: 1;
+}
+
+.sv-cell--block {
+  background: var(--navy);
+}
+
+.sv-cell--empty {
+  background: var(--paper);
+}
+
+.sv-cell--clue {
+  display: flex;
+  flex-direction: column;
+  direction: ltr;
+  background: var(--clue-tint);
+  color: var(--navy);
+  font-family: 'Frank Ruhl Libre', serif;
+}
+
+.sv-cell--clue.sv-cell--side {
+  flex-direction: row;
+}
+
+.sv-clue {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  direction: rtl;
+  cursor: pointer;
+  padding: 3px;
+  overflow: hidden;
+  text-align: center;
+  font-size: max(9px, calc(var(--cell) * 0.22));
+}
+
+.sv-cell--side .sv-clue,
+.sv-cell--stacked .sv-clue {
+  padding: 1px;
+  line-height: 1;
+  font-size: max(9px, calc(var(--cell) * 0.17));
+}
+
+.sv-cell--side .sv-clue + .sv-clue {
+  border-left: 1px solid var(--ink);
+}
+
+.sv-cell--stacked .sv-clue + .sv-clue {
+  border-top: 1px solid var(--ink);
+}
+
+.sv-clue--active {
+  background: var(--clue-active);
+  box-shadow: inset 0 0 0 3px var(--navy);
+}
+
+.sv-cell--answer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  background: var(--paper-light);
+  font-size: calc(var(--cell) * 0.5);
+}
+
+/* Fill priority by source order: answer < word < cursor < right < wrong. */
+.sv-cell--answer.is-word {
+  background: var(--sunshine);
+}
+
+.sv-cell--answer.is-cursor {
+  background: var(--paper-light);
+  box-shadow: inset 0 0 0 3px var(--tomato), inset 0 0 0 4px var(--ink);
+}
+
+/* Solved boards are inert: no active word, no cursor, no pointer. */
+:where(.sv-page--solved) .sv-cell--answer.is-word,
+:where(.sv-page--solved) .sv-cell--answer.is-cursor {
+  background: var(--paper-light);
+  box-shadow: none;
+}
+
+:where(.sv-page--solved) .sv-clue--active {
+  background: transparent;
+  box-shadow: none;
+}
+
+:where(.sv-page--solved) .sv-cell--answer,
+:where(.sv-page--solved) .sv-clue {
+  cursor: default;
+}
+
+.sv-cell--answer.is-right {
+  background: var(--right-tint);
+}
+
+.sv-cell--answer.is-wrong {
+  background: var(--wrong-tint);
+}
+
+.is-wrong::after {
+  content: '';
+  position: absolute;
+  inset: auto 12% 10%;
+  height: max(2px, 12%);
+  background: repeating-linear-gradient(
+    135deg,
+    var(--tomato-deep) 0 calc(var(--cell) * 0.06),
+    transparent calc(var(--cell) * 0.06) calc(var(--cell) * 0.12)
+  );
+}
+
+.sv-letter {
+  line-height: 1;
+  color: var(--navy);
+  font-family: 'Frank Ruhl Libre', serif;
+  font-weight: 700;
+}
+
+.sv-pencil {
+  position: absolute;
+  left: 6%;
+  bottom: 2%;
+  font-size: 0.36em;
+  line-height: 1;
+  color: var(--pencil-text);
+  font-family: 'Frank Ruhl Libre', serif;
+  font-weight: 400;
+  transform: rotate(-8deg);
+}
+
+.sv-input {
+  position: absolute;
+  width: var(--cell);
+  height: var(--cell);
+}

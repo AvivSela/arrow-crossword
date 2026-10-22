@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { supabase } from './supabaseClient'
 import { Message, NotFound } from './pages/Message'
@@ -9,6 +9,9 @@ import SessionMenu from './SessionMenu'
 import { useStartSession } from './sessions'
 import { analyzeBoard, cellKey, expectedLetter, getCellInfo, isSolved, layoutClues, normalizeLetter } from './boardRender'
 import { Arrow } from './Arrow'
+import { cx } from './cx'
+import { sectionFor } from './sectionColor'
+import './solver.css'
 
 // The hidden input always holds this zero-width sentinel so a soft-keyboard
 // Backspace (which Android reports as keydown 229 and never fires on an empty
@@ -22,9 +25,6 @@ const ARROW_KEYS = {
   ArrowLeft: [0, 1],
   ArrowRight: [0, -1],
 }
-
-const BORDER = '1px solid #1a1a1a'
-const COLORS = { path: '#FFF3B0', active: '#FFD54F', clue: '#E4EDF2', clueActive: '#C3D9E6', wrong: '#F6B8B8', right: '#B8E6B8' }
 
 const TOOL_BUTTON = { fontSize: 14, padding: '4px 10px', borderRadius: 6, border: '1px solid #1a1a1a', cursor: 'pointer', color: '#1a1a1a' }
 
@@ -134,6 +134,12 @@ export default function SessionPage() {
   useEffect(() => () => {
     clearTimeout(flashTimer.current)
     clearWrongRef.current()
+  }, [])
+
+  // Paper behind the loading and not-found screens too, not just .sv-page.
+  useLayoutEffect(() => {
+    document.body.classList.add('sv-body')
+    return () => document.body.classList.remove('sv-body')
   }, [])
 
   // Solved boards are read-only: drop the keyboard.
@@ -324,10 +330,13 @@ export default function SessionPage() {
   // the mobile keyboard between cells.
   const keepFocus = (e) => e.preventDefault()
 
-  const cellSize = `calc(100cqw / ${cols})`
+  const section = sectionFor(board)
 
   return (
-    <div style={{ minHeight: '100dvh', boxSizing: 'border-box', padding: 8, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
+    <div
+      className={cx('sv-page', solved && 'sv-page--solved')}
+      style={{ '--section': section.color, '--section-ink': section.ink, '--title-shadow': section.shadow }}
+    >
       <div style={{ position: 'relative', display: 'flex', gap: 8, alignItems: 'center' }} dir="rtl">
         <PlayerBadge name={myName} onRename={rename} />
         <button
@@ -337,7 +346,7 @@ export default function SessionPage() {
           disabled={solved}
           aria-pressed={pencilMode}
           title="Pencil mode (Alt+P)"
-          style={{ fontSize: 14, padding: '4px 10px', borderRadius: 6, border: '1px solid #1a1a1a', cursor: 'pointer', background: pencilMode ? COLORS.active : '#fff', color: '#1a1a1a' }}
+          style={{ fontSize: 14, padding: '4px 10px', borderRadius: 6, border: '1px solid #1a1a1a', cursor: 'pointer', background: pencilMode ? 'var(--sunshine)' : '#fff', color: '#1a1a1a' }}
         >
           ✎ עיפרון
         </button>
@@ -376,7 +385,7 @@ export default function SessionPage() {
             {menu.reveal && (
               <>
                 <span>לחשוף {menu.reveal === 'cell' ? 'את התא' : 'את המילה'}?</span>
-                <button type="button" onMouseDown={keepFocus} onClick={() => revealScope(menu.reveal)} style={{ ...TOOL_BUTTON, background: COLORS.active }}>חשוף</button>
+                <button type="button" onMouseDown={keepFocus} onClick={() => revealScope(menu.reveal)} style={{ ...TOOL_BUTTON, background: 'var(--sunshine)' }}>חשוף</button>
                 <button type="button" onMouseDown={keepFocus} onClick={() => setMenu(null)} style={{ ...TOOL_BUTTON, background: '#fff' }}>ביטול</button>
               </>
             )}
@@ -386,51 +395,25 @@ export default function SessionPage() {
       {notice && <p dir="rtl" role="status" style={{ margin: 0, fontSize: 14 }}>{notice}</p>}
       <PlayerChips others={others} />
       {solved && dismissed && <p dir="rtl" style={{ margin: 0, fontWeight: 700 }}>פתרתם! ✓</p>}
-      <div style={{ position: 'relative', width: 'min(100%, 560px)', containerType: 'inline-size', touchAction: 'manipulation', userSelect: 'none', WebkitUserSelect: 'none', WebkitTapHighlightColor: 'transparent' }}>
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
-            direction: 'rtl',
-            borderTop: BORDER,
-            borderRight: BORDER,
-          }}
-        >
+      <div className="sv-frame" style={{ '--cols': cols }}>
+        <div className="sv-grid" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
           {Array.from({ length: rows }).map((_, r) =>
             Array.from({ length: cols }).map((_, c) => {
               const info = getCellInfo(board, analysis, r, c, { rtl: true })
               const key = `${r}-${c}`
-              // Each cell draws its own left/bottom border; the grid supplies top/right.
-              const base = { aspectRatio: '1', minWidth: 0, boxSizing: 'border-box', borderLeft: BORDER, borderBottom: BORDER }
 
-              if (info.type === 'block') {
-                return <div key={key} style={{ ...base, background: '#111' }} />
-              }
+              if (info.type === 'block') return <div key={key} className="sv-cell sv-cell--block" />
 
               if (info.type === 'clue') {
                 const { orientation, clues } = layoutClues(info.clues)
-                const split = orientation !== 'single'
-                const side = orientation === 'side'
                 return (
-                  <div
-                    key={key}
-                    // ltr so halves are ordered left-to-right as layoutClues returns them
-                    style={{ ...base, background: COLORS.clue, color: '#1a1a1a', position: 'relative', display: 'flex', flexDirection: side ? 'row' : 'column', direction: 'ltr' }}
-                  >
-                    {clues.map((clue, i) => (
+                  <div key={key} className={cx('sv-cell sv-cell--clue', orientation === 'side' && 'sv-cell--side', orientation === 'stacked' && 'sv-cell--stacked')}>
+                    {clues.map((clue) => (
                       <div
                         key={clue.placement.id}
                         onMouseDown={keepFocus}
                         onClick={() => selectPlacement(clue.placement)}
-                        style={{
-                          flex: 1, minWidth: 0, minHeight: 0, boxSizing: 'border-box', cursor: 'pointer',
-                          display: 'flex', alignItems: 'center', justifyContent: 'center',
-                          direction: 'rtl',
-                          background: active?.pid === clue.placement.id ? COLORS.clueActive : undefined,
-                          fontSize: `max(7px, calc(${cellSize} * ${split ? 0.17 : 0.22}))`, lineHeight: split ? 1 : undefined, textAlign: 'center', overflow: 'hidden',
-                          padding: split ? 1 : 3,
-                          [side ? 'borderLeft' : 'borderTop']: i > 0 ? BORDER : undefined,
-                        }}
+                        className={cx('sv-clue', active?.pid === clue.placement.id && 'sv-clue--active')}
                       >
                         {clue.placement.snapshot.clue}
                       </div>
@@ -450,26 +433,18 @@ export default function SessionPage() {
                     key={key}
                     onMouseDown={keepFocus}
                     onClick={() => selectCell(r, c)}
-                    style={{
-                      ...base, cursor: 'pointer', position: 'relative',
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      // A wrong mark wins over the cursor colour (Check on the cursor cell would
-                      // otherwise be invisible); the cursor keeps an outline instead.
-                      background: checked[cellId] ? COLORS.wrong : flash[cellId] ? COLORS.right : isCursor ? COLORS.active : activePathKeys.has(cellId) ? COLORS.path : '#fff',
-                      boxShadow: isCursor && (checked[cellId] || flash[cellId]) ? `inset 0 0 0 3px ${COLORS.active}` : undefined,
-                      fontSize: `calc(${cellSize} * 0.5)`,
-                    }}
+                    className={cx('sv-cell sv-cell--answer', activePathKeys.has(cellId) && 'is-word', isCursor && 'is-cursor', flash[cellId] && 'is-right', checked[cellId] && 'is-wrong')}
                   >
-                    {filled[cellId] || (pencil[cellId] && (
-                      <span style={{ position: 'absolute', left: '6%', bottom: '2%', fontSize: '0.36em', lineHeight: 1, color: '#7a7a7a', fontWeight: 300, transform: 'rotate(-8deg)' }}>
-                        {pencil[cellId]}
-                      </span>
-                    ))}
+                    {filled[cellId] ? (
+                      <span className="sv-letter">{filled[cellId]}</span>
+                    ) : pencil[cellId] && (
+                      <span className="sv-pencil">{pencil[cellId]}</span>
+                    )}
                   </div>
                 )
               }
 
-              return <div key={key} style={base} />
+              return <div key={key} className="sv-cell sv-cell--empty" />
             })
           )}
         </div>
@@ -490,12 +465,12 @@ export default function SessionPage() {
           autoCapitalize="off"
           spellCheck={false}
           enterKeyHint="next"
+          className="sv-input"
           style={{
-            position: 'absolute', opacity: 0, border: 0, padding: 0, margin: 0, background: 'transparent',
+            opacity: 0, border: 0, padding: 0, margin: 0, background: 'transparent',
             fontSize: 16, caretColor: 'transparent', pointerEvents: 'none',
-            right: activeCell ? `${(activeCell.c / cols) * 100}%` : 0,
-            top: activeCell ? `${(activeCell.r / rows) * 100}%` : 0,
-            width: `${100 / cols}%`, height: `${100 / rows}%`,
+            right: activeCell ? `calc(${activeCell.c} * (var(--cell) + 1px))` : 0,
+            top: activeCell ? `calc(${activeCell.r} * (var(--cell) + 1px))` : 0,
           }}
         />
       </div>
