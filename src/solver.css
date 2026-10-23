@@ -54,7 +54,7 @@ body.sv-body {
 }
 
 .sv-cell--block {
-  background: var(--navy);
+  background: var(--ink);
 }
 
 .sv-cell--empty {
