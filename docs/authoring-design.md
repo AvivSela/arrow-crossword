@@ -224,7 +224,7 @@ Assume a hostile person with a Google account (cheap) and the public anon key.
 | Forge `status`, `listed`, `owner_id`, `published_at` | Column `GRANT`s plus `WITH CHECK (owner_id = auth.uid() and status = 'draft')`. |
 | Edit a published board under live sessions | Update policy needs the existing row to be a draft; no RPC edits content. |
 | Reach `published` without the RPC | There is no other write path. |
-| Oversized payloads | `boards_limits_check` (≤15×15, ≤150 placements, 20 kB cells, 150 kB placements, title ≤80) and the 50-board quota. |
+| Oversized payloads | `boards_limits_check` (≤21×21, ≤150 placements, 20 kB cells, 150 kB placements, title ≤80) and the 50-board quota. |
 | Anonymous Supabase user | Anonymous sign-ins off; `is_author()` rejects `is_anonymous`. |
 | `SECURITY DEFINER` abuse | `search_path` pinned, `is_author()` and owner checked first, revoked from `public` and `anon`. |
 | Spam on the home page | Never listed without you. |
@@ -310,7 +310,7 @@ Also check that a JWT with `"is_anonymous": true` is refused by every write poli
 
 ## 8. Open items (defaults chosen)
 
-1. **Limits:** 50 boards per author, 15×15, ≤150 placements, answers ≤30, clues ≤200. Loosen freely.
+1. **Limits:** 50 boards per author, 21×21, ≤150 placements, answers ≤30, clues ≤200. Loosen freely.
 2. **Answers must be Hebrew letters only** on new boards (`board-1` is exempt because legacy rows are never re-validated). Say so if you want Latin or digits.
 3. **Unlisted by default** means a new author cannot reach the home page without you. Listed-by-default is not advisable with open sign-up and no server-side validation.
 4. **Open sign-up is a Supabase switch, not a Google one.** Leave "Allow new users to sign up" off until you want public authors (section 1). Publishing the consent screen is optional for these scopes.

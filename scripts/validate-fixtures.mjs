@@ -39,9 +39,9 @@ function check(name, ok) {
 check('known-good board has no errors', validateBoard(board()).errors.length === 0)
 
 // structure: size and placement count.
-check('structure: 15 x 15 passes', !hasRule(board({ rows: 15, cols: 15, placements: [] }), 'structure'))
-check('structure: 16 rows fails', hasRule(board({ rows: 16, cols: 4, placements: [] }), 'structure'))
-check('structure: 16 cols fails', hasRule(board({ rows: 1, cols: 16, placements: [] }), 'structure'))
+check('structure: 21 x 21 passes', !hasRule(board({ rows: 21, cols: 21, placements: [] }), 'structure'))
+check('structure: 22 rows fails', hasRule(board({ rows: 22, cols: 4, placements: [] }), 'structure'))
+check('structure: 22 cols fails', hasRule(board({ rows: 1, cols: 22, placements: [] }), 'structure'))
 const many = (n) => Array.from({ length: n }, (_, i) => placement({ id: `p${i}` }))
 check('structure: 150 placements passes', !validateBoard(board({ placements: many(150) })).errors.some((e) => e.rule === 'structure' && /maximum/.test(e.message)))
 check('structure: 151 placements fails', validateBoard(board({ placements: many(151) })).errors.some((e) => e.rule === 'structure' && /maximum/.test(e.message)))

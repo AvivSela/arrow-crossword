@@ -31,7 +31,7 @@ export function direction(from, to) {
 export const MAX_CLUES_PER_CELL = 2
 
 // Largest supported grid, per side.
-export const MAX_SIZE = 15
+export const MAX_SIZE = 21
 
 export const ARROWS = { up: '↑', down: '↓', left: '←', right: '→' }
 
