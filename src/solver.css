@@ -243,6 +243,53 @@ body.sv-body {
   gap: 10px 12px;
 }
 
+/* The full text of the selected clue, large; the grid tiles are too small to read. */
+.sv-cluebar {
+  box-sizing: border-box;
+  position: sticky;
+  top: 8px;
+  z-index: 5;
+  width: min(100%, 560px);
+  min-height: 64px;
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  padding: 6px;
+  background: var(--paper-light);
+  border: 2px solid var(--ink);
+  box-shadow: var(--shadow);
+}
+
+.sv-cluebar-text {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font: 600 18px/1.3 'Heebo', sans-serif;
+}
+
+.sv-cluebar-count {
+  flex: none;
+  padding: 2px 6px;
+  font-size: 13px;
+  color: var(--paper-light);
+  background: var(--navy);
+}
+
+.sv-cluebar-hint {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
+.sv-cluebar-nav {
+  flex: none;
+  padding: 0;
+  font-size: 20px;
+  box-shadow: none;
+}
+
 .sv-btn {
   box-sizing: border-box;
   display: flex;
@@ -316,7 +363,7 @@ body.sv-body {
   top: 100%;
   inset-inline-start: 0;
   margin-top: 8px;
-  z-index: 5;
+  z-index: 8;
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
@@ -335,7 +382,7 @@ body.sv-body {
   inset-inline-end: 0;
   margin-top: 8px;
   width: 260px;
-  z-index: 5;
+  z-index: 8;
 }
 
 .sv-menuitem {
