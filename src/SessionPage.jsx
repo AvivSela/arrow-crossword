@@ -400,6 +400,20 @@ export default function SessionPage() {
       </div>
       {notice && <p dir="rtl" role="status" style={{ margin: 0, fontSize: 14 }}>{notice}</p>}
       {solved && dismissed && <p dir="rtl" style={{ margin: 0, fontWeight: 700 }}>פתרתם! ✓</p>}
+      <div className="sv-cluebar" dir="rtl" aria-live="polite">
+        <button type="button" onMouseDown={keepFocus} onClick={() => jumpWord(-1)} disabled={solved} className="sv-btn sv-cluebar-nav" aria-label="החידה הקודמת">→</button>
+        <div className="sv-cluebar-text">
+          {activePlacement ? (
+            <>
+              <span className="sv-cluebar-count">{activePlacement.path.filter((_, i) => filled[keyAt(activePlacement, i)]).length}/{activePlacement.path.length}</span>
+              {activePlacement.snapshot.clue}
+            </>
+          ) : (
+            <span className="sv-cluebar-hint">לחצו על משבצת או על הגדרה כדי להתחיל</span>
+          )}
+        </div>
+        <button type="button" onMouseDown={keepFocus} onClick={() => jumpWord(1)} disabled={solved} className="sv-btn sv-cluebar-nav" aria-label="החידה הבאה">←</button>
+      </div>
       <div className="sv-frame" style={{ '--cols': cols }}>
         <div className="sv-grid" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
           {Array.from({ length: rows }).map((_, r) =>

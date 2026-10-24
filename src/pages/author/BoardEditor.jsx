@@ -12,7 +12,13 @@ import { validateBoard } from '../../validateBoard'
 import { toBoardRow } from '../../boardSql'
 
 const BORDER = '1px solid #1a1a1a'
-const COLORS = { path: '#FFF3B0', active: '#FFD54F', clue: '#E4EDF2', clueActive: '#C3D9E6', pending: '#F6D6A8' }
+const COLORS = {
+  path: '#FFF3B0', active: '#FFD54F', clue: '#E4EDF2', clueActive: '#C3D9E6', pending: '#F6D6A8',
+  outline: '#1565C0', divider: '#9AA7B0', placeholder: '#6B7780', slot: '#EEF4F7', slotText: '#4A5A66', needsPath: '#8A5A00',
+}
+// Cells narrower than this (px, at the 560px grid width) are too small to tap an in-cell "+ clue" slot.
+const MIN_SLOT_CELL = 40
+const GRID_WIDTH = 560
 const BUTTON = { fontSize: 14, padding: '4px 10px', borderRadius: 6, border: '1px solid #1a1a1a', cursor: 'pointer', color: '#1a1a1a', background: '#fff' }
 const INPUT = { fontSize: 16, padding: '4px 8px', borderRadius: 6, border: '1px solid #1a1a1a', boxSizing: 'border-box' }
 
@@ -75,19 +81,13 @@ export default function BoardEditor({ value: draft, onChange, readOnly = false, 
     }
   }, [board, rows, cols])
 
-  const pending = useMemo(() => {
-    const m = new Map()
-    board.placements.forEach((p, i) => {
-      if (p.path.length === 0) m.set(cellKey(p.clueCellPos.r, p.clueCellPos.c), i)
-    })
-    return m
-  }, [board])
   const pathKeys = useMemo(() => new Set(board.placements.flatMap((p) => p.path.map((q) => cellKey(q.r, q.c)))), [board])
   const selected = sel != null ? draft.placements[sel] : null
   const selPathOrder = useMemo(() => new Map((selected?.path ?? []).map((q, i) => [cellKey(q.r, q.c), i + 1])), [selected])
 
   const idToIndex = (id) => Number(id.slice(1)) - 1
   const cluesAt = (r, c) => draft.placements.flatMap((p, i) => (samePos(p.clueCellPos, { r, c }) ? [i] : []))
+  const sharedCell = selected ? cluesAt(selected.clueCellPos.r, selected.clueCellPos.c) : []
   const patch = (i, fn) => emit({ ...draft, placements: draft.placements.map((p, j) => (j === i ? fn(p) : p)) })
 
   function clickCell(r, c) {
@@ -124,6 +124,23 @@ export default function BoardEditor({ value: draft, onChange, readOnly = false, 
     }
   }
 
+  function addSecondClue(pos) {
+    if (readOnly || cluesAt(pos.r, pos.c).length >= MAX_CLUES_PER_CELL) return
+    emit({ ...draft, placements: [...draft.placements, { clueCellPos: { r: pos.r, c: pos.c }, path: [], snapshot: { clue: '', answer: '' } }] })
+    setSel(draft.placements.length)
+    focusClueInput.current = true
+  }
+
+  // After adding a clue, move focus to its text field so the author can type at once.
+  const clueInput = useRef(null)
+  const focusClueInput = useRef(false)
+  useEffect(() => {
+    if (focusClueInput.current && clueInput.current) {
+      focusClueInput.current = false
+      clueInput.current.focus()
+    }
+  }, [sel, draft])
+
   function resize(nextRows, nextCols) {
     const rr = Math.min(MAX_SIZE, Math.max(1, nextRows || 1))
     const cc = Math.min(MAX_SIZE, Math.max(1, nextCols || 1))
@@ -156,38 +173,72 @@ export default function BoardEditor({ value: draft, onChange, readOnly = false, 
 
         if (draft.cells[r][c].role === 'block') return <div key={key} onClick={onClick} style={{ ...base, background: '#111' }} />
 
-        if (pending.has(k)) {
-          const i = pending.get(k)
-          return (
-            <div key={key} onClick={onClick} style={{ ...base, background: i === sel ? COLORS.clueActive : COLORS.pending, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: `max(7px, calc(${cellSize} * 0.22))`, direction: 'rtl', textAlign: 'center', overflow: 'hidden' }}>
-              {draft.placements[i].snapshot.clue}
-            </div>
-          )
-        }
-
         const info = analysis ? getCellInfo(renderBoard, analysis, r, c, { rtl: true }) : { type: 'empty' }
 
-        if (info.type === 'clue') {
-          const { orientation, clues } = layoutClues(info.clues)
-          const split = orientation !== 'single'
+        const here = cluesAt(r, c)
+        if (here.length > 0) {
+          // Pathless (pending) clues aren't in `analysis`, so only some of the cell's
+          // clues may have arrow info; the rest are drawn as tinted halves without one.
+          const arrows = new Map((info.type === 'clue' ? info.clues : []).map((cl) => [idToIndex(cl.placement.id), cl]))
+          let halves = here.map((i) => ({ i, arrow: arrows.get(i) ?? null }))
+          let orientation = halves.length > 1 ? 'stacked' : 'single'
+          if (halves.length > 1 && halves.every((h) => h.arrow)) {
+            const laid = layoutClues(halves.map((h) => h.arrow))
+            orientation = laid.orientation
+            halves = laid.clues.map((cl) => ({ i: idToIndex(cl.placement.id), arrow: cl }))
+          }
+          // The "+ clue" slot sits under the selected clue when its cell has room for a second one.
+          const showSlot = !readOnly && mode === 'clues' && halves.length === 1 && halves[0].i === sel && GRID_WIDTH / cols >= MIN_SLOT_CELL
+          if (showSlot) orientation = 'stacked'
+          const split = halves.length > 1 || showSlot
           const side = orientation === 'side'
           return (
             <div key={key} onClick={onClick} style={{ ...base, background: COLORS.clue, display: 'flex', flexDirection: side ? 'row' : 'column', direction: 'ltr' }}>
-              {clues.map((clue, i) => (
-                <div
-                  key={clue.placement.id}
-                  style={{
-                    flex: 1, minWidth: 0, minHeight: 0, boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center', direction: 'rtl',
-                    background: idToIndex(clue.placement.id) === sel ? COLORS.clueActive : undefined,
-                    fontSize: `max(7px, calc(${cellSize} * ${split ? 0.17 : 0.22}))`, lineHeight: split ? 1 : undefined, textAlign: 'center', overflow: 'hidden', padding: split ? 1 : 3,
-                    [side ? 'borderLeft' : 'borderTop']: i > 0 ? BORDER : undefined,
-                  }}
+              {halves.map(({ i: pi, arrow }, n) => {
+                const p = draft.placements[pi]
+                const isSel = pi === sel
+                const needsPath = p.path.length === 0
+                const select = (e) => {
+                  if (readOnly || mode !== 'clues') return
+                  e.stopPropagation()
+                  setSel(pi)
+                }
+                return (
+                  <div
+                    key={pi}
+                    role="button"
+                    tabIndex={readOnly ? undefined : 0}
+                    aria-pressed={isSel}
+                    aria-label={`Clue ${n + 1} of ${halves.length}: ${p.snapshot.clue || 'empty'}${needsPath ? ' (needs path)' : ''}`}
+                    title={p.snapshot.clue}
+                    onClick={select}
+                    onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), select(e))}
+                    style={{
+                      flex: 1, minWidth: 0, minHeight: 0, boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center', direction: 'rtl', position: 'relative',
+                      background: isSel ? COLORS.clueActive : needsPath ? COLORS.pending : undefined,
+                      boxShadow: isSel && split ? `inset 0 0 0 2px ${COLORS.outline}` : undefined,
+                      fontSize: `max(7px, calc(${cellSize} * ${split ? 0.17 : 0.22}))`, lineHeight: split ? 1 : undefined, textAlign: 'center', overflow: 'hidden', textOverflow: 'ellipsis', padding: split ? 1 : 3,
+                      color: p.snapshot.clue ? undefined : COLORS.placeholder, fontStyle: p.snapshot.clue ? undefined : 'italic',
+                      [side ? 'borderLeft' : 'borderTop']: n > 0 ? `1px solid ${COLORS.divider}` : undefined,
+                    }}
+                  >
+                    {p.snapshot.clue || 'clue…'}
+                    {needsPath && <span style={{ position: 'absolute', insetInlineEnd: 2, bottom: 0, fontSize: `max(6px, calc(${cellSize} * 0.11))`, fontStyle: 'normal', color: COLORS.needsPath }}>path?</span>}
+                  </div>
+                )
+              })}
+              {showSlot && (
+                <button
+                  type="button"
+                  aria-label="Add a second clue to this cell"
+                  onClick={(e) => { e.stopPropagation(); addSecondClue({ r, c }) }}
+                  style={{ flex: '0 0 30%', minHeight: 0, boxSizing: 'border-box', border: `1px dashed ${COLORS.slotText}`, background: COLORS.slot, color: COLORS.slotText, fontSize: `max(7px, calc(${cellSize} * 0.15))`, cursor: 'pointer', padding: 0, lineHeight: 1 }}
                 >
-                  {clue.placement.snapshot.clue}
-                </div>
-              ))}
-              {clues.map((clue, i) => (
-                <Arrow key={clue.placement.id} entry={clue.arrowDirection} turn={clue.turnDirection} slot={i} orientation={orientation} />
+                  + clue
+                </button>
+              )}
+              {halves.map(({ i: pi, arrow }, n) => arrow && (
+                <Arrow key={pi} entry={arrow.arrowDirection} turn={arrow.turnDirection} slot={n} orientation={orientation} />
               ))}
             </div>
           )
@@ -221,8 +272,8 @@ export default function BoardEditor({ value: draft, onChange, readOnly = false, 
           {mode === 'cells'
             ? 'Click a cell to toggle block / open.'
             : selected
-              ? 'Click cells in order to build the answer path (first one next to the clue cell). Click the last cell again to remove it. Click an empty open cell to add another clue.'
-              : 'Click an empty open cell to add a clue, or a clue cell to edit it.'}
+              ? 'Click cells in order to build the answer path (first one next to the clue cell). Click the last cell again to remove it. Click an empty open cell to add another clue, or "+ clue" under this clue to put a second clue in the same cell.'
+              : 'Click an empty open cell to add a clue, or a clue cell (or one half of it) to edit it.'}
         </p>
         <div style={{ position: 'relative', width: 'min(100%, 560px)', containerType: 'inline-size', userSelect: 'none' }}>
           <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, direction: 'rtl', borderTop: BORDER, borderRight: BORDER }}>
@@ -244,8 +295,12 @@ export default function BoardEditor({ value: draft, onChange, readOnly = false, 
 
         {selected && mode === 'clues' && (
           <fieldset disabled={readOnly} style={{ border: BORDER, borderRadius: 6, display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <legend>Clue p{sel + 1} at ({selected.clueCellPos.r},{selected.clueCellPos.c})</legend>
+            <legend>
+              Clue p{sel + 1}
+              {sharedCell.length > 1 && ` · ${sharedCell.indexOf(sel) + 1} of ${sharedCell.length} in cell`} · ({selected.clueCellPos.r},{selected.clueCellPos.c})
+            </legend>
             <input
+              ref={clueInput}
               value={selected.snapshot.clue}
               dir="rtl"
               lang="he"
@@ -267,10 +322,13 @@ export default function BoardEditor({ value: draft, onChange, readOnly = false, 
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <button type="button" onClick={() => patch(sel, (p) => ({ ...p, path: [] }))} style={BUTTON}>Clear path</button>
               <button type="button" onClick={removeSelected} style={BUTTON}>Delete clue</button>
+              {sharedCell.length < MAX_CLUES_PER_CELL && (
+                <button type="button" onClick={() => addSecondClue(selected.clueCellPos)} style={BUTTON}>Add second clue here</button>
+              )}
               <button type="button" onClick={() => setSel(null)} style={BUTTON}>Done</button>
             </div>
-            {cluesAt(selected.clueCellPos.r, selected.clueCellPos.c).length >= MAX_CLUES_PER_CELL && (
-              <span style={{ fontSize: 12, color: '#555' }}>This cell holds two clues (the maximum). Click it again to switch between them.</span>
+            {sharedCell.length >= MAX_CLUES_PER_CELL && (
+              <span style={{ fontSize: 12, color: '#555' }}>This cell holds two clues (the maximum). Click a half of the cell to switch between them.</span>
             )}
           </fieldset>
         )}
