@@ -1,0 +1,72 @@
+// The only module that queries clue_bank. Entries are private to their owner (RLS), the
+// answer never changes after insert, and nothing is deleted: retire a clue with archive.
+
+import { supabase } from './supabaseClient'
+import { checkClue, checkClueInput, pairKey } from './clueBankRules'
+
+const UNIQUE_VIOLATION = '23505'
+
+// Active clues, newest first.
+export async function listClues() {
+  return supabase.from('clue_bank').select('*').is('archived_at', null).order('created_at', { ascending: false })
+}
+
+// Every clue including archived ones: drafts keep resolving a clue after it is archived.
+export async function listAllForResolution() {
+  return supabase.from('clue_bank').select('*').order('created_at', { ascending: false })
+}
+
+// Find-or-create for a list of { clue, answer } pairs; un-archives a reused entry.
+// Returns { data: rows in input order } or { error }. A plain upsert is not used: PostgREST
+// lists every payload column in DO UPDATE SET, and `answer` has no column UPDATE grant (0005).
+export async function findOrCreateClues(pairs) {
+  const checked = []
+  for (const p of pairs) {
+    const ok = checkClueInput(p)
+    if (ok.error) return { error: { message: ok.error } }
+    checked.push(ok)
+  }
+  if (!checked.length) return { data: [] }
+
+  const attempt = async () => {
+    const answers = [...new Set(checked.map((p) => p.answer))]
+    const found = await supabase.from('clue_bank').select('*').in('answer', answers)
+    if (found.error) return { error: found.error }
+    const byKey = new Map(found.data.map((r) => [pairKey(r), r]))
+
+    const missing = [...new Map(checked.filter((p) => !byKey.has(pairKey(p))).map((p) => [pairKey(p), p])).values()]
+    if (missing.length) {
+      const created = await supabase.from('clue_bank').insert(missing).select('*')
+      if (created.error) return { error: created.error }
+      for (const r of created.data) byKey.set(pairKey(r), r)
+    }
+
+    const wanted = new Set(checked.map(pairKey))
+    const archivedIds = [...byKey].filter(([k, r]) => wanted.has(k) && r.archived_at).map(([, r]) => r.id)
+    if (archivedIds.length) {
+      const revived = await supabase.from('clue_bank').update({ archived_at: null }).in('id', archivedIds).select('*')
+      if (revived.error) return { error: revived.error }
+      for (const r of revived.data) byKey.set(pairKey(r), r)
+    }
+    return { data: checked.map((p) => byKey.get(pairKey(p))) }
+  }
+
+  const first = await attempt()
+  // A concurrent commit of the same pair can win the insert; the retry finds it.
+  return first.error?.code === UNIQUE_VIOLATION ? attempt() : first
+}
+
+export async function findOrCreateClue(pair) {
+  const { data, error } = await findOrCreateClues([pair])
+  return error ? { error } : { data: data[0] }
+}
+
+export async function updateClueText(id, clue) {
+  const ok = checkClue(clue)
+  if (ok.error) return { error: { message: ok.error } }
+  return supabase.from('clue_bank').update({ clue: ok.value }).eq('id', id).select('*').single()
+}
+
+export async function archiveClue(id) {
+  return supabase.from('clue_bank').update({ archived_at: new Date().toISOString() }).eq('id', id).select('id')
+}

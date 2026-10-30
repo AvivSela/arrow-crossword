@@ -149,6 +149,7 @@ export default function MyBoardsPage({ localEditorLink }) {
     <div style={{ padding: 16 }}>
       <h1>My boards</h1>
       <p>Signed in as {user.email}</p>
+      <p><Link to="/author/clues">My clues</Link></p>
       {creating
         ? <NewBoardForm onCancel={() => setCreating(false)} />
         : <p><button onClick={() => setCreating(true)} style={BIG_BUTTON}>New board</button></p>}
