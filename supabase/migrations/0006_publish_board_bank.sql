@@ -16,7 +16,7 @@
 --     published placement keeps `clueId` for provenance. A missing id, or an id that
 --     belongs to another author, stops the publish with the same message.
 --   * A placement without `clueId` is frozen from its inline clue/answer exactly as
---     in 0003. -- remove in 0008 (story B7), once every draft is on the bank.
+--     in 0003. -- remove in 0008 (story B7), once every draft is on the bank. Removed by 0008.
 --
 -- Ids p1..pN, the validations, listed = false and the grants are as in 0003. The
 -- bidi-override range is written as \u escapes (U+202A-202E, U+2066-2069) so the

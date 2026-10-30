@@ -10,7 +10,7 @@
 --
 -- If the auth.users insert fails on a NOT NULL column, replace the two ids with
 -- two real uids from Authentication -> Users (and keep the claims below in sync).
--- publish_board is created by 0003: before it exists the anon call fails with
+-- publish_board is created by 0003 (bank-only since 0008): before it exists the anon call fails with
 -- "function does not exist", afterwards with "permission denied"; both pass.
 
 begin;
@@ -183,7 +183,7 @@ begin;
   -- DO (permission denied for table boards; checked before any row is looked at)
 
   ---------------------------------------------------------------- publish_board (0003)
-  -- Needs 0003. Author A freezes a draft with two inline-text placements.
+  -- Needs 0008. Author A tries to publish drafts that still hold inline text.
   reset role;
   set local role authenticated;
   select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
@@ -226,47 +226,27 @@ begin;
   end $$;
   -- DO (a board needs at least one clue)
 
+  -- 0008 (B7): inline text no longer publishes, so the success path of 0003 is covered by
+  -- the bank block below. Both inline boards fail with the same message and stay drafts.
+  do $$ begin
+    perform publish_board(current_setting('test.id_pub'));
+    raise exception 'UNEXPECTED SUCCESS: inline-only board published';
+  exception when raise_exception then
+    if sqlerrm <> 'every clue must come from your clue bank' then raise exception 'wrong error: %', sqlerrm; end if;
+  end $$;
+  -- DO (every clue must come from your clue bank)
+
   do $$ begin
     perform publish_board(current_setting('test.id_long'));
-    raise exception 'UNEXPECTED SUCCESS: 201-character clue published';
+    raise exception 'UNEXPECTED SUCCESS: inline 201-character clue published';
   exception when raise_exception then
-    if sqlerrm <> 'clues must be 1-200 characters with no control characters' then
-      raise exception 'wrong error: %', sqlerrm;
-    end if;
+    if sqlerrm <> 'every clue must come from your clue bank' then raise exception 'wrong error: %', sqlerrm; end if;
   end $$;
-  -- DO (clues must be 1-200 characters with no control characters)
+  -- DO (every clue must come from your clue bank)
 
-  select publish_board(current_setting('test.id_pub'));
-  -- 1 row (void)
-
-  select status, listed, published_at is not null as has_published_at
-    from boards where id = current_setting('test.id_pub');
-  -- status 'published', listed false, has_published_at true
-
-  do $$ declare pl jsonb; begin
-    select placements into pl from boards where id = current_setting('test.id_pub');
-    if pl -> 0 ->> 'id' <> 'p1' or pl -> 1 ->> 'id' <> 'p2' then
-      raise exception 'ids are %, %', pl -> 0 ->> 'id', pl -> 1 ->> 'id'; end if;
-    if pl -> 0 -> 'snapshot' ->> 'clue' <> 'first clue' then
-      raise exception 'clue not trimmed: [%]', pl -> 0 -> 'snapshot' ->> 'clue'; end if;
-    if pl -> 0 -> 'snapshot' ->> 'answer' <> 'אבג' then
-      raise exception 'answer whitespace not stripped: [%]', pl -> 0 -> 'snapshot' ->> 'answer'; end if;
-    if (pl -> 0 -> 'snapshot' ->> 'length')::int <> 3 then
-      raise exception 'length of p1 is %', pl -> 0 -> 'snapshot' ->> 'length'; end if;
-    if pl -> 1 -> 'snapshot' ->> 'clue' <> 'second' or pl -> 1 -> 'snapshot' ->> 'answer' <> 'דה'
-       or (pl -> 1 -> 'snapshot' ->> 'length')::int <> 2 then
-      raise exception 'client-supplied snapshot was not ignored: %', pl -> 1 -> 'snapshot'; end if;
-    if (pl -> 0) ? 'clue' or (pl -> 0) ? 'answer' then
-      raise exception 'inline clue/answer left on the published placement'; end if;
-  end $$;
-  -- DO (p1, p2; snapshot.clue 'first clue'/'second', snapshot.answer 'אבג'/'דה', length 3/2; client snapshot ignored)
-
-  do $$ declare n int; begin
-    update boards set title = 'x' where id = current_setting('test.id_pub');
-    get diagnostics n = row_count;
-    if n <> 0 then raise exception 'UNEXPECTED SUCCESS: owner edited the published board (% row(s))', n; end if;
-  end $$;
-  -- DO (0 rows updated: the published row is locked)
+  select count(*) from boards
+   where id in (current_setting('test.id_pub'), current_setting('test.id_long')) and status = 'draft';
+  -- 2 (both are still drafts)
 
   ---------------------------------------------------------------- clue_bank (0005)
   -- Needs 0005. Covers B1 AC2 to AC8 (AC1, running 0005 twice, is a manual check).
@@ -458,8 +438,9 @@ begin;
   end $$;
   -- DO (archived_at back to null)
 
-  ---------------------------------------------------------------- publish_board with the bank (0006)
-  -- Needs 0006 (and 0003, 0005). Covers B3 AC1 to AC8.
+  ---------------------------------------------------------------- publish_board with the bank (0006, bank-only since 0008)
+  -- Needs 0008 (and 0003, 0005). Covers B3 AC2 and AC4 to AC8 and B7 AC1 to AC3; the
+  -- inline-only B3 AC1 and AC3 now expect failure.
   -- A owns bank rows c1 (3 letters) and c2 (2 letters, archived below); B owns cb.
   reset role;
   set local role authenticated;
@@ -511,17 +492,14 @@ begin;
          set_config('test.b_long',    (select id from boards where title = 'b3-long'),    true);
   -- one row with the six ids
 
-  -- AC1: inline only -> exactly what 0003 produced (no clueId key, trimmed clue, stripped answer)
-  select publish_board(current_setting('test.b_inline'));
-  -- 1 row (void)
-
-  do $$ declare pl jsonb; begin
-    select placements into pl from boards where id = current_setting('test.b_inline');
-    if pl <> '[{"id":"p1","clueCellPos":{"r":0,"c":0},"path":[{"r":0,"c":1},{"r":0,"c":2},{"r":0,"c":3}],
-               "snapshot":{"clue":"inline one","answer":"שמש","length":3}}]'::jsonb then
-      raise exception 'inline-only result differs from 0003: %', pl; end if;
+  -- B7 AC1: inline only now fails, and the board stays a draft
+  do $$ begin
+    perform publish_board(current_setting('test.b_inline'));
+    raise exception 'UNEXPECTED SUCCESS: inline-only board published';
+  exception when raise_exception then
+    if sqlerrm <> 'every clue must come from your clue bank' then raise exception 'wrong error: %', sqlerrm; end if;
   end $$;
-  -- DO (identical to the 0003 output)
+  -- DO (every clue must come from your clue bank)
 
   -- AC2 + AC6: bank clues are frozen from the bank (c2 is archived); client text is ignored
   select publish_board(current_setting('test.b_bank'));
@@ -541,20 +519,34 @@ begin;
   end $$;
   -- DO (snapshots from the bank, length = path length, clueId kept, p1/p2)
 
-  -- AC3: one bank clue and one inline clue on the same board
-  select publish_board(current_setting('test.b_mix'));
-  -- 1 row (void)
-
-  do $$ declare pl jsonb; begin
-    select placements into pl from boards where id = current_setting('test.b_mix');
-    if pl -> 0 -> 'snapshot' <> jsonb_build_object('clue', 'רמז ראשון', 'answer', 'שמש', 'length', 3)
-       or pl -> 0 ->> 'clueId' <> current_setting('test.c1') then
-      raise exception 'bank placement wrong: %', pl -> 0; end if;
-    if pl -> 1 -> 'snapshot' <> jsonb_build_object('clue', 'inline two', 'answer', 'דה', 'length', 2)
-       or (pl -> 1) ? 'clueId' then
-      raise exception 'inline placement wrong: %', pl -> 1; end if;
+  -- B7 AC1: one bank clue and one inline clue fails as a whole; nothing is frozen
+  do $$ begin
+    perform publish_board(current_setting('test.b_mix'));
+    raise exception 'UNEXPECTED SUCCESS: mixed board published';
+  exception when raise_exception then
+    if sqlerrm <> 'every clue must come from your clue bank' then raise exception 'wrong error: %', sqlerrm; end if;
   end $$;
-  -- DO (p1 from the bank with clueId, p2 frozen inline without one)
+  -- DO (every clue must come from your clue bank)
+
+  -- the pending shape { clueCellPos, path } and an empty clueId fail the same way
+  insert into boards (title, rows, cols, cells, placements) values
+    ('b7-pending', 1, 3, '[[{"role":"open"},{"role":"open"},{"role":"open"}]]',
+     '[{"clueCellPos":{"r":0,"c":0},"path":[{"r":0,"c":1},{"r":0,"c":2}]}]'),
+    ('b7-emptyid', 1, 3, '[[{"role":"open"},{"role":"open"},{"role":"open"}]]',
+     '[{"clueCellPos":{"r":0,"c":0},"path":[{"r":0,"c":1},{"r":0,"c":2}],"clueId":""}]');
+  -- INSERT 0 2
+
+  do $$ declare t text; begin
+    foreach t in array array['b7-pending', 'b7-emptyid'] loop
+      begin
+        perform publish_board((select id from boards where title = t));
+        raise exception 'UNEXPECTED SUCCESS: % published', t;
+      exception when raise_exception then
+        if sqlerrm <> 'every clue must come from your clue bank' then raise exception 'wrong error for %: %', t, sqlerrm; end if;
+      end;
+    end loop;
+  end $$;
+  -- DO (every clue must come from your clue bank, twice)
 
   -- AC4: B's clueId on A's board fails and the board stays a draft
   do $$ begin
@@ -602,9 +594,17 @@ begin;
     perform publish_board(current_setting('test.b_long'));
     raise exception 'UNEXPECTED SUCCESS: 201-character inline clue published';
   exception when raise_exception then
-    if sqlerrm <> 'clues must be 1-200 characters with no control characters' then raise exception 'wrong error: %', sqlerrm; end if;
+    if sqlerrm <> 'every clue must come from your clue bank' then raise exception 'wrong error: %', sqlerrm; end if;
   end $$;
-  -- DO (clues must be 1-200 characters with no control characters)
+  -- DO (every clue must come from your clue bank; the 200-character limit is now enforced by 0005 on the bank)
+
+  -- a published board stays locked for its owner (moved here from the 0003 block)
+  do $$ declare n int; begin
+    update boards set title = 'x' where id = current_setting('test.b_bank');
+    get diagnostics n = row_count;
+    if n <> 0 then raise exception 'UNEXPECTED SUCCESS: owner edited the published board (% row(s))', n; end if;
+  end $$;
+  -- DO (0 rows updated: the published row is locked)
 
   insert into boards (title, rows, cols, cells, placements)
     values ('b3-empty', 1, 1, '[[{"role":"open"}]]', '[]');
