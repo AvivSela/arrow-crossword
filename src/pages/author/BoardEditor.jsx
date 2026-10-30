@@ -124,6 +124,30 @@ export default function BoardEditor({ value: draft, onChange, readOnly = false, 
     }
   }
 
+  // Drag a clue to another cell. The target must be an open cell outside every
+  // path with room for one more clue. The path is kept only if it still starts
+  // next to the new clue cell, otherwise it is cleared so the author redraws it.
+  const [dragging, setDragging] = useState(null)
+  const canDrop = (pi, r, c) => {
+    const p = draft.placements[pi]
+    if (!p || draft.cells[r][c].role === 'block' || pathKeys.has(cellKey(r, c))) return false
+    if (samePos(p.clueCellPos, { r, c })) return false
+    return cluesAt(r, c).length < MAX_CLUES_PER_CELL
+  }
+  function moveClue(pi, r, c) {
+    if (readOnly || mode !== 'clues' || !canDrop(pi, r, c)) return
+    patch(pi, (p) => ({
+      ...p,
+      clueCellPos: { r, c },
+      path: p.path.length > 0 && isAdjacent({ r, c }, p.path[0]) ? p.path : [],
+    }))
+    setSel(pi)
+  }
+  const dropProps = (r, c) => readOnly || mode !== 'clues' ? {} : {
+    onDragOver: (e) => { if (dragging != null && canDrop(dragging, r, c)) { e.preventDefault(); e.dataTransfer.dropEffect = 'move' } },
+    onDrop: (e) => { e.preventDefault(); if (dragging != null) moveClue(dragging, r, c); setDragging(null) },
+  }
+
   function addSecondClue(pos) {
     if (readOnly || cluesAt(pos.r, pos.c).length >= MAX_CLUES_PER_CELL) return
     emit({ ...draft, placements: [...draft.placements, { clueCellPos: { r: pos.r, c: pos.c }, path: [], snapshot: { clue: '', answer: '' } }] })
@@ -171,7 +195,7 @@ export default function BoardEditor({ value: draft, onChange, readOnly = false, 
         const base = { aspectRatio: '1', minWidth: 0, boxSizing: 'border-box', borderLeft: BORDER, borderBottom: BORDER, cursor: readOnly ? 'default' : 'pointer', position: 'relative' }
         const onClick = readOnly ? undefined : () => clickCell(r, c)
 
-        if (draft.cells[r][c].role === 'block') return <div key={key} onClick={onClick} style={{ ...base, background: '#111' }} />
+        if (draft.cells[r][c].role === 'block') return <div key={key} onClick={onClick} {...dropProps(r, c)} style={{ ...base, background: '#111' }} />
 
         const info = analysis ? getCellInfo(renderBoard, analysis, r, c, { rtl: true }) : { type: 'empty' }
 
@@ -193,7 +217,7 @@ export default function BoardEditor({ value: draft, onChange, readOnly = false, 
           const split = halves.length > 1 || showSlot
           const side = orientation === 'side'
           return (
-            <div key={key} onClick={onClick} style={{ ...base, background: COLORS.clue, display: 'flex', flexDirection: side ? 'row' : 'column', direction: 'ltr' }}>
+            <div key={key} onClick={onClick} {...dropProps(r, c)} style={{ ...base, background: COLORS.clue, display: 'flex', flexDirection: side ? 'row' : 'column', direction: 'ltr' }}>
               {halves.map(({ i: pi, arrow }, n) => {
                 const p = draft.placements[pi]
                 const isSel = pi === sel
@@ -212,6 +236,9 @@ export default function BoardEditor({ value: draft, onChange, readOnly = false, 
                     aria-label={`Clue ${n + 1} of ${halves.length}: ${p.snapshot.clue || 'empty'}${needsPath ? ' (needs path)' : ''}`}
                     title={p.snapshot.clue}
                     onClick={select}
+                    draggable={!readOnly && mode === 'clues'}
+                    onDragStart={(e) => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(pi)); setDragging(pi) }}
+                    onDragEnd={() => setDragging(null)}
                     onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), select(e))}
                     style={{
                       flex: 1, minWidth: 0, minHeight: 0, boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center', direction: 'rtl', position: 'relative',
@@ -248,14 +275,14 @@ export default function BoardEditor({ value: draft, onChange, readOnly = false, 
           const { placement, index } = info.entries[0]
           const letter = [...placement.snapshot.answer][index] ?? ''
           return (
-            <div key={key} onClick={onClick} style={{ ...base, background: selPathOrder.has(k) ? COLORS.path : '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: `calc(${cellSize} * 0.5)` }}>
+            <div key={key} onClick={onClick} {...dropProps(r, c)} style={{ ...base, background: selPathOrder.has(k) ? COLORS.path : '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: `calc(${cellSize} * 0.5)` }}>
               {letter}
               {selPathOrder.has(k) && <span style={{ position: 'absolute', left: '6%', top: '2%', fontSize: '0.3em', color: '#7a7a7a' }}>{selPathOrder.get(k)}</span>}
             </div>
           )
         }
 
-        return <div key={key} onClick={onClick} style={{ ...base, background: selPathOrder.has(k) ? COLORS.path : '#fff' }} />
+        return <div key={key} onClick={onClick} {...dropProps(r, c)} style={{ ...base, background: selPathOrder.has(k) ? COLORS.path : '#fff' }} />
       })
     )
 
@@ -272,7 +299,7 @@ export default function BoardEditor({ value: draft, onChange, readOnly = false, 
           {mode === 'cells'
             ? 'Click a cell to toggle block / open.'
             : selected
-              ? 'Click cells in order to build the answer path (first one next to the clue cell). Click the last cell again to remove it. Click an empty open cell to add another clue, or "+ clue" under this clue to put a second clue in the same cell.'
+              ? 'Click cells in order to build the answer path (first one next to the clue cell). Click the last cell again to remove it. Drag a clue to move it. Click an empty open cell to add another clue, or "+ clue" under this clue to put a second clue in the same cell.'
               : 'Click an empty open cell to add a clue, or a clue cell (or one half of it) to edit it.'}
         </p>
         <div style={{ position: 'relative', width: 'min(100%, 560px)', containerType: 'inline-size', userSelect: 'none' }}>

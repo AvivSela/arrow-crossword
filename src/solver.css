@@ -16,10 +16,25 @@ body.sv-body {
   color: var(--ink);
 }
 
+.sv-scroll {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px;
+  overflow-x: auto;
+  display: flex;
+}
+
+.sv-scroll > .sv-frame {
+  flex: none;
+  margin-inline: auto;
+}
+
 .sv-frame {
   box-sizing: border-box;
   position: relative;
-  width: min(100%, 560px);
+  /* Cells never shrink below 44px: wide boards scroll sideways in .sv-scroll,
+     like the print, where each clue gets room for 4-5 lines. */
+  width: max(min(100%, 960px), calc(var(--cols) * 44px));
   container-type: inline-size;
   touch-action: manipulation;
   user-select: none;
@@ -84,17 +99,18 @@ body.sv-body {
   justify-content: center;
   direction: rtl;
   cursor: pointer;
-  padding: 3px;
+  padding: 1px;
   overflow: hidden;
   text-align: center;
-  font-size: max(9px, calc(var(--cell) * 0.22));
+  line-height: 1.05;
+  font-size: calc(var(--cell) * 0.25);
 }
 
 .sv-cell--side .sv-clue,
 .sv-cell--stacked .sv-clue {
   padding: 1px;
   line-height: 1;
-  font-size: max(9px, calc(var(--cell) * 0.17));
+  font-size: calc(var(--cell) * 0.21);
 }
 
 .sv-cell--side .sv-clue + .sv-clue {

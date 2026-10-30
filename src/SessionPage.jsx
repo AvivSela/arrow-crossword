@@ -9,6 +9,7 @@ import SessionMenu from './SessionMenu'
 import { useStartSession } from './sessions'
 import { analyzeBoard, cellKey, expectedLetter, getCellInfo, isSolved, layoutClues, normalizeLetter } from './boardRender'
 import { Arrow } from './Arrow'
+import { fitClues } from './fitClues'
 import { cx } from './cx'
 import { sectionFor } from './sectionColor'
 import './solver.css'
@@ -414,8 +415,9 @@ export default function SessionPage() {
         </div>
         <button type="button" onMouseDown={keepFocus} onClick={() => jumpWord(1)} disabled={solved} className="sv-btn sv-cluebar-nav" aria-label="החידה הבאה">←</button>
       </div>
+      <div className="sv-scroll">
       <div className="sv-frame" style={{ '--cols': cols }}>
-        <div className="sv-grid" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+        <div className="sv-grid" ref={fitClues} style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
           {Array.from({ length: rows }).map((_, r) =>
             Array.from({ length: cols }).map((_, c) => {
               const info = getCellInfo(board, analysis, r, c, { rtl: true })
@@ -492,6 +494,7 @@ export default function SessionPage() {
             top: activeCell ? `calc(${activeCell.r} * (var(--cell) + 1px))` : 0,
           }}
         />
+      </div>
       </div>
       {solved && !dismissed && (
         <SolvedOverlay onViewGrid={() => setDismissed(true)} onPlayAgain={playAgain} playingAgain={playingAgain} playAgainFailed={playAgainFailed} />
