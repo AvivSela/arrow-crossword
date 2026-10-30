@@ -57,8 +57,8 @@ begin;
 
   do $$ begin
     insert into boards (title, rows, cols, cells, placements)
-      values ('big', 16, 1, '[]', '[]');
-    raise exception 'UNEXPECTED SUCCESS: 16 rows accepted';
+      values ('big', 22, 1, '[]', '[]');
+    raise exception 'UNEXPECTED SUCCESS: 22 rows accepted';
   exception when check_violation then null; end $$;
   -- DO (violates boards_limits_check)
 
