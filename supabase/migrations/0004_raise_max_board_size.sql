@@ -6,7 +6,7 @@ alter table boards drop constraint if exists boards_limits_check;
 alter table boards add  constraint boards_limits_check check (
       rows between 1 and 21 and cols between 1 and 21
   and char_length(title) between 1 and 80
-  and title !~ '[\u0001-\u001F‪-‮⁦-⁩]'   -- control + bidi-override chars
+  and title !~ '[\u0001-\u001F\u202A-\u202E\u2066-\u2069]'   -- control + bidi-override chars
   and jsonb_typeof(cells) = 'array'      and jsonb_array_length(cells) <= 21
   and jsonb_typeof(placements) = 'array' and jsonb_array_length(placements) <= 150
   and octet_length(cells::text) <= 20000

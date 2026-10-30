@@ -64,7 +64,7 @@ begin;
 
   do $$ begin
     insert into boards (title, rows, cols, cells, placements)
-      values (E'bad‮title', 1, 1, '[]', '[]');
+      values ('bad' || chr(8238) || 'title', 1, 1, '[]', '[]');
     raise exception 'UNEXPECTED SUCCESS: bidi-override title accepted';
   exception when check_violation then null; end $$;
   -- DO (violates boards_limits_check)

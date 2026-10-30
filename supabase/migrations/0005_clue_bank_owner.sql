@@ -51,8 +51,8 @@ alter table clue_bank drop constraint if exists clue_bank_text_check;
 alter table clue_bank add  constraint clue_bank_text_check check (
       clue = btrim(clue)
   and char_length(clue) between 1 and 200
-  and clue !~ '[\u0001-\u001F‪-‮⁦-⁩]'   -- control + bidi-override chars
-  and answer ~ '^[א-ת]{1,30}$'                    -- Hebrew letters only
+  and clue !~ '[\u0001-\u001F\u202A-\u202E\u2066-\u2069]'   -- control + bidi-override chars
+  and answer ~ '^[\u05D0-\u05EA]{1,30}$'                    -- Hebrew letters only
 );
 
 alter table clue_bank drop constraint if exists clue_bank_owner_clue_answer_key;
