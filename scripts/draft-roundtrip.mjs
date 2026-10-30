@@ -46,4 +46,39 @@ for (const p of fork.placements) assert.deepEqual(Object.keys(p).sort(), ['answe
 assert.deepEqual(fromRow({ id: 'b-new', ...fork }).placements, fromRow(published).placements)
 assert.equal(fork.title, published.title)
 
+// --- clueId (B4) ---
+const bank = new Map([
+  ['c-1', { clue: 'מילת ברכה', answer: 'שלום' }],
+  ['c-2', { clue: 'כוכב יום', answer: 'שמש' }],
+])
+const linked = {
+  ...draft,
+  placements: [
+    { ...draft.placements[0], clueId: 'c-1' },
+    { ...draft.placements[1], clueId: 'c-2' },
+    draft.placements[2], // pending: still inline
+  ],
+}
+
+// AC4: a linked placement is written as exactly { clueCellPos, path, clueId }; a pending one stays inline.
+const linkedRow = toRow(linked)
+assert.deepEqual(Object.keys(linkedRow.placements[0]).sort(), ['clueCellPos', 'clueId', 'path'])
+assert.equal(linkedRow.placements[0].clueId, 'c-1')
+assert.deepEqual(Object.keys(linkedRow.placements[2]).sort(), ['answer', 'clue', 'clueCellPos', 'path'])
+
+// AC1: stored clueId in the bank -> snapshot filled from the bank, clueId kept.
+assert.deepEqual(fromRow({ id: draft.id, ...linkedRow }, bank), linked)
+
+// AC2: stored clueId not in the bank (or no bank) -> blank snapshot, clueId null, no throw.
+for (const b of [new Map(), undefined]) {
+  const orphan = fromRow({ id: 'b-o', ...linkedRow }, b).placements[0]
+  assert.equal(orphan.clueId, null)
+  assert.deepEqual(orphan.snapshot, { clue: '', answer: '' })
+  assert.deepEqual(orphan.path, linked.placements[0].path)
+}
+
+// AC3: a published row that also carries clueId (provenance) still reads its snapshot, not the bank.
+const publishedWithId = { id: 'b-p', ...row, placements: published.placements.map((p, i) => ({ ...p, clueId: `c-${i}` })) }
+assert.deepEqual(fromRow(publishedWithId, bank).placements, draft.placements)
+
 console.log('draft-roundtrip: ok')

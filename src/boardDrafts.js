@@ -1,23 +1,35 @@
 // Maps between a `boards` row and the editor's draft. Pure (no Supabase import) so
 // scripts/draft-roundtrip.mjs can run it under plain Node.
 //
-// Stored draft placement: { clueCellPos, path, clue, answer } (inline text).
-// Editor placement:       { clueCellPos, path, snapshot: { clue, answer } }.
+// Stored draft placement: { clueCellPos, path, clueId } (text lives in the clue bank), or,
+// until the inline path is removed, { clueCellPos, path, clue, answer } (inline text).
+// Editor placement:       { clueCellPos, path, snapshot: { clue, answer }, clueId? }.
 // A published row's placements already carry `snapshot`, so fromRow reads those too
 // (that is how a published board opens read-only).
 
-export function fromRow(row) {
+// `bank` is a Map of clue id -> { clue, answer }. A stored clueId that is not in it
+// (or no bank at all) loads as a blank placement with clueId null, so the usual clue
+// errors flag it. A snapshot (published row) wins over the bank and carries no clueId.
+export function fromRow(row, bank) {
   return {
     id: row.id,
     title: row.title,
     rows: row.rows,
     cols: row.cols,
     cells: row.cells,
-    placements: (row.placements ?? []).map((p) => ({
-      clueCellPos: p.clueCellPos,
-      path: p.path,
-      snapshot: { clue: p.snapshot?.clue ?? p.clue ?? '', answer: p.snapshot?.answer ?? p.answer ?? '' },
-    })),
+    placements: (row.placements ?? []).map((p) => {
+      const base = { clueCellPos: p.clueCellPos, path: p.path }
+      if (p.snapshot == null && p.clueId != null) {
+        const entry = bank?.get(p.clueId)
+        return entry
+          ? { ...base, snapshot: { clue: entry.clue, answer: entry.answer }, clueId: p.clueId }
+          : { ...base, snapshot: { clue: '', answer: '' }, clueId: null }
+      }
+      return {
+        ...base,
+        snapshot: { clue: p.snapshot?.clue ?? p.clue ?? '', answer: p.snapshot?.answer ?? p.answer ?? '' },
+      }
+    }),
   }
 }
 
@@ -28,12 +40,11 @@ export function toRow(draft) {
     rows: draft.rows,
     cols: draft.cols,
     cells: draft.cells,
-    placements: draft.placements.map((p) => ({
-      clueCellPos: p.clueCellPos,
-      path: p.path,
-      clue: p.snapshot.clue,
-      answer: p.snapshot.answer,
-    })),
+    placements: draft.placements.map((p) =>
+      p.clueId != null
+        ? { clueCellPos: p.clueCellPos, path: p.path, clueId: p.clueId }
+        : { clueCellPos: p.clueCellPos, path: p.path, clue: p.snapshot.clue, answer: p.snapshot.answer },
+    ),
   }
 }
 

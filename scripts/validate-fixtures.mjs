@@ -73,4 +73,30 @@ check(
 check('length-match still fires', hasRule(withSnapshot({ answer: 'שמשש' }), 'length-match'))
 check('missing snapshot still fires', hasRule(board({ placements: [placement({ snapshot: undefined })] }), 'snapshot'))
 
+// clue-duplicate (warning) and clue-uncommitted (error, opt-in).
+const twoPlacements = (idA, idB) =>
+  board({
+    rows: 2,
+    placements: [
+      placement({ id: 'p1', clueId: idA }),
+      placement({
+        id: 'p2',
+        clueCellPos: { r: 1, c: 0 },
+        path: [{ r: 1, c: 1 }, { r: 1, c: 2 }, { r: 1, c: 3 }],
+        clueId: idB,
+      }),
+    ],
+  })
+const dupWarnings = (b, opts) => validateBoard(b, opts).warnings.filter((w) => w.rule === 'clue-duplicate')
+check('clue-duplicate: same clueId twice warns once', dupWarnings(twoPlacements('c-1', 'c-1')).length === 1)
+check('clue-duplicate: is not an error', validateBoard(twoPlacements('c-1', 'c-1')).errors.length === 0)
+check('clue-duplicate: different clueIds do not warn', dupWarnings(twoPlacements('c-1', 'c-2')).length === 0)
+check('clue-duplicate: placements without clueId do not warn', dupWarnings(twoPlacements(undefined, undefined)).length === 0)
+
+const uncommitted = (b, opts) => validateBoard(b, opts).errors.some((e) => e.rule === 'clue-uncommitted')
+check('clue-uncommitted: fires with requireClueId', uncommitted(board(), { requireClueId: true }))
+check('clue-uncommitted: off by default', !uncommitted(board()))
+check('clue-uncommitted: linked placement passes', !uncommitted(board({ placements: [placement({ clueId: 'c-1' })] }), { requireClueId: true }))
+check('clue-uncommitted: reports the placement id', validateBoard(board(), { requireClueId: true }).errors.some((e) => e.rule === 'clue-uncommitted' && e.placementId === 'p1'))
+
 process.exit(failed ? 1 : 0)

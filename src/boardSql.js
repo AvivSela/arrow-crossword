@@ -19,6 +19,7 @@ export function toBoardRow(draft) {
       id: `p${i + 1}`,
       clueCellPos: p.clueCellPos,
       path: p.path,
+      ...(p.clueId != null && { clueId: p.clueId }),
       snapshot: { clue: p.snapshot.clue, answer: p.snapshot.answer.replace(/\s/g, ''), length: p.path.length },
     })),
   }

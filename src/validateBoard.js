@@ -2,9 +2,11 @@
 // rules). Pure: no Node/browser APIs, never throws, collects every failure so
 // an author sees them all at once.
 //
-// Not implemented (they need the clue bank, which no placement references yet):
-// orphaned clueId and duplicate clueId warnings. Placements must carry a
-// snapshot; draft placements that resolve clueId live aren't supported.
+// Placements must carry a snapshot (the editor fills it from the clue bank before
+// validating, so this module never sees the bank). An orphaned clueId therefore
+// shows up as a blank snapshot and the clue-text / answer-charset errors.
+// `clueId` rules: a repeated clueId is the clue-duplicate warning; with
+// { requireClueId: true } a placement without one is the clue-uncommitted error.
 
 import { cellKey, isAdjacent, normalizeLetter, MAX_CLUES_PER_CELL, MAX_SIZE } from './boardRender.js'
 
@@ -17,10 +19,12 @@ const isCoord = (p) => p != null && Number.isInteger(p.r) && Number.isInteger(p.
 const BAD_CLUE_CHARS = /[\u0001-\u001F‪-‮⁦-⁩]/
 const ANSWER_RE = /^[א-ת]{1,30}$/
 
-export function validateBoard(board) {
+export function validateBoard(board, { requireClueId = false } = {}) {
   const errors = []
   const warnings = []
   const err = (rule, placementId, message) => errors.push({ rule, placementId, message })
+  const seenClueIds = new Set()
+  const warnedClueIds = new Set()
 
   const { rows, cols, cells, placements } = board ?? {}
 
@@ -65,6 +69,16 @@ export function validateBoard(board) {
 
     if (ids.has(id)) err('structure', id, `duplicate placement id "${id}"`)
     ids.add(id)
+
+    if (p?.clueId == null) {
+      if (requireClueId) err('clue-uncommitted', id, 'clue is not saved to the clue bank yet')
+    } else if (!seenClueIds.has(p.clueId)) {
+      seenClueIds.add(p.clueId)
+    } else if (!warnedClueIds.has(p.clueId)) {
+      // One warning per repeated clue, on its second use.
+      warnedClueIds.add(p.clueId)
+      warnings.push({ rule: 'clue-duplicate', placementId: id, message: `clue ${p.clueId} is used by more than one placement` })
+    }
 
     const path = Array.isArray(p?.path) ? p.path : null
     if (!path || path.length === 0) {
