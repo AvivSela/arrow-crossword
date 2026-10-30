@@ -5,6 +5,7 @@
 
 import { strict as assert } from 'node:assert'
 import { forkRow, fromRow, toRow } from '../src/boardDrafts.js'
+import { pairKey } from '../src/clueBankRules.js'
 
 const open = { role: 'open' }
 const draft = {
@@ -38,13 +39,29 @@ assert.deepEqual(fromRow({ id: draft.id, ...row }), draft)
 const published = { id: 'b-x', ...row, placements: row.placements.map((p, i) => ({ id: `p${i + 1}`, clueCellPos: p.clueCellPos, path: p.path, snapshot: { clue: p.clue, answer: p.answer, length: p.path.length } })) }
 assert.deepEqual(fromRow(published).placements, draft.placements)
 
-// Fork: a published row becomes a draft row with inline text, no ids and no snapshot,
-// and opens in the editor with the same clues and answers.
-const fork = forkRow(published)
+// Fork (B5): a published row becomes a draft row whose placements are { clueCellPos, path, clueId },
+// with ids from the forker's bank (pair -> id); no ids, snapshot or inline text carry over.
+const idByPair = new Map([
+  [pairKey({ clue: 'מילת ברכה', answer: 'שלום' }), 'f-1'],
+  [pairKey({ clue: 'כוכב יום', answer: 'שמש' }), 'f-2'],
+  [pairKey({ clue: '', answer: '' }), 'f-3'],
+])
+const fork = forkRow(published, idByPair)
 assert.deepEqual(Object.keys(fork).sort(), ['cells', 'cols', 'placements', 'rows', 'title'])
-for (const p of fork.placements) assert.deepEqual(Object.keys(p).sort(), ['answer', 'clue', 'clueCellPos', 'path'])
-assert.deepEqual(fromRow({ id: 'b-new', ...fork }).placements, fromRow(published).placements)
+for (const p of fork.placements) assert.deepEqual(Object.keys(p).sort(), ['clueCellPos', 'clueId', 'path'])
+assert.deepEqual(fork.placements.map((p) => p.clueId), ['f-1', 'f-2', 'f-3'])
 assert.equal(fork.title, published.title)
+// It opens in the editor with the same clues and answers once the bank holds those ids.
+const forkBank = new Map([
+  ['f-1', { clue: 'מילת ברכה', answer: 'שלום' }],
+  ['f-2', { clue: 'כוכב יום', answer: 'שמש' }],
+  ['f-3', { clue: '', answer: '' }],
+])
+assert.deepEqual(fromRow({ id: 'b-new', ...fork }, forkBank).placements.map((p) => p.snapshot), fromRow(published).placements.map((p) => p.snapshot))
+// A pair the caller forgot to create is a bug, not a silent blank.
+assert.throws(() => forkRow(published, new Map()), /no clue bank id/)
+// Source with no placements forks to an empty draft.
+assert.deepEqual(forkRow({ ...published, placements: [] }, new Map()).placements, [])
 
 // --- clueId (B4) ---
 const bank = new Map([

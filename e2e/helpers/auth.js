@@ -23,9 +23,9 @@ const CORS = {
   'access-control-allow-methods': '*',
 }
 
-// Stubs the boards table (list/insert/remove) and clue_bank (clues: { GET, POST, PATCH }). Handlers get the Playwright request and return { status, body }.
+// Stubs the boards table (list/insert/remove/patch) and clue_bank (clues: { GET, POST, PATCH }). Handlers get the Playwright request and return { status, body }.
 // Returns the list of intercepted requests so tests can assert on them.
-export async function stubSupabase(page, { list, insert, remove, clues = {} } = {}) {
+export async function stubSupabase(page, { list, insert, remove, patch, clues = {} } = {}) {
   const seen = []
   // Registered first, so the specific routes below take priority.
   await page.route('**/*.supabase.co/**', (route) => route.abort())
@@ -35,7 +35,7 @@ export async function stubSupabase(page, { list, insert, remove, clues = {} } = 
     const method = req.method()
     if (method === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS })
     seen.push({ method, url: req.url(), body: req.postData() ? JSON.parse(req.postData()) : null })
-    const handler = { GET: list, POST: insert, DELETE: remove }[method]
+    const handler = { GET: list, POST: insert, DELETE: remove, PATCH: patch }[method]
     const { status = 200, body = [] } = handler ? handler(req) : { status: 404, body: { message: 'unstubbed' } }
     await route.fulfill({ status, headers: { ...CORS, 'content-type': 'application/json' }, body: JSON.stringify(body) })
   })

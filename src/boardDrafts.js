@@ -7,6 +7,8 @@
 // A published row's placements already carry `snapshot`, so fromRow reads those too
 // (that is how a published board opens read-only).
 
+import { pairKey } from './clueBankRules.js'
+
 // `bank` is a Map of clue id -> { clue, answer }. A stored clueId that is not in it
 // (or no bank at all) loads as a blank placement with clueId null, so the usual clue
 // errors flag it. A snapshot (published row) wins over the bank and carries no clueId.
@@ -49,18 +51,18 @@ export function toRow(draft) {
 }
 
 // A published row as a new draft's writable columns (design §3, "Fork is client-side"):
-// the frozen snapshot text becomes inline text, and no ids or `snapshot` carry over.
-export function forkRow(publishedRow) {
+// each placement points at the forker's bank entry for its frozen clue/answer pair, so
+// `idByPair` (pairKey -> clue id) must hold every pair; no ids or `snapshot` carry over.
+export function forkRow(publishedRow, idByPair) {
   return {
     title: publishedRow.title,
     rows: publishedRow.rows,
     cols: publishedRow.cols,
     cells: publishedRow.cells,
-    placements: publishedRow.placements.map((p) => ({
-      clueCellPos: p.clueCellPos,
-      path: p.path,
-      clue: p.snapshot.clue,
-      answer: p.snapshot.answer,
-    })),
+    placements: publishedRow.placements.map((p) => {
+      const clueId = idByPair.get(pairKey(p.snapshot))
+      if (clueId == null) throw new Error(`no clue bank id for "${p.snapshot.clue}" / "${p.snapshot.answer}"`)
+      return { clueCellPos: p.clueCellPos, path: p.path, clueId }
+    }),
   }
 }

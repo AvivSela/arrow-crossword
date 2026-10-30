@@ -4,12 +4,17 @@
 // files; the page around it owns those. `children` render under the validation
 // list (the page puts its action buttons there). `readOnly` still draws the grid
 // and the validation list but disables every editing control and click handler.
+// Optional clue bank props (the server-backed draft page passes them, /author/local does not):
+// `bank` (rows { id, clue, answer, archived_at }) enables the picker, `onCommitClue({ clue, answer })`
+// (async, resolves { data: row } or { error }) saves a typed pair to the bank, and `requireClueId`
+// makes an uncommitted placement a validation error. Without them it edits plain snapshots.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Arrow } from '../../Arrow'
 import { analyzeBoard, cellKey, getCellInfo, isAdjacent, layoutClues, MAX_CLUES_PER_CELL, MAX_SIZE } from '../../boardRender'
 import { validateBoard } from '../../validateBoard'
 import { toBoardRow } from '../../boardSql'
+import { checkClueInput, filterClues } from '../../clueBankRules'
 
 const BORDER = '1px solid #1a1a1a'
 const COLORS = {
@@ -48,7 +53,7 @@ function SizeInput({ label, value, onCommit, disabled }) {
 
 const samePos = (a, b) => a.r === b.r && a.c === b.c
 
-export default function BoardEditor({ value: draft, onChange, readOnly = false, children }) {
+export default function BoardEditor({ value: draft, onChange, readOnly = false, bank, onCommitClue, requireClueId = false, children }) {
   const [mode, setMode] = useState('clues')
   const [sel, setSel] = useState(null) // index into draft.placements
 
@@ -64,9 +69,45 @@ export default function BoardEditor({ value: draft, onChange, readOnly = false, 
     onChange(next)
   }
 
+  // Typing in the clue form unlinks the placement (it becomes pending); leaving a field or
+  // pressing Enter with both fields valid commits the pair to the bank and links it. The old
+  // bank entry is never touched. The commit applies only if the placement still holds that text.
+  const [commitError, setCommitError] = useState('')
+  const [committing, setCommitting] = useState(false)
+  const inFlight = useRef(new Set())
+  const unlink = ({ clueId, ...rest }) => rest
+  const editSnapshot = (i, field, text) => {
+    setCommitError('')
+    patch(i, (p) => ({ ...unlink(p), snapshot: { ...p.snapshot, [field]: text } }))
+  }
+  const pick = (i, entry) => {
+    setCommitError('')
+    patch(i, (p) => ({ ...p, snapshot: { clue: entry.clue, answer: entry.answer }, clueId: entry.id }))
+  }
+  async function commit(i) {
+    const p = draft.placements[i]
+    if (readOnly || !onCommitClue || !p || p.clueId != null) return
+    const ok = checkClueInput(p.snapshot)
+    if (ok.error) return
+    const key = `${i}:${ok.clue}\u0000${ok.answer}`
+    if (inFlight.current.has(key)) return
+    inFlight.current.add(key)
+    setCommitting(true)
+    setCommitError('')
+    const { data, error } = await onCommitClue({ clue: ok.clue, answer: ok.answer })
+    inFlight.current.delete(key)
+    setCommitting(inFlight.current.size > 0)
+    if (error) { setCommitError(error.message); return }
+    const latest = lastEmitted.current
+    const now = latest.placements[i]
+    if (!now || now.clueId != null || !(now.snapshot.clue.trim() === ok.clue && now.snapshot.answer.trim() === ok.answer)) return
+    emit({ ...latest, placements: latest.placements.map((q, j) => (j === i ? { ...q, snapshot: { clue: data.clue, answer: data.answer }, clueId: data.id } : q)) })
+  }
+  const [pickQuery, setPickQuery] = useState('')
+
   const { rows, cols } = draft
   const board = useMemo(() => toBoardRow(draft), [draft])
-  const { errors } = useMemo(() => validateBoard(board), [board])
+  const { errors, warnings } = useMemo(() => validateBoard(board, { requireClueId }), [board, requireClueId])
 
   // analyzeBoard/getCellInfo throw on malformed data (e.g. an imported board),
   // so fall back to a plain grid. Placements without a path yet are drawn by hand.
@@ -332,7 +373,9 @@ export default function BoardEditor({ value: draft, onChange, readOnly = false, 
               dir="rtl"
               lang="he"
               placeholder="clue"
-              onChange={(e) => patch(sel, (p) => ({ ...p, snapshot: { ...p.snapshot, clue: e.target.value } }))}
+              onChange={(e) => editSnapshot(sel, 'clue', e.target.value)}
+              onBlur={() => commit(sel)}
+              onKeyDown={(e) => e.key === 'Enter' && commit(sel)}
               style={INPUT}
             />
             <input
@@ -340,12 +383,52 @@ export default function BoardEditor({ value: draft, onChange, readOnly = false, 
               dir="rtl"
               lang="he"
               placeholder="answer"
-              onChange={(e) => patch(sel, (p) => ({ ...p, snapshot: { ...p.snapshot, answer: e.target.value } }))}
+              onChange={(e) => editSnapshot(sel, 'answer', e.target.value)}
+              onBlur={() => commit(sel)}
+              onKeyDown={(e) => e.key === 'Enter' && commit(sel)}
               style={INPUT}
             />
             <span style={{ fontSize: 13, color: letterCount === selected.path.length ? '#2a7a2a' : '#b00020' }}>
               {letterCount} letters / {selected.path.length} path cells
             </span>
+            {bank && onCommitClue && (
+              <>
+                <span role="status" style={{ fontSize: 13, color: selected.clueId != null ? '#2a7a2a' : COLORS.needsPath }}>
+                  {committing && selected.clueId == null ? 'Saving to bank…' : selected.clueId != null ? 'from bank' : 'not saved to bank'}
+                </span>
+                {commitError && <span role="alert" style={{ fontSize: 13, color: '#b00020' }}>{commitError}</span>}
+                <details>
+                  <summary style={{ cursor: 'pointer', fontSize: 13 }}>Pick from my clues</summary>
+                  <input
+                    type="search" aria-label="Search my clues" placeholder="search" dir="rtl" value={pickQuery}
+                    onChange={(e) => setPickQuery(e.target.value)} style={{ ...INPUT, width: '100%', margin: '6px 0' }}
+                  />
+                  {selected.path.length === 0 ? (
+                    <span style={{ fontSize: 12, color: '#555' }}>Draw the answer path first: clues are offered by length.</span>
+                  ) : (
+                    (() => {
+                      const offered = filterClues(
+                        bank.filter((c) => !c.archived_at && [...c.answer].length === selected.path.length),
+                        pickQuery,
+                      )
+                      return offered.length === 0 ? (
+                        <span style={{ fontSize: 12, color: '#555' }}>No clues with {selected.path.length} letters.</span>
+                      ) : (
+                        <ul style={{ listStyle: 'none', margin: 0, padding: 0, maxHeight: 160, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                          {offered.map((c) => (
+                            <li key={c.id}>
+                              <button type="button" onClick={() => pick(sel, c)} dir="rtl" style={{ ...BUTTON, width: '100%', textAlign: 'start' }}>
+                                {c.clue} · {c.answer}
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      )
+                    })()
+                  )}
+                </details>
+              </>
+            )}
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <button type="button" onClick={() => patch(sel, (p) => ({ ...p, path: [] }))} style={BUTTON}>Clear path</button>
               <button type="button" onClick={removeSelected} style={BUTTON}>Delete clue</button>
@@ -367,6 +450,13 @@ export default function BoardEditor({ value: draft, onChange, readOnly = false, 
               <li key={i}>[{e.rule}]{e.placementId ? ` ${e.placementId}:` : ''} {e.message}</li>
             ))}
           </ul>
+          {warnings.length > 0 && (
+            <ul style={{ margin: '4px 0 0', paddingInlineStart: 18, fontSize: 13, color: COLORS.placeholder }}>
+              {warnings.map((w, i) => (
+                <li key={i}>[{w.rule}]{w.placementId ? ` ${w.placementId}:` : ''} {w.message}</li>
+              ))}
+            </ul>
+          )}
         </div>
 
         {children}

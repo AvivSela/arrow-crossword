@@ -10,6 +10,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../../supabaseClient'
 import { useAuth } from '../../auth/AuthProvider'
 import { fromRow, toRow } from '../../boardDrafts'
+import { findOrCreateClue, listAllForResolution } from '../../clueBank'
 import { validateBoard } from '../../validateBoard'
 import { boardToSql, toBoardRow } from '../../boardSql'
 import { Message, NotFound } from '../Message'
@@ -51,10 +52,10 @@ export default function DraftEditorPage() {
   useEffect(() => {
     let active = true
     setState({ phase: 'loading' })
-    supabase.from('boards').select('*').eq('id', boardId).single().then(({ data, error }) => {
+    Promise.all([supabase.from('boards').select('*').eq('id', boardId).single(), listAllForResolution()]).then(([board, bank]) => {
       if (!active) return
-      if (data) setState({ phase: 'ready', row: data })
-      else if (error?.code === 'PGRST116') setState({ phase: 'missing' }) // zero rows (RLS hides foreign drafts)
+      if (board.error?.code === 'PGRST116') setState({ phase: 'missing' }) // zero rows (RLS hides foreign drafts)
+      else if (board.data && bank.data) setState({ phase: 'ready', row: board.data, bank: bank.data })
       else setState({ phase: 'error' })
     })
     return () => { active = false }
@@ -63,7 +64,7 @@ export default function DraftEditorPage() {
   if (state.phase === 'loading') return <Message>Loading…</Message>
   if (state.phase === 'missing') return <NotFound message="Board not found." action={{ to: '/author', label: 'My boards' }} />
   if (state.phase === 'error') return <Message retry>Couldn't load the board.</Message>
-  return <Editor key={`${boardId}:${loadKey}`} row={state.row} onReload={() => setLoadKey((k) => k + 1)} />
+  return <Editor key={`${boardId}:${loadKey}`} row={state.row} initialBank={state.bank} onReload={() => setLoadKey((k) => k + 1)} />
 }
 
 const STATUS_TEXT = {
@@ -73,14 +74,16 @@ const STATUS_TEXT = {
   error: 'Save rejected',
 }
 
-function Editor({ row, onReload }) {
+function Editor({ row, initialBank, onReload }) {
   const id = row.id
   const readOnly = row.status !== 'draft'
   const { user } = useAuth()
   const navigate = useNavigate()
   const [forking, setForking] = useState(false)
   const canFork = row.status === 'published' && row.owner_id === user.id
-  const serverDraft = useMemo(() => fromRow(row), [row])
+  // The whole bank (archived too) resolves clueIds; `bank` grows as clues are committed here.
+  const [bank, setBank] = useState(initialBank)
+  const serverDraft = useMemo(() => fromRow(row, new Map(initialBank.map((c) => [c.id, c]))), [row, initialBank])
 
   // A local copy with unsaved edits that differs from the server's is offered, not applied.
   const [restorable, setRestorable] = useState(() => {
@@ -225,8 +228,16 @@ function Editor({ row, onReload }) {
     setRestorable(null)
   }
 
+  const commitClue = useCallback(async (pair) => {
+    const result = await findOrCreateClue(pair)
+    if (result.data) setBank((b) => [result.data, ...b.filter((c) => c.id !== result.data.id)])
+    return result
+  }, [])
+
   const board = useMemo(() => toBoardRow(draft), [draft])
-  const { errors } = useMemo(() => validateBoard(board), [board])
+  // Every placement must be in the bank before publishing; Copy SQL only needs a valid board.
+  const { errors } = useMemo(() => validateBoard(board, { requireClueId: !readOnly }), [board, readOnly])
+  const sqlErrors = errors.filter((e) => e.rule !== 'clue-uncommitted')
   const publishBlocked = errors.length > 0 || status !== 'saved' || publishing
   const sql = useMemo(() => boardToSql(draft), [draft])
 
@@ -247,7 +258,7 @@ function Editor({ row, onReload }) {
   }
 
   return (
-    <BoardEditor value={draft} onChange={onChange} readOnly={readOnly}>
+    <BoardEditor value={draft} onChange={onChange} readOnly={readOnly} bank={bank} onCommitClue={commitClue} requireClueId={!readOnly}>
       {readOnly ? (
         <div role="status" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', fontSize: 13 }}>
           <span>
@@ -304,7 +315,7 @@ function Editor({ row, onReload }) {
         </div>
       )}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <button type="button" onClick={copySql} disabled={errors.length > 0} style={{ ...BUTTON, opacity: errors.length ? 0.5 : 1, cursor: errors.length ? 'not-allowed' : 'pointer' }}>Copy SQL</button>
+        <button type="button" onClick={copySql} disabled={sqlErrors.length > 0} style={{ ...BUTTON, opacity: sqlErrors.length ? 0.5 : 1, cursor: sqlErrors.length ? 'not-allowed' : 'pointer' }}>Copy SQL</button>
       </div>
       {message && <p role="status" style={{ margin: 0, fontSize: 13 }}>{message}</p>}
       <textarea readOnly value={sql} dir="ltr" rows={14} style={{ ...INPUT, fontFamily: 'monospace', fontSize: 12, width: '100%' }} />

@@ -1,0 +1,148 @@
+import { test, expect } from '@playwright/test'
+import { fakeSignIn, stubSupabase, TEST_USER } from './helpers/auth.js'
+
+const open = { role: 'open' }
+const path = [{ r: 0, c: 1 }, { r: 0, c: 2 }, { r: 0, c: 3 }]
+const boardRow = (placements, over) => ({
+  id: 'b1', owner_id: TEST_USER.id, title: 'לוח', status: 'draft', listed: false, rows: 1, cols: 4,
+  cells: [[open, open, open, open]], placements, updated_at: '2026-01-01T00:00:00Z', ...over,
+})
+const bankRow = (over) => ({ id: 'c1', clue: 'מילת ברכה', answer: 'שלום', length: 4, archived_at: null, created_at: '2026-01-02T00:00:00Z', ...over })
+const sunClue = bankRow({ id: 'c9', clue: 'כוכב יום', answer: 'שמש', length: 3 })
+const isLookup = (req) => new URL(req.url()).searchParams.has('answer')
+const requests = (seen, table, method) => seen.filter((r) => r.table === table && r.method === method)
+const lastBoardPatch = (seen) => seen.filter((r) => r.method === 'PATCH' && !r.table).at(-1)
+
+// The editor loads one board (single-object GET) and PATCHes it on autosave.
+const draftStubs = (placements, { bank = [], created = [sunClue] } = {}) => {
+  let version = 0
+  return {
+    list: () => ({ body: boardRow(placements) }),
+    patch: () => ({ body: [{ updated_at: `2026-01-01T00:00:0${++version}Z` }] }),
+    clues: {
+      GET: (req) => ({ body: isLookup(req) ? bank.filter((c) => decodeURIComponent(req.url()).includes(c.answer)) : bank }),
+      POST: () => ({ status: 201, body: created }),
+    },
+  }
+}
+
+const pending = [{ clueCellPos: { r: 0, c: 0 }, path, clue: '', answer: '' }]
+
+async function typePair(page, clue, answer) {
+  await page.getByRole('button', { name: /^Clue 1 of 1/ }).click()
+  await page.getByPlaceholder('clue', { exact: true }).fill(clue)
+  await page.getByPlaceholder('answer', { exact: true }).fill(answer)
+  await page.getByPlaceholder('answer', { exact: true }).blur()
+}
+
+test('commit creates a bank row, links the placement and autosaves clueId', async ({ page }) => {
+  await fakeSignIn(page)
+  const seen = await stubSupabase(page, draftStubs(pending))
+  await page.goto('/author/b1')
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible()
+  await typePair(page, 'כוכב יום', 'שמש')
+  await expect(page.getByText('from bank')).toBeVisible()
+  expect(requests(seen, 'clue_bank', 'POST')).toHaveLength(1)
+  expect(requests(seen, 'clue_bank', 'POST')[0].body).toEqual([{ clue: 'כוכב יום', answer: 'שמש' }])
+  await expect.poll(() => lastBoardPatch(seen)?.body.placements[0]).toEqual({ clueCellPos: { r: 0, c: 0 }, path, clueId: 'c9' })
+})
+
+test('commit reuses an existing bank row: lookup finds it, nothing is inserted', async ({ page }) => {
+  await fakeSignIn(page)
+  const seen = await stubSupabase(page, draftStubs(pending, { bank: [sunClue] }))
+  await page.goto('/author/b1')
+  await typePair(page, 'כוכב יום', 'שמש')
+  await expect(page.getByText('from bank')).toBeVisible()
+  expect(requests(seen, 'clue_bank', 'POST')).toHaveLength(0)
+  await expect.poll(() => lastBoardPatch(seen)?.body.placements[0].clueId).toBe('c9')
+})
+
+test('editing a linked clue unlinks it; the old entry is not patched', async ({ page }) => {
+  await fakeSignIn(page)
+  const linked = [{ clueCellPos: { r: 0, c: 0 }, path, clueId: 'c9' }]
+  const reworded = bankRow({ id: 'c10', clue: 'כוכב החמה', answer: 'שמש', length: 3 })
+  const seen = await stubSupabase(page, draftStubs(linked, { bank: [sunClue], created: [reworded] }))
+  await page.goto('/author/b1')
+  await page.getByRole('button', { name: /^Clue 1 of 1: כוכב יום/ }).click()
+  await expect(page.getByText('from bank')).toBeVisible()
+  await page.getByPlaceholder('clue', { exact: true }).fill('כוכב החמה')
+  await expect(page.getByText('not saved to bank')).toBeVisible()
+  await page.getByPlaceholder('clue', { exact: true }).blur()
+  await expect(page.getByText('from bank')).toBeVisible()
+  expect(requests(seen, 'clue_bank', 'PATCH')).toHaveLength(0)
+  await expect.poll(() => lastBoardPatch(seen)?.body.placements[0].clueId).toBe('c10')
+})
+
+test('picker offers only unarchived entries of the path length and links the choice', async ({ page }) => {
+  await fakeSignIn(page)
+  const bank = [
+    sunClue,
+    bankRow({ id: 'c8', clue: 'אותו אורך אבל בארכיון', answer: 'ירח', length: 3, archived_at: '2026-01-03T00:00:00Z' }),
+    bankRow(), // 4 letters
+  ]
+  await stubSupabase(page, draftStubs(pending, { bank }))
+  await page.goto('/author/b1')
+  await page.getByRole('button', { name: /^Clue 1 of 1/ }).click()
+  await page.getByText('Pick from my clues').click()
+  await expect(page.getByRole('button', { name: /כוכב יום · שמש/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /ירח/ })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /מילת ברכה/ })).toHaveCount(0)
+  await page.getByRole('button', { name: /כוכב יום · שמש/ }).click()
+  await expect(page.getByText('from bank')).toBeVisible()
+  await expect(page.getByPlaceholder('clue', { exact: true })).toHaveValue('כוכב יום')
+  await expect(page.getByPlaceholder('answer', { exact: true })).toHaveValue('שמש')
+})
+
+test('an uncommitted placement blocks publish; committing enables it', async ({ page }) => {
+  await fakeSignIn(page)
+  await stubSupabase(page, draftStubs(pending))
+  await page.goto('/author/b1')
+  const publish = page.getByRole('button', { name: 'Publish' })
+  await expect(page.getByText(/\[clue-uncommitted\]/)).toBeVisible()
+  await expect(publish).toBeDisabled()
+  await typePair(page, 'כוכב יום', 'שמש')
+  await expect(page.getByText(/\[clue-uncommitted\]/)).toHaveCount(0)
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible()
+  await expect(publish).toBeEnabled()
+})
+
+test('a clueId missing from the bank loads blank with the usual errors, no crash', async ({ page }) => {
+  await fakeSignIn(page)
+  await stubSupabase(page, draftStubs([{ clueCellPos: { r: 0, c: 0 }, path, clueId: 'gone' }]))
+  await page.goto('/author/b1')
+  await expect(page.getByText(/\[clue-text\]/)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Publish' })).toBeDisabled()
+})
+
+test('a repeated clueId is a muted warning and Publish stays available', async ({ page }) => {
+  await fakeSignIn(page)
+  // Two clues in one cell, both reading the same 3-cell path with the same answer, so only the warning remains.
+  const twice = [
+    { clueCellPos: { r: 0, c: 0 }, path, clueId: 'c9' },
+    { clueCellPos: { r: 0, c: 0 }, path, clueId: 'c9' },
+  ]
+  await stubSupabase(page, draftStubs(twice, { bank: [sunClue] }))
+  await page.goto('/author/b1')
+  await expect(page.getByText(/\[clue-duplicate\]/)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Publish' })).toBeEnabled()
+})
+
+test("fork writes the source clues into the forker's bank and inserts clueIds", async ({ page }) => {
+  await fakeSignIn(page)
+  const source = boardRow(
+    [{ id: 'p1', clueCellPos: { r: 0, c: 0 }, path, snapshot: { clue: 'כוכב יום', answer: 'שמש', length: 3 } }],
+    { status: 'published', listed: true },
+  )
+  const seen = await stubSupabase(page, {
+    list: (req) => (req.headers().accept?.includes('vnd.pgrst.object') ? { body: source } : { body: [source] }),
+    insert: () => ({ status: 201, body: { id: 'forked' } }),
+    clues: { GET: () => ({ body: [] }), POST: () => ({ status: 201, body: [sunClue] }) },
+  })
+  await page.goto('/author')
+  await page.getByRole('button', { name: 'Fork' }).click()
+  await expect(page).toHaveURL(/\/author\/forked$/)
+  expect(requests(seen, 'clue_bank', 'POST')[0].body).toEqual([{ clue: 'כוכב יום', answer: 'שמש' }])
+  const insert = seen.find((r) => r.method === 'POST' && !r.table)
+  expect(insert.body.placements).toEqual([{ clueCellPos: { r: 0, c: 0 }, path, clueId: 'c9' }])
+  expect(Object.keys(insert.body).sort()).toEqual(['cells', 'cols', 'placements', 'rows', 'title'])
+})
