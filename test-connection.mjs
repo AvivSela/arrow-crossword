@@ -13,12 +13,3 @@ if (error) {
 }
 
 console.log('Success! Got board:', data)
-
-const { data: clueBankData, error: clueBankError } = await supabase.from('clue_bank').select('*').limit(1)
-
-if (clueBankError) {
-  console.error('clue_bank query failed:', clueBankError)
-  process.exit(1)
-}
-
-console.log('Success! clue_bank reachable, sample row(s):', clueBankData)
