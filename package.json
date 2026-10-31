@@ -15,7 +15,8 @@
     "format:check": "prettier --check .",
     "knip": "knip",
     "test": "vitest run",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "typecheck": "tsc -p jsconfig.json"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.116.0",
@@ -37,6 +38,7 @@
     "globals": "^17.13.0",
     "knip": "^6.44.1",
     "prettier": "^3.9.10",
+    "typescript": "^5.9.3",
     "vite": "^5.4.11",
     "vitest": "^3.2.7"
   }

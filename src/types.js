@@ -1,0 +1,61 @@
+// Shared JSDoc typedefs (no runtime code). Shapes are taken from the real code:
+// boardDrafts.js (fromRow/toRow), boardRender.js (analyzeBoard/getCellInfo),
+// validateBoard.js, and publish_board (supabase/migrations/0008).
+
+/**
+ * One grid cell. Only `role` is stored; clue/answer roles are derived at render
+ * time (boardRender.js getCellInfo reads `board.cells[r][c].role`).
+ * @typedef {{ role: 'open' | 'block' }} Cell
+ */
+
+/**
+ * A grid coordinate. Logical (not mirrored for RTL).
+ * @typedef {{ r: number, c: number }} Pos
+ */
+
+/**
+ * Frozen clue text. Drafts carry `{ clue, answer }` (fromRow, boardDrafts.js);
+ * publish_board adds `length` (= path length).
+ * @typedef {{ clue: string, answer: string, length?: number }} Snapshot
+ */
+
+/**
+ * A placement as the editor and solver see it. `id` ("p1".."pN") exists only on
+ * published rows. `clueId` links a draft placement to its clue bank entry and is
+ * null/absent while pending or on published boards (fromRow, boardDrafts.js).
+ * @typedef {{
+ *   id?: string,
+ *   clueCellPos: Pos,
+ *   path: Pos[],
+ *   snapshot: Snapshot,
+ *   clueId?: string | null,
+ * }} Placement
+ */
+
+/**
+ * A placement as stored in a draft row (toRow): the text lives in the clue bank.
+ * @typedef {{ clueCellPos: Pos, path: Pos[], clueId?: string }} StoredPlacement
+ */
+
+/**
+ * A board as the solver consumes it (analyzeBoard reads `placements`,
+ * getCellInfo reads `cells`). `status`/`listed` come from the `boards` row.
+ * @typedef {{
+ *   id: string,
+ *   title: string,
+ *   rows: number,
+ *   cols: number,
+ *   cells: Cell[][],
+ *   placements: Placement[],
+ *   status?: 'draft' | 'published' | 'removed',
+ *   listed?: boolean,
+ * }} Board
+ */
+
+/**
+ * The editor's working copy (fromRow output / toRow input): a Board without
+ * server-only columns.
+ * @typedef {Pick<Board, 'id' | 'title' | 'rows' | 'cols' | 'cells' | 'placements'>} Draft
+ */
+
+export {}

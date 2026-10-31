@@ -1,5 +1,12 @@
 {
   "$schema": "https://unpkg.com/knip@5/schema.json",
-  "entry": ["rls-smoke.mjs", "test-connection.mjs", "validate-board.mjs", "scripts/*.mjs", "e2e/**/*.js"],
+  "entry": [
+    "rls-smoke.mjs",
+    "test-connection.mjs",
+    "validate-board.mjs",
+    "scripts/*.mjs",
+    "e2e/**/*.js",
+    "src/types.js"
+  ],
   "project": ["src/**/*.{js,jsx}", "scripts/**", "e2e/**", "*.{js,mjs}"]
 }

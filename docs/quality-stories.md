@@ -18,8 +18,8 @@ Update this table in the same commit as the story it describes. Values: `todo`, 
 | Q6 | Vitest + port `validate-fixtures` | Q1 | done 11c327f |
 | Q7 | Port `draft-roundtrip` and author golden | Q6 | done 70a9caf |
 | Q8 | Tests for `boardRender.js` | Q6 | done 568ac86 |
-| Q9 | Coverage reporting and floor | Q7, Q8 | done (this commit) |
-| Q10 | Typecheck setup and shared typedefs | Q9 | todo |
+| Q9 | Coverage reporting and floor | Q7, Q8 | done d16dec5 |
+| Q10 | Typecheck setup and shared typedefs | Q9 | done (see git log "Add typecheck setup and typedefs") |
 | Q11 | `@ts-check` on the pure modules | Q10 | todo |
 | Q12 | Extract `Arrow` from `SessionPage` | Q8 | todo |
 | Q13 | Extract grid and cell rendering | Q12 | todo |
@@ -222,3 +222,4 @@ Every story, in addition to its own AC:
 - Given the script, when run, then one new CSV row is appended with all columns filled.
 - 2026-10-31 Q8 done. `src/boardRender.test.js` (32 tests) covers every export, incl. `layoutClues`, RTL mirroring with unchanged stored coords, bent/vertical turns, two-clue cells and crossings. The fixture is an inline 3x3 modelled on `add_board_3_two_clue_cell.sql` (that file's own comment diagram disagrees with its JSON, so not copied verbatim). Removed the `@public` tags on `direction`/`displayArrow` (tests import them; `npm run knip` still exits 0). Hash: see `git log` for "Add boardRender tests".
 - 2026-10-31 Q9 done. `npm run test:coverage`, floors 93/85/100/93 (statements/branches/functions/lines) in `vite.config.js`, numbers in `docs/quality-baseline.md`. Pinned `@vitest/coverage-v8@^3` to match vitest 3. Q8's hash is 568ac86. `validateBoard.js` branches (67%) is the obvious place to add tests.
+- 2026-10-31 Q10 done. `npm run typecheck` = `tsc -p jsconfig.json` (`checkJs: false`, `strict`, include `src`); typescript@^5. `src/types.js` has typedefs `Cell`, `Pos`, `Snapshot`, `Placement`, `StoredPlacement`, `Board`, `Draft`; it is a knip `entry` until Q11 imports it (then drop it from `knip.json`). Sources: `fromRow` boardDrafts.js:15-36 (id,title,rows,cols,cells,placements; snapshot {clue,answer}, clueId), `toRow` :39-51 (StoredPlacement), `analyzeBoard` boardRender.js:49-73 (placement.clueCellPos/path), `getCellInfo` :98 (cells[r][c].role), `expectedLetter` :141 (snapshot.answer); `id` p1..pN and snapshot `length` from migration 0008 lines 52-56. `status`/`listed` on Board come from the `boards` row, not from boardDrafts.
