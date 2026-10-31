@@ -16,7 +16,7 @@ Update this table in the same commit as the story it describes. Values: `todo`, 
 | Q4 | Complexity and size warnings | Q1 | done f153e0c |
 | Q5 | Accessibility lint | Q1 | done 16400bf |
 | Q6 | Vitest + port `validate-fixtures` | Q1 | done 11c327f |
-| Q7 | Port `draft-roundtrip` and author golden | Q6 | done (see git log) |
+| Q7 | Port `draft-roundtrip` and author golden | Q6 | done 70a9caf |
 | Q8 | Tests for `boardRender.js` | Q6 | todo |
 | Q9 | Coverage reporting and floor | Q7, Q8 | todo |
 | Q10 | Typecheck setup and shared typedefs | Q9 | todo |
