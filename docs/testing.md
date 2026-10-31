@@ -39,11 +39,11 @@ Limits: these check UI behaviour and request shape only, not RLS. Use the SQL an
 
 ## 2. Pure-logic scripts (offline)
 
-No framework: each prints results and exits non-zero on failure.
+Scripts: each prints results and exits non-zero on failure.
 
 | Command | What it guards |
 |---|---|
-| `node scripts/validate-fixtures.mjs` | One passing and one failing case per `validateBoard` rule |
+| `npm test` | Vitest (`src/*.test.js`): one passing and one failing case per `validateBoard` rule |
 | `node scripts/draft-roundtrip.mjs` | `toRow`/`fromRow`/`forkRow` in `boardDrafts.js` are lossless |
 | `node scripts/author-golden.mjs \| diff --strip-trailing-cr - scripts/author-golden.expected.txt` | `boardSql.js` and `validateBoard.js` output unchanged; **prints nothing when OK** (run in Git Bash; PowerShell has no `diff`; `--strip-trailing-cr` because the expected file is checked out with CRLF on Windows) |
 | `node validate-board.mjs <file.sql\|file.json>...` | A board script against the validation rules before you paste it into Supabase (`--legacy` drops the Hebrew answer check for `board-1`) |
@@ -81,7 +81,7 @@ $env:VITE_SUPABASE_ANON_KEY = '...'
 Git Bash, from the repo root; stops at the first failure:
 
 ```
-node scripts/validate-fixtures.mjs \
+npm test \
   && node scripts/draft-roundtrip.mjs \
   && node scripts/author-golden.mjs | diff --strip-trailing-cr - scripts/author-golden.expected.txt \
   && npm run test:e2e
@@ -92,7 +92,7 @@ node scripts/validate-fixtures.mjs \
 Export the env vars (section 3), then:
 
 ```
-node scripts/validate-fixtures.mjs \
+npm test \
   && node scripts/draft-roundtrip.mjs \
   && node scripts/author-golden.mjs | diff --strip-trailing-cr - scripts/author-golden.expected.txt \
   && npm run test:e2e \
