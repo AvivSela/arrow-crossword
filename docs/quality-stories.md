@@ -11,7 +11,7 @@ Update this table in the same commit as the story it describes. Values: `todo`, 
 | Story | Title | Depends on | Status |
 |---|---|---|---|
 | Q1 | Prettier + one reformat-only commit | none | done d5469ce (reformat) + tooling commit "Add Prettier tooling" |
-| Q2 | knip config and dead-code cleanup | Q1 | done (see log) |
+| Q2 | knip config and dead-code cleanup | Q1 | done 27ec99b |
 | Q3 | Audit triage | none | todo |
 | Q4 | Complexity and size warnings | Q1 | todo |
 | Q5 | Accessibility lint | Q1 | todo |
