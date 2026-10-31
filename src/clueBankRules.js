@@ -28,6 +28,7 @@ export function checkAnswer(answer = '') {
 }
 
 // Returns { clue, answer } trimmed, or { error } for the first problem.
+/** @returns {{ clue: string, answer: string, error?: undefined } | { error: string, clue?: undefined, answer?: undefined }} */
 export function checkClueInput({ clue, answer }) {
   const c = checkClue(clue)
   if (c.error) return c

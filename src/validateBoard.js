@@ -1,3 +1,4 @@
+// @ts-check
 // Board validation per "Arrow Crossword — Board Design Spec.md" (Validation
 // rules). Pure: no Node/browser APIs, never throws, collects every failure so
 // an author sees them all at once.
@@ -13,6 +14,7 @@ import { cellKey, isAdjacent, normalizeLetter, MAX_CLUES_PER_CELL, MAX_SIZE } fr
 const MAX_PLACEMENTS = 150
 const MAX_CLUE_LENGTH = 200
 
+/** @param {any} p */
 const isCoord = (p) => p != null && Number.isInteger(p.r) && Number.isInteger(p.c)
 
 // Control characters and bidi overrides/isolates (U+202A-202E, U+2066-2069).
@@ -20,9 +22,17 @@ const isCoord = (p) => p != null && Number.isInteger(p.r) && Number.isInteger(p.
 const BAD_CLUE_CHARS = /[\u0001-\u001F‪-‮⁦-⁩]/
 const ANSWER_RE = /^[א-ת]{1,30}$/
 
+/**
+ * @param {any} board
+ * @param {{ requireClueId?: boolean }} [opts]
+ * @returns {{ errors: import('./types.js').Issue[], warnings: import('./types.js').Issue[] }}
+ */
 export function validateBoard(board, { requireClueId = false } = {}) {
+  /** @type {import('./types.js').Issue[]} */
   const errors = []
+  /** @type {import('./types.js').Issue[]} */
   const warnings = []
+  /** @param {string} rule @param {string | undefined} placementId @param {string} message */
   const err = (rule, placementId, message) => errors.push({ rule, placementId, message })
   const seenClueIds = new Set()
   const warnedClueIds = new Set()
@@ -60,13 +70,16 @@ export function validateBoard(board, { requireClueId = false } = {}) {
     err('structure', undefined, `${placements.length} placements, the maximum is ${MAX_PLACEMENTS}`)
   }
 
+  /** @param {any} p */
   const inBounds = (p) => isCoord(p) && p.r >= 0 && p.r < rows && p.c >= 0 && p.c < cols
+  /** @param {any} p */
   const label = (p) => `(${p?.r},${p?.c})`
 
   const ids = new Set()
   const clueCellCount = new Map() // key -> number of placements
   const pathLetters = new Map() // key -> { letter, id } first claimant, for crossing agreement
   const pathCellKeys = new Set()
+  /** @type {{ id: string, pos: import('./types.js').Pos }[]} */
   const clueCells = [] // { id, pos } for the clue-inside-path check
 
   placements.forEach((p, i) => {
@@ -113,7 +126,7 @@ export function validateBoard(board, { requireClueId = false } = {}) {
 
     // path: bounds, blocks, adjacency.
     const pathOk = path.map(inBounds)
-    path.forEach((cell, j) => {
+    path.forEach((/** @type {import('./types.js').Pos} */ cell, /** @type {number} */ j) => {
       if (!pathOk[j]) {
         err('in-bounds', id, `path[${j}] ${label(cell)} is outside the ${rows} x ${cols} grid (or malformed)`)
         return
@@ -153,7 +166,7 @@ export function validateBoard(board, { requireClueId = false } = {}) {
       err('length-match', id, `answer "${answer}" has ${letters.length} letters but path has ${path.length} cells`)
       return
     }
-    path.forEach((cell, j) => {
+    path.forEach((/** @type {import('./types.js').Pos} */ cell, /** @type {number} */ j) => {
       if (!pathOk[j]) return
       const letter = normalizeLetter(letters[j]) ?? letters[j]
       const key = cellKey(cell.r, cell.c)

@@ -1,3 +1,4 @@
+// @ts-check
 // Maps between a `boards` row and the editor's draft. Pure (no Supabase import) so
 // src/boardDrafts.test.js can run it under plain Node.
 //
@@ -12,6 +13,11 @@ import { pairKey } from './clueBankRules.js'
 // `bank` is a Map of clue id -> { clue, answer }. A stored clueId that is not in it
 // (or no bank at all) loads as a blank placement with clueId null, so the usual clue
 // errors flag it. A snapshot (published row) wins over the bank and carries no clueId.
+/**
+ * @param {any} row a `boards` row
+ * @param {Map<string, { clue: string, answer: string }> | null | undefined} [bank]
+ * @returns {import('./types.js').Draft}
+ */
 export function fromRow(row, bank) {
   return {
     id: row.id,
@@ -19,7 +25,7 @@ export function fromRow(row, bank) {
     rows: row.rows,
     cols: row.cols,
     cells: row.cells,
-    placements: (row.placements ?? []).map((p) => {
+    placements: (row.placements ?? []).map((/** @type {any} */ p) => {
       const base = { clueCellPos: p.clueCellPos, path: p.path }
       if (p.snapshot == null && p.clueId != null) {
         const entry = bank?.get(p.clueId)
@@ -36,6 +42,9 @@ export function fromRow(row, bank) {
 }
 
 // Only the columns an author may write (design §2); id/owner/status stay server-side.
+/**
+ * @param {import('./types.js').Draft} draft
+ */
 export function toRow(draft) {
   return {
     title: draft.title,
@@ -53,13 +62,17 @@ export function toRow(draft) {
 // A published row as a new draft's writable columns (design §3, "Fork is client-side"):
 // each placement points at the forker's bank entry for its frozen clue/answer pair, so
 // `idByPair` (pairKey -> clue id) must hold every pair; no ids or `snapshot` carry over.
+/**
+ * @param {any} publishedRow a published `boards` row
+ * @param {Map<string, string>} idByPair
+ */
 export function forkRow(publishedRow, idByPair) {
   return {
     title: publishedRow.title,
     rows: publishedRow.rows,
     cols: publishedRow.cols,
     cells: publishedRow.cells,
-    placements: publishedRow.placements.map((p) => {
+    placements: publishedRow.placements.map((/** @type {any} */ p) => {
       const clueId = idByPair.get(pairKey(p.snapshot))
       if (clueId == null) throw new Error(`no clue bank id for "${p.snapshot.clue}" / "${p.snapshot.answer}"`)
       return { clueCellPos: p.clueCellPos, path: p.path, clueId }

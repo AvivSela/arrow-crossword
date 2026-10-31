@@ -58,4 +58,32 @@
  * @typedef {Pick<Board, 'id' | 'title' | 'rows' | 'cols' | 'cells' | 'placements'>} Draft
  */
 
+/** @typedef {'up' | 'down' | 'left' | 'right'} Direction */
+
+/**
+ * analyzeBoard output (boardRender.js): lookups keyed by "r,c".
+ * @typedef {{
+ *   clueCells: Map<string, Placement[]>,
+ *   pathCells: Map<string, { placement: Placement, index: number }[]>,
+ * }} Analysis
+ */
+
+/**
+ * One clue in a clue cell, as getCellInfo returns it.
+ * @typedef {{ placement: Placement, arrowDirection: Direction, turnDirection: Direction | null }} ClueInfo
+ */
+
+/**
+ * getCellInfo result.
+ * @typedef {{ type: 'block' }
+ *   | { type: 'clue', clues: ClueInfo[] }
+ *   | { type: 'answer', entries: { placement: Placement, index: number }[] }
+ *   | { type: 'empty' }} CellInfo
+ */
+
+/**
+ * A validateBoard error or warning.
+ * @typedef {{ rule: string, placementId: string | undefined, message: string }} Issue
+ */
+
 export {}

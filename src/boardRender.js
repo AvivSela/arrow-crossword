@@ -1,15 +1,23 @@
+// @ts-check
 // Derived rendering logic per "Arrow Crossword — Board Design Spec.md":
 // a cell's role (block / clue / answer) is never stored — it's computed
 // from board.cells + board.placements on every render.
 
+/** @param {number} r @param {number} c */
 export function cellKey(r, c) {
   return `${r},${c}`
 }
 
+/** @param {import('./types.js').Pos} from @param {import('./types.js').Pos} to */
 export function isAdjacent(from, to) {
   return Math.abs(to.r - from.r) + Math.abs(to.c - from.c) === 1
 }
 
+/**
+ * @param {import('./types.js').Pos} from
+ * @param {import('./types.js').Pos} to
+ * @returns {import('./types.js').Direction}
+ */
 export function direction(from, to) {
   const dr = to.r - from.r
   const dc = to.c - from.c
@@ -38,6 +46,11 @@ export const MAX_SIZE = 21
 // direction() is pure path geometry (independent of how the board is drawn).
 // The board itself renders RTL (CSS `direction: rtl` mirrors the grid), so
 // the arrow shown to the solver needs its left/right flipped to match.
+/**
+ * @param {import('./types.js').Direction} dir
+ * @param {boolean} [rtl]
+ * @returns {import('./types.js').Direction}
+ */
 export function displayArrow(dir, rtl) {
   if (rtl && dir === 'left') return 'right'
   if (rtl && dir === 'right') return 'left'
@@ -46,8 +59,14 @@ export function displayArrow(dir, rtl) {
 
 // One pass over all placements, building lookup maps keyed by "r,c" so
 // getCellInfo doesn't rescan every placement for every cell.
+/**
+ * @param {{ placements: import('./types.js').Placement[] }} board
+ * @returns {import('./types.js').Analysis}
+ */
 export function analyzeBoard(board) {
+  /** @type {Map<string, import('./types.js').Placement[]>} */
   const clueCells = new Map() // key -> [placement] (2 entries = split clue cell)
+  /** @type {Map<string, { placement: import('./types.js').Placement, index: number }[]>} */
   const pathCells = new Map() // key -> [{ placement, index }] (>1 entry = crossing)
 
   for (const placement of board.placements) {
@@ -80,20 +99,35 @@ export function analyzeBoard(board) {
 // - otherwise -> stacked; up-pointing clue on top, down-pointing at the
 //   bottom, side-pointing ones keep array order in between.
 // Returned clues are in physical order (top-to-bottom / left-to-right).
+/**
+ * @param {import('./types.js').ClueInfo[]} clues
+ * @returns {{ orientation: 'single' | 'side' | 'stacked', clues: import('./types.js').ClueInfo[] }}
+ */
 export function layoutClues(clues) {
   if (clues.length < 2) return { orientation: 'single', clues }
 
   const [a, b] = clues
+  /** @param {string} d */
   const vertical = (d) => d === 'up' || d === 'down'
   if (vertical(a.arrowDirection) && a.arrowDirection === b.arrowDirection) {
+    /** @param {import('./types.js').ClueInfo} x */
     const score = (x) => (x.turnDirection === 'left' ? 1 : x.turnDirection === 'right' ? -1 : 0)
     return { orientation: 'side', clues: [...clues].sort((x, y) => score(x) - score(y)) }
   }
 
+  /** @type {Record<import('./types.js').Direction, number>} */
   const rank = { up: 0, left: 1, right: 1, down: 2 }
   return { orientation: 'stacked', clues: [...clues].sort((x, y) => rank[x.arrowDirection] - rank[y.arrowDirection]) }
 }
 
+/**
+ * @param {{ cells: import('./types.js').Cell[][] }} board
+ * @param {import('./types.js').Analysis} analysis
+ * @param {number} r
+ * @param {number} c
+ * @param {{ rtl?: boolean }} [opts]
+ * @returns {import('./types.js').CellInfo}
+ */
 export function getCellInfo(board, analysis, r, c, { rtl = false } = {}) {
   if (board.cells[r][c].role === 'block') return { type: 'block' }
 
@@ -125,9 +159,11 @@ export function getCellInfo(board, analysis, r, c, { rtl = false } = {}) {
 
 // Hebrew final forms are stored as their regular letters so a cell's value
 // doesn't depend on where in the word it falls (or which word crosses it).
+/** @type {Record<string, string>} */
 const FINALS = { ך: 'כ', ם: 'מ', ן: 'נ', ף: 'פ', ץ: 'צ' }
 
 // Returns the regular Hebrew letter for a typed character, or null if it isn't one.
+/** @param {string} ch @returns {string | null} */
 export function normalizeLetter(ch) {
   const l = FINALS[ch] || ch
   return l >= 'א' && l <= 'ת' ? l : null
@@ -135,6 +171,7 @@ export function normalizeLetter(ch) {
 
 // The letter a cell should hold, or null for a cell on no path. Crossing words
 // agree (see validateBoard), so the first one is enough.
+/** @param {import('./types.js').Analysis} analysis @param {string} key @returns {string | null} */
 export function expectedLetter(analysis, key) {
   const entry = analysis.pathCells.get(key)?.[0]
   return entry ? normalizeLetter([...entry.placement.snapshot.answer][entry.index]) : null
@@ -144,6 +181,10 @@ export function expectedLetter(analysis, key) {
 // normalizing both sides so answers containing final letters still match.
 // Crossings need no special case: a shared cell has one stored value that is
 // checked against each word through it.
+/**
+ * @param {{ placements: import('./types.js').Placement[] }} board
+ * @param {Record<string, string>} filled
+ */
 export function isSolved(board, filled) {
   return board.placements.every(({ path, snapshot }) => {
     const answer = [...snapshot.answer]

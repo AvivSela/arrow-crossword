@@ -1,12 +1,16 @@
+// @ts-check
 // Turns an authored board into the same paste-into-Supabase script as
 // add_board_2_4x4.sql. Pure: used by the dev-only author page. The SQL editor is
 // the only way to write boards (no anon write policy), so this is the export.
 
+/** @param {unknown} s */
 const sqlString = (s) => `'${String(s).replace(/'/g, "''")}'`
+/** @param {unknown} v @param {string} [indent] */
 const sqlJson = (v, indent = '') => `${sqlString(JSON.stringify(v, null, 2).replace(/\n/g, `\n${indent}`))}::jsonb`
 
 // Stored shape: placement ids p1..pN in array order, snapshot frozen from the
 // clue/answer text (answers have no spaces; path length is the length).
+/** @param {import('./types.js').Draft} draft */
 export function toBoardRow(draft) {
   return {
     id: draft.id,
@@ -25,6 +29,7 @@ export function toBoardRow(draft) {
   }
 }
 
+/** @param {import('./types.js').Draft} draft */
 export function boardToSql(draft) {
   const b = toBoardRow(draft)
   const grid = b.cells

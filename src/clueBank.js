@@ -1,3 +1,4 @@
+// @ts-check
 // The only module that queries clue_bank. Entries are private to their owner (RLS), the
 // answer never changes after insert, and nothing is deleted: retire a clue with archive.
 
@@ -19,11 +20,16 @@ export async function listAllForResolution() {
 // Find-or-create for a list of { clue, answer } pairs; un-archives a reused entry.
 // Returns { data: rows in input order } or { error }. A plain upsert is not used: PostgREST
 // lists every payload column in DO UPDATE SET, and `answer` has no column UPDATE grant (0005).
+/**
+ * @param {{ clue: string, answer: string }[]} pairs
+ * @returns {Promise<{ data?: any[], error?: { message: string, code?: string } }>}
+ */
 export async function findOrCreateClues(pairs) {
+  /** @type {{ clue: string, answer: string }[]} */
   const checked = []
   for (const p of pairs) {
     const ok = checkClueInput(p)
-    if (ok.error) return { error: { message: ok.error } }
+    if (ok.error !== undefined) return { error: { message: ok.error } }
     checked.push(ok)
   }
   if (!checked.length) return { data: [] }
@@ -56,17 +62,20 @@ export async function findOrCreateClues(pairs) {
   return first.error?.code === UNIQUE_VIOLATION ? attempt() : first
 }
 
+/** @param {{ clue: string, answer: string }} pair */
 export async function findOrCreateClue(pair) {
   const { data, error } = await findOrCreateClues([pair])
-  return error ? { error } : { data: data[0] }
+  return error ? { error } : { data: data?.[0] }
 }
 
+/** @param {string} id @param {string} clue */
 export async function updateClueText(id, clue) {
   const ok = checkClue(clue)
   if (ok.error) return { error: { message: ok.error } }
   return supabase.from('clue_bank').update({ clue: ok.value }).eq('id', id).select('*').single()
 }
 
+/** @param {string} id */
 export async function archiveClue(id) {
   return supabase.from('clue_bank').update({ archived_at: new Date().toISOString() }).eq('id', id).select('id')
 }
