@@ -12,7 +12,7 @@ Update this table in the same commit as the story it describes. Values: `todo`, 
 |---|---|---|---|
 | Q1 | Prettier + one reformat-only commit | none | done d5469ce (reformat) + tooling commit "Add Prettier tooling" |
 | Q2 | knip config and dead-code cleanup | Q1 | done 27ec99b |
-| Q3 | Audit triage | none | todo |
+| Q3 | Audit triage | none | done (see log) |
 | Q4 | Complexity and size warnings | Q1 | todo |
 | Q5 | Accessibility lint | Q1 | todo |
 | Q6 | Vitest + port `validate-fixtures` | Q1 | todo |
@@ -44,6 +44,7 @@ Append one line per finished or blocked story: date, story, commit, anything the
 - 2026-10-31 Q1 done. Reformat was its own commit d5469ce (printWidth 120, no semis, single quotes, es5 commas, endOfLine auto; `*.md` and `*.sql` are in `.prettierignore`). Run `npm run format` before committing; `format:check` is the gate.
 
 - 2026-10-31 Q2 done. `npm run knip` exits 0 (`knip.json`). `ARROWS` deleted, `createSession` unexported (still used by `useStartSession` in `sessions.js`); `direction` and `displayArrow` stay exported with a `@public` tag for Q8's tests (remove the tag if Q8 doesn't import them).
+- 2026-10-31 Q3 done. No non-breaking fix exists; 10 findings documented in `docs/quality-baseline.md` ("Audit triage"). The vite high finding clears only with a vite major bump, a candidate future story.
 
 ## How to read a story
 
