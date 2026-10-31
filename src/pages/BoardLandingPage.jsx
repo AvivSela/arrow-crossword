@@ -17,6 +17,7 @@ export default function BoardLandingPage() {
 
   useEffect(() => {
     if (justPublished) navigate(location.pathname, { replace: true, state: null })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only: clear the router state once
   }, [])
 
   const copyLink = async () => {

@@ -108,6 +108,7 @@ function Editor({ row, initialBank, onReload }) {
   const halted = useRef(false) // conflict: no autosave until the author decides
   const dirty = useRef(false)
 
+  const saveRef = useRef(null) // lets save() reschedule itself
   const save = useCallback(async () => {
     clearTimeout(timer.current)
     if (inFlight.current || halted.current) return
@@ -128,7 +129,7 @@ function Editor({ row, initialBank, onReload }) {
       } else {
         failures.current += 1
         setStatus('retrying')
-        timer.current = setTimeout(save, Math.min(RETRY_BASE * 2 ** (failures.current - 1), RETRY_MAX))
+        timer.current = setTimeout(() => saveRef.current(), Math.min(RETRY_BASE * 2 ** (failures.current - 1), RETRY_MAX))
       }
       return
     }
@@ -140,7 +141,7 @@ function Editor({ row, initialBank, onReload }) {
     failures.current = 0
     loadedAt.current = data[0].updated_at
     if (draftRef.current !== sent) {
-      timer.current = setTimeout(save, SAVE_DELAY) // edited while saving
+      timer.current = setTimeout(() => saveRef.current(), SAVE_DELAY) // edited while saving
       setStatus('saving')
     } else {
       dirty.current = false
@@ -148,6 +149,7 @@ function Editor({ row, initialBank, onReload }) {
       setStatus('saved')
     }
   }, [id])
+  useEffect(() => { saveRef.current = save }, [save])
 
   const onChange = useCallback((next) => {
     draftRef.current = next

@@ -259,7 +259,7 @@ export default function BoardEditor({ value: draft, onChange, readOnly = false, 
           const side = orientation === 'side'
           return (
             <div key={key} onClick={onClick} {...dropProps(r, c)} style={{ ...base, background: COLORS.clue, display: 'flex', flexDirection: side ? 'row' : 'column', direction: 'ltr' }}>
-              {halves.map(({ i: pi, arrow }, n) => {
+              {halves.map(({ i: pi }, n) => {
                 const p = draft.placements[pi]
                 const isSel = pi === sel
                 const needsPath = p.path.length === 0
@@ -345,6 +345,7 @@ export default function BoardEditor({ value: draft, onChange, readOnly = false, 
         </p>
         <div style={{ position: 'relative', width: 'min(100%, 560px)', containerType: 'inline-size', userSelect: 'none' }}>
           <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, direction: 'rtl', borderTop: BORDER, borderRight: BORDER }}>
+            {/* eslint-disable-next-line react-hooks/refs -- refs are only touched in click/drop handlers (emit, focusClueInput), never while rendering */}
             {renderGrid()}
           </div>
         </div>

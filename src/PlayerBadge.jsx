@@ -25,7 +25,7 @@ export const slotFor = (clientId) => {
 }
 
 function newClientId() {
-  try { return crypto.randomUUID() } catch {}
+  try { return crypto.randomUUID() } catch { /* insecure context: fall back below */ }
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`
 }
 
@@ -45,7 +45,7 @@ function loadIdentity(sessionId) {
         clientId = parsed.clientId
       }
     }
-  } catch {}
+  } catch { /* storage unavailable or corrupt: use a fresh identity */ }
   name = name == null ? null : clean(name)
   if (!validName(name)) name = null
   const upgraded = !clientId
@@ -55,7 +55,7 @@ function loadIdentity(sessionId) {
 }
 
 function saveIdentity(sessionId, identity) {
-  try { localStorage.setItem(`player:${sessionId}`, JSON.stringify(identity)) } catch {}
+  try { localStorage.setItem(`player:${sessionId}`, JSON.stringify(identity)) } catch { /* storage unavailable: identity just won't persist */ }
 }
 
 // Random 1-99 as text, avoiding names already in use.

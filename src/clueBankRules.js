@@ -6,6 +6,7 @@ export const MAX_CLUE_LENGTH = 200
 export const MAX_ANSWER_LENGTH = 30
 
 // Control characters and bidi overrides/isolates (U+202A-202E, U+2066-2069).
+// eslint-disable-next-line no-control-regex -- rejecting control characters is the point
 const BAD_CLUE_CHARS = /[\u0001-\u001F‪-‮⁦-⁩]/
 const ANSWER_RE = /^[א-ת]{1,30}$/
 
