@@ -8,7 +8,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { validateBoard } from '../validateBoard'
 import { boardToSql, toBoardRow } from '../boardSql'
-import BoardEditor, { blankCells } from './author/BoardEditor'
+import BoardEditor from './author/BoardEditor'
+import { blankCells } from './author/boardCells'
 
 const STORAGE_KEY = 'author:draft'
 

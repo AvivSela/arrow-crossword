@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../../supabaseClient'
-import { useAuth } from '../../auth/AuthProvider'
+import { useAuth } from '../../auth/useAuth'
 import { fromRow, toRow } from '../../boardDrafts'
 import { findOrCreateClue, listAllForResolution } from '../../clueBank'
 import { validateBoard } from '../../validateBoard'

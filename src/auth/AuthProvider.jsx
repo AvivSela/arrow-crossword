@@ -1,7 +1,6 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../supabaseClient'
-
-const AuthContext = createContext(null)
+import { AuthContext } from './useAuth'
 
 // Anonymous sessions (used by the solver) don't count as signed in.
 const toUser = (session) => (session?.user && !session.user.is_anonymous ? session.user : null)
@@ -37,10 +36,4 @@ export function AuthProvider({ children }) {
   }), [user, loading])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
-}
-
-export function useAuth() {
-  const ctx = useContext(AuthContext)
-  if (!ctx) throw new Error('useAuth must be used inside AuthProvider')
-  return ctx
 }

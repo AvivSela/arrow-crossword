@@ -3,10 +3,10 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { useAuth } from '../../auth/AuthProvider'
+import { useAuth } from '../../auth/useAuth'
 import { supabase } from '../../supabaseClient'
 import { MAX_SIZE } from '../../boardRender'
-import { blankCells } from './BoardEditor'
+import { blankCells } from './boardCells'
 import { Message } from '../Message'
 import { forkBoard, insertErrorMessage } from './boardActions'
 

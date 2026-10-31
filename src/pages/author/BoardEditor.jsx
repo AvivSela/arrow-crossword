@@ -15,6 +15,7 @@ import { analyzeBoard, cellKey, getCellInfo, isAdjacent, layoutClues, MAX_CLUES_
 import { validateBoard } from '../../validateBoard'
 import { toBoardRow } from '../../boardSql'
 import { checkClueInput, filterClues } from '../../clueBankRules'
+import { blankCells } from './boardCells'
 
 const BORDER = '1px solid #1a1a1a'
 const COLORS = {
@@ -26,9 +27,6 @@ const MIN_SLOT_CELL = 40
 const GRID_WIDTH = 560
 const BUTTON = { fontSize: 14, padding: '4px 10px', borderRadius: 6, border: '1px solid #1a1a1a', cursor: 'pointer', color: '#1a1a1a', background: '#fff' }
 const INPUT = { fontSize: 16, padding: '4px 8px', borderRadius: 6, border: '1px solid #1a1a1a', boxSizing: 'border-box' }
-
-export const blankCells = (rows, cols, old = []) =>
-  Array.from({ length: rows }, (_, r) => Array.from({ length: cols }, (_, c) => old[r]?.[c] ?? { role: 'open' }))
 
 // Applies on blur/Enter rather than per keystroke: clearing the field to retype
 // a size would otherwise pass through 0 -> 1 and drop every placement outside it.
