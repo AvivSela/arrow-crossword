@@ -9,17 +9,8 @@ import SolvedOverlay from './SolvedOverlay'
 import SessionMenu from './SessionMenu'
 import { useStartSession } from './sessions'
 import { watchWrite } from './supabaseErrors'
-import {
-  analyzeBoard,
-  cellKey,
-  expectedLetter,
-  getCellInfo,
-  isSolved,
-  layoutClues,
-  normalizeLetter,
-} from './boardRender'
-import { Arrow } from './components/Arrow'
-import { fitClues } from './fitClues'
+import { analyzeBoard, cellKey, expectedLetter, isSolved, normalizeLetter } from './boardRender'
+import { Grid } from './components/Grid'
 import { cx } from './cx'
 import { sectionFor } from './sectionColor'
 import './solver.css'
@@ -527,80 +518,20 @@ function Solver({ boardId, sessionId }) {
       </div>
       <div className="sv-scroll">
         <div className="sv-frame" style={{ '--cols': cols }}>
-          <div className="sv-grid" ref={fitClues} style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
-            {Array.from({ length: rows }).map((_, r) =>
-              Array.from({ length: cols }).map((_, c) => {
-                const info = getCellInfo(board, analysis, r, c, { rtl: true })
-                const key = `${r}-${c}`
-
-                if (info.type === 'block') return <div key={key} className="sv-cell sv-cell--block" />
-
-                if (info.type === 'clue') {
-                  const { orientation, clues } = layoutClues(info.clues)
-                  return (
-                    <div
-                      key={key}
-                      className={cx(
-                        'sv-cell sv-cell--clue',
-                        orientation === 'side' && 'sv-cell--side',
-                        orientation === 'stacked' && 'sv-cell--stacked'
-                      )}
-                    >
-                      {clues.map((clue) => (
-                        // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- grid cell is mouse-driven; keyboard input goes through the page-level key handler. Q18 revisits.
-                        <div
-                          key={clue.placement.id}
-                          onMouseDown={keepFocus}
-                          onClick={() => selectPlacement(clue.placement)}
-                          className={cx('sv-clue', active?.pid === clue.placement.id && 'sv-clue--active')}
-                        >
-                          {clue.placement.snapshot.clue}
-                        </div>
-                      ))}
-                      {clues.map((clue, i) => (
-                        <Arrow
-                          key={clue.placement.id}
-                          entry={clue.arrowDirection}
-                          turn={clue.turnDirection}
-                          slot={i}
-                          orientation={orientation}
-                          inset={0.5}
-                        />
-                      ))}
-                    </div>
-                  )
-                }
-
-                if (info.type === 'answer') {
-                  const cellId = cellKey(r, c)
-                  const isCursor = activeCell && activeCell.r === r && activeCell.c === c
-                  return (
-                    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- grid cell is mouse-driven; keyboard input goes through the page-level key handler. Q18 revisits.
-                    <div
-                      key={key}
-                      onMouseDown={keepFocus}
-                      onClick={() => selectCell(r, c)}
-                      className={cx(
-                        'sv-cell sv-cell--answer',
-                        activePathKeys.has(cellId) && 'is-word',
-                        isCursor && 'is-cursor',
-                        flash[cellId] && 'is-right',
-                        checked[cellId] && 'is-wrong'
-                      )}
-                    >
-                      {filled[cellId] ? (
-                        <span className="sv-letter">{filled[cellId]}</span>
-                      ) : (
-                        pencil[cellId] && <span className="sv-pencil">{pencil[cellId]}</span>
-                      )}
-                    </div>
-                  )
-                }
-
-                return <div key={key} className="sv-cell sv-cell--empty" />
-              })
-            )}
-          </div>
+          <Grid
+            board={board}
+            analysis={analysis}
+            active={active}
+            activeCell={activeCell}
+            activePathKeys={activePathKeys}
+            filled={filled}
+            pencil={pencil}
+            checked={checked}
+            flash={flash}
+            onSelectPlacement={selectPlacement}
+            onSelectCell={selectCell}
+            keepFocus={keepFocus}
+          />
           {/* One hidden input receives all typing; it sits over the cursor cell so
             the browser scrolls it (and the keyboard) into view. 16px+ font stops
             iOS from zooming on focus. */}

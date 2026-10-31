@@ -1,0 +1,99 @@
+import { cellKey, getCellInfo, layoutClues } from '../boardRender'
+import { Arrow } from './Arrow'
+import { fitClues } from '../fitClues'
+import { cx } from '../cx'
+
+// The solver grid. Pure rendering: all state comes in as props and every
+// interaction goes out through the callbacks, so there are no Supabase calls here.
+export function Grid({
+  board,
+  analysis,
+  active,
+  activeCell,
+  activePathKeys,
+  filled,
+  pencil,
+  checked,
+  flash,
+  onSelectPlacement,
+  onSelectCell,
+  keepFocus,
+}) {
+  const { rows, cols } = board
+  return (
+    <div className="sv-grid" ref={fitClues} style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+      {Array.from({ length: rows }).map((_, r) =>
+        Array.from({ length: cols }).map((_, c) => {
+          const info = getCellInfo(board, analysis, r, c, { rtl: true })
+          const key = `${r}-${c}`
+
+          if (info.type === 'block') return <div key={key} className="sv-cell sv-cell--block" />
+
+          if (info.type === 'clue') {
+            const { orientation, clues } = layoutClues(info.clues)
+            return (
+              <div
+                key={key}
+                className={cx(
+                  'sv-cell sv-cell--clue',
+                  orientation === 'side' && 'sv-cell--side',
+                  orientation === 'stacked' && 'sv-cell--stacked'
+                )}
+              >
+                {clues.map((clue) => (
+                  // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- grid cell is mouse-driven; keyboard input goes through the page-level key handler. Q18 revisits.
+                  <div
+                    key={clue.placement.id}
+                    onMouseDown={keepFocus}
+                    onClick={() => onSelectPlacement(clue.placement)}
+                    className={cx('sv-clue', active?.pid === clue.placement.id && 'sv-clue--active')}
+                  >
+                    {clue.placement.snapshot.clue}
+                  </div>
+                ))}
+                {clues.map((clue, i) => (
+                  <Arrow
+                    key={clue.placement.id}
+                    entry={clue.arrowDirection}
+                    turn={clue.turnDirection}
+                    slot={i}
+                    orientation={orientation}
+                    inset={0.5}
+                  />
+                ))}
+              </div>
+            )
+          }
+
+          if (info.type === 'answer') {
+            const cellId = cellKey(r, c)
+            const isCursor = activeCell && activeCell.r === r && activeCell.c === c
+            return (
+              // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- grid cell is mouse-driven; keyboard input goes through the page-level key handler. Q18 revisits.
+              <div
+                key={key}
+                onMouseDown={keepFocus}
+                onClick={() => onSelectCell(r, c)}
+                className={cx(
+                  'sv-cell sv-cell--answer',
+                  activePathKeys.has(cellId) && 'is-word',
+                  isCursor && 'is-cursor',
+                  flash[cellId] && 'is-right',
+                  checked[cellId] && 'is-wrong'
+                )}
+              >
+                {filled[cellId] ? (
+                  <span className="sv-letter">{filled[cellId]}</span>
+                ) : (
+                  pencil[cellId] && <span className="sv-pencil">{pencil[cellId]}</span>
+                )}
+              </div>
+            )
+          }
+
+          return <div key={key} className="sv-cell sv-cell--empty" />
+        })
+      )}
+    </div>
+  )
+}
