@@ -18,7 +18,9 @@ export function direction(from, to) {
   // clueCellPos/path entry must fail loudly here rather than silently
   // picking a row-based direction that ignores a simultaneous column shift.
   if (!isAdjacent(from, to)) {
-    throw new Error(`direction(): expected orthogonally adjacent cells, got ${JSON.stringify(from)} -> ${JSON.stringify(to)}`)
+    throw new Error(
+      `direction(): expected orthogonally adjacent cells, got ${JSON.stringify(from)} -> ${JSON.stringify(to)}`
+    )
   }
 
   if (dr < 0) return 'up'

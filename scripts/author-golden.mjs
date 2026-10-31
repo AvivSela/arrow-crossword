@@ -21,10 +21,33 @@ const draft = {
   ],
   placements: [
     // Two clues share the clue cell (0,0): straight right, then bent (down, then right).
-    { clueCellPos: { r: 0, c: 0 }, path: [{ r: 0, c: 1 }, { r: 0, c: 2 }, { r: 0, c: 3 }], snapshot: { clue: 'מילת ברכה', answer: 'שלום' } },
-    { clueCellPos: { r: 0, c: 0 }, path: [{ r: 1, c: 0 }, { r: 1, c: 1 }, { r: 1, c: 2 }], snapshot: { clue: 'כוכב יום', answer: 'שמש' } },
+    {
+      clueCellPos: { r: 0, c: 0 },
+      path: [
+        { r: 0, c: 1 },
+        { r: 0, c: 2 },
+        { r: 0, c: 3 },
+      ],
+      snapshot: { clue: 'מילת ברכה', answer: 'שלום' },
+    },
+    {
+      clueCellPos: { r: 0, c: 0 },
+      path: [
+        { r: 1, c: 0 },
+        { r: 1, c: 1 },
+        { r: 1, c: 2 },
+      ],
+      snapshot: { clue: 'כוכב יום', answer: 'שמש' },
+    },
     // Wrong length on purpose, so the validation output is non-trivial.
-    { clueCellPos: { r: 2, c: 0 }, path: [{ r: 2, c: 1 }, { r: 2, c: 2 }], snapshot: { clue: 'חיה', answer: 'חתול' } },
+    {
+      clueCellPos: { r: 2, c: 0 },
+      path: [
+        { r: 2, c: 1 },
+        { r: 2, c: 2 },
+      ],
+      snapshot: { clue: 'חיה', answer: 'חתול' },
+    },
   ],
 }
 

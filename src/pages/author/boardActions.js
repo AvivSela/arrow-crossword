@@ -18,7 +18,11 @@ export function insertErrorMessage(e) {
 export async function forkBoard(boardId) {
   const { data: source, error: readError } = await supabase.from('boards').select('*').eq('id', boardId).single()
   if (readError) return { error: readError.message }
-  const pairs = [...new Map(source.placements.map((p) => [pairKey(p.snapshot), { clue: p.snapshot.clue, answer: p.snapshot.answer }])).values()]
+  const pairs = [
+    ...new Map(
+      source.placements.map((p) => [pairKey(p.snapshot), { clue: p.snapshot.clue, answer: p.snapshot.answer }])
+    ).values(),
+  ]
   const { data: rows, error: bankError } = await findOrCreateClues(pairs)
   if (bankError) return { error: bankError.message }
   const idByPair = new Map(pairs.map((pair, i) => [pairKey(pair), rows[i].id]))

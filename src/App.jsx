@@ -14,7 +14,14 @@ export default function App() {
       <Route path="/" element={<HomePage />} />
       <Route path="/b/:boardId" element={<BoardLandingPage />} />
       <Route path="/b/:boardId/s/:sessionId" element={<SessionPage />} />
-      <Route path="/author/*" element={<Suspense fallback={null}><AuthorRoutes /></Suspense>} />
+      <Route
+        path="/author/*"
+        element={
+          <Suspense fallback={null}>
+            <AuthorRoutes />
+          </Suspense>
+        }
+      />
       <Route path="*" element={<NotFound />} />
     </Routes>
   )

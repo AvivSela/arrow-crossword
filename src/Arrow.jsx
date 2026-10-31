@@ -36,9 +36,7 @@ function borderPoint(entry, slot, orientation, inset) {
 // border and runs into the first answer cell rather than sitting in the clue.
 export function Arrow({ entry, turn, slot, orientation, inset = 1 }) {
   const [ex, ey] = VEC[entry]
-  const matrix = turn
-    ? [-VEC[turn][0], -VEC[turn][1], ex, ey]
-    : [ey, -ex, ex, ey]
+  const matrix = turn ? [-VEC[turn][0], -VEC[turn][1], ex, ey] : [ey, -ex, ex, ey]
   const [ox, oy] = turn ? [10.5, 0] : [6, 0]
   const [bx, by] = borderPoint(entry, slot, orientation, inset)
   return (
@@ -47,9 +45,14 @@ export function Arrow({ entry, turn, slot, orientation, inset = 1 }) {
       height={12}
       viewBox="0 0 12 12"
       style={{
-        position: 'absolute', zIndex: 1, pointerEvents: 'none', color: 'var(--ink)',
-        left: `calc(${bx} - ${ox}px)`, top: `calc(${by} - ${oy}px)`,
-        transformOrigin: `${ox}px ${oy}px`, transform: `matrix(${matrix.join(', ')}, 0, 0)`,
+        position: 'absolute',
+        zIndex: 1,
+        pointerEvents: 'none',
+        color: 'var(--ink)',
+        left: `calc(${bx} - ${ox}px)`,
+        top: `calc(${by} - ${oy}px)`,
+        transformOrigin: `${ox}px ${oy}px`,
+        transform: `matrix(${matrix.join(', ')}, 0, 0)`,
       }}
     >
       {turn ? (

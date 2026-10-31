@@ -14,7 +14,11 @@ function check(name, ok) {
 const bad = (input) => Boolean(checkClueInput(input).error)
 const letters = (n) => 'א'.repeat(n)
 
-check('valid pair is accepted and trimmed', JSON.stringify(checkClueInput({ clue: '  פרי אדום ', answer: ' תפוח ' })) === JSON.stringify({ clue: 'פרי אדום', answer: 'תפוח' }))
+check(
+  'valid pair is accepted and trimmed',
+  JSON.stringify(checkClueInput({ clue: '  פרי אדום ', answer: ' תפוח ' })) ===
+    JSON.stringify({ clue: 'פרי אדום', answer: 'תפוח' })
+)
 check('empty clue rejected', bad({ clue: '', answer: 'תפוח' }))
 check('whitespace-only clue rejected', bad({ clue: '   ', answer: 'תפוח' }))
 check('200-character clue accepted', !bad({ clue: 'x'.repeat(200), answer: 'תפוח' }))

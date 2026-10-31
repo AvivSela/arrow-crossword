@@ -26,7 +26,11 @@ export default function PlayerBadge({ name, clientId, onRename }) {
 
   if (name == null) return null
 
-  const start = () => { setDraft(name); setError(null); setEditing(true) }
+  const start = () => {
+    setDraft(name)
+    setError(null)
+    setEditing(true)
+  }
   const cancel = () => setEditing(false)
   const save = (e) => {
     e.preventDefault()
@@ -45,14 +49,27 @@ export default function PlayerBadge({ name, clientId, onRename }) {
             maxLength={MAX_NAME}
             aria-label="השם שלך"
             aria-invalid={!!error}
-            onChange={(e) => { setDraft(e.target.value); setError(null) }}
-            onKeyDown={(e) => { if (e.key === 'Escape') cancel() }}
+            onChange={(e) => {
+              setDraft(e.target.value)
+              setError(null)
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') cancel()
+            }}
             className="sv-field"
           />
-          <button type="submit" className="sv-btn">שמור</button>
-          <button type="button" onClick={cancel} className="sv-btn">ביטול</button>
+          <button type="submit" className="sv-btn">
+            שמור
+          </button>
+          <button type="button" onClick={cancel} className="sv-btn">
+            ביטול
+          </button>
         </span>
-        {error && <span role="alert" style={{ fontSize: 13, color: 'var(--tomato-deep)' }}>{error}</span>}
+        {error && (
+          <span role="alert" style={{ fontSize: 13, color: 'var(--tomato-deep)' }}>
+            {error}
+          </span>
+        )}
       </form>
     )
   }
@@ -64,8 +81,7 @@ export default function PlayerBadge({ name, clientId, onRename }) {
       aria-label={`אתה ${name}, לחיצה לשינוי שם`}
       className={`sv-chip sv-chip--me sv-chip--${slotFor(clientId)}`}
     >
-      אתה{' '}
-      <bdi dir="auto">{name}</bdi>
+      אתה <bdi dir="auto">{name}</bdi>
     </button>
   )
 }
@@ -77,11 +93,7 @@ export function PlayerChips({ others }) {
   return (
     <div dir="rtl" className="sv-chips">
       {shown.map((o) => (
-        <span
-          key={o.clientId}
-          aria-label={`שחקן ${o.name}`}
-          className={`sv-chip sv-chip--${slotFor(o.clientId)}`}
-        >
+        <span key={o.clientId} aria-label={`שחקן ${o.name}`} className={`sv-chip sv-chip--${slotFor(o.clientId)}`}>
           <bdi dir="auto">{o.name}</bdi>
         </span>
       ))}

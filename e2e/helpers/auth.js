@@ -37,7 +37,11 @@ export async function stubSupabase(page, { list, insert, remove, patch, clues = 
     seen.push({ method, url: req.url(), body: req.postData() ? JSON.parse(req.postData()) : null })
     const handler = { GET: list, POST: insert, DELETE: remove, PATCH: patch }[method]
     const { status = 200, body = [] } = handler ? handler(req) : { status: 404, body: { message: 'unstubbed' } }
-    await route.fulfill({ status, headers: { ...CORS, 'content-type': 'application/json' }, body: JSON.stringify(body) })
+    await route.fulfill({
+      status,
+      headers: { ...CORS, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    })
   })
   await page.route('**/rest/v1/clue_bank*', async (route) => {
     const req = route.request()
@@ -46,7 +50,11 @@ export async function stubSupabase(page, { list, insert, remove, patch, clues = 
     seen.push({ method, url: req.url(), body: req.postData() ? JSON.parse(req.postData()) : null, table: 'clue_bank' })
     const handler = clues[method]
     const { status = 200, body = [] } = handler ? handler(req) : { status: 404, body: { message: 'unstubbed' } }
-    await route.fulfill({ status, headers: { ...CORS, 'content-type': 'application/json' }, body: JSON.stringify(body) })
+    await route.fulfill({
+      status,
+      headers: { ...CORS, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    })
   })
   return seen
 }

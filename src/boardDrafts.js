@@ -45,7 +45,7 @@ export function toRow(draft) {
     placements: draft.placements.map((p) =>
       p.clueId != null
         ? { clueCellPos: p.clueCellPos, path: p.path, clueId: p.clueId }
-        : { clueCellPos: p.clueCellPos, path: p.path },
+        : { clueCellPos: p.clueCellPos, path: p.path }
     ),
   }
 }

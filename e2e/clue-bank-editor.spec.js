@@ -2,12 +2,33 @@ import { test, expect } from '@playwright/test'
 import { fakeSignIn, stubSupabase, TEST_USER } from './helpers/auth.js'
 
 const open = { role: 'open' }
-const path = [{ r: 0, c: 1 }, { r: 0, c: 2 }, { r: 0, c: 3 }]
+const path = [
+  { r: 0, c: 1 },
+  { r: 0, c: 2 },
+  { r: 0, c: 3 },
+]
 const boardRow = (placements, over) => ({
-  id: 'b1', owner_id: TEST_USER.id, title: 'לוח', status: 'draft', listed: false, rows: 1, cols: 4,
-  cells: [[open, open, open, open]], placements, updated_at: '2026-01-01T00:00:00Z', ...over,
+  id: 'b1',
+  owner_id: TEST_USER.id,
+  title: 'לוח',
+  status: 'draft',
+  listed: false,
+  rows: 1,
+  cols: 4,
+  cells: [[open, open, open, open]],
+  placements,
+  updated_at: '2026-01-01T00:00:00Z',
+  ...over,
 })
-const bankRow = (over) => ({ id: 'c1', clue: 'מילת ברכה', answer: 'שלום', length: 4, archived_at: null, created_at: '2026-01-02T00:00:00Z', ...over })
+const bankRow = (over) => ({
+  id: 'c1',
+  clue: 'מילת ברכה',
+  answer: 'שלום',
+  length: 4,
+  archived_at: null,
+  created_at: '2026-01-02T00:00:00Z',
+  ...over,
+})
 const sunClue = bankRow({ id: 'c9', clue: 'כוכב יום', answer: 'שמש', length: 3 })
 const isLookup = (req) => new URL(req.url()).searchParams.has('answer')
 const requests = (seen, table, method) => seen.filter((r) => r.table === table && r.method === method)
@@ -20,7 +41,9 @@ const draftStubs = (placements, { bank = [], created = [sunClue] } = {}) => {
     list: () => ({ body: boardRow(placements) }),
     patch: () => ({ body: [{ updated_at: `2026-01-01T00:00:0${++version}Z` }] }),
     clues: {
-      GET: (req) => ({ body: isLookup(req) ? bank.filter((c) => decodeURIComponent(req.url()).includes(c.answer)) : bank }),
+      GET: (req) => ({
+        body: isLookup(req) ? bank.filter((c) => decodeURIComponent(req.url()).includes(c.answer)) : bank,
+      }),
       POST: () => ({ status: 201, body: created }),
     },
   }
@@ -44,7 +67,9 @@ test('commit creates a bank row, links the placement and autosaves clueId', asyn
   await expect(page.getByText('from bank')).toBeVisible()
   expect(requests(seen, 'clue_bank', 'POST')).toHaveLength(1)
   expect(requests(seen, 'clue_bank', 'POST')[0].body).toEqual([{ clue: 'כוכב יום', answer: 'שמש' }])
-  await expect.poll(() => lastBoardPatch(seen)?.body.placements[0]).toEqual({ clueCellPos: { r: 0, c: 0 }, path, clueId: 'c9' })
+  await expect
+    .poll(() => lastBoardPatch(seen)?.body.placements[0])
+    .toEqual({ clueCellPos: { r: 0, c: 0 }, path, clueId: 'c9' })
 })
 
 test('commit reuses an existing bank row: lookup finds it, nothing is inserted', async ({ page }) => {
@@ -106,7 +131,9 @@ test('an uncommitted placement blocks publish; committing enables it', async ({ 
   await expect(publish).toBeEnabled()
 })
 
-test('uncommitted text is not sent to the server but is restored from the local copy after a reload', async ({ page }) => {
+test('uncommitted text is not sent to the server but is restored from the local copy after a reload', async ({
+  page,
+}) => {
   await fakeSignIn(page)
   const seen = await stubSupabase(page, draftStubs(pending))
   await page.goto('/author/b1')
@@ -146,7 +173,7 @@ test("fork writes the source clues into the forker's bank and inserts clueIds", 
   await fakeSignIn(page)
   const source = boardRow(
     [{ id: 'p1', clueCellPos: { r: 0, c: 0 }, path, snapshot: { clue: 'כוכב יום', answer: 'שמש', length: 3 } }],
-    { status: 'published', listed: true },
+    { status: 'published', listed: true }
   )
   const seen = await stubSupabase(page, {
     list: (req) => (req.headers().accept?.includes('vnd.pgrst.object') ? { body: source } : { body: [source] }),

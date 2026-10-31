@@ -25,15 +25,19 @@ export function AuthProvider({ children }) {
     }
   }, [])
 
-  const value = useMemo(() => ({
-    user,
-    loading,
-    signIn: () => supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: window.location.origin + '/author' },
+  const value = useMemo(
+    () => ({
+      user,
+      loading,
+      signIn: () =>
+        supabase.auth.signInWithOAuth({
+          provider: 'google',
+          options: { redirectTo: window.location.origin + '/author' },
+        }),
+      signOut: () => supabase.auth.signOut(),
     }),
-    signOut: () => supabase.auth.signOut(),
-  }), [user, loading])
+    [user, loading]
+  )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

@@ -13,15 +13,43 @@ import { blankCells } from './author/boardCells'
 
 const STORAGE_KEY = 'author:draft'
 
-const BUTTON = { fontSize: 14, padding: '4px 10px', borderRadius: 6, border: '1px solid #1a1a1a', cursor: 'pointer', color: '#1a1a1a', background: '#fff' }
-const INPUT = { fontSize: 16, padding: '4px 8px', borderRadius: 6, border: '1px solid #1a1a1a', boxSizing: 'border-box' }
+const BUTTON = {
+  fontSize: 14,
+  padding: '4px 10px',
+  borderRadius: 6,
+  border: '1px solid #1a1a1a',
+  cursor: 'pointer',
+  color: '#1a1a1a',
+  background: '#fff',
+}
+const INPUT = {
+  fontSize: 16,
+  padding: '4px 8px',
+  borderRadius: 6,
+  border: '1px solid #1a1a1a',
+  boxSizing: 'border-box',
+}
 
-const newDraft = () => ({ id: 'board-new', title: 'לוח חדש', rows: 4, cols: 4, cells: blankCells(4, 4), placements: [] })
+const newDraft = () => ({
+  id: 'board-new',
+  title: 'לוח חדש',
+  rows: 4,
+  cols: 4,
+  cells: blankCells(4, 4),
+  placements: [],
+})
 
 // Accepts a stored draft or an exported board row (JSON from validate-board.mjs
 // works too); returns null when it isn't board-shaped.
 function normalizeDraft(d) {
-  if (!d || !Number.isInteger(d.rows) || !Number.isInteger(d.cols) || !Array.isArray(d.cells) || !Array.isArray(d.placements)) return null
+  if (
+    !d ||
+    !Number.isInteger(d.rows) ||
+    !Number.isInteger(d.cols) ||
+    !Array.isArray(d.cells) ||
+    !Array.isArray(d.placements)
+  )
+    return null
   return {
     id: String(d.id ?? 'board-new'),
     title: String(d.title ?? ''),
@@ -82,7 +110,7 @@ export default function AuthorPage() {
       const next = normalizeDraft(JSON.parse(await file.text()))
       if (!next) throw new Error('not a board (needs rows, cols, cells, placements)')
       setDraft(next)
-        setMessage(`Imported ${file.name}`)
+      setMessage(`Imported ${file.name}`)
     } catch (e) {
       setMessage(`Import failed: ${e.message}`)
     }
@@ -100,14 +128,46 @@ export default function AuthorPage() {
   return (
     <BoardEditor value={draft} onChange={setDraft}>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <button type="button" onClick={copySql} disabled={errors.length > 0} style={{ ...BUTTON, opacity: errors.length ? 0.5 : 1, cursor: errors.length ? 'not-allowed' : 'pointer' }}>Copy SQL</button>
-        <button type="button" onClick={exportJson} style={BUTTON}>Export JSON</button>
-        <button type="button" onClick={() => fileRef.current?.click()} style={BUTTON}>Import JSON</button>
-        <button type="button" onClick={startNew} style={BUTTON}>New board</button>
-        <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={(e) => { importJson(e.target.files[0]); e.target.value = '' }} />
+        <button
+          type="button"
+          onClick={copySql}
+          disabled={errors.length > 0}
+          style={{ ...BUTTON, opacity: errors.length ? 0.5 : 1, cursor: errors.length ? 'not-allowed' : 'pointer' }}
+        >
+          Copy SQL
+        </button>
+        <button type="button" onClick={exportJson} style={BUTTON}>
+          Export JSON
+        </button>
+        <button type="button" onClick={() => fileRef.current?.click()} style={BUTTON}>
+          Import JSON
+        </button>
+        <button type="button" onClick={startNew} style={BUTTON}>
+          New board
+        </button>
+        <input
+          ref={fileRef}
+          type="file"
+          accept=".json,application/json"
+          hidden
+          onChange={(e) => {
+            importJson(e.target.files[0])
+            e.target.value = ''
+          }}
+        />
       </div>
-      {message && <p role="status" style={{ margin: 0, fontSize: 13 }}>{message}</p>}
-      <textarea readOnly value={sql} dir="ltr" rows={14} style={{ ...INPUT, fontFamily: 'monospace', fontSize: 12, width: '100%' }} />
+      {message && (
+        <p role="status" style={{ margin: 0, fontSize: 13 }}>
+          {message}
+        </p>
+      )}
+      <textarea
+        readOnly
+        value={sql}
+        dir="ltr"
+        rows={14}
+        style={{ ...INPUT, fontFamily: 'monospace', fontSize: 12, width: '100%' }}
+      />
     </BoardEditor>
   )
 }

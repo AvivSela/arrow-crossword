@@ -20,8 +20,24 @@ const draft = {
   ],
   placements: [
     // Two clues share the clue cell (0,0).
-    { clueCellPos: { r: 0, c: 0 }, path: [{ r: 0, c: 1 }, { r: 0, c: 2 }, { r: 0, c: 3 }], snapshot: { clue: 'מילת ברכה', answer: 'שלום' } },
-    { clueCellPos: { r: 0, c: 0 }, path: [{ r: 1, c: 0 }, { r: 1, c: 1 }, { r: 1, c: 2 }], snapshot: { clue: 'כוכב יום', answer: 'שמש' } },
+    {
+      clueCellPos: { r: 0, c: 0 },
+      path: [
+        { r: 0, c: 1 },
+        { r: 0, c: 2 },
+        { r: 0, c: 3 },
+      ],
+      snapshot: { clue: 'מילת ברכה', answer: 'שלום' },
+    },
+    {
+      clueCellPos: { r: 0, c: 0 },
+      path: [
+        { r: 1, c: 0 },
+        { r: 1, c: 1 },
+        { r: 1, c: 2 },
+      ],
+      snapshot: { clue: 'כוכב יום', answer: 'שמש' },
+    },
     // Unfinished placement (no path yet) must survive too.
     { clueCellPos: { r: 2, c: 0 }, path: [], snapshot: { clue: '', answer: '' } },
   ],
@@ -33,11 +49,29 @@ assert.deepEqual(Object.keys(row).sort(), ['cells', 'cols', 'placements', 'rows'
 for (const p of row.placements) assert.deepEqual(Object.keys(p).sort(), ['clueCellPos', 'path'])
 
 // B8 AC2: legacy inline fields on a stored row are ignored; the placement loads blank.
-const legacy = { id: draft.id, ...row, placements: draft.placements.map((p) => ({ clueCellPos: p.clueCellPos, path: p.path, clue: p.snapshot.clue, answer: p.snapshot.answer })) }
+const legacy = {
+  id: draft.id,
+  ...row,
+  placements: draft.placements.map((p) => ({
+    clueCellPos: p.clueCellPos,
+    path: p.path,
+    clue: p.snapshot.clue,
+    answer: p.snapshot.answer,
+  })),
+}
 for (const p of fromRow(legacy).placements) assert.deepEqual(p.snapshot, { clue: '', answer: '' })
 
 // B8 AC3: a published row (frozen snapshots) still reads into the editor shape.
-const published = { id: 'b-x', ...row, placements: draft.placements.map((p, i) => ({ id: `p${i + 1}`, clueCellPos: p.clueCellPos, path: p.path, snapshot: { clue: p.snapshot.clue, answer: p.snapshot.answer, length: p.path.length } })) }
+const published = {
+  id: 'b-x',
+  ...row,
+  placements: draft.placements.map((p, i) => ({
+    id: `p${i + 1}`,
+    clueCellPos: p.clueCellPos,
+    path: p.path,
+    snapshot: { clue: p.snapshot.clue, answer: p.snapshot.answer, length: p.path.length },
+  })),
+}
 assert.deepEqual(fromRow(published).placements, draft.placements)
 
 // Fork (B5): a published row becomes a draft row whose placements are { clueCellPos, path, clueId },
@@ -50,7 +84,10 @@ const idByPair = new Map([
 const fork = forkRow(published, idByPair)
 assert.deepEqual(Object.keys(fork).sort(), ['cells', 'cols', 'placements', 'rows', 'title'])
 for (const p of fork.placements) assert.deepEqual(Object.keys(p).sort(), ['clueCellPos', 'clueId', 'path'])
-assert.deepEqual(fork.placements.map((p) => p.clueId), ['f-1', 'f-2', 'f-3'])
+assert.deepEqual(
+  fork.placements.map((p) => p.clueId),
+  ['f-1', 'f-2', 'f-3']
+)
 assert.equal(fork.title, published.title)
 // It opens in the editor with the same clues and answers once the bank holds those ids.
 const forkBank = new Map([
@@ -58,7 +95,10 @@ const forkBank = new Map([
   ['f-2', { clue: 'כוכב יום', answer: 'שמש' }],
   ['f-3', { clue: '', answer: '' }],
 ])
-assert.deepEqual(fromRow({ id: 'b-new', ...fork }, forkBank).placements.map((p) => p.snapshot), fromRow(published).placements.map((p) => p.snapshot))
+assert.deepEqual(
+  fromRow({ id: 'b-new', ...fork }, forkBank).placements.map((p) => p.snapshot),
+  fromRow(published).placements.map((p) => p.snapshot)
+)
 // A pair the caller forgot to create is a bug, not a silent blank.
 assert.throws(() => forkRow(published, new Map()), /no clue bank id/)
 // Source with no placements forks to an empty draft.
@@ -96,7 +136,11 @@ for (const b of [new Map(), undefined]) {
 }
 
 // AC3: a published row that also carries clueId (provenance) still reads its snapshot, not the bank.
-const publishedWithId = { id: 'b-p', ...row, placements: published.placements.map((p, i) => ({ ...p, clueId: `c-${i}` })) }
+const publishedWithId = {
+  id: 'b-p',
+  ...row,
+  placements: published.placements.map((p, i) => ({ ...p, clueId: `c-${i}` })),
+}
 assert.deepEqual(fromRow(publishedWithId, bank).placements, draft.placements)
 
 console.log('draft-roundtrip: ok')

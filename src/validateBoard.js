@@ -36,7 +36,11 @@ export function validateBoard(board, { requireClueId = false } = {}) {
   if (rows > MAX_SIZE || cols > MAX_SIZE) {
     err('structure', undefined, `grid is ${rows} x ${cols}, the maximum is ${MAX_SIZE} x ${MAX_SIZE}`)
   }
-  if (!Array.isArray(cells) || cells.length !== rows || cells.some((row) => !Array.isArray(row) || row.length !== cols)) {
+  if (
+    !Array.isArray(cells) ||
+    cells.length !== rows ||
+    cells.some((row) => !Array.isArray(row) || row.length !== cols)
+  ) {
     err('structure', undefined, `cells must be a ${rows} x ${cols} array`)
     return { errors, warnings }
   }
@@ -78,7 +82,11 @@ export function validateBoard(board, { requireClueId = false } = {}) {
     } else if (!warnedClueIds.has(p.clueId)) {
       // One warning per repeated clue, on its second use.
       warnedClueIds.add(p.clueId)
-      warnings.push({ rule: 'clue-duplicate', placementId: id, message: `clue ${p.clueId} is used by more than one placement` })
+      warnings.push({
+        rule: 'clue-duplicate',
+        placementId: id,
+        message: `clue ${p.clueId} is used by more than one placement`,
+      })
     }
 
     const path = Array.isArray(p?.path) ? p.path : null

@@ -47,14 +47,18 @@ export default function SessionMenu({ boardId, solved }) {
               <button onClick={start} disabled={starting} className="sv-btn">
                 {starting ? 'מתחילים…' : 'התחל משחק חדש'}
               </button>
-              <button onClick={() => setConfirming(false)} disabled={starting} className="sv-btn">ביטול</button>
+              <button onClick={() => setConfirming(false)} disabled={starting} className="sv-btn">
+                ביטול
+              </button>
             </div>
           ) : (
             <>
               <button role="menuitem" onClick={onNewSession} disabled={starting} className="sv-menuitem">
                 {starting ? 'מתחילים…' : 'משחק חדש בלוח הזה'}
               </button>
-              <Link role="menuitem" to="/" className="sv-menuitem">חזרה לחידות</Link>
+              <Link role="menuitem" to="/" className="sv-menuitem">
+                חזרה לחידות
+              </Link>
             </>
           )}
           {failed && <p style={{ margin: 0, padding: '0 12px 12px' }}>Couldn't start a session. Try again.</p>}

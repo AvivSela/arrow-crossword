@@ -1,7 +1,15 @@
 import { test, expect } from '@playwright/test'
 import { fakeSignIn, stubSupabase } from './helpers/auth.js'
 
-const clue = (over) => ({ id: 'c1', clue: 'פרי אדום', answer: 'תפוח', length: 4, archived_at: null, created_at: '2026-01-02T00:00:00Z', ...over })
+const clue = (over) => ({
+  id: 'c1',
+  clue: 'פרי אדום',
+  answer: 'תפוח',
+  length: 4,
+  archived_at: null,
+  created_at: '2026-01-02T00:00:00Z',
+  ...over,
+})
 const bankRequests = (seen, method) => seen.filter((r) => r.table === 'clue_bank' && r.method === method)
 
 test('signed out: /author/clues shows the sign-in prompt and reads no clues', async ({ page }) => {
@@ -42,7 +50,10 @@ test('add: checks first, then creates; the same pair again shows one row and ins
   const seen = await stubSupabase(page, {
     clues: {
       GET: () => ({ body: server }),
-      POST: () => { server = [created]; return { status: 201, body: [created] } },
+      POST: () => {
+        server = [created]
+        return { status: 201, body: [created] }
+      },
     },
   })
   await page.goto('/author/clues')

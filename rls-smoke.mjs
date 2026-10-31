@@ -29,8 +29,11 @@ if (selectError) {
   process.exit(1)
 }
 const nonPublished = boards.filter((b) => b.status !== 'published')
-report(boards.length > 0 && nonPublished.length === 0, 'select boards returns only published rows',
-  `${boards.length} rows, ${nonPublished.length} not published`)
+report(
+  boards.length > 0 && nonPublished.length === 0,
+  'select boards returns only published rows',
+  `${boards.length} rows, ${nonPublished.length} not published`
+)
 
 const target = boards[0]
 if (!target) {
@@ -40,7 +43,8 @@ if (!target) {
 
 // 2. insert / update / delete rejected
 // The row is a draft so that, if the insert wrongly succeeded, it would not go public.
-const ins = await supabase.from('boards')
+const ins = await supabase
+  .from('boards')
   .insert({ id: 'rls-smoke-probe', title: 'rls-smoke', status: 'draft', rows: 1, cols: 1, cells: [], placements: [] })
   .select()
 report(rejected(ins), 'insert on boards rejected', ins.error?.code ?? 'no error, 0 rows')
@@ -51,7 +55,12 @@ report(rejected(upd), 'update on boards rejected', upd.error?.code ?? 'no error,
 
 // The predicate can never match, so nothing is deleted even if the policy is wrong.
 // Post-0002 this still proves the privilege is revoked (checked before any row is read).
-const del = await supabase.from('boards').delete().eq('id', target.id).eq('title', '__rls_smoke_never_matches__').select()
+const del = await supabase
+  .from('boards')
+  .delete()
+  .eq('id', target.id)
+  .eq('title', '__rls_smoke_never_matches__')
+  .select()
 report(rejected(del), 'delete on boards rejected', del.error?.code ?? 'no error, 0 rows')
 
 // 3. sessions still work: create one, set a cell through the RPC, read it back
@@ -63,17 +72,26 @@ const setCell = await supabase.rpc('set_cell', { p_session_id: sessionId, p_key:
 report(!setCell.error, 'set_cell rpc', setCell.error?.message)
 
 const { data: session, error: sessionError } = await supabase
-  .from('solver_sessions').select('filled_cells').eq('id', sessionId).single()
-report(!sessionError && session?.filled_cells?.['0,0'] === 'א', 'set_cell wrote the letter',
-  sessionError?.message ?? JSON.stringify(session?.filled_cells))
+  .from('solver_sessions')
+  .select('filled_cells')
+  .eq('id', sessionId)
+  .single()
+report(
+  !sessionError && session?.filled_cells?.['0,0'] === 'א',
+  'set_cell wrote the letter',
+  sessionError?.message ?? JSON.stringify(session?.filled_cells)
+)
 
 // 4. publish_board must be denied to anon once 0003 is deployed (42501); SKIP while the RPC is missing
 const pub = await supabase.rpc('publish_board', { p_board_id: target.id })
 if (pub.error?.code === 'PGRST202') {
   console.log('SKIP publish_board (not deployed)')
 } else {
-  report(pub.error?.code === '42501', 'publish_board rejected for anon',
-    pub.error ? `${pub.error.code}: ${pub.error.message}` : 'call succeeded')
+  report(
+    pub.error?.code === '42501',
+    'publish_board rejected for anon',
+    pub.error ? `${pub.error.code}: ${pub.error.message}` : 'call succeeded'
+  )
 }
 
 process.exit(failed ? 1 : 0)

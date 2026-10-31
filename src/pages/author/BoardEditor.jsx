@@ -11,7 +11,16 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Arrow } from '../../Arrow'
-import { analyzeBoard, cellKey, getCellInfo, isAdjacent, layoutClues, MAX_CLUES_PER_CELL, MAX_SIZE, normalizeLetter } from '../../boardRender'
+import {
+  analyzeBoard,
+  cellKey,
+  getCellInfo,
+  isAdjacent,
+  layoutClues,
+  MAX_CLUES_PER_CELL,
+  MAX_SIZE,
+  normalizeLetter,
+} from '../../boardRender'
 import { validateBoard } from '../../validateBoard'
 import { toBoardRow } from '../../boardSql'
 import { checkClueInput, filterClues } from '../../clueBankRules'
@@ -19,14 +28,37 @@ import { blankCells } from './boardCells'
 
 const BORDER = '1px solid #1a1a1a'
 const COLORS = {
-  path: '#FFF3B0', active: '#FFD54F', clue: '#E4EDF2', clueActive: '#C3D9E6', pending: '#F6D6A8',
-  outline: '#1565C0', divider: '#9AA7B0', placeholder: '#6B7780', slot: '#EEF4F7', slotText: '#4A5A66', needsPath: '#8A5A00',
+  path: '#FFF3B0',
+  active: '#FFD54F',
+  clue: '#E4EDF2',
+  clueActive: '#C3D9E6',
+  pending: '#F6D6A8',
+  outline: '#1565C0',
+  divider: '#9AA7B0',
+  placeholder: '#6B7780',
+  slot: '#EEF4F7',
+  slotText: '#4A5A66',
+  needsPath: '#8A5A00',
 }
 // Cells narrower than this (px, at the 560px grid width) are too small to tap an in-cell "+ clue" slot.
 const MIN_SLOT_CELL = 40
 const GRID_WIDTH = 560
-const BUTTON = { fontSize: 14, padding: '4px 10px', borderRadius: 6, border: '1px solid #1a1a1a', cursor: 'pointer', color: '#1a1a1a', background: '#fff' }
-const INPUT = { fontSize: 16, padding: '4px 8px', borderRadius: 6, border: '1px solid #1a1a1a', boxSizing: 'border-box' }
+const BUTTON = {
+  fontSize: 14,
+  padding: '4px 10px',
+  borderRadius: 6,
+  border: '1px solid #1a1a1a',
+  cursor: 'pointer',
+  color: '#1a1a1a',
+  background: '#fff',
+}
+const INPUT = {
+  fontSize: 16,
+  padding: '4px 8px',
+  borderRadius: 6,
+  border: '1px solid #1a1a1a',
+  boxSizing: 'border-box',
+}
 
 // Applies on blur/Enter rather than per keystroke: clearing the field to retype
 // a size would otherwise pass through 0 -> 1 and drop every placement outside it.
@@ -47,8 +79,15 @@ function SizeInput({ label, value, onCommit, disabled }) {
     <label>
       {label}{' '}
       <input
-        type="number" min={1} max={MAX_SIZE} value={text} disabled={disabled} style={{ ...INPUT, width: 64 }}
-        onChange={(e) => setText(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === 'Enter' && commit()}
+        type="number"
+        min={1}
+        max={MAX_SIZE}
+        value={text}
+        disabled={disabled}
+        style={{ ...INPUT, width: 64 }}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => e.key === 'Enter' && commit()}
       />
     </label>
   )
@@ -56,7 +95,15 @@ function SizeInput({ label, value, onCommit, disabled }) {
 
 const samePos = (a, b) => a.r === b.r && a.c === b.c
 
-export default function BoardEditor({ value: draft, onChange, readOnly = false, bank, onCommitClue, requireClueId = false, children }) {
+export default function BoardEditor({
+  value: draft,
+  onChange,
+  readOnly = false,
+  bank,
+  onCommitClue,
+  requireClueId = false,
+  children,
+}) {
   const [mode, setMode] = useState('clues')
   const [sel, setSel] = useState(null) // index into draft.placements
 
@@ -100,11 +147,24 @@ export default function BoardEditor({ value: draft, onChange, readOnly = false, 
     const { data, error } = await onCommitClue({ clue: ok.clue, answer: ok.answer })
     inFlight.current.delete(key)
     setCommitting(inFlight.current.size > 0)
-    if (error) { setCommitError(error.message); return }
+    if (error) {
+      setCommitError(error.message)
+      return
+    }
     const latest = lastEmitted.current
     const now = latest.placements[i]
-    if (!now || now.clueId != null || !(now.snapshot.clue.trim() === ok.clue && now.snapshot.answer.trim() === ok.answer)) return
-    emit({ ...latest, placements: latest.placements.map((q, j) => (j === i ? { ...q, snapshot: { clue: data.clue, answer: data.answer }, clueId: data.id } : q)) })
+    if (
+      !now ||
+      now.clueId != null ||
+      !(now.snapshot.clue.trim() === ok.clue && now.snapshot.answer.trim() === ok.answer)
+    )
+      return
+    emit({
+      ...latest,
+      placements: latest.placements.map((q, j) =>
+        j === i ? { ...q, snapshot: { clue: data.clue, answer: data.answer }, clueId: data.id } : q
+      ),
+    })
   }
   const [pickQuery, setPickQuery] = useState('')
 
@@ -125,9 +185,15 @@ export default function BoardEditor({ value: draft, onChange, readOnly = false, 
     }
   }, [board, rows, cols])
 
-  const pathKeys = useMemo(() => new Set(board.placements.flatMap((p) => p.path.map((q) => cellKey(q.r, q.c)))), [board])
+  const pathKeys = useMemo(
+    () => new Set(board.placements.flatMap((p) => p.path.map((q) => cellKey(q.r, q.c)))),
+    [board]
+  )
   const selected = sel != null ? draft.placements[sel] : null
-  const selPathOrder = useMemo(() => new Map((selected?.path ?? []).map((q, i) => [cellKey(q.r, q.c), i + 1])), [selected])
+  const selPathOrder = useMemo(
+    () => new Map((selected?.path ?? []).map((q, i) => [cellKey(q.r, q.c), i + 1])),
+    [selected]
+  )
 
   const idToIndex = (id) => Number(id.slice(1)) - 1
   const cluesAt = (r, c) => draft.placements.flatMap((p, i) => (samePos(p.clueCellPos, { r, c }) ? [i] : []))
@@ -139,7 +205,9 @@ export default function BoardEditor({ value: draft, onChange, readOnly = false, 
     if (mode === 'cells') {
       emit({
         ...draft,
-        cells: draft.cells.map((row, rr) => row.map((cell, cc) => (rr === r && cc === c ? { role: cell.role === 'block' ? 'open' : 'block' } : cell))),
+        cells: draft.cells.map((row, rr) =>
+          row.map((cell, cc) => (rr === r && cc === c ? { role: cell.role === 'block' ? 'open' : 'block' } : cell))
+        ),
       })
       return
     }
@@ -163,7 +231,10 @@ export default function BoardEditor({ value: draft, onChange, readOnly = false, 
       return
     }
     if (!pathKeys.has(cellKey(r, c))) {
-      emit({ ...draft, placements: [...draft.placements, { clueCellPos: { r, c }, path: [], snapshot: { clue: '', answer: '' } }] })
+      emit({
+        ...draft,
+        placements: [...draft.placements, { clueCellPos: { r, c }, path: [], snapshot: { clue: '', answer: '' } }],
+      })
       setSel(draft.placements.length)
     }
   }
@@ -187,14 +258,32 @@ export default function BoardEditor({ value: draft, onChange, readOnly = false, 
     }))
     setSel(pi)
   }
-  const dropProps = (r, c) => readOnly || mode !== 'clues' ? {} : {
-    onDragOver: (e) => { if (dragging != null && canDrop(dragging, r, c)) { e.preventDefault(); e.dataTransfer.dropEffect = 'move' } },
-    onDrop: (e) => { e.preventDefault(); if (dragging != null) moveClue(dragging, r, c); setDragging(null) },
-  }
+  const dropProps = (r, c) =>
+    readOnly || mode !== 'clues'
+      ? {}
+      : {
+          onDragOver: (e) => {
+            if (dragging != null && canDrop(dragging, r, c)) {
+              e.preventDefault()
+              e.dataTransfer.dropEffect = 'move'
+            }
+          },
+          onDrop: (e) => {
+            e.preventDefault()
+            if (dragging != null) moveClue(dragging, r, c)
+            setDragging(null)
+          },
+        }
 
   function addSecondClue(pos) {
     if (readOnly || cluesAt(pos.r, pos.c).length >= MAX_CLUES_PER_CELL) return
-    emit({ ...draft, placements: [...draft.placements, { clueCellPos: { r: pos.r, c: pos.c }, path: [], snapshot: { clue: '', answer: '' } }] })
+    emit({
+      ...draft,
+      placements: [
+        ...draft.placements,
+        { clueCellPos: { r: pos.r, c: pos.c }, path: [], snapshot: { clue: '', answer: '' } },
+      ],
+    })
     setSel(draft.placements.length)
     focusClueInput.current = true
   }
@@ -236,10 +325,19 @@ export default function BoardEditor({ value: draft, onChange, readOnly = false, 
       Array.from({ length: cols }).map((_, c) => {
         const key = `${r}-${c}`
         const k = cellKey(r, c)
-        const base = { aspectRatio: '1', minWidth: 0, boxSizing: 'border-box', borderLeft: BORDER, borderBottom: BORDER, cursor: readOnly ? 'default' : 'pointer', position: 'relative' }
+        const base = {
+          aspectRatio: '1',
+          minWidth: 0,
+          boxSizing: 'border-box',
+          borderLeft: BORDER,
+          borderBottom: BORDER,
+          cursor: readOnly ? 'default' : 'pointer',
+          position: 'relative',
+        }
         const onClick = readOnly ? undefined : () => clickCell(r, c)
 
-        if (draft.cells[r][c].role === 'block') return <div key={key} onClick={onClick} {...dropProps(r, c)} style={{ ...base, background: '#111' }} />
+        if (draft.cells[r][c].role === 'block')
+          return <div key={key} onClick={onClick} {...dropProps(r, c)} style={{ ...base, background: '#111' }} />
 
         const info = analysis ? getCellInfo(renderBoard, analysis, r, c, { rtl: true }) : { type: 'empty' }
 
@@ -256,12 +354,28 @@ export default function BoardEditor({ value: draft, onChange, readOnly = false, 
             halves = laid.clues.map((cl) => ({ i: idToIndex(cl.placement.id), arrow: cl }))
           }
           // The "+ clue" slot sits under the selected clue when its cell has room for a second one.
-          const showSlot = !readOnly && mode === 'clues' && halves.length === 1 && halves[0].i === sel && GRID_WIDTH / cols >= MIN_SLOT_CELL
+          const showSlot =
+            !readOnly &&
+            mode === 'clues' &&
+            halves.length === 1 &&
+            halves[0].i === sel &&
+            GRID_WIDTH / cols >= MIN_SLOT_CELL
           if (showSlot) orientation = 'stacked'
           const split = halves.length > 1 || showSlot
           const side = orientation === 'side'
           return (
-            <div key={key} onClick={onClick} {...dropProps(r, c)} style={{ ...base, background: COLORS.clue, display: 'flex', flexDirection: side ? 'row' : 'column', direction: 'ltr' }}>
+            <div
+              key={key}
+              onClick={onClick}
+              {...dropProps(r, c)}
+              style={{
+                ...base,
+                background: COLORS.clue,
+                display: 'flex',
+                flexDirection: side ? 'row' : 'column',
+                direction: 'ltr',
+              }}
+            >
               {halves.map(({ i: pi }, n) => {
                 const p = draft.placements[pi]
                 const isSel = pi === sel
@@ -281,20 +395,51 @@ export default function BoardEditor({ value: draft, onChange, readOnly = false, 
                     title={p.snapshot.clue}
                     onClick={select}
                     draggable={!readOnly && mode === 'clues'}
-                    onDragStart={(e) => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(pi)); setDragging(pi) }}
+                    onDragStart={(e) => {
+                      e.dataTransfer.effectAllowed = 'move'
+                      e.dataTransfer.setData('text/plain', String(pi))
+                      setDragging(pi)
+                    }}
                     onDragEnd={() => setDragging(null)}
                     onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), select(e))}
                     style={{
-                      flex: 1, minWidth: 0, minHeight: 0, boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center', direction: 'rtl', position: 'relative',
+                      flex: 1,
+                      minWidth: 0,
+                      minHeight: 0,
+                      boxSizing: 'border-box',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      direction: 'rtl',
+                      position: 'relative',
                       background: isSel ? COLORS.clueActive : needsPath ? COLORS.pending : undefined,
                       boxShadow: isSel && split ? `inset 0 0 0 2px ${COLORS.outline}` : undefined,
-                      fontSize: `max(7px, calc(${cellSize} * ${split ? 0.17 : 0.22}))`, lineHeight: split ? 1 : undefined, textAlign: 'center', overflow: 'hidden', textOverflow: 'ellipsis', padding: split ? 1 : 3,
-                      color: p.snapshot.clue ? undefined : COLORS.placeholder, fontStyle: p.snapshot.clue ? undefined : 'italic',
+                      fontSize: `max(7px, calc(${cellSize} * ${split ? 0.17 : 0.22}))`,
+                      lineHeight: split ? 1 : undefined,
+                      textAlign: 'center',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      padding: split ? 1 : 3,
+                      color: p.snapshot.clue ? undefined : COLORS.placeholder,
+                      fontStyle: p.snapshot.clue ? undefined : 'italic',
                       [side ? 'borderLeft' : 'borderTop']: n > 0 ? `1px solid ${COLORS.divider}` : undefined,
                     }}
                   >
                     {p.snapshot.clue || 'clue…'}
-                    {needsPath && <span style={{ position: 'absolute', insetInlineEnd: 2, bottom: 0, fontSize: `max(6px, calc(${cellSize} * 0.11))`, fontStyle: 'normal', color: COLORS.needsPath }}>path?</span>}
+                    {needsPath && (
+                      <span
+                        style={{
+                          position: 'absolute',
+                          insetInlineEnd: 2,
+                          bottom: 0,
+                          fontSize: `max(6px, calc(${cellSize} * 0.11))`,
+                          fontStyle: 'normal',
+                          color: COLORS.needsPath,
+                        }}
+                      >
+                        path?
+                      </span>
+                    )}
                   </div>
                 )
               })}
@@ -302,15 +447,38 @@ export default function BoardEditor({ value: draft, onChange, readOnly = false, 
                 <button
                   type="button"
                   aria-label="Add a second clue to this cell"
-                  onClick={(e) => { e.stopPropagation(); addSecondClue({ r, c }) }}
-                  style={{ flex: '0 0 30%', minHeight: 0, boxSizing: 'border-box', border: `1px dashed ${COLORS.slotText}`, background: COLORS.slot, color: COLORS.slotText, fontSize: `max(7px, calc(${cellSize} * 0.15))`, cursor: 'pointer', padding: 0, lineHeight: 1 }}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    addSecondClue({ r, c })
+                  }}
+                  style={{
+                    flex: '0 0 30%',
+                    minHeight: 0,
+                    boxSizing: 'border-box',
+                    border: `1px dashed ${COLORS.slotText}`,
+                    background: COLORS.slot,
+                    color: COLORS.slotText,
+                    fontSize: `max(7px, calc(${cellSize} * 0.15))`,
+                    cursor: 'pointer',
+                    padding: 0,
+                    lineHeight: 1,
+                  }}
                 >
                   + clue
                 </button>
               )}
-              {halves.map(({ i: pi, arrow }, n) => arrow && (
-                <Arrow key={pi} entry={arrow.arrowDirection} turn={arrow.turnDirection} slot={n} orientation={orientation} />
-              ))}
+              {halves.map(
+                ({ i: pi, arrow }, n) =>
+                  arrow && (
+                    <Arrow
+                      key={pi}
+                      entry={arrow.arrowDirection}
+                      turn={arrow.turnDirection}
+                      slot={n}
+                      orientation={orientation}
+                    />
+                  )
+              )}
             </div>
           )
         }
@@ -321,25 +489,64 @@ export default function BoardEditor({ value: draft, onChange, readOnly = false, 
           const raw = [...placement.snapshot.answer][index] ?? ''
           const letter = normalizeLetter(raw) ?? raw
           return (
-            <div key={key} onClick={onClick} {...dropProps(r, c)} style={{ ...base, background: selPathOrder.has(k) ? COLORS.path : '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: `calc(${cellSize} * 0.5)` }}>
+            <div
+              key={key}
+              onClick={onClick}
+              {...dropProps(r, c)}
+              style={{
+                ...base,
+                background: selPathOrder.has(k) ? COLORS.path : '#fff',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: `calc(${cellSize} * 0.5)`,
+              }}
+            >
               {letter}
-              {selPathOrder.has(k) && <span style={{ position: 'absolute', left: '6%', top: '2%', fontSize: '0.3em', color: '#7a7a7a' }}>{selPathOrder.get(k)}</span>}
+              {selPathOrder.has(k) && (
+                <span style={{ position: 'absolute', left: '6%', top: '2%', fontSize: '0.3em', color: '#7a7a7a' }}>
+                  {selPathOrder.get(k)}
+                </span>
+              )}
             </div>
           )
         }
 
-        return <div key={key} onClick={onClick} {...dropProps(r, c)} style={{ ...base, background: selPathOrder.has(k) ? COLORS.path : '#fff' }} />
+        return (
+          <div
+            key={key}
+            onClick={onClick}
+            {...dropProps(r, c)}
+            style={{ ...base, background: selPathOrder.has(k) ? COLORS.path : '#fff' }}
+          />
+        )
       })
     )
 
   const disabledBtn = readOnly ? { opacity: 0.5, cursor: 'not-allowed' } : null
 
   return (
-    <div style={{ padding: 16, display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'flex-start', color: '#1a1a1a' }}>
+    <div
+      style={{ padding: 16, display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'flex-start', color: '#1a1a1a' }}
+    >
       <div style={{ flex: '1 1 320px', maxWidth: 560, display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button type="button" disabled={readOnly} onClick={() => setMode('cells')} style={{ ...BUTTON, ...disabledBtn, background: mode === 'cells' ? COLORS.active : '#fff' }}>Cells (block / open)</button>
-          <button type="button" disabled={readOnly} onClick={() => setMode('clues')} style={{ ...BUTTON, ...disabledBtn, background: mode === 'clues' ? COLORS.active : '#fff' }}>Clues &amp; paths</button>
+          <button
+            type="button"
+            disabled={readOnly}
+            onClick={() => setMode('cells')}
+            style={{ ...BUTTON, ...disabledBtn, background: mode === 'cells' ? COLORS.active : '#fff' }}
+          >
+            Cells (block / open)
+          </button>
+          <button
+            type="button"
+            disabled={readOnly}
+            onClick={() => setMode('clues')}
+            style={{ ...BUTTON, ...disabledBtn, background: mode === 'clues' ? COLORS.active : '#fff' }}
+          >
+            Clues &amp; paths
+          </button>
         </div>
         <p style={{ margin: 0, fontSize: 13, color: '#555' }}>
           {mode === 'cells'
@@ -348,19 +555,48 @@ export default function BoardEditor({ value: draft, onChange, readOnly = false, 
               ? 'Click cells in order to build the answer path (first one next to the clue cell). Click the last cell again to remove it. Drag a clue to move it. Click an empty open cell to add another clue, or "+ clue" under this clue to put a second clue in the same cell.'
               : 'Click an empty open cell to add a clue, or a clue cell (or one half of it) to edit it.'}
         </p>
-        <div style={{ position: 'relative', width: 'min(100%, 560px)', containerType: 'inline-size', userSelect: 'none' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, direction: 'rtl', borderTop: BORDER, borderRight: BORDER }}>
+        <div
+          style={{ position: 'relative', width: 'min(100%, 560px)', containerType: 'inline-size', userSelect: 'none' }}
+        >
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
+              direction: 'rtl',
+              borderTop: BORDER,
+              borderRight: BORDER,
+            }}
+          >
             {/* eslint-disable-next-line react-hooks/refs -- refs are only touched in click/drop handlers (emit, focusClueInput), never while rendering */}
             {renderGrid()}
           </div>
         </div>
-        <p style={{ margin: 0, fontSize: 12, color: '#555' }}>Drawn right-to-left like the solver: column 0 is the right edge.</p>
+        <p style={{ margin: 0, fontSize: 12, color: '#555' }}>
+          Drawn right-to-left like the solver: column 0 is the right edge.
+        </p>
       </div>
 
       <div style={{ flex: '1 1 300px', maxWidth: 520, display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-          <label>id <input value={draft.id} disabled={readOnly} onChange={(e) => emit({ ...draft, id: e.target.value.trim() })} style={{ ...INPUT, width: 110 }} /></label>
-          <label>title <input value={draft.title} dir="rtl" disabled={readOnly} onChange={(e) => emit({ ...draft, title: e.target.value.replace(/[\r\n]/g, ' ') })} style={{ ...INPUT, width: 150 }} /></label>
+          <label>
+            id{' '}
+            <input
+              value={draft.id}
+              disabled={readOnly}
+              onChange={(e) => emit({ ...draft, id: e.target.value.trim() })}
+              style={{ ...INPUT, width: 110 }}
+            />
+          </label>
+          <label>
+            title{' '}
+            <input
+              value={draft.title}
+              dir="rtl"
+              disabled={readOnly}
+              onChange={(e) => emit({ ...draft, title: e.target.value.replace(/[\r\n]/g, ' ') })}
+              style={{ ...INPUT, width: 150 }}
+            />
+          </label>
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <SizeInput label="rows" value={rows} disabled={readOnly} onCommit={(n) => resize(n, cols)} />
@@ -368,10 +604,14 @@ export default function BoardEditor({ value: draft, onChange, readOnly = false, 
         </div>
 
         {selected && mode === 'clues' && (
-          <fieldset disabled={readOnly} style={{ border: BORDER, borderRadius: 6, display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <fieldset
+            disabled={readOnly}
+            style={{ border: BORDER, borderRadius: 6, display: 'flex', flexDirection: 'column', gap: 8 }}
+          >
             <legend>
               Clue p{sel + 1}
-              {sharedCell.length > 1 && ` · ${sharedCell.indexOf(sel) + 1} of ${sharedCell.length} in cell`} · ({selected.clueCellPos.r},{selected.clueCellPos.c})
+              {sharedCell.length > 1 && ` · ${sharedCell.indexOf(sel) + 1} of ${sharedCell.length} in cell`} · (
+              {selected.clueCellPos.r},{selected.clueCellPos.c})
             </legend>
             <input
               ref={clueInput}
@@ -399,31 +639,67 @@ export default function BoardEditor({ value: draft, onChange, readOnly = false, 
             </span>
             {bank && onCommitClue && (
               <>
-                <span role="status" style={{ fontSize: 13, color: selected.clueId != null ? '#2a7a2a' : COLORS.needsPath }}>
-                  {committing && selected.clueId == null ? 'Saving to bank…' : selected.clueId != null ? 'from bank' : 'not saved to bank'}
+                <span
+                  role="status"
+                  style={{ fontSize: 13, color: selected.clueId != null ? '#2a7a2a' : COLORS.needsPath }}
+                >
+                  {committing && selected.clueId == null
+                    ? 'Saving to bank…'
+                    : selected.clueId != null
+                      ? 'from bank'
+                      : 'not saved to bank'}
                 </span>
-                {commitError && <span role="alert" style={{ fontSize: 13, color: '#b00020' }}>{commitError}</span>}
+                {commitError && (
+                  <span role="alert" style={{ fontSize: 13, color: '#b00020' }}>
+                    {commitError}
+                  </span>
+                )}
                 <details>
                   <summary style={{ cursor: 'pointer', fontSize: 13 }}>Pick from my clues</summary>
                   <input
-                    type="search" aria-label="Search my clues" placeholder="search" dir="rtl" value={pickQuery}
-                    onChange={(e) => setPickQuery(e.target.value)} style={{ ...INPUT, width: '100%', margin: '6px 0' }}
+                    type="search"
+                    aria-label="Search my clues"
+                    placeholder="search"
+                    dir="rtl"
+                    value={pickQuery}
+                    onChange={(e) => setPickQuery(e.target.value)}
+                    style={{ ...INPUT, width: '100%', margin: '6px 0' }}
                   />
                   {selected.path.length === 0 ? (
-                    <span style={{ fontSize: 12, color: '#555' }}>Draw the answer path first: clues are offered by length.</span>
+                    <span style={{ fontSize: 12, color: '#555' }}>
+                      Draw the answer path first: clues are offered by length.
+                    </span>
                   ) : (
                     (() => {
                       const offered = filterClues(
                         bank.filter((c) => !c.archived_at && [...c.answer].length === selected.path.length),
-                        pickQuery,
+                        pickQuery
                       )
                       return offered.length === 0 ? (
-                        <span style={{ fontSize: 12, color: '#555' }}>No clues with {selected.path.length} letters.</span>
+                        <span style={{ fontSize: 12, color: '#555' }}>
+                          No clues with {selected.path.length} letters.
+                        </span>
                       ) : (
-                        <ul style={{ listStyle: 'none', margin: 0, padding: 0, maxHeight: 160, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                        <ul
+                          style={{
+                            listStyle: 'none',
+                            margin: 0,
+                            padding: 0,
+                            maxHeight: 160,
+                            overflowY: 'auto',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: 4,
+                          }}
+                        >
                           {offered.map((c) => (
                             <li key={c.id}>
-                              <button type="button" onClick={() => pick(sel, c)} dir="rtl" style={{ ...BUTTON, width: '100%', textAlign: 'start' }}>
+                              <button
+                                type="button"
+                                onClick={() => pick(sel, c)}
+                                dir="rtl"
+                                style={{ ...BUTTON, width: '100%', textAlign: 'start' }}
+                              >
                                 {c.clue} · {c.answer}
                               </button>
                             </li>
@@ -436,15 +712,25 @@ export default function BoardEditor({ value: draft, onChange, readOnly = false, 
               </>
             )}
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <button type="button" onClick={() => patch(sel, (p) => ({ ...p, path: [] }))} style={BUTTON}>Clear path</button>
-              <button type="button" onClick={removeSelected} style={BUTTON}>Delete clue</button>
+              <button type="button" onClick={() => patch(sel, (p) => ({ ...p, path: [] }))} style={BUTTON}>
+                Clear path
+              </button>
+              <button type="button" onClick={removeSelected} style={BUTTON}>
+                Delete clue
+              </button>
               {sharedCell.length < MAX_CLUES_PER_CELL && (
-                <button type="button" onClick={() => addSecondClue(selected.clueCellPos)} style={BUTTON}>Add second clue here</button>
+                <button type="button" onClick={() => addSecondClue(selected.clueCellPos)} style={BUTTON}>
+                  Add second clue here
+                </button>
               )}
-              <button type="button" onClick={() => setSel(null)} style={BUTTON}>Done</button>
+              <button type="button" onClick={() => setSel(null)} style={BUTTON}>
+                Done
+              </button>
             </div>
             {sharedCell.length >= MAX_CLUES_PER_CELL && (
-              <span style={{ fontSize: 12, color: '#555' }}>This cell holds two clues (the maximum). Click a half of the cell to switch between them.</span>
+              <span style={{ fontSize: 12, color: '#555' }}>
+                This cell holds two clues (the maximum). Click a half of the cell to switch between them.
+              </span>
             )}
           </fieldset>
         )}
@@ -453,13 +739,17 @@ export default function BoardEditor({ value: draft, onChange, readOnly = false, 
           <strong>{errors.length ? `${errors.length} error${errors.length > 1 ? 's' : ''}` : 'No errors'}</strong>
           <ul style={{ margin: '4px 0 0', paddingInlineStart: 18, fontSize: 13, color: '#b00020' }}>
             {errors.map((e, i) => (
-              <li key={i}>[{e.rule}]{e.placementId ? ` ${e.placementId}:` : ''} {e.message}</li>
+              <li key={i}>
+                [{e.rule}]{e.placementId ? ` ${e.placementId}:` : ''} {e.message}
+              </li>
             ))}
           </ul>
           {warnings.length > 0 && (
             <ul style={{ margin: '4px 0 0', paddingInlineStart: 18, fontSize: 13, color: COLORS.placeholder }}>
               {warnings.map((w, i) => (
-                <li key={i}>[{w.rule}]{w.placementId ? ` ${w.placementId}:` : ''} {w.message}</li>
+                <li key={i}>
+                  [{w.rule}]{w.placementId ? ` ${w.placementId}:` : ''} {w.message}
+                </li>
               ))}
             </ul>
           )}

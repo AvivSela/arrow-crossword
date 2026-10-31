@@ -21,13 +21,28 @@ const SAVE_DELAY = 1500
 const RETRY_BASE = 2000
 const RETRY_MAX = 30000
 
-const BUTTON = { fontSize: 14, padding: '4px 10px', borderRadius: 6, border: '1px solid #1a1a1a', cursor: 'pointer', color: '#1a1a1a', background: '#fff' }
-const INPUT = { fontSize: 16, padding: '4px 8px', borderRadius: 6, border: '1px solid #1a1a1a', boxSizing: 'border-box' }
+const BUTTON = {
+  fontSize: 14,
+  padding: '4px 10px',
+  borderRadius: 6,
+  border: '1px solid #1a1a1a',
+  cursor: 'pointer',
+  color: '#1a1a1a',
+  background: '#fff',
+}
+const INPUT = {
+  fontSize: 16,
+  padding: '4px 8px',
+  borderRadius: 6,
+  border: '1px solid #1a1a1a',
+  boxSizing: 'border-box',
+}
 
 const localKey = (id) => `author:draft:${id}`
 // toRow omits a pending placement's text, so compare the working snapshots as well.
 const sameContent = (a, b) =>
-  JSON.stringify([toRow(a), a.placements.map((p) => p.snapshot)]) === JSON.stringify([toRow(b), b.placements.map((p) => p.snapshot)])
+  JSON.stringify([toRow(a), a.placements.map((p) => p.snapshot)]) ===
+  JSON.stringify([toRow(b), b.placements.map((p) => p.snapshot)])
 
 function readLocal(id) {
   try {
@@ -58,19 +73,35 @@ function Loader({ boardId }) {
 
   useEffect(() => {
     let active = true
-    Promise.all([supabase.from('boards').select('*').eq('id', boardId).single(), listAllForResolution()]).then(([board, bank]) => {
-      if (!active) return
-      if (board.error?.code === 'PGRST116') setState({ phase: 'missing' }) // zero rows (RLS hides foreign drafts)
-      else if (board.data && bank.data) setState({ phase: 'ready', row: board.data, bank: bank.data })
-      else setState({ phase: 'error' })
-    })
-    return () => { active = false }
+    Promise.all([supabase.from('boards').select('*').eq('id', boardId).single(), listAllForResolution()]).then(
+      ([board, bank]) => {
+        if (!active) return
+        if (board.error?.code === 'PGRST116')
+          setState({ phase: 'missing' }) // zero rows (RLS hides foreign drafts)
+        else if (board.data && bank.data) setState({ phase: 'ready', row: board.data, bank: bank.data })
+        else setState({ phase: 'error' })
+      }
+    )
+    return () => {
+      active = false
+    }
   }, [boardId, loadKey])
 
   if (state.phase === 'loading') return <Message>Loading…</Message>
-  if (state.phase === 'missing') return <NotFound message="Board not found." action={{ to: '/author', label: 'My boards' }} />
+  if (state.phase === 'missing')
+    return <NotFound message="Board not found." action={{ to: '/author', label: 'My boards' }} />
   if (state.phase === 'error') return <Message retry>Couldn't load the board.</Message>
-  return <Editor key={`${boardId}:${loadKey}`} row={state.row} initialBank={state.bank} onReload={() => { setState({ phase: 'loading' }); setLoadKey((k) => k + 1) }} />
+  return (
+    <Editor
+      key={`${boardId}:${loadKey}`}
+      row={state.row}
+      initialBank={state.bank}
+      onReload={() => {
+        setState({ phase: 'loading' })
+        setLoadKey((k) => k + 1)
+      }}
+    />
+  )
 }
 
 const STATUS_TEXT = {
@@ -111,7 +142,9 @@ function Editor({ row, initialBank, onReload }) {
     const byId = new Map(bank.map((c) => [c.id, c]))
     return row.placements.flatMap((p, i) => {
       const entry = p.clueId ? byId.get(p.clueId) : null
-      return entry && entry.clue !== p.snapshot?.clue ? [{ id: p.id, n: i + 1, from: p.snapshot?.clue ?? '', to: entry.clue }] : []
+      return entry && entry.clue !== p.snapshot?.clue
+        ? [{ id: p.id, n: i + 1, from: p.snapshot?.clue ?? '', to: entry.clue }]
+        : []
     })
   }, [canFork, row.placements, bank])
 
@@ -131,7 +164,11 @@ function Editor({ row, initialBank, onReload }) {
     inFlight.current = true
     setStatus('saving')
     const { data, error } = await supabase
-      .from('boards').update(toRow(sent)).eq('id', id).eq('updated_at', loadedAt.current).select('updated_at')
+      .from('boards')
+      .update(toRow(sent))
+      .eq('id', id)
+      .eq('updated_at', loadedAt.current)
+      .select('updated_at')
     inFlight.current = false
 
     if (error) {
@@ -144,7 +181,10 @@ function Editor({ row, initialBank, onReload }) {
       } else {
         failures.current += 1
         setStatus('retrying')
-        timer.current = setTimeout(() => saveRef.current(), Math.min(RETRY_BASE * 2 ** (failures.current - 1), RETRY_MAX))
+        timer.current = setTimeout(
+          () => saveRef.current(),
+          Math.min(RETRY_BASE * 2 ** (failures.current - 1), RETRY_MAX)
+        )
       }
       return
     }
@@ -164,18 +204,23 @@ function Editor({ row, initialBank, onReload }) {
       setStatus('saved')
     }
   }, [id])
-  useEffect(() => { saveRef.current = save }, [save])
+  useEffect(() => {
+    saveRef.current = save
+  }, [save])
 
-  const onChange = useCallback((next) => {
-    draftRef.current = next
-    dirty.current = true
-    setDraft(next)
-    writeLocal(id, next, true)
-    if (halted.current) return
-    setStatus((s) => (s === 'retrying' ? s : 'saving'))
-    clearTimeout(timer.current)
-    timer.current = setTimeout(save, SAVE_DELAY)
-  }, [id, save])
+  const onChange = useCallback(
+    (next) => {
+      draftRef.current = next
+      dirty.current = true
+      setDraft(next)
+      writeLocal(id, next, true)
+      if (halted.current) return
+      setStatus((s) => (s === 'retrying' ? s : 'saving'))
+      clearTimeout(timer.current)
+      timer.current = setTimeout(save, SAVE_DELAY)
+    },
+    [id, save]
+  )
 
   useEffect(() => {
     const online = () => {
@@ -264,14 +309,20 @@ function Editor({ row, initialBank, onReload }) {
     setForking(true)
     setMessage('')
     const result = await forkBoard(id)
-    if (result.error) { setMessage(result.error); setForking(false) } else navigate(`/author/${result.id}`)
+    if (result.error) {
+      setMessage(result.error)
+      setForking(false)
+    } else navigate(`/author/${result.id}`)
   }
 
   async function refreshClue(placementId) {
     setRefreshing(placementId)
     setMessage('')
     const { error } = await supabase.rpc('refresh_snapshot', { p_board_id: id, p_placement_id: placementId })
-    if (error) { setMessage(error.message); setRefreshing('') } else onReload()
+    if (error) {
+      setMessage(error.message)
+      setRefreshing('')
+    } else onReload()
   }
 
   async function copySql() {
@@ -284,7 +335,14 @@ function Editor({ row, initialBank, onReload }) {
   }
 
   return (
-    <BoardEditor value={draft} onChange={onChange} readOnly={readOnly} bank={bank} onCommitClue={commitClue} requireClueId={!readOnly}>
+    <BoardEditor
+      value={draft}
+      onChange={onChange}
+      readOnly={readOnly}
+      bank={bank}
+      onCommitClue={commitClue}
+      requireClueId={!readOnly}
+    >
       {readOnly ? (
         <div role="status" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', fontSize: 13 }}>
           <span>
@@ -292,11 +350,22 @@ function Editor({ row, initialBank, onReload }) {
               ? `This board is published, ${row.listed ? 'listed' : 'unlisted'}: read-only.`
               : `This board is ${row.status}: read-only.`}
           </span>
-          {canFork && <button type="button" onClick={fork} disabled={forking} style={BUTTON}>Fork</button>}
+          {canFork && (
+            <button type="button" onClick={fork} disabled={forking} style={BUTTON}>
+              Fork
+            </button>
+          )}
           {stale.map((s) => (
-            <div key={s.id} style={{ flexBasis: '100%', display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-              <span>Clue {s.n}: “<bdi>{s.from}</bdi>” differs from your bank (“<bdi>{s.to}</bdi>”).</span>
-              <button type="button" onClick={() => refreshClue(s.id)} disabled={!!refreshing} style={BUTTON}>Refresh clue text</button>
+            <div
+              key={s.id}
+              style={{ flexBasis: '100%', display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}
+            >
+              <span>
+                Clue {s.n}: “<bdi>{s.from}</bdi>” differs from your bank (“<bdi>{s.to}</bdi>”).
+              </span>
+              <button type="button" onClick={() => refreshClue(s.id)} disabled={!!refreshing} style={BUTTON}>
+                Refresh clue text
+              </button>
             </div>
           ))}
         </div>
@@ -305,19 +374,28 @@ function Editor({ row, initialBank, onReload }) {
           {restorable && (
             <div role="alert" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', fontSize: 13 }}>
               <span>Unsaved edits from this browser were found.</span>
-              <button type="button" onClick={restore} style={BUTTON}>Restore them</button>
-              <button type="button" onClick={() => setRestorable(null)} style={BUTTON}>Discard</button>
+              <button type="button" onClick={restore} style={BUTTON}>
+                Restore them
+              </button>
+              <button type="button" onClick={() => setRestorable(null)} style={BUTTON}>
+                Discard
+              </button>
             </div>
           )}
           {status === 'conflict' ? (
             <div role="alert" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', fontSize: 13 }}>
               <span>This board changed elsewhere. Your edits are kept here but not saved.</span>
-              <button type="button" onClick={reload} style={BUTTON}>Reload</button>
-              <button type="button" onClick={overwrite} style={BUTTON}>Overwrite</button>
+              <button type="button" onClick={reload} style={BUTTON}>
+                Reload
+              </button>
+              <button type="button" onClick={overwrite} style={BUTTON}>
+                Overwrite
+              </button>
             </div>
           ) : (
             <p role="status" style={{ margin: 0, fontSize: 13 }}>
-              {STATUS_TEXT[status]}{status === 'error' && detail ? `: ${detail}` : ''}
+              {STATUS_TEXT[status]}
+              {status === 'error' && detail ? `: ${detail}` : ''}
             </p>
           )}
         </>
@@ -326,9 +404,16 @@ function Editor({ row, initialBank, onReload }) {
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', fontSize: 13 }}>
           {confirmingPublish ? (
             <>
-              <span>Publishing locks this board; to change it later you fork. It will be unlisted: only people with the link can play.</span>
-              <button type="button" onClick={publish} disabled={publishing} style={BUTTON}>{publishing ? 'Publishing…' : 'Publish'}</button>
-              <button type="button" onClick={() => setConfirmingPublish(false)} disabled={publishing} style={BUTTON}>Cancel</button>
+              <span>
+                Publishing locks this board; to change it later you fork. It will be unlisted: only people with the link
+                can play.
+              </span>
+              <button type="button" onClick={publish} disabled={publishing} style={BUTTON}>
+                {publishing ? 'Publishing…' : 'Publish'}
+              </button>
+              <button type="button" onClick={() => setConfirmingPublish(false)} disabled={publishing} style={BUTTON}>
+                Cancel
+              </button>
             </>
           ) : (
             <>
@@ -336,21 +421,50 @@ function Editor({ row, initialBank, onReload }) {
                 type="button"
                 onClick={() => setConfirmingPublish(true)}
                 disabled={publishBlocked}
-                style={{ ...BUTTON, opacity: publishBlocked ? 0.5 : 1, cursor: publishBlocked ? 'not-allowed' : 'pointer' }}
+                style={{
+                  ...BUTTON,
+                  opacity: publishBlocked ? 0.5 : 1,
+                  cursor: publishBlocked ? 'not-allowed' : 'pointer',
+                }}
               >
                 Publish
               </button>
-              {errors.length > 0 && <span>Fix the {errors.length} validation error{errors.length === 1 ? '' : 's'} above to publish.</span>}
+              {errors.length > 0 && (
+                <span>
+                  Fix the {errors.length} validation error{errors.length === 1 ? '' : 's'} above to publish.
+                </span>
+              )}
               {errors.length === 0 && status !== 'saved' && <span>Waiting for the draft to save.</span>}
             </>
           )}
         </div>
       )}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <button type="button" onClick={copySql} disabled={sqlErrors.length > 0} style={{ ...BUTTON, opacity: sqlErrors.length ? 0.5 : 1, cursor: sqlErrors.length ? 'not-allowed' : 'pointer' }}>Copy SQL</button>
+        <button
+          type="button"
+          onClick={copySql}
+          disabled={sqlErrors.length > 0}
+          style={{
+            ...BUTTON,
+            opacity: sqlErrors.length ? 0.5 : 1,
+            cursor: sqlErrors.length ? 'not-allowed' : 'pointer',
+          }}
+        >
+          Copy SQL
+        </button>
       </div>
-      {message && <p role="status" style={{ margin: 0, fontSize: 13 }}>{message}</p>}
-      <textarea readOnly value={sql} dir="ltr" rows={14} style={{ ...INPUT, fontFamily: 'monospace', fontSize: 12, width: '100%' }} />
+      {message && (
+        <p role="status" style={{ margin: 0, fontSize: 13 }}>
+          {message}
+        </p>
+      )}
+      <textarea
+        readOnly
+        value={sql}
+        dir="ltr"
+        rows={14}
+        style={{ ...INPUT, fontFamily: 'monospace', fontSize: 12, width: '100%' }}
+      />
     </BoardEditor>
   )
 }

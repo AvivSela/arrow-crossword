@@ -8,7 +8,15 @@ import { usePlayers } from './usePlayers'
 import SolvedOverlay from './SolvedOverlay'
 import SessionMenu from './SessionMenu'
 import { useStartSession } from './sessions'
-import { analyzeBoard, cellKey, expectedLetter, getCellInfo, isSolved, layoutClues, normalizeLetter } from './boardRender'
+import {
+  analyzeBoard,
+  cellKey,
+  expectedLetter,
+  getCellInfo,
+  isSolved,
+  layoutClues,
+  normalizeLetter,
+} from './boardRender'
 import { Arrow } from './Arrow'
 import { fitClues } from './fitClues'
 import { cx } from './cx'
@@ -82,13 +90,16 @@ function Solver({ boardId, sessionId }) {
 
     const channel = supabase
       .channel(`session-${sessionId}`)
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'solver_sessions', filter: `id=eq.${sessionId}` },
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'solver_sessions', filter: `id=eq.${sessionId}` },
         (payload) => {
           setFilled(payload.new.filled_cells)
           setPencil(payload.new.pencil_cells ?? {})
           setChecked(payload.new.checked_cells ?? {})
           setCompletedAt(payload.new.completed_at)
-        })
+        }
+      )
       .subscribe()
 
     return () => {
@@ -120,15 +131,19 @@ function Solver({ boardId, sessionId }) {
     pendingWrong.current.clear()
     if (!keys.length) return
     setChecked((prev) => Object.fromEntries(Object.entries(prev).filter(([k]) => !keys.includes(k))))
-    supabase.rpc('set_checked_cells', { p_session_id: sessionId, p_keys: [], p_scope: keys })
+    supabase
+      .rpc('set_checked_cells', { p_session_id: sessionId, p_keys: [], p_scope: keys })
       .then(({ error }) => error && console.error('set_checked_cells failed', error))
   }
   const clearWrongRef = useRef(clearWrong)
   clearWrongRef.current = clearWrong
-  useEffect(() => () => {
-    clearTimeout(flashTimer.current)
-    clearWrongRef.current()
-  }, [])
+  useEffect(
+    () => () => {
+      clearTimeout(flashTimer.current)
+      clearWrongRef.current()
+    },
+    []
+  )
 
   // Paper behind the loading and not-found screens too, not just .sv-page.
   useLayoutEffect(() => {
@@ -158,7 +173,12 @@ function Solver({ boardId, sessionId }) {
   if (status === 'error') return <Message retry>Couldn't load the puzzle.</Message>
   if (status === 'no-board') return <NotFound message="This puzzle isn't available right now." />
   if (status === 'no-session') {
-    return <NotFound message="Session not found." action={{ to: `/b/${boardId}`, label: 'Start a new session on this puzzle' }} />
+    return (
+      <NotFound
+        message="Session not found."
+        action={{ to: `/b/${boardId}`, label: 'Start a new session on this puzzle' }}
+      />
+    )
   }
 
   const { rows, cols } = board
@@ -175,7 +195,8 @@ function Solver({ boardId, sessionId }) {
       // A guess never overwrites a committed letter (the server ignores it too).
       if (filled[key]) return
       setPencil(({ [key]: _prev, ...rest }) => (letter ? { ...rest, [key]: letter } : rest))
-      supabase.rpc('set_pencil_cell', { p_session_id: sessionId, p_key: key, p_letter: letter })
+      supabase
+        .rpc('set_pencil_cell', { p_session_id: sessionId, p_key: key, p_letter: letter })
         .then(({ error }) => error && console.error('set_pencil_cell failed', error))
       return
     }
@@ -186,14 +207,17 @@ function Solver({ boardId, sessionId }) {
     // different cells can't clobber each other. An empty letter clears the key.
     setFilled(({ [key]: _prev, ...rest }) => (letter ? { ...rest, [key]: letter } : rest))
     // .then() is required: rpc() is a lazy builder and sends nothing until then'd.
-    supabase.rpc('set_cell', { p_session_id: sessionId, p_key: key, p_letter: letter })
+    supabase
+      .rpc('set_cell', { p_session_id: sessionId, p_key: key, p_letter: letter })
       .then(({ error }) => error && console.error('set_cell failed', error))
   }
 
   // Keys the Check/Reveal menus act on: the cursor cell or the whole active word.
   const scopeKeys = (scope) => {
     if (!activePlacement) return []
-    return scope === 'cell' ? [keyAt(activePlacement, active.i)] : activePlacement.path.map((_, i) => keyAt(activePlacement, i))
+    return scope === 'cell'
+      ? [keyAt(activePlacement, active.i)]
+      : activePlacement.path.map((_, i) => keyAt(activePlacement, i))
   }
 
   // Marks the pen letters in scope that differ from the answer; empty cells and
@@ -204,7 +228,9 @@ function Solver({ boardId, sessionId }) {
     setChecked((prev) => {
       const next = { ...prev }
       keys.forEach((k) => delete next[k])
-      wrong.forEach((k) => { next[k] = true })
+      wrong.forEach((k) => {
+        next[k] = true
+      })
       return next
     })
     const right = keys.filter((k) => filled[k] && filled[k] === expectedLetter(analysis, k))
@@ -215,7 +241,8 @@ function Solver({ boardId, sessionId }) {
     wrong.forEach((k) => pendingWrong.current.add(k))
     clearTimeout(wrongTimer.current)
     if (pendingWrong.current.size) wrongTimer.current = setTimeout(clearWrong, 3000)
-    supabase.rpc('set_checked_cells', { p_session_id: sessionId, p_keys: wrong, p_scope: keys })
+    supabase
+      .rpc('set_checked_cells', { p_session_id: sessionId, p_keys: wrong, p_scope: keys })
       .then(({ error }) => error && console.error('set_checked_cells failed', error))
     setMenu(null)
     focusInput()
@@ -336,7 +363,11 @@ function Solver({ boardId, sessionId }) {
           <h1 className="sv-title">{board.title}</h1>
         </header>
       )}
-      <div className="sv-rule"><bdi dir="ltr">{rows}×{cols}</bdi></div>
+      <div className="sv-rule">
+        <bdi dir="ltr">
+          {rows}×{cols}
+        </bdi>
+      </div>
       <div className="sv-toolbar" dir="rtl">
         <div className="sv-toolbar-row">
           <PlayerBadge name={myName} clientId={clientId} onRename={rename} />
@@ -347,7 +378,10 @@ function Solver({ boardId, sessionId }) {
           <button
             type="button"
             onMouseDown={keepFocus}
-            onClick={() => { setPencilMode((m) => !m); focusInput() }}
+            onClick={() => {
+              setPencilMode((m) => !m)
+              focusInput()
+            }}
             disabled={solved}
             aria-pressed={pencilMode}
             title="Pencil mode (Alt+P)"
@@ -355,14 +389,17 @@ function Solver({ boardId, sessionId }) {
           >
             ✎ עיפרון
           </button>
-          {[['check', 'בדיקה'], ['reveal', 'חשיפה']].map(([name, label]) => (
+          {[
+            ['check', 'בדיקה'],
+            ['reveal', 'חשיפה'],
+          ].map(([name, label]) => (
             <button
               key={name}
               type="button"
               onMouseDown={keepFocus}
               onClick={() => setMenu((m) => (m === name ? null : name))}
               disabled={solved || !activePlacement}
-              aria-expanded={menu === name || menu?.reveal != null && name === 'reveal'}
+              aria-expanded={menu === name || (menu?.reveal != null && name === 'reveal')}
               className="sv-btn"
             >
               {label}
@@ -374,125 +411,212 @@ function Solver({ boardId, sessionId }) {
           <div role="menu" className="sv-menu sv-popover">
             {menu === 'check' && (
               <>
-                <button type="button" onMouseDown={keepFocus} onClick={() => checkScope('cell')} className="sv-btn">תא</button>
-                <button type="button" onMouseDown={keepFocus} onClick={() => checkScope('word')} className="sv-btn">מילה</button>
+                <button type="button" onMouseDown={keepFocus} onClick={() => checkScope('cell')} className="sv-btn">
+                  תא
+                </button>
+                <button type="button" onMouseDown={keepFocus} onClick={() => checkScope('word')} className="sv-btn">
+                  מילה
+                </button>
               </>
             )}
             {menu === 'reveal' && (
               <>
-                <button type="button" onMouseDown={keepFocus} onClick={() => setMenu({ reveal: 'cell' })} className="sv-btn">תא</button>
-                <button type="button" onMouseDown={keepFocus} onClick={() => setMenu({ reveal: 'word' })} className="sv-btn">מילה</button>
+                <button
+                  type="button"
+                  onMouseDown={keepFocus}
+                  onClick={() => setMenu({ reveal: 'cell' })}
+                  className="sv-btn"
+                >
+                  תא
+                </button>
+                <button
+                  type="button"
+                  onMouseDown={keepFocus}
+                  onClick={() => setMenu({ reveal: 'word' })}
+                  className="sv-btn"
+                >
+                  מילה
+                </button>
               </>
             )}
             {menu.reveal && (
               <>
                 <span>לחשוף {menu.reveal === 'cell' ? 'את התא' : 'את המילה'}?</span>
-                <button type="button" onMouseDown={keepFocus} onClick={() => revealScope(menu.reveal)} className="sv-btn sv-btn--danger">חשוף</button>
-                <button type="button" onMouseDown={keepFocus} onClick={() => setMenu(null)} className="sv-btn">ביטול</button>
+                <button
+                  type="button"
+                  onMouseDown={keepFocus}
+                  onClick={() => revealScope(menu.reveal)}
+                  className="sv-btn sv-btn--danger"
+                >
+                  חשוף
+                </button>
+                <button type="button" onMouseDown={keepFocus} onClick={() => setMenu(null)} className="sv-btn">
+                  ביטול
+                </button>
               </>
             )}
           </div>
         )}
       </div>
-      {notice && <p dir="rtl" role="status" style={{ margin: 0, fontSize: 14 }}>{notice}</p>}
-      {solved && dismissed && <p dir="rtl" style={{ margin: 0, fontWeight: 700 }}>פתרתם! ✓</p>}
+      {notice && (
+        <p dir="rtl" role="status" style={{ margin: 0, fontSize: 14 }}>
+          {notice}
+        </p>
+      )}
+      {solved && dismissed && (
+        <p dir="rtl" style={{ margin: 0, fontWeight: 700 }}>
+          פתרתם! ✓
+        </p>
+      )}
       <div className="sv-cluebar" dir="rtl" aria-live="polite">
-        <button type="button" onMouseDown={keepFocus} onClick={() => jumpWord(-1)} disabled={solved} className="sv-btn sv-cluebar-nav" aria-label="החידה הקודמת">→</button>
+        <button
+          type="button"
+          onMouseDown={keepFocus}
+          onClick={() => jumpWord(-1)}
+          disabled={solved}
+          className="sv-btn sv-cluebar-nav"
+          aria-label="החידה הקודמת"
+        >
+          →
+        </button>
         <div className="sv-cluebar-text">
           {activePlacement ? (
             <>
-              <span className="sv-cluebar-count">{activePlacement.path.filter((_, i) => filled[keyAt(activePlacement, i)]).length}/{activePlacement.path.length}</span>
+              <span className="sv-cluebar-count">
+                {activePlacement.path.filter((_, i) => filled[keyAt(activePlacement, i)]).length}/
+                {activePlacement.path.length}
+              </span>
               {activePlacement.snapshot.clue}
             </>
           ) : (
             <span className="sv-cluebar-hint">לחצו על משבצת או על הגדרה כדי להתחיל</span>
           )}
         </div>
-        <button type="button" onMouseDown={keepFocus} onClick={() => jumpWord(1)} disabled={solved} className="sv-btn sv-cluebar-nav" aria-label="החידה הבאה">←</button>
+        <button
+          type="button"
+          onMouseDown={keepFocus}
+          onClick={() => jumpWord(1)}
+          disabled={solved}
+          className="sv-btn sv-cluebar-nav"
+          aria-label="החידה הבאה"
+        >
+          ←
+        </button>
       </div>
       <div className="sv-scroll">
-      <div className="sv-frame" style={{ '--cols': cols }}>
-        <div className="sv-grid" ref={fitClues} style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
-          {Array.from({ length: rows }).map((_, r) =>
-            Array.from({ length: cols }).map((_, c) => {
-              const info = getCellInfo(board, analysis, r, c, { rtl: true })
-              const key = `${r}-${c}`
+        <div className="sv-frame" style={{ '--cols': cols }}>
+          <div className="sv-grid" ref={fitClues} style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+            {Array.from({ length: rows }).map((_, r) =>
+              Array.from({ length: cols }).map((_, c) => {
+                const info = getCellInfo(board, analysis, r, c, { rtl: true })
+                const key = `${r}-${c}`
 
-              if (info.type === 'block') return <div key={key} className="sv-cell sv-cell--block" />
+                if (info.type === 'block') return <div key={key} className="sv-cell sv-cell--block" />
 
-              if (info.type === 'clue') {
-                const { orientation, clues } = layoutClues(info.clues)
-                return (
-                  <div key={key} className={cx('sv-cell sv-cell--clue', orientation === 'side' && 'sv-cell--side', orientation === 'stacked' && 'sv-cell--stacked')}>
-                    {clues.map((clue) => (
-                      <div
-                        key={clue.placement.id}
-                        onMouseDown={keepFocus}
-                        onClick={() => selectPlacement(clue.placement)}
-                        className={cx('sv-clue', active?.pid === clue.placement.id && 'sv-clue--active')}
-                      >
-                        {clue.placement.snapshot.clue}
-                      </div>
-                    ))}
-                    {clues.map((clue, i) => (
-                      <Arrow key={clue.placement.id} entry={clue.arrowDirection} turn={clue.turnDirection} slot={i} orientation={orientation} inset={0.5} />
-                    ))}
-                  </div>
-                )
-              }
+                if (info.type === 'clue') {
+                  const { orientation, clues } = layoutClues(info.clues)
+                  return (
+                    <div
+                      key={key}
+                      className={cx(
+                        'sv-cell sv-cell--clue',
+                        orientation === 'side' && 'sv-cell--side',
+                        orientation === 'stacked' && 'sv-cell--stacked'
+                      )}
+                    >
+                      {clues.map((clue) => (
+                        <div
+                          key={clue.placement.id}
+                          onMouseDown={keepFocus}
+                          onClick={() => selectPlacement(clue.placement)}
+                          className={cx('sv-clue', active?.pid === clue.placement.id && 'sv-clue--active')}
+                        >
+                          {clue.placement.snapshot.clue}
+                        </div>
+                      ))}
+                      {clues.map((clue, i) => (
+                        <Arrow
+                          key={clue.placement.id}
+                          entry={clue.arrowDirection}
+                          turn={clue.turnDirection}
+                          slot={i}
+                          orientation={orientation}
+                          inset={0.5}
+                        />
+                      ))}
+                    </div>
+                  )
+                }
 
-              if (info.type === 'answer') {
-                const cellId = cellKey(r, c)
-                const isCursor = activeCell && activeCell.r === r && activeCell.c === c
-                return (
-                  <div
-                    key={key}
-                    onMouseDown={keepFocus}
-                    onClick={() => selectCell(r, c)}
-                    className={cx('sv-cell sv-cell--answer', activePathKeys.has(cellId) && 'is-word', isCursor && 'is-cursor', flash[cellId] && 'is-right', checked[cellId] && 'is-wrong')}
-                  >
-                    {filled[cellId] ? (
-                      <span className="sv-letter">{filled[cellId]}</span>
-                    ) : pencil[cellId] && (
-                      <span className="sv-pencil">{pencil[cellId]}</span>
-                    )}
-                  </div>
-                )
-              }
+                if (info.type === 'answer') {
+                  const cellId = cellKey(r, c)
+                  const isCursor = activeCell && activeCell.r === r && activeCell.c === c
+                  return (
+                    <div
+                      key={key}
+                      onMouseDown={keepFocus}
+                      onClick={() => selectCell(r, c)}
+                      className={cx(
+                        'sv-cell sv-cell--answer',
+                        activePathKeys.has(cellId) && 'is-word',
+                        isCursor && 'is-cursor',
+                        flash[cellId] && 'is-right',
+                        checked[cellId] && 'is-wrong'
+                      )}
+                    >
+                      {filled[cellId] ? (
+                        <span className="sv-letter">{filled[cellId]}</span>
+                      ) : (
+                        pencil[cellId] && <span className="sv-pencil">{pencil[cellId]}</span>
+                      )}
+                    </div>
+                  )
+                }
 
-              return <div key={key} className="sv-cell sv-cell--empty" />
-            })
-          )}
-        </div>
-        {/* One hidden input receives all typing; it sits over the cursor cell so
+                return <div key={key} className="sv-cell sv-cell--empty" />
+              })
+            )}
+          </div>
+          {/* One hidden input receives all typing; it sits over the cursor cell so
             the browser scrolls it (and the keyboard) into view. 16px+ font stops
             iOS from zooming on focus. */}
-        <input
-          ref={inputRef}
-          value={SENTINEL}
-          readOnly={solved}
-          onChange={handleInput}
-          onKeyDown={handleKeyDown}
-          aria-label="Type the answer letter"
-          lang="he"
-          dir="rtl"
-          autoComplete="off"
-          autoCorrect="off"
-          autoCapitalize="off"
-          spellCheck={false}
-          enterKeyHint="next"
-          className="sv-input"
-          style={{
-            opacity: 0, border: 0, padding: 0, margin: 0, background: 'transparent',
-            fontSize: 16, caretColor: 'transparent', pointerEvents: 'none',
-            right: activeCell ? `calc(${activeCell.c} * (var(--cell) + 1px))` : 0,
-            top: activeCell ? `calc(${activeCell.r} * (var(--cell) + 1px))` : 0,
-          }}
-        />
-      </div>
+          <input
+            ref={inputRef}
+            value={SENTINEL}
+            readOnly={solved}
+            onChange={handleInput}
+            onKeyDown={handleKeyDown}
+            aria-label="Type the answer letter"
+            lang="he"
+            dir="rtl"
+            autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            enterKeyHint="next"
+            className="sv-input"
+            style={{
+              opacity: 0,
+              border: 0,
+              padding: 0,
+              margin: 0,
+              background: 'transparent',
+              fontSize: 16,
+              caretColor: 'transparent',
+              pointerEvents: 'none',
+              right: activeCell ? `calc(${activeCell.c} * (var(--cell) + 1px))` : 0,
+              top: activeCell ? `calc(${activeCell.r} * (var(--cell) + 1px))` : 0,
+            }}
+          />
+        </div>
       </div>
       {solved && !dismissed && (
-        <SolvedOverlay onViewGrid={() => setDismissed(true)} onPlayAgain={playAgain} playingAgain={playingAgain} playAgainFailed={playAgainFailed} />
+        <SolvedOverlay
+          onViewGrid={() => setDismissed(true)}
+          onPlayAgain={playAgain}
+          playingAgain={playingAgain}
+          playAgainFailed={playAgainFailed}
+        />
       )}
     </div>
   )

@@ -1,7 +1,16 @@
 import { test, expect } from '@playwright/test'
 import { fakeSignIn, stubSupabase, TEST_USER } from './helpers/auth.js'
 
-const board = (over) => ({ id: 'b1', title: 'Draft one', status: 'draft', listed: false, rows: 5, cols: 5, updated_at: new Date().toISOString(), ...over })
+const board = (over) => ({
+  id: 'b1',
+  title: 'Draft one',
+  status: 'draft',
+  listed: false,
+  rows: 5,
+  cols: 5,
+  updated_at: new Date().toISOString(),
+  ...over,
+})
 
 test('signed out: shows the sign-in prompt and reads no boards', async ({ page }) => {
   const seen = await stubSupabase(page)

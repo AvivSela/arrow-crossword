@@ -36,7 +36,12 @@ function Landing({ boardId }) {
   }
 
   useEffect(() => {
-    supabase.from('boards').select('id, title, rows, cols').eq('id', boardId).eq('status', 'published').maybeSingle()
+    supabase
+      .from('boards')
+      .select('id, title, rows, cols')
+      .eq('id', boardId)
+      .eq('status', 'published')
+      .maybeSingle()
       .then(({ data, error }) => {
         if (error) return setStatus('error')
         if (!data) return setStatus('missing')
@@ -50,15 +55,42 @@ function Landing({ boardId }) {
   if (status === 'missing') return <NotFound message="This puzzle isn't available right now." />
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, padding: 16, textAlign: 'center' }} dir="rtl">
+    <div
+      style={{
+        minHeight: '100vh',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 16,
+        padding: 16,
+        textAlign: 'center',
+      }}
+      dir="rtl"
+    >
       {justPublished && (
-        <div role="status" dir="ltr" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center', fontSize: 14 }}>
+        <div
+          role="status"
+          dir="ltr"
+          style={{
+            display: 'flex',
+            gap: 8,
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            justifyContent: 'center',
+            fontSize: 14,
+          }}
+        >
           <span>Published, unlisted. Share this link.</span>
-          <button onClick={copyLink} style={{ fontSize: 14, padding: '4px 10px' }}>{copied ? 'Copied ✓' : 'Copy link'}</button>
+          <button onClick={copyLink} style={{ fontSize: 14, padding: '4px 10px' }}>
+            {copied ? 'Copied ✓' : 'Copy link'}
+          </button>
         </div>
       )}
       <h1>{board.title}</h1>
-      <p style={{ opacity: 0.6 }}>{board.rows}×{board.cols}</p>
+      <p style={{ opacity: 0.6 }}>
+        {board.rows}×{board.cols}
+      </p>
       <button onClick={start} disabled={starting} style={{ fontSize: 18, padding: '10px 20px' }}>
         {starting ? 'מתחילים…' : 'התחל משחק חדש'}
       </button>

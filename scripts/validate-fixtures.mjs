@@ -9,7 +9,11 @@ import { validateBoard } from '../src/validateBoard.js'
 const placement = (over = {}) => ({
   id: 'p1',
   clueCellPos: { r: 0, c: 0 },
-  path: [{ r: 0, c: 1 }, { r: 0, c: 2 }, { r: 0, c: 3 }],
+  path: [
+    { r: 0, c: 1 },
+    { r: 0, c: 2 },
+    { r: 0, c: 3 },
+  ],
   snapshot: { clue: 'מילת ברכה', answer: 'שמש', length: 3 },
   ...over,
 })
@@ -43,8 +47,18 @@ check('structure: 21 x 21 passes', !hasRule(board({ rows: 21, cols: 21, placemen
 check('structure: 22 rows fails', hasRule(board({ rows: 22, cols: 4, placements: [] }), 'structure'))
 check('structure: 22 cols fails', hasRule(board({ rows: 1, cols: 22, placements: [] }), 'structure'))
 const many = (n) => Array.from({ length: n }, (_, i) => placement({ id: `p${i}` }))
-check('structure: 150 placements passes', !validateBoard(board({ placements: many(150) })).errors.some((e) => e.rule === 'structure' && /maximum/.test(e.message)))
-check('structure: 151 placements fails', validateBoard(board({ placements: many(151) })).errors.some((e) => e.rule === 'structure' && /maximum/.test(e.message)))
+check(
+  'structure: 150 placements passes',
+  !validateBoard(board({ placements: many(150) })).errors.some(
+    (e) => e.rule === 'structure' && /maximum/.test(e.message)
+  )
+)
+check(
+  'structure: 151 placements fails',
+  validateBoard(board({ placements: many(151) })).errors.some(
+    (e) => e.rule === 'structure' && /maximum/.test(e.message)
+  )
+)
 
 // clue-text.
 check('clue-text: normal clue passes', !hasRule(withSnapshot({ clue: 'כוכב בשמיים' }), 'clue-text'))
@@ -64,10 +78,7 @@ check('answer-charset: English fails', hasRule(withSnapshot({ answer: 'SUN' }), 
 check('answer-charset: mixed fails', hasRule(withSnapshot({ answer: 'שמ1' }), 'answer-charset'))
 check('answer-charset: empty fails', hasRule(withSnapshot({ answer: '' }), 'answer-charset'))
 check('answer-charset: 31 letters fails', hasRule(withSnapshot({ answer: 'א'.repeat(31) }), 'answer-charset'))
-check(
-  'answer-charset: failure skips length-match',
-  !hasRule(withSnapshot({ answer: 'ABCDE' }), 'length-match'),
-)
+check('answer-charset: failure skips length-match', !hasRule(withSnapshot({ answer: 'ABCDE' }), 'length-match'))
 
 // Existing rules still fire.
 check('length-match still fires', hasRule(withSnapshot({ answer: 'שמשש' }), 'length-match'))
@@ -82,7 +93,11 @@ const twoPlacements = (idA, idB) =>
       placement({
         id: 'p2',
         clueCellPos: { r: 1, c: 0 },
-        path: [{ r: 1, c: 1 }, { r: 1, c: 2 }, { r: 1, c: 3 }],
+        path: [
+          { r: 1, c: 1 },
+          { r: 1, c: 2 },
+          { r: 1, c: 3 },
+        ],
         clueId: idB,
       }),
     ],
@@ -91,12 +106,23 @@ const dupWarnings = (b, opts) => validateBoard(b, opts).warnings.filter((w) => w
 check('clue-duplicate: same clueId twice warns once', dupWarnings(twoPlacements('c-1', 'c-1')).length === 1)
 check('clue-duplicate: is not an error', validateBoard(twoPlacements('c-1', 'c-1')).errors.length === 0)
 check('clue-duplicate: different clueIds do not warn', dupWarnings(twoPlacements('c-1', 'c-2')).length === 0)
-check('clue-duplicate: placements without clueId do not warn', dupWarnings(twoPlacements(undefined, undefined)).length === 0)
+check(
+  'clue-duplicate: placements without clueId do not warn',
+  dupWarnings(twoPlacements(undefined, undefined)).length === 0
+)
 
 const uncommitted = (b, opts) => validateBoard(b, opts).errors.some((e) => e.rule === 'clue-uncommitted')
 check('clue-uncommitted: fires with requireClueId', uncommitted(board(), { requireClueId: true }))
 check('clue-uncommitted: off by default', !uncommitted(board()))
-check('clue-uncommitted: linked placement passes', !uncommitted(board({ placements: [placement({ clueId: 'c-1' })] }), { requireClueId: true }))
-check('clue-uncommitted: reports the placement id', validateBoard(board(), { requireClueId: true }).errors.some((e) => e.rule === 'clue-uncommitted' && e.placementId === 'p1'))
+check(
+  'clue-uncommitted: linked placement passes',
+  !uncommitted(board({ placements: [placement({ clueId: 'c-1' })] }), { requireClueId: true })
+)
+check(
+  'clue-uncommitted: reports the placement id',
+  validateBoard(board(), { requireClueId: true }).errors.some(
+    (e) => e.rule === 'clue-uncommitted' && e.placementId === 'p1'
+  )
+)
 
 process.exit(failed ? 1 : 0)

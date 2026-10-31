@@ -1,23 +1,23 @@
 :root {
-  --paper: #F6F0E2;
-  --paper-light: #FBF8F0;
-  --ink: #1B1B1F;
-  --ink-soft: #5A5448;
-  --navy: #1E2A5A;
-  --tomato: #E8452C;
-  --sunshine: #F7C531;
-  --teal: #1F9E94;
-  --sky: #5BA8E0;
-  --pink: #F28FB0;
-  --pencil: #7E8F8C;
+  --paper: #f6f0e2;
+  --paper-light: #fbf8f0;
+  --ink: #1b1b1f;
+  --ink-soft: #5a5448;
+  --navy: #1e2a5a;
+  --tomato: #e8452c;
+  --sunshine: #f7c531;
+  --teal: #1f9e94;
+  --sky: #5ba8e0;
+  --pink: #f28fb0;
+  --pencil: #7e8f8c;
 
   --section: var(--teal);
   --section-ink: var(--paper-light);
 
   --wrong-tint: color-mix(in srgb, var(--tomato) 28%, var(--paper-light));
   --right-tint: color-mix(in srgb, var(--teal) 35%, var(--paper-light));
-  --pencil-text: #5A6866;
-  --tomato-deep: #B8321C;
+  --pencil-text: #5a6866;
+  --tomato-deep: #b8321c;
 
   --shadow-sm: 2px 2px 0 var(--ink);
   --shadow: 4px 4px 0 var(--ink);

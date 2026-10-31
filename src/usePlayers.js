@@ -3,13 +3,20 @@ import { supabase } from './supabaseClient'
 
 export const MAX_NAME = 12
 
-const clean = (s) => String(s ?? '').trim().replace(/\s+/g, ' ')
+const clean = (s) =>
+  String(s ?? '')
+    .trim()
+    .replace(/\s+/g, ' ')
 // Uniqueness is compared on this form, so "Dana" and "dana " are the same name.
 const norm = (s) => clean(s).toLowerCase()
 const validName = (s) => typeof s === 'string' && s.length >= 1 && s.length <= MAX_NAME && /^[\p{L}\p{N} ]+$/u.test(s)
 
 function newClientId() {
-  try { return crypto.randomUUID() } catch { /* insecure context: fall back below */ }
+  try {
+    return crypto.randomUUID()
+  } catch {
+    /* insecure context: fall back below */
+  }
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`
 }
 
@@ -29,7 +36,9 @@ function loadIdentity(sessionId) {
         clientId = parsed.clientId
       }
     }
-  } catch { /* storage unavailable or corrupt: use a fresh identity */ }
+  } catch {
+    /* storage unavailable or corrupt: use a fresh identity */
+  }
   name = name == null ? null : clean(name)
   if (!validName(name)) name = null
   const upgraded = !clientId
@@ -39,7 +48,11 @@ function loadIdentity(sessionId) {
 }
 
 function saveIdentity(sessionId, identity) {
-  try { localStorage.setItem(`player:${sessionId}`, JSON.stringify(identity)) } catch { /* storage unavailable: identity just won't persist */ }
+  try {
+    localStorage.setItem(`player:${sessionId}`, JSON.stringify(identity))
+  } catch {
+    /* storage unavailable: identity just won't persist */
+  }
 }
 
 // Random 1-99 as text, avoiding names already in use.
@@ -107,14 +120,12 @@ export function usePlayers(sessionId) {
       }
     }
 
-    channel
-      .on('presence', { event: 'sync' }, resolve)
-      .subscribe((status) => {
-        if (cancelled || status !== 'SUBSCRIBED') return
-        subscribedRef.current = true
-        // First join (no name yet) waits for the first sync to pick one.
-        publish()
-      })
+    channel.on('presence', { event: 'sync' }, resolve).subscribe((status) => {
+      if (cancelled || status !== 'SUBSCRIBED') return
+      subscribedRef.current = true
+      // First join (no name yet) waits for the first sync to pick one.
+      publish()
+    })
 
     return () => {
       cancelled = true
@@ -125,19 +136,23 @@ export function usePlayers(sessionId) {
     }
   }, [sessionId, clientId, publish])
 
-  const rename = useCallback((raw) => {
-    const next = clean(raw)
-    if (!next) return 'צריך להקליד שם'
-    if (next.length > MAX_NAME) return `עד ${MAX_NAME} תווים`
-    if (!validName(next)) return 'אותיות, ספרות ורווחים בלבד'
-    if (norm(next) !== norm(mineRef.current) && othersRef.current.some((o) => norm(o.name) === norm(next))) return 'השם תפוס'
-    mineRef.current = next
-    saveIdentity(sessionId, { name: next, clientId })
-    setName(next)
-    setNotice(null)
-    publish()
-    return null
-  }, [sessionId, clientId, publish])
+  const rename = useCallback(
+    (raw) => {
+      const next = clean(raw)
+      if (!next) return 'צריך להקליד שם'
+      if (next.length > MAX_NAME) return `עד ${MAX_NAME} תווים`
+      if (!validName(next)) return 'אותיות, ספרות ורווחים בלבד'
+      if (norm(next) !== norm(mineRef.current) && othersRef.current.some((o) => norm(o.name) === norm(next)))
+        return 'השם תפוס'
+      mineRef.current = next
+      saveIdentity(sessionId, { name: next, clientId })
+      setName(next)
+      setNotice(null)
+      publish()
+      return null
+    },
+    [sessionId, clientId, publish]
+  )
 
   return { name, clientId, others, rename, notice }
 }

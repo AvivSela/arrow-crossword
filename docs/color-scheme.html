@@ -1,222 +1,528 @@
 <!doctype html>
 <html lang="he" dir="rtl">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>סכמת צבעים – מוסף סוף שבוע</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;700;900&family=Heebo:wght@400;600&family=Suez+One&display=swap" rel="stylesheet">
-<style>
-  :root {
-    --paper: #F6F0E2;
-    --paper-light: #FBF8F0;
-    --ink: #1B1B1F;
-    --ink-soft: #5A5448;
-    --navy: #1E2A5A;
-    --tomato: #E8452C;
-    --sunshine: #F7C531;
-    --teal: #1F9E94;
-    --sky: #5BA8E0;
-    --pink: #F28FB0;
-    --pencil: #7E8F8C;
-    --section: var(--teal);
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    background: var(--paper);
-    color: var(--ink);
-    font-family: 'Heebo', sans-serif;
-    line-height: 1.5;
-  }
-  main { max-width: 980px; margin: 0 auto; padding: 32px 16px 64px; }
-  h1, h2 { font-family: 'Suez One', serif; font-weight: 400; margin: 0; }
-  h1 {
-    display: inline-block;
-    font-size: clamp(36px, 7vw, 64px);
-    color: var(--paper-light);
-    background: var(--tomato);
-    padding: 4px 22px 8px;
-    transform: rotate(-1.5deg);
-    text-shadow: 3px 3px 0 var(--navy);
-    box-shadow: 6px 6px 0 var(--ink);
-  }
-  .dateline {
-    border-block: 3px double var(--ink);
-    margin: 28px 0;
-    padding: 6px 0;
-    font-size: 14px;
-    color: var(--ink-soft);
-    display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-  }
-  h2 { font-size: 28px; margin: 48px 0 6px; color: var(--navy); }
-  h2 + p { margin: 0 0 18px; color: var(--ink-soft); }
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>סכמת צבעים – מוסף סוף שבוע</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;700;900&family=Heebo:wght@400;600&family=Suez+One&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --paper: #f6f0e2;
+        --paper-light: #fbf8f0;
+        --ink: #1b1b1f;
+        --ink-soft: #5a5448;
+        --navy: #1e2a5a;
+        --tomato: #e8452c;
+        --sunshine: #f7c531;
+        --teal: #1f9e94;
+        --sky: #5ba8e0;
+        --pink: #f28fb0;
+        --pencil: #7e8f8c;
+        --section: var(--teal);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: 'Heebo', sans-serif;
+        line-height: 1.5;
+      }
+      main {
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 32px 16px 64px;
+      }
+      h1,
+      h2 {
+        font-family: 'Suez One', serif;
+        font-weight: 400;
+        margin: 0;
+      }
+      h1 {
+        display: inline-block;
+        font-size: clamp(36px, 7vw, 64px);
+        color: var(--paper-light);
+        background: var(--tomato);
+        padding: 4px 22px 8px;
+        transform: rotate(-1.5deg);
+        text-shadow: 3px 3px 0 var(--navy);
+        box-shadow: 6px 6px 0 var(--ink);
+      }
+      .dateline {
+        border-block: 3px double var(--ink);
+        margin: 28px 0;
+        padding: 6px 0;
+        font-size: 14px;
+        color: var(--ink-soft);
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      h2 {
+        font-size: 28px;
+        margin: 48px 0 6px;
+        color: var(--navy);
+      }
+      h2 + p {
+        margin: 0 0 18px;
+        color: var(--ink-soft);
+      }
 
-  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 18px; }
-  .sw { border: 2px solid var(--ink); background: var(--paper-light); box-shadow: 4px 4px 0 var(--ink); }
-  .sw .chip { height: 88px; border-bottom: 2px solid var(--ink); }
-  .sw .meta { padding: 10px 12px 12px; }
-  .sw b { font-family: 'Frank Ruhl Libre', serif; font-size: 18px; display: block; }
-  .sw code { direction: ltr; unicode-bidi: embed; font-size: 13px; background: var(--paper); padding: 1px 6px; border: 1px solid var(--ink-soft); }
-  .sw p { margin: 6px 0 0; font-size: 13px; color: var(--ink-soft); }
+      .swatches {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+        gap: 18px;
+      }
+      .sw {
+        border: 2px solid var(--ink);
+        background: var(--paper-light);
+        box-shadow: 4px 4px 0 var(--ink);
+      }
+      .sw .chip {
+        height: 88px;
+        border-bottom: 2px solid var(--ink);
+      }
+      .sw .meta {
+        padding: 10px 12px 12px;
+      }
+      .sw b {
+        font-family: 'Frank Ruhl Libre', serif;
+        font-size: 18px;
+        display: block;
+      }
+      .sw code {
+        direction: ltr;
+        unicode-bidi: embed;
+        font-size: 13px;
+        background: var(--paper);
+        padding: 1px 6px;
+        border: 1px solid var(--ink-soft);
+      }
+      .sw p {
+        margin: 6px 0 0;
+        font-size: 13px;
+        color: var(--ink-soft);
+      }
 
-  .sections { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 18px; }
-  .card { border: 2px solid var(--ink); background: var(--paper-light); box-shadow: 4px 4px 0 var(--ink); padding: 0; overflow: hidden; }
-  .card .top { background: var(--c); color: var(--ct, var(--paper-light)); padding: 10px 14px; font-family: 'Suez One', serif; font-size: 22px; }
-  .card .tint { background: color-mix(in srgb, var(--c) 25%, var(--paper-light)); padding: 10px 14px; font-family: 'Frank Ruhl Libre', serif; font-size: 14px; }
-  .card .ink { padding: 8px 14px; font-size: 13px; color: var(--ink-soft); }
+      .sections {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+        gap: 18px;
+      }
+      .card {
+        border: 2px solid var(--ink);
+        background: var(--paper-light);
+        box-shadow: 4px 4px 0 var(--ink);
+        padding: 0;
+        overflow: hidden;
+      }
+      .card .top {
+        background: var(--c);
+        color: var(--ct, var(--paper-light));
+        padding: 10px 14px;
+        font-family: 'Suez One', serif;
+        font-size: 22px;
+      }
+      .card .tint {
+        background: color-mix(in srgb, var(--c) 25%, var(--paper-light));
+        padding: 10px 14px;
+        font-family: 'Frank Ruhl Libre', serif;
+        font-size: 14px;
+      }
+      .card .ink {
+        padding: 8px 14px;
+        font-size: 13px;
+        color: var(--ink-soft);
+      }
 
-  .demo { display: grid; grid-template-columns: minmax(280px, 380px) 1fr; gap: 28px; align-items: start; }
-  @media (max-width: 760px) { .demo { grid-template-columns: 1fr; } }
-  .frame { border: 4px solid var(--ink); outline: 2px solid var(--ink); outline-offset: 3px; background: var(--ink); width: fit-content; max-width: 100%; }
-  .grid { display: grid; grid-template-columns: repeat(5, 56px); gap: 1px; direction: rtl; }
-  .cell { height: 56px; background: var(--paper-light); display: grid; place-items: center; position: relative;
-          font-family: 'Frank Ruhl Libre', serif; font-weight: 700; font-size: 26px; }
-  .clue { background: color-mix(in srgb, var(--section) 25%, var(--paper-light)); font-size: 10.5px; font-weight: 400; line-height: 1.15; text-align: center; padding: 3px; color: var(--navy); }
-  .clue i { position: absolute; font-style: normal; font-size: 12px; color: var(--ink); }
-  .block { background: var(--navy); }
-  .pen { color: var(--navy); }
-  .pencil { color: var(--pencil); font-weight: 400; font-size: 20px; }
-  .hl { background: var(--sunshine); }
-  .cursor { outline: 3px solid var(--tomato); outline-offset: -3px; z-index: 1; }
-  .wrong { background: color-mix(in srgb, var(--tomato) 28%, var(--paper-light)); }
-  .wrong::after { content: ''; position: absolute; inset: auto 6px 7px; height: 5px;
-    background: repeating-linear-gradient(135deg, var(--tomato) 0 3px, transparent 3px 6px); }
-  .right { background: color-mix(in srgb, var(--teal) 35%, var(--paper-light)); }
+      .demo {
+        display: grid;
+        grid-template-columns: minmax(280px, 380px) 1fr;
+        gap: 28px;
+        align-items: start;
+      }
+      @media (max-width: 760px) {
+        .demo {
+          grid-template-columns: 1fr;
+        }
+      }
+      .frame {
+        border: 4px solid var(--ink);
+        outline: 2px solid var(--ink);
+        outline-offset: 3px;
+        background: var(--ink);
+        width: fit-content;
+        max-width: 100%;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(5, 56px);
+        gap: 1px;
+        direction: rtl;
+      }
+      .cell {
+        height: 56px;
+        background: var(--paper-light);
+        display: grid;
+        place-items: center;
+        position: relative;
+        font-family: 'Frank Ruhl Libre', serif;
+        font-weight: 700;
+        font-size: 26px;
+      }
+      .clue {
+        background: color-mix(in srgb, var(--section) 25%, var(--paper-light));
+        font-size: 10.5px;
+        font-weight: 400;
+        line-height: 1.15;
+        text-align: center;
+        padding: 3px;
+        color: var(--navy);
+      }
+      .clue i {
+        position: absolute;
+        font-style: normal;
+        font-size: 12px;
+        color: var(--ink);
+      }
+      .block {
+        background: var(--navy);
+      }
+      .pen {
+        color: var(--navy);
+      }
+      .pencil {
+        color: var(--pencil);
+        font-weight: 400;
+        font-size: 20px;
+      }
+      .hl {
+        background: var(--sunshine);
+      }
+      .cursor {
+        outline: 3px solid var(--tomato);
+        outline-offset: -3px;
+        z-index: 1;
+      }
+      .wrong {
+        background: color-mix(in srgb, var(--tomato) 28%, var(--paper-light));
+      }
+      .wrong::after {
+        content: '';
+        position: absolute;
+        inset: auto 6px 7px;
+        height: 5px;
+        background: repeating-linear-gradient(135deg, var(--tomato) 0 3px, transparent 3px 6px);
+      }
+      .right {
+        background: color-mix(in srgb, var(--teal) 35%, var(--paper-light));
+      }
 
-  .legend { display: grid; gap: 8px; font-size: 14px; }
-  .legend div { display: flex; align-items: center; gap: 10px; }
-  .legend .dot { width: 22px; height: 22px; border: 2px solid var(--ink); flex: none; }
+      .legend {
+        display: grid;
+        gap: 8px;
+        font-size: 14px;
+      }
+      .legend div {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .legend .dot {
+        width: 22px;
+        height: 22px;
+        border: 2px solid var(--ink);
+        flex: none;
+      }
 
-  .row { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
-  .btn { font: 600 16px 'Heebo', sans-serif; color: var(--ink); background: var(--sunshine); border: 2px solid var(--ink);
-         padding: 8px 18px; box-shadow: 4px 4px 0 var(--ink); }
-  .btn.t { background: var(--tomato); color: var(--paper-light); }
-  .btn.s { background: var(--paper-light); }
-  .player { font-weight: 600; font-size: 13px; padding: 3px 12px; border: 2px solid var(--ink); border-radius: 999px; color: var(--ink); }
-  .stamp { display: inline-block; font-family: 'Suez One', serif; font-size: 34px; color: var(--tomato);
-           border: 4px solid var(--tomato); padding: 0 16px 4px; transform: rotate(-6deg); }
+      .row {
+        display: flex;
+        gap: 14px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      .btn {
+        font:
+          600 16px 'Heebo',
+          sans-serif;
+        color: var(--ink);
+        background: var(--sunshine);
+        border: 2px solid var(--ink);
+        padding: 8px 18px;
+        box-shadow: 4px 4px 0 var(--ink);
+      }
+      .btn.t {
+        background: var(--tomato);
+        color: var(--paper-light);
+      }
+      .btn.s {
+        background: var(--paper-light);
+      }
+      .player {
+        font-weight: 600;
+        font-size: 13px;
+        padding: 3px 12px;
+        border: 2px solid var(--ink);
+        border-radius: 999px;
+        color: var(--ink);
+      }
+      .stamp {
+        display: inline-block;
+        font-family: 'Suez One', serif;
+        font-size: 34px;
+        color: var(--tomato);
+        border: 4px solid var(--tomato);
+        padding: 0 16px 4px;
+        transform: rotate(-6deg);
+      }
 
-  .rules { margin: 0; padding-inline-start: 20px; }
-  .rules li { margin: 6px 0; }
-  .contrast { display: flex; flex-wrap: wrap; gap: 10px; }
-  .contrast span { padding: 8px 14px; border: 2px solid var(--ink); font-weight: 600; }
-</style>
-</head>
-<body>
-<main>
-  <h1>סכמת צבעים</h1>
-  <div class="dateline"><span>מוסף סוף שבוע · חידות חצים</span><span>מהדורת עיצוב · טיוטה</span></div>
+      .rules {
+        margin: 0;
+        padding-inline-start: 20px;
+      }
+      .rules li {
+        margin: 6px 0;
+      }
+      .contrast {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .contrast span {
+        padding: 8px 14px;
+        border: 2px solid var(--ink);
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>סכמת צבעים</h1>
+      <div class="dateline"><span>מוסף סוף שבוע · חידות חצים</span><span>מהדורת עיצוב · טיוטה</span></div>
 
-  <h2>הבסיס</h2>
-  <p>נייר חם ודיו כהה. כל השאר יושב עליהם.</p>
-  <div class="swatches">
-    <div class="sw"><div class="chip" style="background:var(--paper)"></div><div class="meta"><b>נייר</b><code>#F6F0E2</code><p>רקע העמוד</p></div></div>
-    <div class="sw"><div class="chip" style="background:var(--paper-light)"></div><div class="meta"><b>נייר בהיר</b><code>#FBF8F0</code><p>משבצות תשובה, כרטיסים</p></div></div>
-    <div class="sw"><div class="chip" style="background:var(--ink)"></div><div class="meta"><b>דיו</b><code>#1B1B1F</code><p>טקסט, קווי רשת, מסגרות, חיצים</p></div></div>
-    <div class="sw"><div class="chip" style="background:var(--ink-soft)"></div><div class="meta"><b>דיו רך</b><code>#5A5448</code><p>כיתובים משניים</p></div></div>
-    <div class="sw"><div class="chip" style="background:var(--navy)"></div><div class="meta"><b>נייבי</b><code>#1E2A5A</code><p>אותיות עט, חסמים, כותרות</p></div></div>
-    <div class="sw"><div class="chip" style="background:var(--pencil)"></div><div class="meta"><b>עיפרון</b><code>#7E8F8C</code><p>אותיות עיפרון</p></div></div>
-  </div>
-
-  <h2>צבעי הכתבה</h2>
-  <p>צבעים שטוחים, כמו בדפוס ארבעה צבעים. בלי מעברי צבע.</p>
-  <div class="swatches">
-    <div class="sw"><div class="chip" style="background:var(--tomato)"></div><div class="meta"><b>עגבנייה</b><code>#E8452C</code><p>מבטא ראשי: כותרת, חותמות, סימון שגיאה, סמן</p></div></div>
-    <div class="sw"><div class="chip" style="background:var(--sunshine)"></div><div class="meta"><b>שמש</b><code>#F7C531</code><p>הדגשת המילה הפעילה, תגיות, כפתור ראשי</p></div></div>
-    <div class="sw"><div class="chip" style="background:var(--teal)"></div><div class="meta"><b>טורקיז</b><code>#1F9E94</code><p>צבע מדור, מצב "נכון"</p></div></div>
-    <div class="sw"><div class="chip" style="background:var(--sky)"></div><div class="meta"><b>שמיים</b><code>#5BA8E0</code><p>צבע מדור, קישורים</p></div></div>
-    <div class="sw"><div class="chip" style="background:var(--pink)"></div><div class="meta"><b>ורוד</b><code>#F28FB0</code><p>צבע מדור, תגי שחקנים, חגיגה</p></div></div>
-  </div>
-
-  <h2>צבע מדור לכל לוח</h2>
-  <p>לכל לוח צבע אחד. הוא צובע את הכרטיס בדף הבית, את משבצות ההגדרה ברשת ואת החותמת. כאן: כותרת בצבע מלא, ומתחתיה גוון של 25% כפי שמשבצת הגדרה תיראה.</p>
-  <div class="sections">
-    <div class="card" style="--c:var(--tomato)"><div class="top">עגבנייה</div><div class="tint">חיה שנושאת קוץ (4)</div><div class="ink">טקסט נייבי על גוון 25%</div></div>
-    <div class="card" style="--c:var(--teal)"><div class="top">טורקיז</div><div class="tint">חיה שנושאת קוץ (4)</div><div class="ink">טקסט נייבי על גוון 25%</div></div>
-    <div class="card" style="--c:var(--sky)"><div class="top" style="color:var(--ink)">שמיים</div><div class="tint">חיה שנושאת קוץ (4)</div><div class="ink">כותרת בדיו, לא בנייר</div></div>
-    <div class="card" style="--c:var(--pink)"><div class="top" style="color:var(--ink)">ורוד</div><div class="tint">חיה שנושאת קוץ (4)</div><div class="ink">כותרת בדיו, לא בנייר</div></div>
-    <div class="card" style="--c:var(--sunshine)"><div class="top" style="color:var(--ink)">שמש</div><div class="tint">חיה שנושאת קוץ (4)</div><div class="ink">כותרת בדיו, לא בנייר</div></div>
-  </div>
-
-  <h2>הרשת בצבע</h2>
-  <p>דוגמה סטטית בצבע המדור טורקיז. העמודה הראשונה מימין, כמו ברשת האמיתית.</p>
-  <div class="demo">
-    <div class="frame">
-      <div class="grid">
-        <div class="cell clue">חיה<br>עם קוץ<i style="left:3px;bottom:1px">◀</i></div>
-        <div class="cell hl cursor pen">ק</div>
-        <div class="cell hl pen">פ</div>
-        <div class="cell hl pencil">ו</div>
-        <div class="cell hl pen">ד</div>
-
-        <div class="cell block"></div>
-        <div class="cell clue">צבע<br>השמיים<i style="left:3px;bottom:1px">◀</i></div>
-        <div class="cell right pen">כ</div>
-        <div class="cell wrong pen">ת</div>
-        <div class="cell pen">ל</div>
-
-        <div class="cell clue">עיר<br>בצפון<i style="right:3px;bottom:1px">▼</i></div>
-        <div class="cell"></div>
-        <div class="cell block"></div>
-        <div class="cell pencil">נ</div>
-        <div class="cell block"></div>
-
-        <div class="cell block"></div>
-        <div class="cell"></div>
-        <div class="cell clue">פרי<br>קיץ<i style="left:3px;bottom:1px">◀</i></div>
-        <div class="cell pen">ע</div>
-        <div class="cell"></div>
+      <h2>הבסיס</h2>
+      <p>נייר חם ודיו כהה. כל השאר יושב עליהם.</p>
+      <div class="swatches">
+        <div class="sw">
+          <div class="chip" style="background: var(--paper)"></div>
+          <div class="meta">
+            <b>נייר</b><code>#F6F0E2</code>
+            <p>רקע העמוד</p>
+          </div>
+        </div>
+        <div class="sw">
+          <div class="chip" style="background: var(--paper-light)"></div>
+          <div class="meta">
+            <b>נייר בהיר</b><code>#FBF8F0</code>
+            <p>משבצות תשובה, כרטיסים</p>
+          </div>
+        </div>
+        <div class="sw">
+          <div class="chip" style="background: var(--ink)"></div>
+          <div class="meta">
+            <b>דיו</b><code>#1B1B1F</code>
+            <p>טקסט, קווי רשת, מסגרות, חיצים</p>
+          </div>
+        </div>
+        <div class="sw">
+          <div class="chip" style="background: var(--ink-soft)"></div>
+          <div class="meta">
+            <b>דיו רך</b><code>#5A5448</code>
+            <p>כיתובים משניים</p>
+          </div>
+        </div>
+        <div class="sw">
+          <div class="chip" style="background: var(--navy)"></div>
+          <div class="meta">
+            <b>נייבי</b><code>#1E2A5A</code>
+            <p>אותיות עט, חסמים, כותרות</p>
+          </div>
+        </div>
+        <div class="sw">
+          <div class="chip" style="background: var(--pencil)"></div>
+          <div class="meta">
+            <b>עיפרון</b><code>#7E8F8C</code>
+            <p>אותיות עיפרון</p>
+          </div>
+        </div>
       </div>
-    </div>
-    <div class="legend">
-      <div><span class="dot" style="background:color-mix(in srgb, var(--section) 25%, var(--paper-light))"></span>משבצת הגדרה: צבע המדור ב-25%, טקסט נייבי</div>
-      <div><span class="dot" style="background:var(--paper-light)"></span>משבצת תשובה: נייר בהיר</div>
-      <div><span class="dot" style="background:var(--navy)"></span>חסם: נייבי מלא</div>
-      <div><span class="dot" style="background:var(--sunshine)"></span>המילה הפעילה: שמש</div>
-      <div><span class="dot" style="background:var(--paper-light);outline:3px solid var(--tomato);outline-offset:-5px"></span>משבצת הסמן: מסגרת עגבנייה עבה</div>
-      <div><span class="dot" style="background:var(--navy)"></span>אות בעט: נייבי</div>
-      <div><span class="dot" style="background:var(--pencil)"></span>אות בעיפרון: אפור-ירקרק, קטנה וקלה יותר</div>
-      <div><span class="dot" style="background:color-mix(in srgb, var(--tomato) 28%, var(--paper-light))"></span>שגיאה בבדיקה: גוון עגבנייה וקו מקווקו, לא רק צבע</div>
-      <div><span class="dot" style="background:color-mix(in srgb, var(--teal) 35%, var(--paper-light))"></span>נכון בבדיקה: גוון טורקיז, הבזק של שנייה</div>
-    </div>
-  </div>
 
-  <h2>רכיבים</h2>
-  <p>כפתורים שטוחים עם צל קשיח שמתיישר בלחיצה. תגי שחקנים בצבעי המוסף. חותמת הפתרון היא הרגע הרועש היחיד.</p>
-  <div class="row" style="margin-bottom:22px">
-    <button class="btn">התחל לפתור</button>
-    <button class="btn t">פרסם</button>
-    <button class="btn s">הצצה</button>
-  </div>
-  <div class="row" style="margin-bottom:26px">
-    <span class="player" style="background:var(--pink)">מיכל</span>
-    <span class="player" style="background:var(--sky)">42</span>
-    <span class="player" style="background:var(--sunshine)">דני</span>
-    <span class="player" style="background:var(--teal);color:var(--paper-light)">17</span>
-  </div>
-  <div class="stamp">נפתר!</div>
+      <h2>צבעי הכתבה</h2>
+      <p>צבעים שטוחים, כמו בדפוס ארבעה צבעים. בלי מעברי צבע.</p>
+      <div class="swatches">
+        <div class="sw">
+          <div class="chip" style="background: var(--tomato)"></div>
+          <div class="meta">
+            <b>עגבנייה</b><code>#E8452C</code>
+            <p>מבטא ראשי: כותרת, חותמות, סימון שגיאה, סמן</p>
+          </div>
+        </div>
+        <div class="sw">
+          <div class="chip" style="background: var(--sunshine)"></div>
+          <div class="meta">
+            <b>שמש</b><code>#F7C531</code>
+            <p>הדגשת המילה הפעילה, תגיות, כפתור ראשי</p>
+          </div>
+        </div>
+        <div class="sw">
+          <div class="chip" style="background: var(--teal)"></div>
+          <div class="meta">
+            <b>טורקיז</b><code>#1F9E94</code>
+            <p>צבע מדור, מצב "נכון"</p>
+          </div>
+        </div>
+        <div class="sw">
+          <div class="chip" style="background: var(--sky)"></div>
+          <div class="meta">
+            <b>שמיים</b><code>#5BA8E0</code>
+            <p>צבע מדור, קישורים</p>
+          </div>
+        </div>
+        <div class="sw">
+          <div class="chip" style="background: var(--pink)"></div>
+          <div class="meta">
+            <b>ורוד</b><code>#F28FB0</code>
+            <p>צבע מדור, תגי שחקנים, חגיגה</p>
+          </div>
+        </div>
+      </div>
 
-  <h2>כללי שימוש</h2>
-  <ul class="rules">
-    <li><b>צבע מדור אחד בכל אזור מסך.</b> לא משתמשים בכל חמשת צבעי הכתבה יחד, חוץ מבתגי שחקנים ובחגיגת הפתרון.</li>
-    <li><b>אותיות והגדרות</b> תמיד דיו או נייבי על רקע בהיר. שמש וורוד משמשים כרקע בלבד, אף פעם לא כצבע טקסט.</li>
-    <li><b>כותרת על שמיים, ורוד ושמש</b> בדיו. על עגבנייה, טורקיז ונייבי בנייר בהיר.</li>
-    <li><b>משמעות לא עוברת בצבע בלבד.</b> שגיאה מקבלת גם קו מקווקו, והדגשת מילה פעילה מלווה במסגרת הסמן.</li>
-    <li><b>בלי מעברי צבע</b> ובלי טשטוש צללים. צל תמיד קשיח, בהיסט של 4px.</li>
-  </ul>
+      <h2>צבע מדור לכל לוח</h2>
+      <p>
+        לכל לוח צבע אחד. הוא צובע את הכרטיס בדף הבית, את משבצות ההגדרה ברשת ואת החותמת. כאן: כותרת בצבע מלא, ומתחתיה
+        גוון של 25% כפי שמשבצת הגדרה תיראה.
+      </p>
+      <div class="sections">
+        <div class="card" style="--c: var(--tomato)">
+          <div class="top">עגבנייה</div>
+          <div class="tint">חיה שנושאת קוץ (4)</div>
+          <div class="ink">טקסט נייבי על גוון 25%</div>
+        </div>
+        <div class="card" style="--c: var(--teal)">
+          <div class="top">טורקיז</div>
+          <div class="tint">חיה שנושאת קוץ (4)</div>
+          <div class="ink">טקסט נייבי על גוון 25%</div>
+        </div>
+        <div class="card" style="--c: var(--sky)">
+          <div class="top" style="color: var(--ink)">שמיים</div>
+          <div class="tint">חיה שנושאת קוץ (4)</div>
+          <div class="ink">כותרת בדיו, לא בנייר</div>
+        </div>
+        <div class="card" style="--c: var(--pink)">
+          <div class="top" style="color: var(--ink)">ורוד</div>
+          <div class="tint">חיה שנושאת קוץ (4)</div>
+          <div class="ink">כותרת בדיו, לא בנייר</div>
+        </div>
+        <div class="card" style="--c: var(--sunshine)">
+          <div class="top" style="color: var(--ink)">שמש</div>
+          <div class="tint">חיה שנושאת קוץ (4)</div>
+          <div class="ink">כותרת בדיו, לא בנייר</div>
+        </div>
+      </div>
 
-  <h2>קונטרסט טקסט</h2>
-  <p>דוגמאות הקריאות הנפוצות. לבדוק מול ‎WCAG AA‎ לפני הטמעה סופית.</p>
-  <div class="contrast">
-    <span style="background:var(--paper-light);color:var(--ink)">דיו על נייר בהיר</span>
-    <span style="background:color-mix(in srgb, var(--section) 25%, var(--paper-light));color:var(--navy)">נייבי על גוון מדור</span>
-    <span style="background:var(--sunshine);color:var(--ink)">דיו על שמש</span>
-    <span style="background:var(--pink);color:var(--ink)">דיו על ורוד</span>
-    <span style="background:var(--tomato);color:var(--paper-light)">נייר על עגבנייה</span>
-    <span style="background:var(--teal);color:var(--paper-light)">נייר על טורקיז</span>
-    <span style="background:var(--navy);color:var(--paper-light)">נייר על נייבי</span>
-  </div>
-</main>
-</body>
+      <h2>הרשת בצבע</h2>
+      <p>דוגמה סטטית בצבע המדור טורקיז. העמודה הראשונה מימין, כמו ברשת האמיתית.</p>
+      <div class="demo">
+        <div class="frame">
+          <div class="grid">
+            <div class="cell clue">חיה<br />עם קוץ<i style="left: 3px; bottom: 1px">◀</i></div>
+            <div class="cell hl cursor pen">ק</div>
+            <div class="cell hl pen">פ</div>
+            <div class="cell hl pencil">ו</div>
+            <div class="cell hl pen">ד</div>
+
+            <div class="cell block"></div>
+            <div class="cell clue">צבע<br />השמיים<i style="left: 3px; bottom: 1px">◀</i></div>
+            <div class="cell right pen">כ</div>
+            <div class="cell wrong pen">ת</div>
+            <div class="cell pen">ל</div>
+
+            <div class="cell clue">עיר<br />בצפון<i style="right: 3px; bottom: 1px">▼</i></div>
+            <div class="cell"></div>
+            <div class="cell block"></div>
+            <div class="cell pencil">נ</div>
+            <div class="cell block"></div>
+
+            <div class="cell block"></div>
+            <div class="cell"></div>
+            <div class="cell clue">פרי<br />קיץ<i style="left: 3px; bottom: 1px">◀</i></div>
+            <div class="cell pen">ע</div>
+            <div class="cell"></div>
+          </div>
+        </div>
+        <div class="legend">
+          <div>
+            <span class="dot" style="background: color-mix(in srgb, var(--section) 25%, var(--paper-light))"></span
+            >משבצת הגדרה: צבע המדור ב-25%, טקסט נייבי
+          </div>
+          <div><span class="dot" style="background: var(--paper-light)"></span>משבצת תשובה: נייר בהיר</div>
+          <div><span class="dot" style="background: var(--navy)"></span>חסם: נייבי מלא</div>
+          <div><span class="dot" style="background: var(--sunshine)"></span>המילה הפעילה: שמש</div>
+          <div>
+            <span
+              class="dot"
+              style="background: var(--paper-light); outline: 3px solid var(--tomato); outline-offset: -5px"
+            ></span
+            >משבצת הסמן: מסגרת עגבנייה עבה
+          </div>
+          <div><span class="dot" style="background: var(--navy)"></span>אות בעט: נייבי</div>
+          <div><span class="dot" style="background: var(--pencil)"></span>אות בעיפרון: אפור-ירקרק, קטנה וקלה יותר</div>
+          <div>
+            <span class="dot" style="background: color-mix(in srgb, var(--tomato) 28%, var(--paper-light))"></span>שגיאה
+            בבדיקה: גוון עגבנייה וקו מקווקו, לא רק צבע
+          </div>
+          <div>
+            <span class="dot" style="background: color-mix(in srgb, var(--teal) 35%, var(--paper-light))"></span>נכון
+            בבדיקה: גוון טורקיז, הבזק של שנייה
+          </div>
+        </div>
+      </div>
+
+      <h2>רכיבים</h2>
+      <p>כפתורים שטוחים עם צל קשיח שמתיישר בלחיצה. תגי שחקנים בצבעי המוסף. חותמת הפתרון היא הרגע הרועש היחיד.</p>
+      <div class="row" style="margin-bottom: 22px">
+        <button class="btn">התחל לפתור</button>
+        <button class="btn t">פרסם</button>
+        <button class="btn s">הצצה</button>
+      </div>
+      <div class="row" style="margin-bottom: 26px">
+        <span class="player" style="background: var(--pink)">מיכל</span>
+        <span class="player" style="background: var(--sky)">42</span>
+        <span class="player" style="background: var(--sunshine)">דני</span>
+        <span class="player" style="background: var(--teal); color: var(--paper-light)">17</span>
+      </div>
+      <div class="stamp">נפתר!</div>
+
+      <h2>כללי שימוש</h2>
+      <ul class="rules">
+        <li><b>צבע מדור אחד בכל אזור מסך.</b> לא משתמשים בכל חמשת צבעי הכתבה יחד, חוץ מבתגי שחקנים ובחגיגת הפתרון.</li>
+        <li><b>אותיות והגדרות</b> תמיד דיו או נייבי על רקע בהיר. שמש וורוד משמשים כרקע בלבד, אף פעם לא כצבע טקסט.</li>
+        <li><b>כותרת על שמיים, ורוד ושמש</b> בדיו. על עגבנייה, טורקיז ונייבי בנייר בהיר.</li>
+        <li><b>משמעות לא עוברת בצבע בלבד.</b> שגיאה מקבלת גם קו מקווקו, והדגשת מילה פעילה מלווה במסגרת הסמן.</li>
+        <li><b>בלי מעברי צבע</b> ובלי טשטוש צללים. צל תמיד קשיח, בהיסט של 4px.</li>
+      </ul>
+
+      <h2>קונטרסט טקסט</h2>
+      <p>דוגמאות הקריאות הנפוצות. לבדוק מול ‎WCAG AA‎ לפני הטמעה סופית.</p>
+      <div class="contrast">
+        <span style="background: var(--paper-light); color: var(--ink)">דיו על נייר בהיר</span>
+        <span style="background: color-mix(in srgb, var(--section) 25%, var(--paper-light)); color: var(--navy)"
+          >נייבי על גוון מדור</span
+        >
+        <span style="background: var(--sunshine); color: var(--ink)">דיו על שמש</span>
+        <span style="background: var(--pink); color: var(--ink)">דיו על ורוד</span>
+        <span style="background: var(--tomato); color: var(--paper-light)">נייר על עגבנייה</span>
+        <span style="background: var(--teal); color: var(--paper-light)">נייר על טורקיז</span>
+        <span style="background: var(--navy); color: var(--paper-light)">נייר על נייבי</span>
+      </div>
+    </main>
+  </body>
 </html>

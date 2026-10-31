@@ -107,8 +107,10 @@ function report(name, board) {
   const { warnings } = result
   // --legacy: skip the Hebrew-only answer rule so old English boards (board-1) still pass.
   const errors = legacy ? result.errors.filter((e) => e.rule !== 'answer-charset') : result.errors
-  const line = (kind) => ({ rule, placementId, message }) =>
-    console.log(`  ${kind} [${rule}]${placementId ? ` ${placementId}:` : ''} ${message}`)
+  const line =
+    (kind) =>
+    ({ rule, placementId, message }) =>
+      console.log(`  ${kind} [${rule}]${placementId ? ` ${placementId}:` : ''} ${message}`)
   console.log(`${name}${board.id ? ` (${board.id})` : ''}: ${errors.length ? 'FAILED' : 'OK'}`)
   errors.forEach(line('error'))
   warnings.forEach(line('warn '))
