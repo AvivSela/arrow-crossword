@@ -25,7 +25,9 @@ const BUTTON = { fontSize: 14, padding: '4px 10px', borderRadius: 6, border: '1p
 const INPUT = { fontSize: 16, padding: '4px 8px', borderRadius: 6, border: '1px solid #1a1a1a', boxSizing: 'border-box' }
 
 const localKey = (id) => `author:draft:${id}`
-const sameContent = (a, b) => JSON.stringify(toRow(a)) === JSON.stringify(toRow(b))
+// toRow omits a pending placement's text, so compare the working snapshots as well.
+const sameContent = (a, b) =>
+  JSON.stringify([toRow(a), a.placements.map((p) => p.snapshot)]) === JSON.stringify([toRow(b), b.placements.map((p) => p.snapshot)])
 
 function readLocal(id) {
   try {

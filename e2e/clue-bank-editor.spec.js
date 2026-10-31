@@ -26,7 +26,7 @@ const draftStubs = (placements, { bank = [], created = [sunClue] } = {}) => {
   }
 }
 
-const pending = [{ clueCellPos: { r: 0, c: 0 }, path, clue: '', answer: '' }]
+const pending = [{ clueCellPos: { r: 0, c: 0 }, path }]
 
 async function typePair(page, clue, answer) {
   await page.getByRole('button', { name: /^Clue 1 of 1/ }).click()
@@ -104,6 +104,21 @@ test('an uncommitted placement blocks publish; committing enables it', async ({ 
   await expect(page.getByText(/\[clue-uncommitted\]/)).toHaveCount(0)
   await expect(page.getByText('Saved', { exact: true })).toBeVisible()
   await expect(publish).toBeEnabled()
+})
+
+test('uncommitted text is not sent to the server but is restored from the local copy after a reload', async ({ page }) => {
+  await fakeSignIn(page)
+  const seen = await stubSupabase(page, draftStubs(pending))
+  await page.goto('/author/b1')
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: /^Clue 1 of 1/ }).click()
+  await page.getByPlaceholder('clue', { exact: true }).fill('כוכב יום')
+  await page.reload() // before the 1.5s autosave, so the local copy is still marked dirty
+  await expect(page.getByText('Restore them')).toBeVisible()
+  await page.getByRole('button', { name: 'Restore them' }).click()
+  await page.getByRole('button', { name: /^Clue 1 of 1/ }).click()
+  await expect(page.getByPlaceholder('clue', { exact: true })).toHaveValue('כוכב יום')
+  await expect.poll(() => lastBoardPatch(seen)?.body.placements[0]).toEqual({ clueCellPos: { r: 0, c: 0 }, path })
 })
 
 test('a clueId missing from the bank loads blank with the usual errors, no crash', async ({ page }) => {

@@ -1,8 +1,8 @@
 // Maps between a `boards` row and the editor's draft. Pure (no Supabase import) so
 // scripts/draft-roundtrip.mjs can run it under plain Node.
 //
-// Stored draft placement: { clueCellPos, path, clueId } (text lives in the clue bank), or,
-// until the inline path is removed, { clueCellPos, path, clue, answer } (inline text).
+// Stored draft placement: { clueCellPos, path, clueId } (text lives in the clue bank), or
+// { clueCellPos, path } while the clue is still pending (uncommitted text is not on the server).
 // Editor placement:       { clueCellPos, path, snapshot: { clue, answer }, clueId? }.
 // A published row's placements already carry `snapshot`, so fromRow reads those too
 // (that is how a published board opens read-only).
@@ -29,7 +29,7 @@ export function fromRow(row, bank) {
       }
       return {
         ...base,
-        snapshot: { clue: p.snapshot?.clue ?? p.clue ?? '', answer: p.snapshot?.answer ?? p.answer ?? '' },
+        snapshot: { clue: p.snapshot?.clue ?? '', answer: p.snapshot?.answer ?? '' },
       }
     }),
   }
@@ -45,7 +45,7 @@ export function toRow(draft) {
     placements: draft.placements.map((p) =>
       p.clueId != null
         ? { clueCellPos: p.clueCellPos, path: p.path, clueId: p.clueId }
-        : { clueCellPos: p.clueCellPos, path: p.path, clue: p.snapshot.clue, answer: p.snapshot.answer },
+        : { clueCellPos: p.clueCellPos, path: p.path },
     ),
   }
 }

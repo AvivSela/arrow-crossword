@@ -27,16 +27,17 @@ const draft = {
   ],
 }
 
+// B8 AC1: a pending placement (no clueId) is written as exactly { clueCellPos, path }, no text.
 const row = toRow(draft)
 assert.deepEqual(Object.keys(row).sort(), ['cells', 'cols', 'placements', 'rows', 'title'])
-assert.deepEqual(Object.keys(row.placements[0]).sort(), ['answer', 'clue', 'clueCellPos', 'path'])
-assert.equal(row.placements[0].clue, 'מילת ברכה')
+for (const p of row.placements) assert.deepEqual(Object.keys(p).sort(), ['clueCellPos', 'path'])
 
-// The id is not a writable column, so it comes back from the row that was loaded.
-assert.deepEqual(fromRow({ id: draft.id, ...row }), draft)
+// B8 AC2: legacy inline fields on a stored row are ignored; the placement loads blank.
+const legacy = { id: draft.id, ...row, placements: draft.placements.map((p) => ({ clueCellPos: p.clueCellPos, path: p.path, clue: p.snapshot.clue, answer: p.snapshot.answer })) }
+for (const p of fromRow(legacy).placements) assert.deepEqual(p.snapshot, { clue: '', answer: '' })
 
-// A published row (frozen snapshots) reads into the same editor shape.
-const published = { id: 'b-x', ...row, placements: row.placements.map((p, i) => ({ id: `p${i + 1}`, clueCellPos: p.clueCellPos, path: p.path, snapshot: { clue: p.clue, answer: p.answer, length: p.path.length } })) }
+// B8 AC3: a published row (frozen snapshots) still reads into the editor shape.
+const published = { id: 'b-x', ...row, placements: draft.placements.map((p, i) => ({ id: `p${i + 1}`, clueCellPos: p.clueCellPos, path: p.path, snapshot: { clue: p.snapshot.clue, answer: p.snapshot.answer, length: p.path.length } })) }
 assert.deepEqual(fromRow(published).placements, draft.placements)
 
 // Fork (B5): a published row becomes a draft row whose placements are { clueCellPos, path, clueId },
@@ -73,15 +74,15 @@ const linked = {
   placements: [
     { ...draft.placements[0], clueId: 'c-1' },
     { ...draft.placements[1], clueId: 'c-2' },
-    draft.placements[2], // pending: still inline
+    draft.placements[2], // pending
   ],
 }
 
-// AC4: a linked placement is written as exactly { clueCellPos, path, clueId }; a pending one stays inline.
+// AC4: a linked placement is written as exactly { clueCellPos, path, clueId }; a pending one carries no text.
 const linkedRow = toRow(linked)
 assert.deepEqual(Object.keys(linkedRow.placements[0]).sort(), ['clueCellPos', 'clueId', 'path'])
 assert.equal(linkedRow.placements[0].clueId, 'c-1')
-assert.deepEqual(Object.keys(linkedRow.placements[2]).sort(), ['answer', 'clue', 'clueCellPos', 'path'])
+assert.deepEqual(Object.keys(linkedRow.placements[2]).sort(), ['clueCellPos', 'path'])
 
 // AC1: stored clueId in the bank -> snapshot filled from the bank, clueId kept.
 assert.deepEqual(fromRow({ id: draft.id, ...linkedRow }, bank), linked)
