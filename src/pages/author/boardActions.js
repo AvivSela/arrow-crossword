@@ -4,13 +4,7 @@ import { supabase } from '../../supabaseClient'
 import { forkRow } from '../../boardDrafts'
 import { findOrCreateClues } from '../../clueBank'
 import { pairKey } from '../../clueBankRules'
-
-export function insertErrorMessage(e) {
-  if (e.code === '54000' || /board limit/i.test(e.message ?? '')) {
-    return 'You have reached the limit of 50 boards. Delete a draft to make room.'
-  }
-  return e.message
-}
+import { insertErrorMessage } from '../../supabaseErrors'
 
 // Reads a published board and inserts a copy as a new draft whose placements point into the
 // forker's own bank (find-or-create per distinct pair). Not atomic: if the insert fails, the

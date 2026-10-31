@@ -73,15 +73,15 @@ function Loader({ boardId }) {
 
   useEffect(() => {
     let active = true
-    Promise.all([supabase.from('boards').select('*').eq('id', boardId).single(), listAllForResolution()]).then(
-      ([board, bank]) => {
+    Promise.all([supabase.from('boards').select('*').eq('id', boardId).single(), listAllForResolution()])
+      .then(([board, bank]) => {
         if (!active) return
         if (board.error?.code === 'PGRST116')
           setState({ phase: 'missing' }) // zero rows (RLS hides foreign drafts)
         else if (board.data && bank.data) setState({ phase: 'ready', row: board.data, bank: bank.data })
         else setState({ phase: 'error' })
-      }
-    )
+      })
+      .catch(() => active && setState({ phase: 'error' }))
     return () => {
       active = false
     }

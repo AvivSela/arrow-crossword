@@ -8,6 +8,7 @@ import { usePlayers } from './usePlayers'
 import SolvedOverlay from './SolvedOverlay'
 import SessionMenu from './SessionMenu'
 import { useStartSession } from './sessions'
+import { watchWrite } from './supabaseErrors'
 import {
   analyzeBoard,
   cellKey,
@@ -64,6 +65,8 @@ function Solver({ boardId, sessionId }) {
   const [active, setActive] = useState(null) // { pid, i }
   const [completedAt, setCompletedAt] = useState(null)
   const [dismissed, setDismissed] = useState(false)
+  // Set when a write to the session fails, so the player knows the last change may not have synced.
+  const [syncError, setSyncError] = useState(false)
   const { start: playAgain, starting: playingAgain, failed: playAgainFailed } = useStartSession(boardId)
   const inputRef = useRef(null)
   const { name: myName, clientId, others, rename, notice } = usePlayers(sessionId)
@@ -74,19 +77,21 @@ function Solver({ boardId, sessionId }) {
     Promise.all([
       supabase.from('boards').select('*').eq('id', boardId).eq('status', 'published').maybeSingle(),
       supabase.from('solver_sessions').select('*').eq('id', sessionId).maybeSingle(),
-    ]).then(([boardRes, sessionRes]) => {
-      if (cancelled) return
-      if (boardRes.error || sessionRes.error) return setStatus('error')
-      if (!boardRes.data) return setStatus('no-board')
-      // A session only exists on its own board; a mismatched URL is "not found".
-      if (!sessionRes.data || sessionRes.data.board_id !== boardId) return setStatus('no-session')
-      setBoard(boardRes.data)
-      setFilled(sessionRes.data.filled_cells)
-      setPencil(sessionRes.data.pencil_cells ?? {})
-      setChecked(sessionRes.data.checked_cells ?? {})
-      setCompletedAt(sessionRes.data.completed_at)
-      setStatus('ready')
-    })
+    ])
+      .then(([boardRes, sessionRes]) => {
+        if (cancelled) return
+        if (boardRes.error || sessionRes.error) return setStatus('error')
+        if (!boardRes.data) return setStatus('no-board')
+        // A session only exists on its own board; a mismatched URL is "not found".
+        if (!sessionRes.data || sessionRes.data.board_id !== boardId) return setStatus('no-session')
+        setBoard(boardRes.data)
+        setFilled(sessionRes.data.filled_cells)
+        setPencil(sessionRes.data.pencil_cells ?? {})
+        setChecked(sessionRes.data.checked_cells ?? {})
+        setCompletedAt(sessionRes.data.completed_at)
+        setStatus('ready')
+      })
+      .catch(() => !cancelled && setStatus('error'))
 
     const channel = supabase
       .channel(`session-${sessionId}`)
@@ -121,7 +126,7 @@ function Solver({ boardId, sessionId }) {
   // session is already stamped; a failure retries on the next change.
   useEffect(() => {
     // rpc() is a lazy builder: the request only goes out once it's awaited/then'd.
-    if (needsStamp) supabase.rpc('mark_completed', { p_session_id: sessionId }).then(() => {})
+    if (needsStamp) watchWrite('mark_completed', supabase.rpc('mark_completed', { p_session_id: sessionId }))
   }, [needsStamp, sessionId])
 
   // Drops the marks this client still owes a clear for (also run on unmount so none are left behind).
@@ -131,9 +136,12 @@ function Solver({ boardId, sessionId }) {
     pendingWrong.current.clear()
     if (!keys.length) return
     setChecked((prev) => Object.fromEntries(Object.entries(prev).filter(([k]) => !keys.includes(k))))
-    supabase
-      .rpc('set_checked_cells', { p_session_id: sessionId, p_keys: [], p_scope: keys })
-      .then(({ error }) => error && console.error('set_checked_cells failed', error))
+    watchWrite(
+      'set_checked_cells',
+      supabase.rpc('set_checked_cells', { p_session_id: sessionId, p_keys: [], p_scope: keys }),
+      () => setSyncError(true),
+      () => setSyncError(false)
+    )
   }
   const clearWrongRef = useRef(clearWrong)
   clearWrongRef.current = clearWrong
@@ -195,9 +203,12 @@ function Solver({ boardId, sessionId }) {
       // A guess never overwrites a committed letter (the server ignores it too).
       if (filled[key]) return
       setPencil(({ [key]: _prev, ...rest }) => (letter ? { ...rest, [key]: letter } : rest))
-      supabase
-        .rpc('set_pencil_cell', { p_session_id: sessionId, p_key: key, p_letter: letter })
-        .then(({ error }) => error && console.error('set_pencil_cell failed', error))
+      watchWrite(
+        'set_pencil_cell',
+        supabase.rpc('set_pencil_cell', { p_session_id: sessionId, p_key: key, p_letter: letter }),
+        () => setSyncError(true),
+        () => setSyncError(false)
+      )
       return
     }
     // A pen write (or clear) replaces any pencil letter, as set_cell does server-side.
@@ -206,10 +217,13 @@ function Solver({ boardId, sessionId }) {
     // Per-cell write via set_cell (atomic jsonb merge) so concurrent typing in
     // different cells can't clobber each other. An empty letter clears the key.
     setFilled(({ [key]: _prev, ...rest }) => (letter ? { ...rest, [key]: letter } : rest))
-    // .then() is required: rpc() is a lazy builder and sends nothing until then'd.
-    supabase
-      .rpc('set_cell', { p_session_id: sessionId, p_key: key, p_letter: letter })
-      .then(({ error }) => error && console.error('set_cell failed', error))
+    // watchWrite awaits the lazy rpc() builder, which sends nothing until then'd.
+    watchWrite(
+      'set_cell',
+      supabase.rpc('set_cell', { p_session_id: sessionId, p_key: key, p_letter: letter }),
+      () => setSyncError(true),
+      () => setSyncError(false)
+    )
   }
 
   // Keys the Check/Reveal menus act on: the cursor cell or the whole active word.
@@ -241,9 +255,12 @@ function Solver({ boardId, sessionId }) {
     wrong.forEach((k) => pendingWrong.current.add(k))
     clearTimeout(wrongTimer.current)
     if (pendingWrong.current.size) wrongTimer.current = setTimeout(clearWrong, 3000)
-    supabase
-      .rpc('set_checked_cells', { p_session_id: sessionId, p_keys: wrong, p_scope: keys })
-      .then(({ error }) => error && console.error('set_checked_cells failed', error))
+    watchWrite(
+      'set_checked_cells',
+      supabase.rpc('set_checked_cells', { p_session_id: sessionId, p_keys: wrong, p_scope: keys }),
+      () => setSyncError(true),
+      () => setSyncError(false)
+    )
     setMenu(null)
     focusInput()
   }
@@ -458,6 +475,11 @@ function Solver({ boardId, sessionId }) {
           </div>
         )}
       </div>
+      {syncError && (
+        <p dir="rtl" role="alert" style={{ margin: 0, fontSize: 14 }}>
+          לא הצלחנו לשמור את השינוי האחרון. בדקו את החיבור ונסו שוב.
+        </p>
+      )}
       {notice && (
         <p dir="rtl" role="status" style={{ margin: 0, fontSize: 14 }}>
           {notice}

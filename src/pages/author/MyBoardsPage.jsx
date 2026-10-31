@@ -8,7 +8,8 @@ import { supabase } from '../../supabaseClient'
 import { MAX_SIZE } from '../../boardRender'
 import { blankCells } from './boardCells'
 import { Message } from '../Message'
-import { forkBoard, insertErrorMessage } from './boardActions'
+import { forkBoard } from './boardActions'
+import { insertErrorMessage } from '../../supabaseErrors'
 
 const BUTTON = {
   fontSize: 14,
@@ -227,6 +228,7 @@ export default function MyBoardsPage({ localEditorLink }) {
         if (e) setError(e.message)
         else setBoards(data)
       })
+      .catch((e) => active && setError(e.message ?? "Couldn't load your boards."))
     return () => {
       active = false
     }

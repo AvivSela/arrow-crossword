@@ -14,6 +14,7 @@ export default function HomePage() {
       .eq('listed', true)
       .order('id')
       .then(({ data, error }) => (error ? setFailed(true) : setBoards(data)))
+      .catch(() => setFailed(true))
   }, [])
 
   if (failed) return <Message retry>Couldn't load puzzles.</Message>

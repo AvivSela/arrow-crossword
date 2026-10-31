@@ -48,6 +48,7 @@ function Landing({ boardId }) {
         setBoard(data)
         setStatus('ready')
       })
+      .catch(() => setStatus('error'))
   }, [boardId])
 
   if (status === 'loading') return <Message>Loading…</Message>
