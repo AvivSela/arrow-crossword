@@ -31,7 +31,7 @@ Update this table in the same commit as the story it describes. Values: `todo`, 
 | Q19 | Base schema migration `0000` | none | blocked: needs user schema comparison (file written, see git log "Add base schema migration 0000") |
 | Q20 | Trim `CLAUDE.md` status paragraph | none | done (see git log "Trim CLAUDE.md status paragraph") |
 | Q21 | `npm run quality` script | Q2, Q4, Q9, Q11 | done (see git log "Add quality script") |
-| Q22 | GitHub Actions CI | Q21 | todo |
+| Q22 | GitHub Actions CI | Q21 | blocked: needs user first green run on GitHub (file written, see git log "Add GitHub Actions CI") |
 | Q23 | Weekly audit job and metrics log | Q22 | todo |
 
 Dropped from the original plan: the dedupe step (jscpd found 0.35%, not worth a story).
@@ -232,3 +232,4 @@ Every story, in addition to its own AC:
 - 2026-11-01 Q12 done: the user's visual check passed. Q13 is now unblocked.
 - 2026-11-01 Q13 code done, awaiting the user's check. New `src/components/Grid.jsx` (`Grid`, props only, no Supabase; the per-cell markup is inline in it, no separate `Cell`) holds the `.sv-grid` div with block/clue/answer cells, `Arrow`s and the two Q18 a11y disables (moved verbatim). The hidden input stays in `SessionPage.jsx` (it is a sibling in `.sv-frame`, not part of the grid). `SessionPage.jsx` 647 -> 578 lines; it has no `sv-cell` markup left. Lint, build, typecheck, knip, format:check, 76 unit tests and 31 e2e pass. Needs user: in a live session confirm typing, pencil letters, the Check tint and the solved overlay look and work as before. Q14 depends on Q13 only in code, so it may proceed once this is accepted.
 - 2026-11-01 Q21 done. `npm run quality` chains lint, format:check, typecheck, test:coverage, knip, build with `&&`. It does not run e2e (Q22 adds that in CI). Verified exit 0 on a clean tree and exit 1 at the lint step with a temporary unused-variable file (removed).
+- 2026-11-01 Q22 workflow written, awaiting the first GitHub run. `.github/workflows/ci.yml` runs on push and PR: checkout, Node 22 with npm cache, `npm ci`, `npm run quality`, `npx playwright install --with-deps chromium`, `npm run test:e2e`. No secrets. `actionlint` is not installed here, so it was only read through and Prettier-checked. Node 22 is a guess (no `engines` or `.nvmrc` in the repo). Needs user: push, open the Actions tab and report whether the run is green; Q23 depends on this.
