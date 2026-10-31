@@ -1,0 +1,214 @@
+# Code quality: stories
+
+Source plan: `docs/quality-plan.md`. Starting numbers: `docs/quality-baseline.md` (2026-10-31).
+
+Goal: catch quality problems automatically (format, lint, dead code, types, tests, CI) and shrink the two biggest components, without changing behaviour.
+
+## Status (the single source of truth for resuming)
+
+Update this table in the same commit as the story it describes. Values: `todo`, `done <commit>`, `blocked: <reason>`.
+
+| Story | Title | Depends on | Status |
+|---|---|---|---|
+| Q1 | Prettier + one reformat-only commit | none | todo |
+| Q2 | knip config and dead-code cleanup | Q1 | todo |
+| Q3 | Audit triage | none | todo |
+| Q4 | Complexity and size warnings | Q1 | todo |
+| Q5 | Accessibility lint | Q1 | todo |
+| Q6 | Vitest + port `validate-fixtures` | Q1 | todo |
+| Q7 | Port `draft-roundtrip` and author golden | Q6 | todo |
+| Q8 | Tests for `boardRender.js` | Q6 | todo |
+| Q9 | Coverage reporting and floor | Q7, Q8 | todo |
+| Q10 | Typecheck setup and shared typedefs | Q9 | todo |
+| Q11 | `@ts-check` on the pure modules | Q10 | todo |
+| Q12 | Extract `Arrow` from `SessionPage` | Q8 | todo |
+| Q13 | Extract grid and cell rendering | Q12 | todo |
+| Q14 | Extract toolbar (pencil, check, reveal) | Q13 | todo |
+| Q15 | Extract realtime/session hook | Q14 | todo |
+| Q16 | Split `BoardEditor.jsx` | Q9 | todo |
+| Q17 | Shared Supabase error handling | Q9 | todo |
+| Q18 | Fix a11y findings in the grid and toolbar | Q5, Q15 | todo |
+| Q19 | Base schema migration `0000` | none | todo |
+| Q20 | Trim `CLAUDE.md` status paragraph | none | todo |
+| Q21 | `npm run quality` script | Q2, Q4, Q9, Q11 | todo |
+| Q22 | GitHub Actions CI | Q21 | todo |
+| Q23 | Weekly audit job and metrics log | Q22 | todo |
+
+Dropped from the original plan: the dedupe step (jscpd found 0.35%, not worth a story).
+
+## Progress log
+
+Append one line per finished or blocked story: date, story, commit, anything the next session must know.
+
+- 2026-10-31 Q0 baseline recorded (`docs/quality-baseline.md`).
+
+## How to read a story
+
+- **Scope:** what to change, kept small enough for one commit (INVEST: independent where possible, small, testable).
+- **AC:** observable results, Given / When / Then, each checkable by a command or a short manual step.
+- **Needs user:** steps only the user can do (two browsers, Supabase editor). The agent stops and asks; it does not skip them.
+
+## Global definition of done
+
+Every story, in addition to its own AC:
+
+1. `npm run lint` reports 0 errors and 0 warnings.
+2. `npm run build` passes.
+3. `node scripts/author-golden.mjs | diff - scripts/author-golden.expected.txt` prints nothing, and `node scripts/validate-fixtures.mjs` and `node scripts/draft-roundtrip.mjs` pass (until Q7 retires them; after that `npm test` covers them).
+4. From Q6 on: `npm test` passes. From Q10 on: `npm run typecheck` passes.
+5. One commit per story on `main` (solo repo), message ends with the Co-Authored-By line, and the Status table and Progress log are updated in that same commit.
+6. No behaviour change unless the story says so. Refactor stories (Q12-Q16) change structure only.
+7. The story report lists the AC with pass/fail, the commands run, and anything not verified.
+
+---
+
+## Q1: Prettier + reformat-only commit
+
+**Scope:** add `prettier` and `eslint-config-prettier`; `.prettierrc` matching the existing style (check what the code already uses before choosing options); `format` and `format:check` scripts; `.prettierignore` for `dist/`, lockfile and generated SQL/expected files.
+**AC:**
+- Given the repo, when `npm run format:check` runs, then it exits 0.
+- Given the config, when `npm run lint` runs, then 0 errors, 0 warnings and no rule conflicts with Prettier.
+- Given the reformat, then it is its own commit containing only whitespace/style changes (`git diff -w --stat` is near-empty or explained), and the build and golden diff still pass.
+
+## Q2: knip config and dead-code cleanup
+
+**Scope:** add `knip` with a config listing the standalone scripts (`rls-smoke.mjs`, `test-connection.mjs`, `validate-board.mjs`, `scripts/*.mjs`, `e2e`, `eslint.config.js`) as entries; script `npm run knip`. Resolve the 4 unused exports (`direction`, `ARROWS`, `displayArrow`, `createSession`): remove the `export` if the symbol is only used in-file, delete it if unused, or list it in the knip config with a reason if Q8's tests will need it.
+**AC:**
+- Given the config, when `npm run knip` runs, then it exits 0.
+- Given the cleanup, then lint, build and the golden diff pass, and the app still creates sessions (e2e or a code read confirms `useStartSession` still works).
+
+## Q3: Audit triage
+
+**Scope:** run `npm audit`; apply only non-breaking fixes (`npm audit fix`, no `--force`); document the rest in `docs/quality-baseline.md` (package, severity, why it is dev-only or accepted). Do not move ESLint to 10 (CLAUDE.md).
+**AC:**
+- Given the result, then every remaining finding has a one-line note, and `npm run lint` and `npm run build` still pass.
+- Given `package.json`, then no major version changed.
+
+## Q4: Complexity and size warnings
+
+**Scope:** add `complexity` and `max-lines-per-function` (and `max-lines` per file) to `eslint.config.js` for `src/`, thresholds set just above today's worst case so lint stays at 0 warnings; note in the config comment that the numbers are meant to be lowered as Q12-Q16 land.
+**AC:**
+- Given the thresholds, when lint runs, then 0 warnings.
+- Given a function over the threshold (temporary check, not committed), then lint warns.
+
+## Q5: Accessibility lint
+
+**Scope:** add `eslint-plugin-jsx-a11y` (recommended). Fix easy findings; for findings that need Q18's grid/toolbar work, add an inline `eslint-disable-next-line` with a reason and list them in the Progress log for Q18.
+**AC:**
+- Given the plugin, when lint runs, then 0 errors and 0 warnings, and every disable has a reason.
+
+## Q6: Vitest + port `validate-fixtures`
+
+**Scope:** add `vitest`; `npm test` script; port `scripts/validate-fixtures.mjs` to `src/validateBoard.test.js` keeping each passing/failing case. Keep the old script until the port passes and covers the same cases, then delete it and update CLAUDE.md's mention.
+**AC:**
+- Given the port, when `npm test` runs, then every former fixture case is a named test and passes.
+- Given a deliberately broken rule (temporary), then the matching test fails.
+
+## Q7: Port `draft-roundtrip` and author golden
+
+**Scope:** port `scripts/draft-roundtrip.mjs` to `src/boardDrafts.test.js`; turn the author golden diff into a `boardSql.test.js` snapshot (reuse `scripts/author-golden.expected.txt` content as the expected value). Remove the old scripts and update CLAUDE.md commands.
+**AC:**
+- Given the ports, when `npm test` runs, then the roundtrip cases and the SQL snapshot pass with output identical to the old golden file.
+- Given a changed SQL output (temporary), then the snapshot test fails.
+
+## Q8: Tests for `boardRender.js`
+
+**Scope:** tests for `analyzeBoard`, `getCellInfo` (including `rtl: true`), `displayArrow`, `turnDirection` (down-then-left), two-clue cells with `slot` ordering, `expectedLetter`, `isSolved`, `MAX_SIZE`. Use small inline boards plus one real board shape from an `add_board_*.sql`.
+**AC:**
+- Given each exported function, then there is at least one passing, one failing/edge case.
+- Given the RTL rule, then a test asserts logical `left` displays mirrored and stored coordinates are unchanged.
+
+## Q9: Coverage reporting and floor
+
+**Scope:** `@vitest/coverage-v8`; `npm run test:coverage`; set a threshold of the coverage actually reached (rounded down) for `validateBoard.js`, `boardRender.js`, `boardDrafts.js`, `boardSql.js`; record numbers in the baseline doc.
+**AC:**
+- Given the threshold, when coverage runs, then it passes; given a lowered coverage (temporary), then it fails.
+
+## Q10: Typecheck setup and shared typedefs
+
+**Scope:** `typescript` dev dep, `jsconfig.json` (`checkJs: false`, `noEmit`), `npm run typecheck`, `src/types.js` with JSDoc typedefs for `Board`, `Cell`, `Placement`, `Draft`, `Snapshot`, taken from the spec and the real code, not guessed.
+**AC:**
+- Given the setup, when `npm run typecheck` runs, then it exits 0 with no file opted in yet.
+- Given the typedefs, then each field matches how `fromRow`/`toRow`/`analyzeBoard` actually use it (cite the lines in the report).
+
+## Q11: `@ts-check` on the pure modules
+
+**Scope:** add `// @ts-check` to `validateBoard.js`, `boardRender.js`, `boardDrafts.js`, `boardSql.js`, `clueBank.js`; fix errors with JSDoc, not casts to `any`. Real bugs found are reported in the Progress log, fixed only if trivially safe, otherwise left as a new todo.
+**AC:**
+- Given the five files, when `npm run typecheck` runs, then 0 errors; and `npm test` and the golden checks still pass.
+
+## Q12: Extract `Arrow` from `SessionPage`
+
+**Scope:** move the `Arrow` component and `BORDER_POINT` into `src/components/Arrow.jsx` unchanged. No visual change.
+**AC:**
+- Given the extraction, then `SessionPage.jsx` imports it and shrinks by the moved lines; lint, build, tests and e2e pass.
+- **Needs user:** one open session on a board with a bent arrow and a two-clue cell looks identical (360px and 1200px).
+
+## Q13: Extract grid and cell rendering
+
+**Scope:** move the grid and per-cell rendering (RTL container, clue halves, letter/pencil/check styling) into `src/components/Grid.jsx` (and a `Cell` if natural). Props in, no Supabase calls inside.
+**AC:**
+- Given the extraction, then `SessionPage.jsx` no longer contains cell markup; lint, build, tests, e2e pass.
+- **Needs user:** typing, pencil letters, check tint and the solved overlay still work.
+
+## Q14: Extract toolbar
+
+**Scope:** move the pencil toggle, בדיקה/חשיפה menus and related handlers into `src/components/SolverToolbar.jsx`.
+**AC:**
+- Given the extraction, then Alt+P still toggles pencil, check/reveal act on the cursor cell and active word; lint, build, tests, e2e pass.
+- **Needs user:** check and reveal verified in a live session.
+
+## Q15: Extract realtime/session hook
+
+**Scope:** move the session load, `postgres_changes` subscription, and `set_cell`/`set_pencil_cell`/`set_checked_cells`/`mark_completed` calls into `src/useSessionState.js`. `SessionPage.jsx` becomes composition only.
+**AC:**
+- Given the extraction, then `SessionPage.jsx` is under 200 lines, and lint, build, tests, e2e pass.
+- **Needs user:** two browsers/profiles on the same session see each other's letters within ~2s; presence chips still appear.
+
+## Q16: Split `BoardEditor.jsx`
+
+**Scope:** separate grid editing, clue form and validation list into components within `src/pages/author/`, keeping the controlled `{ value, onChange, readOnly, children }` interface.
+**AC:**
+- Given the split, then no file in `src/pages/author/` exceeds the Q4 cap, the author golden/tests and e2e pass, and `readOnly` still disables every editing control.
+
+## Q17: Shared Supabase error handling
+
+**Scope:** grep every `supabase` call for ignored `error` or unhandled rejections; add one helper (extend `insertErrorMessage`'s pattern) and use it; list calls deliberately left as is.
+**AC:**
+- Given the grep, then the report lists every call and its handling; given a failing call (stubbed in e2e), then the user sees a message, not a silent failure.
+
+## Q18: Fix a11y findings in the grid and toolbar
+
+**Scope:** work through the disables left by Q5 and add labels/roles/keyboard operation to the grid and toolbar, without changing how Hebrew RTL typing works.
+**AC:**
+- Given the grid and toolbar, then lint a11y disables from Q5 are gone or re-justified, and **Needs user:** keyboard-only play still works in Hebrew.
+
+## Q19: Base schema migration `0000`
+
+**Scope:** write `supabase/migrations/0000_base_schema.sql` for `boards` and `solver_sessions` (from the MVP guide Step 2 plus `add_session_sharing.sql`, `add_pencil_cells.sql`, `add_check_marks.sql`), idempotent, header comment in the `0003` style. Do not run it.
+**AC:**
+- Given the file, then it is safe to run twice by reading; **Needs user:** compare with the live schema in the Supabase editor (`information_schema.columns`) and report differences.
+
+## Q20: Trim `CLAUDE.md` status paragraph
+
+**Scope:** split the dense "Current implementation status" and "Data flow" text into short sections; move detail into `docs/`. Keep every fact (nothing deleted without a new home).
+**AC:**
+- Given the edit, then a checklist of every command and rule in the old text is shown mapped to its new location.
+
+## Q21: `npm run quality` script
+
+**Scope:** one script running lint, `format:check`, `typecheck`, `test:coverage`, `knip`, build in order, stopping on first failure.
+**AC:**
+- Given a clean tree, when `npm run quality` runs, then exit 0; given a lint error (temporary), then it exits non-zero at the lint step.
+
+## Q22: GitHub Actions CI
+
+**Scope:** `.github/workflows/ci.yml` on push and PR: Node setup, `npm ci`, `npm run quality`, Playwright chromium install, `npm run test:e2e`. No secrets (e2e stubs Supabase; the dummy env is in the Playwright config).
+**AC:**
+- Given the workflow, then it validates (`actionlint` or a read-through) and **Needs user:** first run on GitHub is green (the user pushes and reports).
+
+## Q23: Weekly audit job and metrics log
+
+**Scope:** a scheduled workflow for `npm audit` and `npm outdated`; a script `scripts/quality-metrics.mjs` appending date, lint warnings, coverage, largest file lines, bundle size to `docs/quality-log.csv`.
+**AC:**
+- Given the script, when run, then one new CSV row is appended with all columns filled.
