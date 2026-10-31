@@ -1,22 +1,10 @@
 -- Clue Bank: flat, reusable library of {clue, answer} pairs, independent of any board.
 -- See "Arrow Crossword — Board Design Spec.md" § Data model: Clue Bank.
 --
--- Schema-only addition: no board's placements reference this table yet
--- (board-1 keeps its baked-in placement.snapshot), and there is no
--- authoring UI to write to it — entries are managed via the SQL editor
--- until that UI exists.
---
--- RLS below only grants SELECT; there is no INSERT/UPDATE/DELETE policy,
--- so writes are only possible via the SQL editor / service role today —
--- by design, not an oversight. When an authoring UI is built, adding
--- write policies is a real access-control decision, not a formality:
--- this project has no auth system at all yet (no supabase.auth usage
--- anywhere), and the one existing "writable table" precedent
--- (solver_sessions) uses fully open anon-write policies, which is fine
--- for that table's ephemeral per-board session state but would let
--- anyone with the anon key deface the clue_bank — a permanent library
--- shared across every board. Don't copy that pattern here without
--- deciding how writes should actually be gated (likely requires auth).
+-- HISTORY: this is the original schema, with an open-read policy and no write
+-- policy. 0005_clue_bank_owner.sql supersedes it: the bank is per-author private
+-- (owner_id, owner-only select/insert/update RLS, no delete, immutable answer,
+-- archived_at). Run 0005 after this file; see docs/clue-bank-stories.md.
 
 create table clue_bank (
   id text primary key,

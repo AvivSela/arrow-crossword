@@ -1,8 +1,10 @@
 # Clue bank: migration plan and stories
 
+**Status: completed 2026-10-31 (B10 skipped, optional).** Commits: B1 `8672507`, B2 `57be398`, B3 `40f8fd2`, B4 `fcdc64a`, B5 `19bf05e`, B6 `6b95707`, B7 `ed12da6`, B8 `a719c2a`, B9 the commit after it in `git log`. The sections below are the plan as written; "Where we are" is the starting point, kept as history.
+
 Goal: let an author reuse a `{clue, answer}` across boards. Every clue lives in `clue_bank`, and a draft placement points to it with `clueId`. Published boards keep reading a frozen `snapshot`, so nothing a solver sees changes after publish.
 
-## Where we are
+## Where we are (history: the state before B1)
 
 - `clue_bank` exists (`0001`) but nothing uses it. It has no owner, is readable by everyone, and has no write policy.
 - A draft placement is stored inline: `{ clueCellPos, path, clue, answer }` (`toRow` in `src/boardDrafts.js`).

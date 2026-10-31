@@ -138,11 +138,11 @@ update boards set owner_id = '<your-auth-uid>' where id in ('board-1', 'board-2'
 
 ### Draft and published shapes
 
-A draft keeps the editor's inline text: `{ clueCellPos, path, clue, answer }`. A published placement is the spec shape with a frozen snapshot: `{ id, clueCellPos, path, snapshot: { clue, answer, length } }`. Ids are `p1..pN` in array order, as `AuthorPage` already derives them. The renderer reads only `snapshot`.
+A draft placement is `{ clueCellPos, path, clueId }` (text lives in the author's clue bank; a pending clue is saved as `{ clueCellPos, path }`). A published placement is the spec shape with a frozen snapshot: `{ id, clueCellPos, path, snapshot: { clue, answer, length } }`. Ids are `p1..pN` in array order, as `AuthorPage` already derives them. The renderer reads only `snapshot`.
 
 ### `publish_board`: the only way to reach `published`
 
-`publish_board` ships as its own migration, `supabase/migrations/0003_publish_board.sql`, so `0002` stays unchanged once it has been run.
+`publish_board` ships as its own migration, `supabase/migrations/0003_publish_board.sql`, so `0002` stays unchanged once it has been run. The SQL below is the original (history): `0006` made it resolve `clueId` from the caller's own bank (archived allowed, provenance `clueId` kept on the placement) and `0008` removed the inline fallback, so today every placement must carry a resolvable `clueId`.
 
 ```sql
 create or replace function publish_board(p_board_id text)
@@ -194,7 +194,7 @@ Any client-supplied `snapshot` or `id` is ignored. `revoke ... from public` alon
 ### Edit flow and why there is no unpublish
 
 - **To change a live board:** Fork, edit, Publish. The old board stays published (unlisted or listed), so existing session URLs keep working. To retire it, take it down in the SQL editor (section 5).
-- **Fork is client-side:** read the published board, insert a draft whose placements use `snapshot.clue/answer` as inline text. It needs no RPC, since the source is public and the insert is an ordinary own-draft insert. The 50-board quota applies.
+- **Fork is client-side:** read the published board, insert a draft whose placements point (`clueId`) at the forker's own bank entries, created by find-or-create from the snapshot's clue/answer pairs (a fork never points into someone else's bank). It needs no RPC, since the source is public and the insert is an ordinary own-draft insert. The 50-board quota applies.
 - **The lock is enforced in the database:** `boards_update_own_draft` requires the *existing* row to be a draft, so no client call can modify a published row, and `publish_board` is the only writer.
 - **Why a lock at all:** `filled_cells` is keyed `"r,c"`, so any geometry or letter edit silently corrupts every existing session.
 - **"I published too early":** fork it (the original stays as an unlisted orphan, which costs nothing). With no unpublish there is no race with `set_cell` and no "has progress" logic.
@@ -303,7 +303,7 @@ Also check that a JWT with `"is_anonymous": true` is refused by every write poli
 ## 7. Deliberately left out
 
 - **Server-side `validate_board` and the parity test.** Reinstate if listed-by-default or untrusted clients ever matter.
-- **Clue bank ownership and `clueId`** (orphan handling, bank manager UI). Nothing references the bank today, and the table stays read-only for `anon`, as in `0001`. When authoring needs it, design it as its own slice: per-author private entries with `owner_id` and RLS, and `publish_board` resolving `clueId` from the caller's own bank only.
+- **Clue bank ownership and `clueId`** (orphan handling, bank manager UI). Done: see `docs/clue-bank-stories.md` and migrations `0005`-`0008`. The bank is per-author private (`owner_id`, owner-only RLS), the answer is immutable, entries are archived rather than deleted, and drafts relink on edit; the manager UI is `/author/clues` and `src/clueBank.js` is the only code that queries the table. (History: originally nothing referenced the bank and `0001` made it read-only.)
 - `unpublish_board`, `archive_board` and `fork_board` RPCs, the `archived` status and the `forked_from` column. Retire by taking a board down; fork on the client.
 - Publish rate limits, draft/published count quotas, bank quotas.
 - Allowlists, profiles, bylines, in-app reports, an admin UI, co-authoring, draft playtest, version history, hiding `owner_id`, closing session enumeration, a migration runner.
