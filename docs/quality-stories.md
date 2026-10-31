@@ -17,7 +17,7 @@ Update this table in the same commit as the story it describes. Values: `todo`, 
 | Q5 | Accessibility lint | Q1 | done 16400bf |
 | Q6 | Vitest + port `validate-fixtures` | Q1 | done 11c327f |
 | Q7 | Port `draft-roundtrip` and author golden | Q6 | done 70a9caf |
-| Q8 | Tests for `boardRender.js` | Q6 | todo |
+| Q8 | Tests for `boardRender.js` | Q6 | done (this commit) |
 | Q9 | Coverage reporting and floor | Q7, Q8 | todo |
 | Q10 | Typecheck setup and shared typedefs | Q9 | todo |
 | Q11 | `@ts-check` on the pure modules | Q10 | todo |
@@ -220,3 +220,4 @@ Every story, in addition to its own AC:
 **Scope:** a scheduled workflow for `npm audit` and `npm outdated`; a script `scripts/quality-metrics.mjs` appending date, lint warnings, coverage, largest file lines, bundle size to `docs/quality-log.csv`.
 **AC:**
 - Given the script, when run, then one new CSV row is appended with all columns filled.
+- 2026-10-31 Q8 done. `src/boardRender.test.js` (32 tests) covers every export, incl. `layoutClues`, RTL mirroring with unchanged stored coords, bent/vertical turns, two-clue cells and crossings. The fixture is an inline 3x3 modelled on `add_board_3_two_clue_cell.sql` (that file's own comment diagram disagrees with its JSON, so not copied verbatim). Removed the `@public` tags on `direction`/`displayArrow` (tests import them; `npm run knip` still exits 0). Hash: see `git log` for "Add boardRender tests".

@@ -10,7 +10,6 @@ export function isAdjacent(from, to) {
   return Math.abs(to.r - from.r) + Math.abs(to.c - from.c) === 1
 }
 
-/** @public Exported for the boardRender tests (Q8); knip would otherwise flag it. */
 export function direction(from, to) {
   const dr = to.r - from.r
   const dc = to.c - from.c
@@ -39,7 +38,6 @@ export const MAX_SIZE = 21
 // direction() is pure path geometry (independent of how the board is drawn).
 // The board itself renders RTL (CSS `direction: rtl` mirrors the grid), so
 // the arrow shown to the solver needs its left/right flipped to match.
-/** @public Exported for the boardRender tests (Q8); knip would otherwise flag it. */
 export function displayArrow(dir, rtl) {
   if (rtl && dir === 'left') return 'right'
   if (rtl && dir === 'right') return 'left'
