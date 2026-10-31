@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test:unit": "npm test && node scripts/draft-roundtrip.mjs && node scripts/check-golden.mjs",
+    "test:unit": "npm test",
     "test:e2e": "playwright test",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",

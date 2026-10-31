@@ -1,5 +1,5 @@
 // Maps between a `boards` row and the editor's draft. Pure (no Supabase import) so
-// scripts/draft-roundtrip.mjs can run it under plain Node.
+// src/boardDrafts.test.js can run it under plain Node.
 //
 // Stored draft placement: { clueCellPos, path, clueId } (text lives in the clue bank), or
 // { clueCellPos, path } while the clue is still pending (uncommitted text is not on the server).

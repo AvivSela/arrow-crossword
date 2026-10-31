@@ -43,9 +43,7 @@ Scripts: each prints results and exits non-zero on failure.
 
 | Command | What it guards |
 |---|---|
-| `npm test` | Vitest (`src/*.test.js`): one passing and one failing case per `validateBoard` rule |
-| `node scripts/draft-roundtrip.mjs` | `toRow`/`fromRow`/`forkRow` in `boardDrafts.js` are lossless |
-| `node scripts/author-golden.mjs \| diff --strip-trailing-cr - scripts/author-golden.expected.txt` | `boardSql.js` and `validateBoard.js` output unchanged; **prints nothing when OK** (run in Git Bash; PowerShell has no `diff`; `--strip-trailing-cr` because the expected file is checked out with CRLF on Windows) |
+| `npm test` | Vitest (`src/*.test.js`): `validateBoard.test.js` (a passing and a failing case per rule), `boardDrafts.test.js` (`toRow`/`fromRow`/`forkRow` are lossless), `boardSql.test.js` (`boardSql.js` and `validateBoard.js` output matches `src/__fixtures__/author-golden.expected.txt`, CRLF-normalised) |
 | `node validate-board.mjs <file.sql\|file.json>...` | A board script against the validation rules before you paste it into Supabase (`--legacy` drops the Hebrew answer check for `board-1`) |
 
 ## 3. Live Supabase checks
@@ -82,8 +80,6 @@ Git Bash, from the repo root; stops at the first failure:
 
 ```
 npm test \
-  && node scripts/draft-roundtrip.mjs \
-  && node scripts/author-golden.mjs | diff --strip-trailing-cr - scripts/author-golden.expected.txt \
   && npm run test:e2e
 ```
 
@@ -93,8 +89,6 @@ Export the env vars (section 3), then:
 
 ```
 npm test \
-  && node scripts/draft-roundtrip.mjs \
-  && node scripts/author-golden.mjs | diff --strip-trailing-cr - scripts/author-golden.expected.txt \
   && npm run test:e2e \
   && node test-connection.mjs \
   && node rls-smoke.mjs

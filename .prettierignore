@@ -3,6 +3,6 @@ node_modules
 playwright-report
 test-results
 package-lock.json
-scripts/author-golden.expected.txt
+src/__fixtures__/author-golden.expected.txt
 *.sql
 *.md

@@ -1,12 +1,11 @@
-// Golden output for the author editor's pure helpers: prints boardToSql(draft)
-// and the validateBoard result for one fixed draft (a two-clue cell and a bent
-// path). Compare against scripts/author-golden.expected.txt to prove a refactor
-// of the editor UI left the export and validation untouched.
-//
-//   node scripts/author-golden.mjs | diff - scripts/author-golden.expected.txt
+// Golden output for the author editor's pure helpers: boardToSql(draft) plus the validateBoard result for one
+// fixed draft (a two-clue cell and a bent path). The expected text is the old scripts/author-golden.expected.txt,
+// so a refactor of the editor UI that changes the export or validation fails here.
 
-import { boardToSql, toBoardRow } from '../src/boardSql.js'
-import { validateBoard } from '../src/validateBoard.js'
+import { readFileSync } from 'node:fs'
+import { describe, it, expect } from 'vitest'
+import { boardToSql, toBoardRow } from './boardSql.js'
+import { validateBoard } from './validateBoard.js'
 
 const open = { role: 'open' }
 const draft = {
@@ -51,5 +50,12 @@ const draft = {
   ],
 }
 
-console.log(boardToSql(draft))
-console.log(JSON.stringify(validateBoard(toBoardRow(draft)), null, 2))
+const norm = (s) => s.replace(/\r\n/g, '\n')
+
+describe('author golden', () => {
+  it('boardToSql and validateBoard output match the recorded golden text', () => {
+    const actual = `${boardToSql(draft)}\n${JSON.stringify(validateBoard(toBoardRow(draft)), null, 2)}\n`
+    const expected = norm(readFileSync(new URL('./__fixtures__/author-golden.expected.txt', import.meta.url), 'utf8'))
+    expect(actual).toBe(expected)
+  })
+})

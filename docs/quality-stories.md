@@ -16,7 +16,7 @@ Update this table in the same commit as the story it describes. Values: `todo`, 
 | Q4 | Complexity and size warnings | Q1 | done f153e0c |
 | Q5 | Accessibility lint | Q1 | done 16400bf |
 | Q6 | Vitest + port `validate-fixtures` | Q1 | done 11c327f |
-| Q7 | Port `draft-roundtrip` and author golden | Q6 | todo |
+| Q7 | Port `draft-roundtrip` and author golden | Q6 | done (see git log) |
 | Q8 | Tests for `boardRender.js` | Q6 | todo |
 | Q9 | Coverage reporting and floor | Q7, Q8 | todo |
 | Q10 | Typecheck setup and shared typedefs | Q9 | todo |
@@ -48,6 +48,7 @@ Append one line per finished or blocked story: date, story, commit, anything the
 - 2026-10-31 Q4 done. Caps in `eslint.config.js`: complexity 35, function 650 lines, file 750 lines (worst today: 33 / 624 / 702, all `validateBoard.js` or `BoardEditor.jsx`). Lower them after Q12-Q16 (targets in the config comment).
 - 2026-10-31 Q5 done. `eslint-plugin-jsx-a11y` recommended on `src/`. Two `autoFocus` disables (PlayerBadge rename, MyCluesPage edit: justified, user-opened inline inputs). For Q18: mouse-only grid cell/clue-half disables at `SessionPage.jsx` (2: clue half, cell) and `BoardEditor.jsx` (4 cell handlers + 1 `interactive-supports-focus` on the placement-list button, whose tabIndex is unset when readOnly). Find them with `grep -rn "Q18 revisits" src`.
 - 2026-10-31 Q6 done. `npm test` = `vitest run`, config in `vite.config.js` (`include: src/**/*.test.js`, so Playwright's `e2e/` is not picked up). Pinned `vitest@^3` because vitest 5 needs vite 6+ and the repo is on vite 5 (a vite bump is the same candidate story as the audit finding). `scripts/validate-fixtures.mjs` deleted; `test:unit` now runs `npm test` + draft-roundtrip + check-golden.
+- 2026-10-31 Q7 done. `scripts/draft-roundtrip.mjs`, `author-golden.mjs`, `check-golden.mjs` deleted; golden text moved to `src/__fixtures__/author-golden.expected.txt` (still in `.prettierignore`). `test:unit` is now just `npm test`. The definition-of-done golden/roundtrip commands no longer exist; `npm test` covers them.
 
 ## How to read a story
 
@@ -61,7 +62,7 @@ Every story, in addition to its own AC:
 
 1. `npm run lint` reports 0 errors and 0 warnings.
 2. `npm run build` passes.
-3. `node scripts/author-golden.mjs | diff - scripts/author-golden.expected.txt` prints nothing, and `node scripts/draft-roundtrip.mjs` pass (until Q7 retires them; after that `npm test` covers them).
+3. `node scripts/author-golden.mjs | diff - scripts/author-golden.expected.txt` prints nothing, pass (the old scripts were retired in Q7; `npm test` covers them).
 4. From Q6 on: `npm test` passes. From Q10 on: `npm run typecheck` passes.
 5. One commit per story on `main` (solo repo), message ends with the Co-Authored-By line, and the Status table and Progress log are updated in that same commit.
 6. No behaviour change unless the story says so. Refactor stories (Q12-Q16) change structure only.
