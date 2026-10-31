@@ -10,6 +10,7 @@
 --
 -- If the auth.users insert fails on a NOT NULL column, replace the two ids with
 -- two real uids from Authentication -> Users (and keep the claims below in sync).
+-- refresh_snapshot (story B10) is created by 0009; its block is the last one.
 -- publish_board is created by 0003 (bank-only since 0008): before it exists the anon call fails with
 -- "function does not exist", afterwards with "permission denied"; both pass.
 
@@ -628,4 +629,117 @@ begin;
     raise exception 'UNEXPECTED SUCCESS: anon called publish_board';
   exception when insufficient_privilege then null; end $$;
   -- DO (permission denied for function publish_board)
+  ---------------------------------------------------------------- refresh_snapshot (0009, story B10)
+  -- Needs 0009. Reuses the published board test.b_bank from the block above: p1 -> c1
+  -- (bank text was changed to 'טקסט חדש', snapshot still 'רמז ראשון'), p2 -> c2 (archived).
+  -- Boards that cannot be reached through the API (published without clueId, answer
+  -- mismatch) are set up as the table owner.
+  reset role;
+  insert into boards (title, rows, cols, cells, placements, owner_id, status, listed, published_at) values
+    ('b10-legacy', 1, 3, '[[{"role":"open"},{"role":"open"},{"role":"open"}]]',
+     '[{"id":"p1","clueCellPos":{"r":0,"c":0},"path":[{"r":0,"c":1},{"r":0,"c":2}],"snapshot":{"clue":"old","answer":"אב","length":2}}]',
+     '00000000-0000-0000-0000-0000000000a1', 'published', false, now()),
+    ('b10-mismatch', 1, 4, '[[{"role":"open"},{"role":"open"},{"role":"open"},{"role":"open"}]]',
+     ('[{"id":"p1","clueCellPos":{"r":0,"c":0},"path":[{"r":0,"c":1},{"r":0,"c":2},{"r":0,"c":3}],"clueId":"' || current_setting('test.c1') || '","snapshot":{"clue":"old","answer":"אאא","length":3}}]')::jsonb,
+     '00000000-0000-0000-0000-0000000000a1', 'published', false, now());
+  -- INSERT 0 2
+
+  select set_config('test.b_legacy',   (select id from boards where title = 'b10-legacy'),   true),
+         set_config('test.b_mismatch', (select id from boards where title = 'b10-mismatch'), true);
+  -- one row with the two ids
+
+  insert into solver_sessions (id, board_id, filled_cells)
+    values ('00000000-0000-0000-0000-0000000010b1', current_setting('test.b_bank'), '{}');
+  update solver_sessions set filled_cells = '{"0,1":"ש","0,2":"מ"}' where id = '00000000-0000-0000-0000-0000000010b1';
+  -- UPDATE 1 (AC4: a session with letters on the board)
+
+  create temp table b10_before on commit drop as
+    select placements, (select filled_cells from solver_sessions where id = '00000000-0000-0000-0000-0000000010b1') as filled
+      from boards where id = current_setting('test.b_bank');
+  grant select on b10_before to authenticated, anon;
+
+  set local role authenticated;
+  select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
+  -- returns the claims json
+
+  -- AC1: the owner refreshes p1; only snapshot.clue of p1 changes
+  select refresh_snapshot(current_setting('test.b_bank'), 'p1');
+  -- 1 row (void)
+
+  do $$ declare before_pl jsonb; after_pl jsonb; begin
+    select placements into before_pl from b10_before;
+    select placements into after_pl from boards where id = current_setting('test.b_bank');
+    if after_pl -> 0 -> 'snapshot' ->> 'clue' <> 'טקסט חדש' then
+      raise exception 'snapshot.clue is %', after_pl -> 0 -> 'snapshot' ->> 'clue'; end if;
+    if jsonb_set(after_pl, '{0,snapshot,clue}', before_pl -> 0 -> 'snapshot' -> 'clue') <> before_pl then
+      raise exception 'something besides snapshot.clue changed: % vs %', before_pl, after_pl; end if;
+  end $$;
+  -- DO (only placements[0].snapshot.clue changed; p2, answer, length, path, clueId, ids intact)
+
+  -- AC1: p2 (archived bank entry, text unchanged) refreshes as a no-op
+  select refresh_snapshot(current_setting('test.b_bank'), 'p2');
+  -- 1 row (void)
+
+  -- AC4: the session is untouched
+  do $$ begin
+    if (select filled_cells from solver_sessions where id = '00000000-0000-0000-0000-0000000010b1') <> (select filled from b10_before) then
+      raise exception 'session filled_cells changed'; end if;
+  end $$;
+  -- DO
+
+  -- AC2: a draft board, a placement without clueId, an unknown placement
+  do $$ begin
+    perform refresh_snapshot((select id from boards where title = 'b3-empty'), 'p1');
+    raise exception 'UNEXPECTED SUCCESS: refreshed a draft';
+  exception when raise_exception then
+    if sqlerrm <> 'only a published board can be refreshed' then raise exception 'wrong error: %', sqlerrm; end if;
+  end $$;
+  -- DO (only a published board can be refreshed)
+
+  do $$ begin
+    perform refresh_snapshot(current_setting('test.b_legacy'), 'p1');
+    raise exception 'UNEXPECTED SUCCESS: refreshed a placement without clueId';
+  exception when raise_exception then
+    if sqlerrm <> 'this clue has no bank entry to refresh from' then raise exception 'wrong error: %', sqlerrm; end if;
+  end $$;
+  -- DO (this clue has no bank entry to refresh from)
+
+  do $$ begin
+    perform refresh_snapshot(current_setting('test.b_bank'), 'p99');
+    raise exception 'UNEXPECTED SUCCESS: refreshed an unknown placement';
+  exception when raise_exception then
+    if sqlerrm <> 'placement not found' then raise exception 'wrong error: %', sqlerrm; end if;
+  end $$;
+  -- DO (placement not found)
+
+  -- AC3: a bank answer that differs from the snapshot's is refused
+  do $$ begin
+    perform refresh_snapshot(current_setting('test.b_mismatch'), 'p1');
+    raise exception 'UNEXPECTED SUCCESS: refreshed despite an answer mismatch';
+  exception when raise_exception then
+    if sqlerrm not like 'the bank answer differs%' then raise exception 'wrong error: %', sqlerrm; end if;
+  end $$;
+  -- DO (the bank answer differs from the board's answer; refresh refused)
+
+  -- AC2: author B cannot refresh A's board
+  select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000b2","role":"authenticated"}', true);
+  -- returns the claims json
+
+  do $$ begin
+    perform refresh_snapshot(current_setting('test.b_bank'), 'p1');
+    raise exception 'UNEXPECTED SUCCESS: B refreshed A''s board';
+  exception when insufficient_privilege then null; end $$;
+  -- DO (board not found)
+
+  -- AC2: anon cannot execute the function
+  reset role;
+  set local role anon;
+  select set_config('request.jwt.claims', '{"role":"anon"}', true);
+  -- returns the claims json
+
+  do $$ begin
+    perform refresh_snapshot(current_setting('test.b_bank'), 'p1');
+    raise exception 'UNEXPECTED SUCCESS: anon called refresh_snapshot';
+  exception when insufficient_privilege then null; end $$;
+  -- DO (permission denied for function refresh_snapshot)
 rollback;

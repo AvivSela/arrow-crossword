@@ -99,6 +99,17 @@ function Editor({ row, initialBank, onReload }) {
   const [message, setMessage] = useState('')
   const [confirmingPublish, setConfirmingPublish] = useState(false)
   const [publishing, setPublishing] = useState(false)
+  const [refreshing, setRefreshing] = useState('')
+
+  // Owner of a published board: placements whose bank text no longer matches the frozen one.
+  const stale = useMemo(() => {
+    if (!canFork) return []
+    const byId = new Map(bank.map((c) => [c.id, c]))
+    return row.placements.flatMap((p, i) => {
+      const entry = p.clueId ? byId.get(p.clueId) : null
+      return entry && entry.clue !== p.snapshot?.clue ? [{ id: p.id, n: i + 1, from: p.snapshot?.clue ?? '', to: entry.clue }] : []
+    })
+  }, [canFork, row.placements, bank])
 
   const draftRef = useRef(draft)
   const loadedAt = useRef(row.updated_at)
@@ -252,6 +263,13 @@ function Editor({ row, initialBank, onReload }) {
     if (result.error) { setMessage(result.error); setForking(false) } else navigate(`/author/${result.id}`)
   }
 
+  async function refreshClue(placementId) {
+    setRefreshing(placementId)
+    setMessage('')
+    const { error } = await supabase.rpc('refresh_snapshot', { p_board_id: id, p_placement_id: placementId })
+    if (error) { setMessage(error.message); setRefreshing('') } else onReload()
+  }
+
   async function copySql() {
     try {
       await navigator.clipboard.writeText(sql)
@@ -271,6 +289,12 @@ function Editor({ row, initialBank, onReload }) {
               : `This board is ${row.status}: read-only.`}
           </span>
           {canFork && <button type="button" onClick={fork} disabled={forking} style={BUTTON}>Fork</button>}
+          {stale.map((s) => (
+            <div key={s.id} style={{ flexBasis: '100%', display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+              <span>Clue {s.n}: “<bdi>{s.from}</bdi>” differs from your bank (“<bdi>{s.to}</bdi>”).</span>
+              <button type="button" onClick={() => refreshClue(s.id)} disabled={!!refreshing} style={BUTTON}>Refresh clue text</button>
+            </div>
+          ))}
         </div>
       ) : (
         <>
