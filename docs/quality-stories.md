@@ -17,8 +17,8 @@ Update this table in the same commit as the story it describes. Values: `todo`, 
 | Q5 | Accessibility lint | Q1 | done 16400bf |
 | Q6 | Vitest + port `validate-fixtures` | Q1 | done 11c327f |
 | Q7 | Port `draft-roundtrip` and author golden | Q6 | done 70a9caf |
-| Q8 | Tests for `boardRender.js` | Q6 | done (this commit) |
-| Q9 | Coverage reporting and floor | Q7, Q8 | todo |
+| Q8 | Tests for `boardRender.js` | Q6 | done 568ac86 |
+| Q9 | Coverage reporting and floor | Q7, Q8 | done (this commit) |
 | Q10 | Typecheck setup and shared typedefs | Q9 | todo |
 | Q11 | `@ts-check` on the pure modules | Q10 | todo |
 | Q12 | Extract `Arrow` from `SessionPage` | Q8 | todo |
@@ -221,3 +221,4 @@ Every story, in addition to its own AC:
 **AC:**
 - Given the script, when run, then one new CSV row is appended with all columns filled.
 - 2026-10-31 Q8 done. `src/boardRender.test.js` (32 tests) covers every export, incl. `layoutClues`, RTL mirroring with unchanged stored coords, bent/vertical turns, two-clue cells and crossings. The fixture is an inline 3x3 modelled on `add_board_3_two_clue_cell.sql` (that file's own comment diagram disagrees with its JSON, so not copied verbatim). Removed the `@public` tags on `direction`/`displayArrow` (tests import them; `npm run knip` still exits 0). Hash: see `git log` for "Add boardRender tests".
+- 2026-10-31 Q9 done. `npm run test:coverage`, floors 93/85/100/93 (statements/branches/functions/lines) in `vite.config.js`, numbers in `docs/quality-baseline.md`. Pinned `@vitest/coverage-v8@^3` to match vitest 3. Q8's hash is 568ac86. `validateBoard.js` branches (67%) is the obvious place to add tests.

@@ -29,3 +29,7 @@
 | `minimatch` | moderate | DoS via globparts amplification; no fixed release yet. Used by ESLint's file globbing on our own source. Accepted. |
 | `@eslint/config-array`, `@eslint/eslintrc`, `eslint-plugin-react` | moderate | Depend on vulnerable `minimatch`. Accepted, same reason. |
 | `eslint`, `@eslint-community/eslint-utils`, `eslint-plugin-react-refresh`, `eslint-config-prettier` | moderate | Pulled in transitively by the above. The only offered fix is ESLint 10, which CLAUDE.md rules out until `eslint-plugin-react` supports it. Accepted. |
+
+## Coverage floor (2026-10-31, Q9)
+
+`npm run test:coverage` (vitest + v8) over `validateBoard.js`, `boardRender.js`, `boardDrafts.js`, `boardSql.js`. Reached: statements 93.98, branches 85.52, functions 100, lines 93.98 (`validateBoard.js` 85.3 / 67.2 branches is the weak file; the others are 100 statements). Thresholds in `vite.config.js` are the reached numbers rounded down: 93 / 85 / 100 / 93. Raise them when coverage rises; never lower them to make a build pass.
