@@ -525,6 +525,7 @@ function Solver({ boardId, sessionId }) {
                       )}
                     >
                       {clues.map((clue) => (
+                        // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- grid cell is mouse-driven; keyboard input goes through the page-level key handler. Q18 revisits.
                         <div
                           key={clue.placement.id}
                           onMouseDown={keepFocus}
@@ -552,6 +553,7 @@ function Solver({ boardId, sessionId }) {
                   const cellId = cellKey(r, c)
                   const isCursor = activeCell && activeCell.r === r && activeCell.c === c
                   return (
+                    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- grid cell is mouse-driven; keyboard input goes through the page-level key handler. Q18 revisits.
                     <div
                       key={key}
                       onMouseDown={keepFocus}

@@ -337,6 +337,7 @@ export default function BoardEditor({
         const onClick = readOnly ? undefined : () => clickCell(r, c)
 
         if (draft.cells[r][c].role === 'block')
+          // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- grid cell is mouse-driven; keyboard input goes through the editor key handler. Q18 revisits.
           return <div key={key} onClick={onClick} {...dropProps(r, c)} style={{ ...base, background: '#111' }} />
 
         const info = analysis ? getCellInfo(renderBoard, analysis, r, c, { rtl: true }) : { type: 'empty' }
@@ -364,6 +365,7 @@ export default function BoardEditor({
           const split = halves.length > 1 || showSlot
           const side = orientation === 'side'
           return (
+            // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- grid cell is mouse-driven; keyboard input goes through the editor key handler. Q18 revisits.
             <div
               key={key}
               onClick={onClick}
@@ -386,6 +388,7 @@ export default function BoardEditor({
                   setSel(pi)
                 }
                 return (
+                  // eslint-disable-next-line jsx-a11y/interactive-supports-focus -- tabIndex is intentionally unset when readOnly
                   <div
                     key={pi}
                     role="button"
@@ -489,6 +492,7 @@ export default function BoardEditor({
           const raw = [...placement.snapshot.answer][index] ?? ''
           const letter = normalizeLetter(raw) ?? raw
           return (
+            // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- grid cell is mouse-driven; keyboard input goes through the editor key handler. Q18 revisits.
             <div
               key={key}
               onClick={onClick}
@@ -513,6 +517,7 @@ export default function BoardEditor({
         }
 
         return (
+          // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- grid cell is mouse-driven; keyboard input goes through the editor key handler. Q18 revisits.
           <div
             key={key}
             onClick={onClick}

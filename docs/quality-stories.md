@@ -14,7 +14,7 @@ Update this table in the same commit as the story it describes. Values: `todo`, 
 | Q2 | knip config and dead-code cleanup | Q1 | done 27ec99b |
 | Q3 | Audit triage | none | done b3c9b5e |
 | Q4 | Complexity and size warnings | Q1 | done f153e0c |
-| Q5 | Accessibility lint | Q1 | todo |
+| Q5 | Accessibility lint | Q1 | done (see git log) |
 | Q6 | Vitest + port `validate-fixtures` | Q1 | todo |
 | Q7 | Port `draft-roundtrip` and author golden | Q6 | todo |
 | Q8 | Tests for `boardRender.js` | Q6 | todo |
@@ -46,6 +46,7 @@ Append one line per finished or blocked story: date, story, commit, anything the
 - 2026-10-31 Q2 done. `npm run knip` exits 0 (`knip.json`). `ARROWS` deleted, `createSession` unexported (still used by `useStartSession` in `sessions.js`); `direction` and `displayArrow` stay exported with a `@public` tag for Q8's tests (remove the tag if Q8 doesn't import them).
 - 2026-10-31 Q3 done. No non-breaking fix exists; 10 findings documented in `docs/quality-baseline.md` ("Audit triage"). The vite high finding clears only with a vite major bump, a candidate future story.
 - 2026-10-31 Q4 done. Caps in `eslint.config.js`: complexity 35, function 650 lines, file 750 lines (worst today: 33 / 624 / 702, all `validateBoard.js` or `BoardEditor.jsx`). Lower them after Q12-Q16 (targets in the config comment).
+- 2026-10-31 Q5 done. `eslint-plugin-jsx-a11y` recommended on `src/`. Two `autoFocus` disables (PlayerBadge rename, MyCluesPage edit: justified, user-opened inline inputs). For Q18: mouse-only grid cell/clue-half disables at `SessionPage.jsx` (2: clue half, cell) and `BoardEditor.jsx` (4 cell handlers + 1 `interactive-supports-focus` on the placement-list button, whose tabIndex is unset when readOnly). Find them with `grep -rn "Q18 revisits" src`.
 
 ## How to read a story
 

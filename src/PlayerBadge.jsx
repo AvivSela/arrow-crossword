@@ -44,6 +44,7 @@ export default function PlayerBadge({ name, clientId, onRename }) {
       <form onSubmit={save} style={{ display: 'inline-flex', flexDirection: 'column', gap: 2 }}>
         <span style={{ display: 'inline-flex', gap: 4 }}>
           <input
+            // eslint-disable-next-line jsx-a11y/no-autofocus -- inline rename input opens on a user click; focus is the expected result
             autoFocus
             value={draft}
             maxLength={MAX_NAME}

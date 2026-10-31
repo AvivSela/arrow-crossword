@@ -139,6 +139,7 @@ function ClueRow({ row, onChanged, onArchived }) {
           disabled={busy}
           dir="auto"
           aria-label="Edit clue"
+          // eslint-disable-next-line jsx-a11y/no-autofocus -- inline edit input opens on a user click; focus is the expected result
           autoFocus
           onChange={(e) => setText(e.target.value)}
           style={{ ...INPUT, flex: '2 1 200px' }}

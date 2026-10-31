@@ -3,6 +3,7 @@ import globals from 'globals'
 import react from 'eslint-plugin-react'
 import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
+import jsxA11y from 'eslint-plugin-jsx-a11y'
 import prettier from 'eslint-config-prettier'
 
 export default [
@@ -39,6 +40,11 @@ export default [
       'max-lines-per-function': ['warn', { max: 650, skipBlankLines: true, skipComments: true }],
       'max-lines': ['warn', { max: 750, skipBlankLines: true, skipComments: true }],
     },
+  },
+  {
+    ...jsxA11y.flatConfigs.recommended,
+    files: ['src/**/*.{js,jsx}'],
+    languageOptions: { ...jsxA11y.flatConfigs.recommended.languageOptions, globals: globals.browser },
   },
   {
     ...reactHooks.configs.flat.recommended,
