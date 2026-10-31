@@ -10,7 +10,7 @@
 // makes an uncommitted placement a validation error. Without them it edits plain snapshots.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Arrow } from '../../Arrow'
+import { Arrow } from '../../components/Arrow'
 import {
   analyzeBoard,
   cellKey,

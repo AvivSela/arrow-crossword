@@ -17,7 +17,7 @@ import {
   layoutClues,
   normalizeLetter,
 } from './boardRender'
-import { Arrow } from './Arrow'
+import { Arrow } from './components/Arrow'
 import { fitClues } from './fitClues'
 import { cx } from './cx'
 import { sectionFor } from './sectionColor'
