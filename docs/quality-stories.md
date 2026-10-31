@@ -30,7 +30,7 @@ Update this table in the same commit as the story it describes. Values: `todo`, 
 | Q18 | Fix a11y findings in the grid and toolbar | Q5, Q15 | todo |
 | Q19 | Base schema migration `0000` | none | blocked: needs user schema comparison (file written, see git log "Add base schema migration 0000") |
 | Q20 | Trim `CLAUDE.md` status paragraph | none | done (see git log "Trim CLAUDE.md status paragraph") |
-| Q21 | `npm run quality` script | Q2, Q4, Q9, Q11 | todo |
+| Q21 | `npm run quality` script | Q2, Q4, Q9, Q11 | done (see git log "Add quality script") |
 | Q22 | GitHub Actions CI | Q21 | todo |
 | Q23 | Weekly audit job and metrics log | Q22 | todo |
 
@@ -231,3 +231,4 @@ Every story, in addition to its own AC:
 - 2026-11-01 Q20 done. The former status paragraph and Data flow bullets now live verbatim (split into sections, one wording fix: `insertErrorMessage` is in `src/supabaseErrors.js`) in `docs/implementation-notes.md`; `CLAUDE.md` keeps short summaries of each plus a pointer (23.2 KB -> 16.2 KB). Commands, Database changes, RTL rendering and Validation sections are untouched.
 - 2026-11-01 Q12 done: the user's visual check passed. Q13 is now unblocked.
 - 2026-11-01 Q13 code done, awaiting the user's check. New `src/components/Grid.jsx` (`Grid`, props only, no Supabase; the per-cell markup is inline in it, no separate `Cell`) holds the `.sv-grid` div with block/clue/answer cells, `Arrow`s and the two Q18 a11y disables (moved verbatim). The hidden input stays in `SessionPage.jsx` (it is a sibling in `.sv-frame`, not part of the grid). `SessionPage.jsx` 647 -> 578 lines; it has no `sv-cell` markup left. Lint, build, typecheck, knip, format:check, 76 unit tests and 31 e2e pass. Needs user: in a live session confirm typing, pencil letters, the Check tint and the solved overlay look and work as before. Q14 depends on Q13 only in code, so it may proceed once this is accepted.
+- 2026-11-01 Q21 done. `npm run quality` chains lint, format:check, typecheck, test:coverage, knip, build with `&&`. It does not run e2e (Q22 adds that in CI). Verified exit 0 on a clean tree and exit 1 at the lint step with a temporary unused-variable file (removed).

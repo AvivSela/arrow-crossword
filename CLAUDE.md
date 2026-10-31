@@ -17,6 +17,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - `npm run format` / `npm run format:check` — Prettier (`.prettierrc`; `*.md`, `*.sql`, lockfile and the golden fixture are ignored). Run `format` before committing.
 - `npm run knip` — dead-code check (`knip.json`; standalone scripts and e2e are entries). Must exit 0; mark a deliberately exported-but-unused symbol with a `/** @public ... */` tag.
+- `npm run quality` — lint, format:check, typecheck, test:coverage, knip and build in order, stopping at the first failure (e2e is separate).
 - `npm run lint` (`lint:fix` to autofix) — ESLint 9 flat config (`eslint.config.js`): `@eslint/js` recommended plus react, react-hooks (v7) and react-refresh for `src/`, Node globals for scripts/e2e/config. It must report 0 errors and 0 warnings. Stay on ESLint 9 until `eslint-plugin-react` supports 10. Intentional exceptions use an inline `eslint-disable-next-line` with a reason. There is no formatter or type checker configured.
 
 ## Environment
