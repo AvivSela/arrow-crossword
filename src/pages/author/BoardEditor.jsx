@@ -11,7 +11,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Arrow } from '../../Arrow'
-import { analyzeBoard, cellKey, getCellInfo, isAdjacent, layoutClues, MAX_CLUES_PER_CELL, MAX_SIZE } from '../../boardRender'
+import { analyzeBoard, cellKey, getCellInfo, isAdjacent, layoutClues, MAX_CLUES_PER_CELL, MAX_SIZE, normalizeLetter } from '../../boardRender'
 import { validateBoard } from '../../validateBoard'
 import { toBoardRow } from '../../boardSql'
 import { checkClueInput, filterClues } from '../../clueBankRules'
@@ -317,7 +317,9 @@ export default function BoardEditor({ value: draft, onChange, readOnly = false, 
 
         if (info.type === 'answer') {
           const { placement, index } = info.entries[0]
-          const letter = [...placement.snapshot.answer][index] ?? ''
+          // Cells hold the regular letter (a crossing may sit mid-word in another answer).
+          const raw = [...placement.snapshot.answer][index] ?? ''
+          const letter = normalizeLetter(raw) ?? raw
           return (
             <div key={key} onClick={onClick} {...dropProps(r, c)} style={{ ...base, background: selPathOrder.has(k) ? COLORS.path : '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: `calc(${cellSize} * 0.5)` }}>
               {letter}
