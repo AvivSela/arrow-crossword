@@ -10,7 +10,7 @@ Update this table in the same commit as the story it describes. Values: `todo`, 
 
 | Story | Title | Depends on | Status |
 |---|---|---|---|
-| Q1 | Prettier + one reformat-only commit | none | todo |
+| Q1 | Prettier + one reformat-only commit | none | done d5469ce (reformat) + tooling commit "Add Prettier tooling" |
 | Q2 | knip config and dead-code cleanup | Q1 | todo |
 | Q3 | Audit triage | none | todo |
 | Q4 | Complexity and size warnings | Q1 | todo |
@@ -41,6 +41,7 @@ Dropped from the original plan: the dedupe step (jscpd found 0.35%, not worth a 
 Append one line per finished or blocked story: date, story, commit, anything the next session must know.
 
 - 2026-10-31 Q0 baseline recorded (`docs/quality-baseline.md`).
+- 2026-10-31 Q1 done. Reformat was its own commit d5469ce (printWidth 120, no semis, single quotes, es5 commas, endOfLine auto; `*.md` and `*.sql` are in `.prettierignore`). Run `npm run format` before committing; `format:check` is the gate.
 
 ## How to read a story
 

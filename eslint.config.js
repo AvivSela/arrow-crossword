@@ -3,6 +3,7 @@ import globals from 'globals'
 import react from 'eslint-plugin-react'
 import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
+import prettier from 'eslint-config-prettier'
 
 export default [
   { ignores: ['dist', 'node_modules', 'playwright-report', 'test-results'] },
@@ -41,4 +42,6 @@ export default [
     files: ['scripts/**', '*.mjs', '*.config.js', 'e2e/**'],
     languageOptions: { globals: globals.node },
   },
+  // Last: turns off stylistic rules that would conflict with Prettier.
+  prettier,
 ]
