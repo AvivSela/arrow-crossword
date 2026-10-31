@@ -46,14 +46,18 @@ function writeLocal(id, draft, dirty) {
   }
 }
 
+// Keyed on boardId so a different board remounts in the loading state.
 export default function DraftEditorPage() {
   const { boardId } = useParams()
+  return <Loader key={boardId} boardId={boardId} />
+}
+
+function Loader({ boardId }) {
   const [state, setState] = useState({ phase: 'loading' }) // loading | missing | error | ready
   const [loadKey, setLoadKey] = useState(0)
 
   useEffect(() => {
     let active = true
-    setState({ phase: 'loading' })
     Promise.all([supabase.from('boards').select('*').eq('id', boardId).single(), listAllForResolution()]).then(([board, bank]) => {
       if (!active) return
       if (board.error?.code === 'PGRST116') setState({ phase: 'missing' }) // zero rows (RLS hides foreign drafts)
@@ -66,7 +70,7 @@ export default function DraftEditorPage() {
   if (state.phase === 'loading') return <Message>Loading…</Message>
   if (state.phase === 'missing') return <NotFound message="Board not found." action={{ to: '/author', label: 'My boards' }} />
   if (state.phase === 'error') return <Message retry>Couldn't load the board.</Message>
-  return <Editor key={`${boardId}:${loadKey}`} row={state.row} initialBank={state.bank} onReload={() => setLoadKey((k) => k + 1)} />
+  return <Editor key={`${boardId}:${loadKey}`} row={state.row} initialBank={state.bank} onReload={() => { setState({ phase: 'loading' }); setLoadKey((k) => k + 1) }} />
 }
 
 const STATUS_TEXT = {

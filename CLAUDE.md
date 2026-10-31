@@ -15,7 +15,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - `npm run test:e2e` — Playwright suite (`e2e/`) for the `/author` auth flow: it starts its own dev server on port 5199 with dummy Supabase env, injects a fake session into `localStorage` (`fakeSignIn` in `e2e/helpers/auth.js`) and stubs every Supabase request (`stubSupabase`), so no Google, real user or network is involved. It checks UI and request shape only, not RLS (see `rls-check.sql`/`rls-smoke.mjs`). Needs `npx playwright install chromium` once.
 
-- `npm run lint` (`lint:fix` to autofix) — ESLint 9 flat config (`eslint.config.js`): `@eslint/js` recommended plus react, react-hooks (v7) and react-refresh for `src/`, Node globals for scripts/e2e/config. It must report 0 errors; the remaining warnings (`set-state-in-effect`, `only-export-components`) are known and being cleaned up gradually. Stay on ESLint 9 until `eslint-plugin-react` supports 10. Intentional exceptions use an inline `eslint-disable-next-line` with a reason. There is no formatter or type checker configured.
+- `npm run lint` (`lint:fix` to autofix) — ESLint 9 flat config (`eslint.config.js`): `@eslint/js` recommended plus react, react-hooks (v7) and react-refresh for `src/`, Node globals for scripts/e2e/config. It must report 0 errors and 0 warnings. Stay on ESLint 9 until `eslint-plugin-react` supports 10. Intentional exceptions use an inline `eslint-disable-next-line` with a reason. There is no formatter or type checker configured.
 
 ## Environment
 

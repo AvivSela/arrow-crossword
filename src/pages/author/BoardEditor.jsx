@@ -32,7 +32,12 @@ const INPUT = { fontSize: 16, padding: '4px 8px', borderRadius: 6, border: '1px 
 // a size would otherwise pass through 0 -> 1 and drop every placement outside it.
 function SizeInput({ label, value, onCommit, disabled }) {
   const [text, setText] = useState(String(value))
-  useEffect(() => setText(String(value)), [value])
+  const [seen, setSeen] = useState(value)
+  // Re-sync the field when the prop changes (adjusting state during render, not in an effect).
+  if (seen !== value) {
+    setSeen(value)
+    setText(String(value))
+  }
   const commit = () => {
     const n = Number(text)
     if (Number.isInteger(n) && n >= 1 && n !== value) onCommit(n)

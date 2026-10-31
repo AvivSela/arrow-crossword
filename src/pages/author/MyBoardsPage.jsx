@@ -1,7 +1,7 @@
 // Route /author (index): the signed-in author's boards, newest first, with New and
 // Delete (drafts only). RLS also returns public rows, so the query filters by owner.
 
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/useAuth'
 import { supabase } from '../../supabaseClient'
@@ -131,16 +131,19 @@ export default function MyBoardsPage({ localEditorLink }) {
   const [error, setError] = useState('')
   const [creating, setCreating] = useState(false)
 
-  const load = useCallback(async () => {
-    const { data, error: e } = await supabase.from('boards')
+  useEffect(() => {
+    let active = true
+    supabase.from('boards')
       .select('id, title, status, listed, rows, cols, updated_at')
       .eq('owner_id', user.id)
       .order('updated_at', { ascending: false })
-    if (e) setError(e.message)
-    else setBoards(data)
+      .then(({ data, error: e }) => {
+        if (!active) return
+        if (e) setError(e.message)
+        else setBoards(data)
+      })
+    return () => { active = false }
   }, [user.id])
-
-  useEffect(() => { load() }, [load])
 
   if (error) return <Message retry>{error}</Message>
   if (!boards) return <Message>Loading…</Message>

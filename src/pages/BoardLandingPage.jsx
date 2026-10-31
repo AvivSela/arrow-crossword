@@ -4,8 +4,13 @@ import { supabase } from '../supabaseClient'
 import { Message, NotFound } from './Message'
 import { useStartSession } from '../sessions'
 
+// Keyed on boardId so a different board remounts in the loading state.
 export default function BoardLandingPage() {
   const { boardId } = useParams()
+  return <Landing key={boardId} boardId={boardId} />
+}
+
+function Landing({ boardId }) {
   const [board, setBoard] = useState(null)
   const [status, setStatus] = useState('loading') // 'loading' | 'ready' | 'missing' | 'error'
   const location = useLocation()
@@ -31,7 +36,6 @@ export default function BoardLandingPage() {
   }
 
   useEffect(() => {
-    setStatus('loading')
     supabase.from('boards').select('id, title, rows, cols').eq('id', boardId).eq('status', 'published').maybeSingle()
       .then(({ data, error }) => {
         if (error) return setStatus('error')

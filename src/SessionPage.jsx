@@ -28,8 +28,13 @@ const ARROW_KEYS = {
   ArrowRight: [0, -1],
 }
 
+// Keyed on the URL ids so navigating to another session remounts with fresh state.
 export default function SessionPage() {
   const { boardId, sessionId } = useParams()
+  return <Solver key={`${boardId}:${sessionId}`} boardId={boardId} sessionId={sessionId} />
+}
+
+function Solver({ boardId, sessionId }) {
   const [board, setBoard] = useState(null)
   const [filled, setFilled] = useState({})
   // Tentative letters, shared across the session; a cell holds a pen or a pencil letter, never both.
@@ -57,17 +62,6 @@ export default function SessionPage() {
 
   useEffect(() => {
     let cancelled = false
-    setStatus('loading')
-    setBoard(null)
-    setFilled({})
-    setPencil({})
-    setPencilMode(false)
-    setChecked({})
-    setFlash({})
-    setMenu(null)
-    setActive(null)
-    setCompletedAt(null)
-    setDismissed(false)
 
     Promise.all([
       supabase.from('boards').select('*').eq('id', boardId).eq('status', 'published').maybeSingle(),
