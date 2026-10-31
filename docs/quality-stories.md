@@ -13,7 +13,7 @@ Update this table in the same commit as the story it describes. Values: `todo`, 
 | Q1 | Prettier + one reformat-only commit | none | done d5469ce (reformat) + tooling commit "Add Prettier tooling" |
 | Q2 | knip config and dead-code cleanup | Q1 | done 27ec99b |
 | Q3 | Audit triage | none | done b3c9b5e |
-| Q4 | Complexity and size warnings | Q1 | done (see log) |
+| Q4 | Complexity and size warnings | Q1 | done f153e0c |
 | Q5 | Accessibility lint | Q1 | todo |
 | Q6 | Vitest + port `validate-fixtures` | Q1 | todo |
 | Q7 | Port `draft-roundtrip` and author golden | Q6 | todo |
