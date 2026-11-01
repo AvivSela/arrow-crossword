@@ -11,6 +11,7 @@ import { useStartSession } from './sessions'
 import { watchWrite } from './supabaseErrors'
 import { analyzeBoard, cellKey, expectedLetter, isSolved, normalizeLetter } from './boardRender'
 import { Grid } from './components/Grid'
+import { SolverToolbar } from './components/SolverToolbar'
 import { cx } from './cx'
 import { sectionFor } from './sectionColor'
 import './solver.css'
@@ -48,8 +49,6 @@ function Solver({ boardId, sessionId }) {
   // Wrong marks fade after a few seconds: the checking client clears them for everyone.
   const wrongTimer = useRef(null)
   const pendingWrong = useRef(new Set())
-  // Open toolbar menu: null | 'check' | 'reveal' | { reveal: 'cell' | 'word' } (awaiting confirm)
-  const [menu, setMenu] = useState(null)
   // 'loading' | 'ready' | 'no-board' | 'no-session' | 'error'
   const [status, setStatus] = useState('loading')
   // The cursor: which placement is selected and which index along its path.
@@ -252,7 +251,6 @@ function Solver({ boardId, sessionId }) {
       () => setSyncError(true),
       () => setSyncError(false)
     )
-    setMenu(null)
     focusInput()
   }
 
@@ -261,7 +259,6 @@ function Solver({ boardId, sessionId }) {
       const letter = expectedLetter(analysis, k)
       if (letter && filled[k] !== letter) writeCell(k, letter)
     })
-    setMenu(null)
     focusInput()
   }
 
@@ -376,96 +373,27 @@ function Solver({ boardId, sessionId }) {
           {rows}×{cols}
         </bdi>
       </div>
-      <div className="sv-toolbar" dir="rtl">
-        <div className="sv-toolbar-row">
-          <PlayerBadge name={myName} clientId={clientId} onRename={rename} />
-          <PlayerChips others={others} />
-          <InviteButton title={board.title} />
-        </div>
-        <div className="sv-toolbar-row">
-          <button
-            type="button"
-            onMouseDown={keepFocus}
-            onClick={() => {
-              setPencilMode((m) => !m)
-              focusInput()
-            }}
-            disabled={solved}
-            aria-pressed={pencilMode}
-            title="Pencil mode (Alt+P)"
-            className="sv-btn"
-          >
-            ✎ עיפרון
-          </button>
-          {[
-            ['check', 'בדיקה'],
-            ['reveal', 'חשיפה'],
-          ].map(([name, label]) => (
-            <button
-              key={name}
-              type="button"
-              onMouseDown={keepFocus}
-              onClick={() => setMenu((m) => (m === name ? null : name))}
-              disabled={solved || !activePlacement}
-              aria-expanded={menu === name || (menu?.reveal != null && name === 'reveal')}
-              className="sv-btn"
-            >
-              {label}
-            </button>
-          ))}
-          <SessionMenu boardId={boardId} solved={solved} />
-        </div>
-        {menu && !solved && activePlacement && (
-          <div role="menu" className="sv-menu sv-popover">
-            {menu === 'check' && (
-              <>
-                <button type="button" onMouseDown={keepFocus} onClick={() => checkScope('cell')} className="sv-btn">
-                  תא
-                </button>
-                <button type="button" onMouseDown={keepFocus} onClick={() => checkScope('word')} className="sv-btn">
-                  מילה
-                </button>
-              </>
-            )}
-            {menu === 'reveal' && (
-              <>
-                <button
-                  type="button"
-                  onMouseDown={keepFocus}
-                  onClick={() => setMenu({ reveal: 'cell' })}
-                  className="sv-btn"
-                >
-                  תא
-                </button>
-                <button
-                  type="button"
-                  onMouseDown={keepFocus}
-                  onClick={() => setMenu({ reveal: 'word' })}
-                  className="sv-btn"
-                >
-                  מילה
-                </button>
-              </>
-            )}
-            {menu.reveal && (
-              <>
-                <span>לחשוף {menu.reveal === 'cell' ? 'את התא' : 'את המילה'}?</span>
-                <button
-                  type="button"
-                  onMouseDown={keepFocus}
-                  onClick={() => revealScope(menu.reveal)}
-                  className="sv-btn sv-btn--danger"
-                >
-                  חשוף
-                </button>
-                <button type="button" onMouseDown={keepFocus} onClick={() => setMenu(null)} className="sv-btn">
-                  ביטול
-                </button>
-              </>
-            )}
-          </div>
-        )}
-      </div>
+      <SolverToolbar
+        top={
+          <>
+            <PlayerBadge name={myName} clientId={clientId} onRename={rename} />
+            <PlayerChips others={others} />
+            <InviteButton title={board.title} />
+          </>
+        }
+        solved={solved}
+        hasActive={!!activePlacement}
+        pencilMode={pencilMode}
+        onTogglePencil={() => {
+          setPencilMode((m) => !m)
+          focusInput()
+        }}
+        onCheck={checkScope}
+        onReveal={revealScope}
+        keepFocus={keepFocus}
+      >
+        <SessionMenu boardId={boardId} solved={solved} />
+      </SolverToolbar>
       {syncError && (
         <p dir="rtl" role="alert" style={{ margin: 0, fontSize: 14 }}>
           לא הצלחנו לשמור את השינוי האחרון. בדקו את החיבור ונסו שוב.

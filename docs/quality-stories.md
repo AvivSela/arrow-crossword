@@ -23,7 +23,7 @@ Update this table in the same commit as the story it describes. Values: `todo`, 
 | Q11 | `@ts-check` on the pure modules | Q10 | done (see git log "Add ts-check to pure modules") |
 | Q12 | Extract `Arrow` from `SessionPage` | Q8 | done (see git log "Move Arrow to components"; visual check passed 2026-11-01) |
 | Q13 | Extract grid and cell rendering | Q12 | done 1114d91 (user check passed 2026-11-01) |
-| Q14 | Extract toolbar (pencil, check, reveal) | Q13 | todo |
+| Q14 | Extract toolbar (pencil, check, reveal) | Q13 | blocked: needs user check of Alt+P, check and reveal in a live session (code done, see git log "Extract SolverToolbar from SessionPage") |
 | Q15 | Extract realtime/session hook | Q14 | todo |
 | Q16 | Split `BoardEditor.jsx` | Q9 | done (see git log "Split BoardEditor") |
 | Q17 | Shared Supabase error handling | Q9 | done (see git log "Add shared Supabase error handling") |
@@ -234,3 +234,4 @@ Every story, in addition to its own AC:
 - 2026-11-01 Q21 done. `npm run quality` chains lint, format:check, typecheck, test:coverage, knip, build with `&&`. It does not run e2e (Q22 adds that in CI). Verified exit 0 on a clean tree and exit 1 at the lint step with a temporary unused-variable file (removed).
 - 2026-11-01 Q22 workflow written, awaiting the first GitHub run. `.github/workflows/ci.yml` runs on push and PR: checkout, Node 22 with npm cache, `npm ci`, `npm run quality`, `npx playwright install --with-deps chromium`, `npm run test:e2e`. No secrets. `actionlint` is not installed here, so it was only read through and Prettier-checked. Node 22 is a guess (no `engines` or `.nvmrc` in the repo). Needs user: push, open the Actions tab and report whether the run is green; Q23 depends on this.
 - 2026-11-01 Q13 done: the user checked typing, pencil, check tint and solved overlay in a live session; all passed. Q14 is unblocked.
+- 2026-11-01 Q14 code done, awaiting the user's check. New `src/components/SolverToolbar.jsx` (props only, no Supabase) renders the `.sv-toolbar` with the pencil toggle and Check/Reveal menus and owns the `menu` state; `top` (player roster) and `children` (SessionMenu) are slots. `checkScope`/`revealScope` stay in `SessionPage.jsx` (they use `filled`/`checked`/timers; Q15 moves them) and no longer call `setMenu`: the toolbar closes its own menu after `onCheck`/`onReveal`. Alt+P stays a window listener in the page. `SessionPage.jsx` 578 -> 506 lines. Quality (lint, format, typecheck, coverage, knip, build) and 31 e2e pass. Needs user: Alt+P toggles pencil; Check cell/word and Reveal cell/word (with confirm and cancel) act on the cursor cell and active word; buttons disable once solved.
