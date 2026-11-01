@@ -8,5 +8,6 @@
     "e2e/**/*.js",
     "src/types.js"
   ],
+  "ignoreDependencies": ["@emnapi/core", "@emnapi/runtime"],
   "project": ["src/**/*.{js,jsx}", "scripts/**", "e2e/**", "*.{js,mjs}"]
 }
