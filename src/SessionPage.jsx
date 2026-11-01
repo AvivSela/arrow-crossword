@@ -108,8 +108,8 @@ function Solver({ boardId, sessionId }) {
         <SessionMenu boardId={boardId} solved={solved} />
       </SolverToolbar>
       {syncError && (
-        <p dir="rtl" role="alert" style={{ margin: 0, fontSize: 14 }}>
-          לא הצלחנו לשמור את השינוי האחרון. בדקו את החיבור ונסו שוב.
+        <p dir="rtl" role="alert" className="sv-warning">
+          <span aria-hidden="true">⚠</span> לא הצלחנו לשמור את השינוי האחרון. בדקו את החיבור ונסו שוב.
         </p>
       )}
       {notice && (

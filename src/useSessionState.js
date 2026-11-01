@@ -3,6 +3,13 @@ import { supabase } from './supabaseClient'
 import { watchWrite } from './supabaseErrors'
 import { analyzeBoard, expectedLetter, isSolved } from './boardRender'
 
+// Shows the green "right" flash on `keys` for a second; a later flash replaces an earlier one.
+function flashRight(setFlash, timer, keys) {
+  clearTimeout(timer.current)
+  setFlash(Object.fromEntries(keys.map((k) => [k, true])))
+  timer.current = setTimeout(() => setFlash({}), 1000)
+}
+
 // Loads the board and session row, keeps them in sync over Realtime and owns every
 // solver write (set_cell, set_pencil_cell, set_checked_cells, mark_completed).
 // `status` is 'loading' | 'ready' | 'no-board' | 'no-session' | 'error'.
@@ -13,9 +20,10 @@ export function useSessionState(boardId, sessionId) {
   const [pencil, setPencil] = useState({})
   // Cells a player checked and found wrong, shared across the session; cleared by typing over them.
   const [checked, setChecked] = useState({})
-  // Cells a Check just found correct; a local, momentary flash (not shared or stored).
+  // Cells a Check just found correct; a momentary flash, broadcast to the session but never stored.
   const [flash, setFlash] = useState({})
   const flashTimer = useRef(null)
+  const channelRef = useRef(null)
   // Wrong marks fade after a few seconds: the checking client clears them for everyone.
   const wrongTimer = useRef(null)
   const pendingWrong = useRef(new Set())
@@ -58,10 +66,14 @@ export function useSessionState(boardId, sessionId) {
           setCompletedAt(payload.new.completed_at)
         }
       )
+      // The green flash is not stored: the checking client broadcasts it so everyone sees the result.
+      .on('broadcast', { event: 'flash' }, ({ payload }) => flashRight(setFlash, flashTimer, payload.keys))
       .subscribe()
+    channelRef.current = channel
 
     return () => {
       cancelled = true
+      channelRef.current = null
       supabase.removeChannel(channel)
     }
   }, [boardId, sessionId])
@@ -144,9 +156,8 @@ export function useSessionState(boardId, sessionId) {
       return next
     })
     const right = keys.filter((k) => filled[k] && filled[k] === expectedLetter(analysis, k))
-    clearTimeout(flashTimer.current)
-    setFlash(Object.fromEntries(right.map((k) => [k, true])))
-    flashTimer.current = setTimeout(() => setFlash({}), 1000)
+    flashRight(setFlash, flashTimer, right)
+    if (right.length) channelRef.current?.send({ type: 'broadcast', event: 'flash', payload: { keys: right } })
     keys.forEach((k) => pendingWrong.current.delete(k))
     wrong.forEach((k) => pendingWrong.current.add(k))
     clearTimeout(wrongTimer.current)

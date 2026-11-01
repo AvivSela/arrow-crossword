@@ -613,3 +613,13 @@ body.sv-body {
   background: var(--sunshine);
   transform: rotate(-8deg);
 }
+
+.sv-warning {
+  margin: 0;
+  padding: 8px 12px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--wrong-tint);
+  border: 2px solid var(--tomato-deep);
+}
