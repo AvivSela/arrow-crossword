@@ -623,3 +623,8 @@ body.sv-body {
   background: var(--wrong-tint);
   border: 2px solid var(--tomato-deep);
 }
+
+.sv-clue:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: -3px;
+}

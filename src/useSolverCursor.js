@@ -119,6 +119,8 @@ export function useSolverCursor({ board, analysis, byId, filled, pencil, solved,
   }
 
   const handleKeyDown = (e) => {
+    // Tab is taken for word-jumping, so Escape is the way out of the grid for keyboard users.
+    if (e.key === 'Escape') return e.currentTarget.blur()
     if (solved) return
     if (e.nativeEvent.isComposing) return
     if (e.ctrlKey || e.metaKey || e.altKey) return

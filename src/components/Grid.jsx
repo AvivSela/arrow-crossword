@@ -41,11 +41,19 @@ export function Grid({
                 )}
               >
                 {clues.map((clue) => (
-                  // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- grid cell is mouse-driven; keyboard input goes through the page-level key handler. Q18 revisits.
                   <div
                     key={clue.placement.id}
                     onMouseDown={keepFocus}
                     onClick={() => onSelectPlacement(clue.placement)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault()
+                        onSelectPlacement(clue.placement)
+                      }
+                    }}
+                    role="button"
+                    tabIndex={0}
+                    aria-current={active?.pid === clue.placement.id ? 'true' : undefined}
                     className={cx('sv-clue', active?.pid === clue.placement.id && 'sv-clue--active')}
                   >
                     {clue.placement.snapshot.clue}
@@ -69,7 +77,7 @@ export function Grid({
             const cellId = cellKey(r, c)
             const isCursor = activeCell && activeCell.r === r && activeCell.c === c
             return (
-              // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- grid cell is mouse-driven; keyboard input goes through the page-level key handler. Q18 revisits.
+              // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- answer cells are a pointer shortcut only: a keyboard user selects a word via its clue button (Enter/Space) and then moves with arrows/Tab in the hidden input, so a tab stop on every cell would only add noise.
               <div
                 key={key}
                 onMouseDown={keepFocus}

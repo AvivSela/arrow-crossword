@@ -51,7 +51,7 @@ export function SolverToolbar({
         {children}
       </div>
       {menu && !solved && hasActive && (
-        <div role="menu" className="sv-menu sv-popover">
+        <div role="group" aria-label={menu === 'check' ? 'בדיקה' : 'חשיפה'} className="sv-menu sv-popover">
           {menu === 'check' && (
             <>
               <button
