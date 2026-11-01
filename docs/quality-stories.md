@@ -31,7 +31,7 @@ Update this table in the same commit as the story it describes. Values: `todo`, 
 | Q19 | Base schema migration `0000` | none | blocked: needs user schema comparison (file written, see git log "Add base schema migration 0000") |
 | Q20 | Trim `CLAUDE.md` status paragraph | none | done (see git log "Trim CLAUDE.md status paragraph") |
 | Q21 | `npm run quality` script | Q2, Q4, Q9, Q11 | done (see git log "Add quality script") |
-| Q22 | GitHub Actions CI | Q21 | blocked: needs user first green run on GitHub (file written, see git log "Add GitHub Actions CI") |
+| Q22 | GitHub Actions CI | Q21 | done (workflow in 74a5646, lock fix fa0a815; first green run confirmed by the user 2026-11-01) |
 | Q23 | Weekly audit job and metrics log | Q22 | todo |
 
 Dropped from the original plan: the dedupe step (jscpd found 0.35%, not worth a story).
@@ -242,4 +242,4 @@ Every story, in addition to its own AC:
 - 2026-11-01 Q18 code done, awaiting the user's keyboard check. Clue halves in `Grid.jsx` are now `role="button"` with `tabIndex=0`, Enter/Space select the word (which focuses the hidden input) and `aria-current` marks the active one; their disable is gone, with a `:focus-visible` outline in `solver.css`. Answer cells keep one re-justified disable (pointer shortcut; keyboard users go through the clue buttons, then arrows/Tab in the input). Escape in the hidden input blurs it, because Tab is taken for word-jumping and would otherwise trap keyboard users. The Check/Reveal popover is `role="group"` with an aria-label instead of a `role="menu"` with no menuitems. Typing, normalisation and RTL arrow mapping are untouched. The `EditorGrid.jsx` author-side disables are out of scope (editor, not the solver). Quality and 31 e2e pass. Needs user: keyboard-only play, see below.
 - 2026-11-01 Q18 done: the user's keyboard-only Hebrew play check passed. Remaining: Q19 (schema comparison) and Q22 (first green GitHub run) need the user; Q23 waits on Q22.
 - 2026-11-01 Q22 first CI run failed at `npm ci`: the Windows-generated lock lacked top-level `@emnapi/core`/`@emnapi/runtime` (peer deps of knip's optional `@oxc-resolver/binding-wasm32-wasi`, which Linux installs). Fixed by adding both as devDependencies (listed in `knip.json` `ignoreDependencies`, with this as the reason) so the lock carries them. A plain `npm install --package-lock-only` does not fix it. Local `npm ci --dry-run` and `npm run quality` pass; still needs the user to push and report the next run.
-
+- 2026-11-01 Q22 done: the user confirmed the GitHub run is green after fa0a815. Q23 is unblocked.
