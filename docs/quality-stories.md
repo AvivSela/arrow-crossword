@@ -27,7 +27,7 @@ Update this table in the same commit as the story it describes. Values: `todo`, 
 | Q15 | Extract realtime/session hook | Q14 | done b55aecf (user two-browser check passed 2026-11-01, incl. shared green flash and warning style in 605ba29) |
 | Q16 | Split `BoardEditor.jsx` | Q9 | done (see git log "Split BoardEditor") |
 | Q17 | Shared Supabase error handling | Q9 | done (see git log "Add shared Supabase error handling") |
-| Q18 | Fix a11y findings in the grid and toolbar | Q5, Q15 | blocked: needs user keyboard-only Hebrew play check (code done, see git log "Make solver grid keyboard operable") |
+| Q18 | Fix a11y findings in the grid and toolbar | Q5, Q15 | done af85dac (user keyboard check passed 2026-11-01) |
 | Q19 | Base schema migration `0000` | none | blocked: needs user schema comparison (file written, see git log "Add base schema migration 0000") |
 | Q20 | Trim `CLAUDE.md` status paragraph | none | done (see git log "Trim CLAUDE.md status paragraph") |
 | Q21 | `npm run quality` script | Q2, Q4, Q9, Q11 | done (see git log "Add quality script") |
@@ -240,4 +240,4 @@ Every story, in addition to its own AC:
 - 2026-11-01 Q15 follow-up (user request, behaviour change outside the refactor): the green "right" flash from Check is now broadcast over the session channel (`broadcast` event `flash`, not stored, no SQL) so other players see it as well as the red marks; the save-failed line is styled as a warning (`.sv-warning`, ⚠, tomato border). Retest in the two-browser check: A's Check shows green in B, and the offline warning looks like a warning.
 - 2026-11-01 Q15 done: the user's two-browser check passed (sync, pencil, check marks incl. the shared green flash, presence, offline warning). Q18 is unblocked (depends on Q5, Q15); it ends with a keyboard-only Hebrew play check.
 - 2026-11-01 Q18 code done, awaiting the user's keyboard check. Clue halves in `Grid.jsx` are now `role="button"` with `tabIndex=0`, Enter/Space select the word (which focuses the hidden input) and `aria-current` marks the active one; their disable is gone, with a `:focus-visible` outline in `solver.css`. Answer cells keep one re-justified disable (pointer shortcut; keyboard users go through the clue buttons, then arrows/Tab in the input). Escape in the hidden input blurs it, because Tab is taken for word-jumping and would otherwise trap keyboard users. The Check/Reveal popover is `role="group"` with an aria-label instead of a `role="menu"` with no menuitems. Typing, normalisation and RTL arrow mapping are untouched. The `EditorGrid.jsx` author-side disables are out of scope (editor, not the solver). Quality and 31 e2e pass. Needs user: keyboard-only play, see below.
-
+- 2026-11-01 Q18 done: the user's keyboard-only Hebrew play check passed. Remaining: Q19 (schema comparison) and Q22 (first green GitHub run) need the user; Q23 waits on Q22.
