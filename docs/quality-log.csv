@@ -1,0 +1,2 @@
+date,lint_warnings,coverage_statements_pct,largest_file,largest_file_lines,bundle_bytes
+2026-11-01,0,95.1,src/pages/author/DraftEditorPage.jsx,471,489071

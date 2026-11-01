@@ -32,7 +32,7 @@ Update this table in the same commit as the story it describes. Values: `todo`, 
 | Q20 | Trim `CLAUDE.md` status paragraph | none | done (see git log "Trim CLAUDE.md status paragraph") |
 | Q21 | `npm run quality` script | Q2, Q4, Q9, Q11 | done (see git log "Add quality script") |
 | Q22 | GitHub Actions CI | Q21 | done (workflow in 74a5646, lock fix fa0a815; first green run confirmed by the user 2026-11-01) |
-| Q23 | Weekly audit job and metrics log | Q22 | todo |
+| Q23 | Weekly audit job and metrics log | Q22 | done (see git log "Add weekly audit and quality metrics") |
 
 Dropped from the original plan: the dedupe step (jscpd found 0.35%, not worth a story).
 
@@ -243,3 +243,4 @@ Every story, in addition to its own AC:
 - 2026-11-01 Q18 done: the user's keyboard-only Hebrew play check passed. Remaining: Q19 (schema comparison) and Q22 (first green GitHub run) need the user; Q23 waits on Q22.
 - 2026-11-01 Q22 first CI run failed at `npm ci`: the Windows-generated lock lacked top-level `@emnapi/core`/`@emnapi/runtime` (peer deps of knip's optional `@oxc-resolver/binding-wasm32-wasi`, which Linux installs). Fixed by adding both as devDependencies (listed in `knip.json` `ignoreDependencies`, with this as the reason) so the lock carries them. A plain `npm install --package-lock-only` does not fix it. Local `npm ci --dry-run` and `npm run quality` pass; still needs the user to push and report the next run.
 - 2026-11-01 Q22 done: the user confirmed the GitHub run is green after fa0a815. Q23 is unblocked.
+- 2026-11-01 Q23 done. `node scripts/quality-metrics.mjs` runs eslint (JSON), vitest coverage (json-summary, written to a temp dir) and a vite build, then appends `date,lint_warnings,coverage_statements_pct,largest_file,largest_file_lines,bundle_bytes` to `docs/quality-log.csv` (first row committed as the seed: 0 warnings, 95.1%, DraftEditorPage.jsx 471 lines, 489071 bytes). `.github/workflows/weekly-audit.yml` runs Mondays 06:00 UTC and on manual dispatch: `npm audit` and `npm outdated` go to the job summary and never fail the job, then the script runs and the CSV is committed to main by `github-actions[bot]` (`contents: write`). Not verified: the workflow itself has only been read through; trigger it once from the Actions tab ("Run workflow") to confirm the push works (it fails if main is branch-protected). All stories are now done except Q19 (needs the user's schema comparison).

@@ -1,0 +1,49 @@
+name: Weekly audit
+
+# Reports known vulnerabilities and outdated packages, and appends a row of quality
+# numbers to docs/quality-log.csv on main. Findings never fail the job: the accepted
+# ones are documented in docs/quality-baseline.md ("Audit triage").
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: npm audit
+        run: |
+          {
+            echo '## npm audit'
+            echo '```'
+            npm audit || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: npm outdated
+        run: |
+          {
+            echo '## npm outdated'
+            echo '```'
+            npm outdated || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Quality metrics
+        run: node scripts/quality-metrics.mjs
+      - name: Commit the log
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/quality-log.csv
+          git commit -m "Append weekly quality metrics" || exit 0
+          git push
