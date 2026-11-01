@@ -22,7 +22,7 @@ Update this table in the same commit as the story it describes. Values: `todo`, 
 | Q10 | Typecheck setup and shared typedefs | Q9 | done (see git log "Add typecheck setup and typedefs") |
 | Q11 | `@ts-check` on the pure modules | Q10 | done (see git log "Add ts-check to pure modules") |
 | Q12 | Extract `Arrow` from `SessionPage` | Q8 | done (see git log "Move Arrow to components"; visual check passed 2026-11-01) |
-| Q13 | Extract grid and cell rendering | Q12 | blocked: needs user check of typing, pencil, check tint and solved overlay (code done, see git log "Extract Grid from SessionPage") |
+| Q13 | Extract grid and cell rendering | Q12 | done 1114d91 (user check passed 2026-11-01) |
 | Q14 | Extract toolbar (pencil, check, reveal) | Q13 | todo |
 | Q15 | Extract realtime/session hook | Q14 | todo |
 | Q16 | Split `BoardEditor.jsx` | Q9 | done (see git log "Split BoardEditor") |
@@ -233,3 +233,4 @@ Every story, in addition to its own AC:
 - 2026-11-01 Q13 code done, awaiting the user's check. New `src/components/Grid.jsx` (`Grid`, props only, no Supabase; the per-cell markup is inline in it, no separate `Cell`) holds the `.sv-grid` div with block/clue/answer cells, `Arrow`s and the two Q18 a11y disables (moved verbatim). The hidden input stays in `SessionPage.jsx` (it is a sibling in `.sv-frame`, not part of the grid). `SessionPage.jsx` 647 -> 578 lines; it has no `sv-cell` markup left. Lint, build, typecheck, knip, format:check, 76 unit tests and 31 e2e pass. Needs user: in a live session confirm typing, pencil letters, the Check tint and the solved overlay look and work as before. Q14 depends on Q13 only in code, so it may proceed once this is accepted.
 - 2026-11-01 Q21 done. `npm run quality` chains lint, format:check, typecheck, test:coverage, knip, build with `&&`. It does not run e2e (Q22 adds that in CI). Verified exit 0 on a clean tree and exit 1 at the lint step with a temporary unused-variable file (removed).
 - 2026-11-01 Q22 workflow written, awaiting the first GitHub run. `.github/workflows/ci.yml` runs on push and PR: checkout, Node 22 with npm cache, `npm ci`, `npm run quality`, `npx playwright install --with-deps chromium`, `npm run test:e2e`. No secrets. `actionlint` is not installed here, so it was only read through and Prettier-checked. Node 22 is a guess (no `engines` or `.nvmrc` in the repo). Needs user: push, open the Actions tab and report whether the run is green; Q23 depends on this.
+- 2026-11-01 Q13 done: the user checked typing, pencil, check tint and solved overlay in a live session; all passed. Q14 is unblocked.
