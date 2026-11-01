@@ -24,7 +24,7 @@ Update this table in the same commit as the story it describes. Values: `todo`, 
 | Q12 | Extract `Arrow` from `SessionPage` | Q8 | done (see git log "Move Arrow to components"; visual check passed 2026-11-01) |
 | Q13 | Extract grid and cell rendering | Q12 | done 1114d91 (user check passed 2026-11-01) |
 | Q14 | Extract toolbar (pencil, check, reveal) | Q13 | done 60f8885 (user check passed 2026-11-01) |
-| Q15 | Extract realtime/session hook | Q14 | blocked: needs user two-browser check (code done, see git log "Extract session hooks from SessionPage") |
+| Q15 | Extract realtime/session hook | Q14 | done b55aecf (user two-browser check passed 2026-11-01, incl. shared green flash and warning style in 605ba29) |
 | Q16 | Split `BoardEditor.jsx` | Q9 | done (see git log "Split BoardEditor") |
 | Q17 | Shared Supabase error handling | Q9 | done (see git log "Add shared Supabase error handling") |
 | Q18 | Fix a11y findings in the grid and toolbar | Q5, Q15 | todo |
@@ -238,4 +238,4 @@ Every story, in addition to its own AC:
 - 2026-11-01 Q14 done: the user checked Alt+P, Check and Reveal (with confirm) in a live session; all as expected. Q15 is unblocked.
 - 2026-11-01 Q15 code done, awaiting the user's two-browser check. New `src/useSessionState.js` (load, `postgres_changes` subscription, mark_completed stamp, and every solver write: `writeCell`, `checkKeys`, `revealKeys`, the wrong-mark fade timer, `syncError`; a `sync(name, args)` helper wraps `watchWrite`) and `src/useSolverCursor.js` (cursor, selection, keyboard/typing, the hidden input via `inputProps`; no Supabase). The second hook is beyond the story text but needed to reach the AC: `SessionPage.jsx` 506 -> 189 lines, composition only (the Alt+P window listener and body class stay there). One lint fix: the `clearWrong` ref is now updated in an effect, not during render. Quality and 31 e2e pass. Needs user: two browsers/profiles on one session URL see each other's letters within ~2s, pencil and check marks sync, presence chips appear, solving stamps once.
 - 2026-11-01 Q15 follow-up (user request, behaviour change outside the refactor): the green "right" flash from Check is now broadcast over the session channel (`broadcast` event `flash`, not stored, no SQL) so other players see it as well as the red marks; the save-failed line is styled as a warning (`.sv-warning`, ⚠, tomato border). Retest in the two-browser check: A's Check shows green in B, and the offline warning looks like a warning.
-
+- 2026-11-01 Q15 done: the user's two-browser check passed (sync, pencil, check marks incl. the shared green flash, presence, offline warning). Q18 is unblocked (depends on Q5, Q15); it ends with a keyboard-only Hebrew play check.
