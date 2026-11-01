@@ -1,0 +1,181 @@
+import { useEffect, useRef, useState } from 'react'
+import { cellKey, normalizeLetter } from './boardRender'
+
+// The hidden input always holds this zero-width sentinel so a soft-keyboard
+// Backspace (which Android reports as keydown 229 and never fires on an empty
+// input) still shows up as a change to ''.
+const SENTINEL = '​'
+
+// Screen direction -> logical (dr, dc). The grid is RTL, so screen-right is c - 1.
+const ARROW_KEYS = {
+  ArrowUp: [-1, 0],
+  ArrowDown: [1, 0],
+  ArrowLeft: [0, 1],
+  ArrowRight: [0, -1],
+}
+
+// Keep taps from stealing focus from the hidden input, which would dismiss
+// the mobile keyboard between cells.
+export const keepFocus = (e) => e.preventDefault()
+
+// The cursor (selected placement + index along its path), selection and the hidden input that
+// receives all typing. Writes go through `writeCell`; this hook never talks to Supabase.
+export function useSolverCursor({ board, analysis, byId, filled, pencil, solved, pencilMode, writeCell }) {
+  const [active, setActive] = useState(null) // { pid, i }
+  const inputRef = useRef(null)
+
+  // Solved boards are read-only: drop the keyboard.
+  useEffect(() => {
+    if (solved) inputRef.current?.blur()
+  }, [solved])
+
+  const activePlacement = active && byId ? byId.get(active.pid) : null
+  const activeCell = activePlacement ? activePlacement.path[active.i] : null
+  const activePathKeys = new Set(activePlacement ? activePlacement.path.map((p) => cellKey(p.r, p.c)) : [])
+  const keyAt = (p, i) => cellKey(p.path[i].r, p.path[i].c)
+
+  const focusInput = () => !solved && inputRef.current?.focus()
+
+  // Keys the Check/Reveal menus act on: the cursor cell or the whole active word.
+  const scopeKeys = (scope) => {
+    if (!activePlacement) return []
+    return scope === 'cell'
+      ? [keyAt(activePlacement, active.i)]
+      : activePlacement.path.map((_, i) => keyAt(activePlacement, i))
+  }
+
+  const selectPlacement = (p) => {
+    if (solved) return
+    const firstEmpty = p.path.findIndex((_, i) => !filled[keyAt(p, i)])
+    setActive({ pid: p.id, i: Math.max(firstEmpty, 0) })
+    focusInput()
+  }
+
+  // Re-tapping the selected cell flips to the other word through it (crossings).
+  const selectCell = (r, c) => {
+    if (solved) return
+    const entries = analysis.pathCells.get(cellKey(r, c))
+    const onCursor = activeCell && activeCell.r === r && activeCell.c === c
+    let entry
+    if (onCursor && entries.length > 1) {
+      const at = entries.findIndex((e) => e.placement.id === active.pid)
+      entry = entries[(at + 1) % entries.length]
+    } else {
+      entry = entries.find((e) => e.placement.id === active?.pid) || entries[0]
+    }
+    setActive({ pid: entry.placement.id, i: entry.index })
+    focusInput()
+  }
+
+  const moveBySteps = ([dr, dc]) => {
+    if (!activeCell) return
+    let { r, c } = activeCell
+    for (;;) {
+      r += dr
+      c += dc
+      if (r < 0 || c < 0 || r >= board.rows || c >= board.cols) return
+      const entries = analysis.pathCells.get(cellKey(r, c))
+      if (entries) {
+        const entry = entries.find((e) => e.placement.id === active.pid) || entries[0]
+        setActive({ pid: entry.placement.id, i: entry.index })
+        return
+      }
+    }
+  }
+
+  const jumpWord = (delta) => {
+    const list = board.placements
+    const at = active ? list.findIndex((p) => p.id === active.pid) : -1
+    selectPlacement(list[(at + delta + list.length) % list.length])
+  }
+
+  const typeLetters = (letters) => {
+    if (!activePlacement) return
+    let i = active.i
+    for (const letter of letters) {
+      writeCell(keyAt(activePlacement, i), letter, pencilMode)
+      i = Math.min(i + 1, activePlacement.path.length - 1) // stay on the last cell
+    }
+    setActive({ pid: active.pid, i })
+  }
+
+  const backspace = () => {
+    if (!activePlacement) return
+    const clear = (key) => writeCell(key, '', !filled[key])
+    const here = keyAt(activePlacement, active.i)
+    if (filled[here] || pencil[here]) return clear(here)
+    if (active.i > 0) {
+      clear(keyAt(activePlacement, active.i - 1))
+      setActive({ pid: active.pid, i: active.i - 1 })
+    }
+  }
+
+  const handleInput = (e) => {
+    if (solved) return
+    if (e.nativeEvent.isComposing) return
+    const v = e.target.value
+    if (v === '') return backspace() // sentinel deleted (soft keyboard)
+    typeLetters([...v].map(normalizeLetter).filter(Boolean))
+  }
+
+  const handleKeyDown = (e) => {
+    if (solved) return
+    if (e.nativeEvent.isComposing) return
+    if (e.ctrlKey || e.metaKey || e.altKey) return
+    if (e.key === 'Backspace') {
+      e.preventDefault()
+      backspace()
+    } else if (e.key === 'Tab') {
+      e.preventDefault()
+      jumpWord(e.shiftKey ? -1 : 1)
+    } else if (ARROW_KEYS[e.key]) {
+      e.preventDefault()
+      moveBySteps(ARROW_KEYS[e.key])
+    }
+  }
+
+  // Spread onto the one hidden <input>. It sits over the cursor cell so the browser scrolls it
+  // (and the keyboard) into view; 16px+ font stops iOS from zooming on focus.
+  const inputProps = {
+    ref: inputRef,
+    value: SENTINEL,
+    readOnly: solved,
+    onChange: handleInput,
+    onKeyDown: handleKeyDown,
+    'aria-label': 'Type the answer letter',
+    lang: 'he',
+    dir: 'rtl',
+    autoComplete: 'off',
+    autoCorrect: 'off',
+    autoCapitalize: 'off',
+    spellCheck: false,
+    enterKeyHint: 'next',
+    className: 'sv-input',
+    style: {
+      opacity: 0,
+      border: 0,
+      padding: 0,
+      margin: 0,
+      background: 'transparent',
+      fontSize: 16,
+      caretColor: 'transparent',
+      pointerEvents: 'none',
+      right: activeCell ? `calc(${activeCell.c} * (var(--cell) + 1px))` : 0,
+      top: activeCell ? `calc(${activeCell.r} * (var(--cell) + 1px))` : 0,
+    },
+  }
+
+  return {
+    active,
+    activePlacement,
+    activeCell,
+    activePathKeys,
+    keyAt,
+    scopeKeys,
+    focusInput,
+    selectPlacement,
+    selectCell,
+    jumpWord,
+    inputProps,
+  }
+}

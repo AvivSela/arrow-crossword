@@ -1,6 +1,5 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { supabase } from './supabaseClient'
 import { Message, NotFound } from './pages/Message'
 import InviteButton from './InviteButton'
 import PlayerBadge, { PlayerChips } from './PlayerBadge'
@@ -8,26 +7,13 @@ import { usePlayers } from './usePlayers'
 import SolvedOverlay from './SolvedOverlay'
 import SessionMenu from './SessionMenu'
 import { useStartSession } from './sessions'
-import { watchWrite } from './supabaseErrors'
-import { analyzeBoard, cellKey, expectedLetter, isSolved, normalizeLetter } from './boardRender'
+import { useSessionState } from './useSessionState'
+import { keepFocus, useSolverCursor } from './useSolverCursor'
 import { Grid } from './components/Grid'
 import { SolverToolbar } from './components/SolverToolbar'
 import { cx } from './cx'
 import { sectionFor } from './sectionColor'
 import './solver.css'
-
-// The hidden input always holds this zero-width sentinel so a soft-keyboard
-// Backspace (which Android reports as keydown 229 and never fires on an empty
-// input) still shows up as a change to ''.
-const SENTINEL = '​'
-
-// Screen direction -> logical (dr, dc). The grid is RTL, so screen-right is c - 1.
-const ARROW_KEYS = {
-  ArrowUp: [-1, 0],
-  ArrowDown: [1, 0],
-  ArrowLeft: [0, 1],
-  ArrowRight: [0, -1],
-}
 
 // Keyed on the URL ids so navigating to another session remounts with fresh state.
 export default function SessionPage() {
@@ -36,123 +22,20 @@ export default function SessionPage() {
 }
 
 function Solver({ boardId, sessionId }) {
-  const [board, setBoard] = useState(null)
-  const [filled, setFilled] = useState({})
-  // Tentative letters, shared across the session; a cell holds a pen or a pencil letter, never both.
-  const [pencil, setPencil] = useState({})
+  const session = useSessionState(boardId, sessionId)
+  const { status, board, filled, solved, syncError, checkKeys, revealKeys } = session
   const [pencilMode, setPencilMode] = useState(false)
-  // Cells a player checked and found wrong, shared across the session; cleared by typing over them.
-  const [checked, setChecked] = useState({})
-  // Cells a Check just found correct; a local, momentary flash (not shared or stored).
-  const [flash, setFlash] = useState({})
-  const flashTimer = useRef(null)
-  // Wrong marks fade after a few seconds: the checking client clears them for everyone.
-  const wrongTimer = useRef(null)
-  const pendingWrong = useRef(new Set())
-  // 'loading' | 'ready' | 'no-board' | 'no-session' | 'error'
-  const [status, setStatus] = useState('loading')
-  // The cursor: which placement is selected and which index along its path.
-  const [active, setActive] = useState(null) // { pid, i }
-  const [completedAt, setCompletedAt] = useState(null)
   const [dismissed, setDismissed] = useState(false)
-  // Set when a write to the session fails, so the player knows the last change may not have synced.
-  const [syncError, setSyncError] = useState(false)
   const { start: playAgain, starting: playingAgain, failed: playAgainFailed } = useStartSession(boardId)
-  const inputRef = useRef(null)
   const { name: myName, clientId, others, rename, notice } = usePlayers(sessionId)
-
-  useEffect(() => {
-    let cancelled = false
-
-    Promise.all([
-      supabase.from('boards').select('*').eq('id', boardId).eq('status', 'published').maybeSingle(),
-      supabase.from('solver_sessions').select('*').eq('id', sessionId).maybeSingle(),
-    ])
-      .then(([boardRes, sessionRes]) => {
-        if (cancelled) return
-        if (boardRes.error || sessionRes.error) return setStatus('error')
-        if (!boardRes.data) return setStatus('no-board')
-        // A session only exists on its own board; a mismatched URL is "not found".
-        if (!sessionRes.data || sessionRes.data.board_id !== boardId) return setStatus('no-session')
-        setBoard(boardRes.data)
-        setFilled(sessionRes.data.filled_cells)
-        setPencil(sessionRes.data.pencil_cells ?? {})
-        setChecked(sessionRes.data.checked_cells ?? {})
-        setCompletedAt(sessionRes.data.completed_at)
-        setStatus('ready')
-      })
-      .catch(() => !cancelled && setStatus('error'))
-
-    const channel = supabase
-      .channel(`session-${sessionId}`)
-      .on(
-        'postgres_changes',
-        { event: 'UPDATE', schema: 'public', table: 'solver_sessions', filter: `id=eq.${sessionId}` },
-        (payload) => {
-          setFilled(payload.new.filled_cells)
-          setPencil(payload.new.pencil_cells ?? {})
-          setChecked(payload.new.checked_cells ?? {})
-          setCompletedAt(payload.new.completed_at)
-        }
-      )
-      .subscribe()
-
-    return () => {
-      cancelled = true
-      supabase.removeChannel(channel)
-    }
-  }, [boardId, sessionId])
-
-  // Cell coordinates, not positional index, so a cell shared by two
-  // placements (a crossing) resolves to the same filled_cells entry.
-  const analysis = useMemo(() => (board ? analyzeBoard(board) : null), [board])
-  const byId = useMemo(() => (board ? new Map(board.placements.map((p) => [p.id, p])) : null), [board])
-
-  // Derived on every render so all clients agree without any coordination.
-  const solved = !!board && (completedAt != null || isSolved(board, filled))
-  const needsStamp = solved && completedAt == null
-
-  // Idempotent, so two clients noticing at once is harmless. Skipped when the
-  // session is already stamped; a failure retries on the next change.
-  useEffect(() => {
-    // rpc() is a lazy builder: the request only goes out once it's awaited/then'd.
-    if (needsStamp) watchWrite('mark_completed', supabase.rpc('mark_completed', { p_session_id: sessionId }))
-  }, [needsStamp, sessionId])
-
-  // Drops the marks this client still owes a clear for (also run on unmount so none are left behind).
-  const clearWrong = () => {
-    clearTimeout(wrongTimer.current)
-    const keys = [...pendingWrong.current]
-    pendingWrong.current.clear()
-    if (!keys.length) return
-    setChecked((prev) => Object.fromEntries(Object.entries(prev).filter(([k]) => !keys.includes(k))))
-    watchWrite(
-      'set_checked_cells',
-      supabase.rpc('set_checked_cells', { p_session_id: sessionId, p_keys: [], p_scope: keys }),
-      () => setSyncError(true),
-      () => setSyncError(false)
-    )
-  }
-  const clearWrongRef = useRef(clearWrong)
-  clearWrongRef.current = clearWrong
-  useEffect(
-    () => () => {
-      clearTimeout(flashTimer.current)
-      clearWrongRef.current()
-    },
-    []
-  )
+  const cursor = useSolverCursor({ ...session, pencilMode })
+  const { active, activePlacement, activeCell, activePathKeys, keyAt, focusInput, jumpWord } = cursor
 
   // Paper behind the loading and not-found screens too, not just .sv-page.
   useLayoutEffect(() => {
     document.body.classList.add('sv-body')
     return () => document.body.classList.remove('sv-body')
   }, [])
-
-  // Solved boards are read-only: drop the keyboard.
-  useEffect(() => {
-    if (solved) inputRef.current?.blur()
-  }, [solved])
 
   // Window-level so Alt+P works before any cell has focus.
   useEffect(() => {
@@ -180,182 +63,6 @@ function Solver({ boardId, sessionId }) {
   }
 
   const { rows, cols } = board
-  const activePlacement = active ? byId.get(active.pid) : null
-  const activeCell = activePlacement ? activePlacement.path[active.i] : null
-  const activePathKeys = new Set(activePlacement ? activePlacement.path.map((p) => cellKey(p.r, p.c)) : [])
-  const keyAt = (p, i) => cellKey(p.path[i].r, p.path[i].c)
-
-  const focusInput = () => !solved && inputRef.current?.focus()
-
-  const writeCell = (key, letter, asPencil = false) => {
-    if (solved) return
-    if (asPencil) {
-      // A guess never overwrites a committed letter (the server ignores it too).
-      if (filled[key]) return
-      setPencil(({ [key]: _prev, ...rest }) => (letter ? { ...rest, [key]: letter } : rest))
-      watchWrite(
-        'set_pencil_cell',
-        supabase.rpc('set_pencil_cell', { p_session_id: sessionId, p_key: key, p_letter: letter }),
-        () => setSyncError(true),
-        () => setSyncError(false)
-      )
-      return
-    }
-    // A pen write (or clear) replaces any pencil letter, as set_cell does server-side.
-    setPencil(({ [key]: _p, ...rest }) => rest)
-    setChecked(({ [key]: _c, ...rest }) => rest)
-    // Per-cell write via set_cell (atomic jsonb merge) so concurrent typing in
-    // different cells can't clobber each other. An empty letter clears the key.
-    setFilled(({ [key]: _prev, ...rest }) => (letter ? { ...rest, [key]: letter } : rest))
-    // watchWrite awaits the lazy rpc() builder, which sends nothing until then'd.
-    watchWrite(
-      'set_cell',
-      supabase.rpc('set_cell', { p_session_id: sessionId, p_key: key, p_letter: letter }),
-      () => setSyncError(true),
-      () => setSyncError(false)
-    )
-  }
-
-  // Keys the Check/Reveal menus act on: the cursor cell or the whole active word.
-  const scopeKeys = (scope) => {
-    if (!activePlacement) return []
-    return scope === 'cell'
-      ? [keyAt(activePlacement, active.i)]
-      : activePlacement.path.map((_, i) => keyAt(activePlacement, i))
-  }
-
-  // Marks the pen letters in scope that differ from the answer; empty cells and
-  // pencil letters are skipped. Re-checking replaces the marks within the scope.
-  const checkScope = (scope) => {
-    const keys = scopeKeys(scope)
-    const wrong = keys.filter((k) => filled[k] && filled[k] !== expectedLetter(analysis, k))
-    setChecked((prev) => {
-      const next = { ...prev }
-      keys.forEach((k) => delete next[k])
-      wrong.forEach((k) => {
-        next[k] = true
-      })
-      return next
-    })
-    const right = keys.filter((k) => filled[k] && filled[k] === expectedLetter(analysis, k))
-    clearTimeout(flashTimer.current)
-    setFlash(Object.fromEntries(right.map((k) => [k, true])))
-    flashTimer.current = setTimeout(() => setFlash({}), 1000)
-    keys.forEach((k) => pendingWrong.current.delete(k))
-    wrong.forEach((k) => pendingWrong.current.add(k))
-    clearTimeout(wrongTimer.current)
-    if (pendingWrong.current.size) wrongTimer.current = setTimeout(clearWrong, 3000)
-    watchWrite(
-      'set_checked_cells',
-      supabase.rpc('set_checked_cells', { p_session_id: sessionId, p_keys: wrong, p_scope: keys }),
-      () => setSyncError(true),
-      () => setSyncError(false)
-    )
-    focusInput()
-  }
-
-  const revealScope = (scope) => {
-    scopeKeys(scope).forEach((k) => {
-      const letter = expectedLetter(analysis, k)
-      if (letter && filled[k] !== letter) writeCell(k, letter)
-    })
-    focusInput()
-  }
-
-  const selectPlacement = (p) => {
-    if (solved) return
-    const firstEmpty = p.path.findIndex((_, i) => !filled[keyAt(p, i)])
-    setActive({ pid: p.id, i: Math.max(firstEmpty, 0) })
-    focusInput()
-  }
-
-  // Re-tapping the selected cell flips to the other word through it (crossings).
-  const selectCell = (r, c) => {
-    if (solved) return
-    const entries = analysis.pathCells.get(cellKey(r, c))
-    const onCursor = activeCell && activeCell.r === r && activeCell.c === c
-    let entry
-    if (onCursor && entries.length > 1) {
-      const at = entries.findIndex((e) => e.placement.id === active.pid)
-      entry = entries[(at + 1) % entries.length]
-    } else {
-      entry = entries.find((e) => e.placement.id === active?.pid) || entries[0]
-    }
-    setActive({ pid: entry.placement.id, i: entry.index })
-    focusInput()
-  }
-
-  const moveBySteps = ([dr, dc]) => {
-    if (!activeCell) return
-    let { r, c } = activeCell
-    for (;;) {
-      r += dr
-      c += dc
-      if (r < 0 || c < 0 || r >= rows || c >= cols) return
-      const entries = analysis.pathCells.get(cellKey(r, c))
-      if (entries) {
-        const entry = entries.find((e) => e.placement.id === active.pid) || entries[0]
-        setActive({ pid: entry.placement.id, i: entry.index })
-        return
-      }
-    }
-  }
-
-  const jumpWord = (delta) => {
-    const list = board.placements
-    const at = active ? list.findIndex((p) => p.id === active.pid) : -1
-    selectPlacement(list[(at + delta + list.length) % list.length])
-  }
-
-  const typeLetters = (letters) => {
-    if (!activePlacement) return
-    let i = active.i
-    for (const letter of letters) {
-      writeCell(keyAt(activePlacement, i), letter, pencilMode)
-      i = Math.min(i + 1, activePlacement.path.length - 1) // stay on the last cell
-    }
-    setActive({ pid: active.pid, i })
-  }
-
-  const backspace = () => {
-    if (!activePlacement) return
-    const clear = (key) => writeCell(key, '', !filled[key])
-    const here = keyAt(activePlacement, active.i)
-    if (filled[here] || pencil[here]) return clear(here)
-    if (active.i > 0) {
-      clear(keyAt(activePlacement, active.i - 1))
-      setActive({ pid: active.pid, i: active.i - 1 })
-    }
-  }
-
-  const handleInput = (e) => {
-    if (solved) return
-    if (e.nativeEvent.isComposing) return
-    const v = e.target.value
-    if (v === '') return backspace() // sentinel deleted (soft keyboard)
-    typeLetters([...v].map(normalizeLetter).filter(Boolean))
-  }
-
-  const handleKeyDown = (e) => {
-    if (solved) return
-    if (e.nativeEvent.isComposing) return
-    if (e.ctrlKey || e.metaKey || e.altKey) return
-    if (e.key === 'Backspace') {
-      e.preventDefault()
-      backspace()
-    } else if (e.key === 'Tab') {
-      e.preventDefault()
-      jumpWord(e.shiftKey ? -1 : 1)
-    } else if (ARROW_KEYS[e.key]) {
-      e.preventDefault()
-      moveBySteps(ARROW_KEYS[e.key])
-    }
-  }
-
-  // Keep taps from stealing focus from the hidden input, which would dismiss
-  // the mobile keyboard between cells.
-  const keepFocus = (e) => e.preventDefault()
-
   const section = sectionFor(board)
 
   return (
@@ -388,8 +95,14 @@ function Solver({ boardId, sessionId }) {
           setPencilMode((m) => !m)
           focusInput()
         }}
-        onCheck={checkScope}
-        onReveal={revealScope}
+        onCheck={(scope) => {
+          checkKeys(cursor.scopeKeys(scope))
+          focusInput()
+        }}
+        onReveal={(scope) => {
+          revealKeys(cursor.scopeKeys(scope))
+          focusInput()
+        }}
         keepFocus={keepFocus}
       >
         <SessionMenu boardId={boardId} solved={solved} />
@@ -448,49 +161,19 @@ function Solver({ boardId, sessionId }) {
         <div className="sv-frame" style={{ '--cols': cols }}>
           <Grid
             board={board}
-            analysis={analysis}
+            analysis={session.analysis}
             active={active}
             activeCell={activeCell}
             activePathKeys={activePathKeys}
             filled={filled}
-            pencil={pencil}
-            checked={checked}
-            flash={flash}
-            onSelectPlacement={selectPlacement}
-            onSelectCell={selectCell}
+            pencil={session.pencil}
+            checked={session.checked}
+            flash={session.flash}
+            onSelectPlacement={cursor.selectPlacement}
+            onSelectCell={cursor.selectCell}
             keepFocus={keepFocus}
           />
-          {/* One hidden input receives all typing; it sits over the cursor cell so
-            the browser scrolls it (and the keyboard) into view. 16px+ font stops
-            iOS from zooming on focus. */}
-          <input
-            ref={inputRef}
-            value={SENTINEL}
-            readOnly={solved}
-            onChange={handleInput}
-            onKeyDown={handleKeyDown}
-            aria-label="Type the answer letter"
-            lang="he"
-            dir="rtl"
-            autoComplete="off"
-            autoCorrect="off"
-            autoCapitalize="off"
-            spellCheck={false}
-            enterKeyHint="next"
-            className="sv-input"
-            style={{
-              opacity: 0,
-              border: 0,
-              padding: 0,
-              margin: 0,
-              background: 'transparent',
-              fontSize: 16,
-              caretColor: 'transparent',
-              pointerEvents: 'none',
-              right: activeCell ? `calc(${activeCell.c} * (var(--cell) + 1px))` : 0,
-              top: activeCell ? `calc(${activeCell.r} * (var(--cell) + 1px))` : 0,
-            }}
-          />
+          <input {...cursor.inputProps} />
         </div>
       </div>
       {solved && !dismissed && (
