@@ -26,7 +26,7 @@ Steps 1–8 of the guide are done, plus Check/Reveal buttons in the toolbar (see
 
 ### Tables and RLS
 
-Supabase Postgres holds two tables: `boards` (geometry + placements, RLS: public read where `status = 'published'`; the home page additionally filters `listed = true`, while `BoardLandingPage`/`SessionPage` load any `published` board, listed or not, and treat draft/removed/unknown ids as not-found; `boardSql.js` exports `listed = true` and leaves `owner_id` alone) and `solver_sessions` (one row per session holding `filled_cells` as `{"r,c": letter}`, keyed by cell coordinate rather than array index so a cell shared by two placements' paths — a crossing — resolves to one shared entry; RLS: open read for `anon`, insert only with empty `filled_cells`, and no direct update once `add_session_sharing.sql` is applied — writes go through the `set_cell`/`mark_completed` RPCs; no auth yet).
+Supabase Postgres holds two tables: `boards` (geometry + placements, RLS: public read where `status = 'published'`; the home page additionally filters `listed = true`, while `BoardLandingPage`/`SessionPage` load any `published` board, listed or not, and treat draft/removed/unknown ids as not-found; `boardSql.js` exports `listed = true` and leaves `owner_id` alone) and `solver_sessions` (one row per session holding `filled_cells` as `{"r,c": letter}`, keyed by cell coordinate rather than array index so a cell shared by two placements' paths — a crossing — resolves to one shared entry; RLS: open read for `anon`, insert only with empty `filled_cells`, and no direct update once `supabase/history/add_session_sharing.sql` is applied — writes go through the `set_cell`/`mark_completed` RPCs; no auth yet).
 
 ### Realtime
 
@@ -34,7 +34,7 @@ Supabase Postgres holds two tables: `boards` (geometry + placements, RLS: public
 
 ### Sessions and `set_cell`
 
-Every session is its own row, created from the board landing page and shared by URL (`/b/:boardId/s/:sessionId`); there are no accounts or server-side per-user model, only a lightweight in-session "player name" (below). Letters are written per cell through the `set_cell` RPC (`add_session_sharing.sql`, which must be run before the app can type) rather than by overwriting `filled_cells`. See `Arrow Crossword — Shared Session Flow Design.md`.
+Every session is its own row, created from the board landing page and shared by URL (`/b/:boardId/s/:sessionId`); there are no accounts or server-side per-user model, only a lightweight in-session "player name" (below). Letters are written per cell through the `set_cell` RPC (`supabase/history/add_session_sharing.sql`, which must be run before the app can type) rather than by overwriting `filled_cells`. See `Arrow Crossword — Shared Session Flow Design.md`.
 
 ### Player names
 
@@ -42,11 +42,11 @@ Every session is its own row, created from the board landing page and shared by 
 
 ### Pencil mode
 
-**Pencil mode** (`pencil_cells` column, `set_pencil_cell` RPC, `add_pencil_cells.sql`): a toggle in `SessionPage.jsx` (Alt+P) makes typing write tentative letters to a second `{"r,c": letter}` map, shared live like `filled_cells`. A cell holds a pen or a pencil letter, never both: `set_cell` also drops the cell's pencil entry, and `set_pencil_cell` is ignored when a pen letter exists. `isSolved` reads only `filled_cells`, so pencil never counts toward solved. The page loads with `select('*')` and defaults `pencil_cells` to `{}` so it still works before the SQL is run (pencil writes just fail).
+**Pencil mode** (`pencil_cells` column, `set_pencil_cell` RPC, `supabase/history/add_pencil_cells.sql`): a toggle in `SessionPage.jsx` (Alt+P) makes typing write tentative letters to a second `{"r,c": letter}` map, shared live like `filled_cells`. A cell holds a pen or a pencil letter, never both: `set_cell` also drops the cell's pencil entry, and `set_pencil_cell` is ignored when a pen letter exists. `isSolved` reads only `filled_cells`, so pencil never counts toward solved. The page loads with `select('*')` and defaults `pencil_cells` to `{}` so it still works before the SQL is run (pencil writes just fail).
 
 ### Check / Reveal
 
-**Check / Reveal** (`checked_cells` column, `set_checked_cells` RPC, `add_check_marks.sql`): the toolbar's בדיקה/חשיפה menus act on the cursor cell or the active word. Check compares pen letters to `expectedLetter(analysis, key)` (`boardRender.js`) on the client and stores the wrong ones in `checked_cells` (`{"r,c": true}`), shared live and drawn with a red tint that fades after ~3s (the checking client clears it for everyone via `set_checked_cells`, also on unmount; correct cells get a local 1s green flash, never stored); empty cells and pencil letters are never marked. `set_cell` also drops a cell's mark, so typing over it clears it. Reveal just writes the answer letter through `set_cell`. Answers are computed client-side (no auth, same trust model as the rest). The page defaults `checked_cells` to `{}` so it loads before the SQL is run, but Check fails until then.
+**Check / Reveal** (`checked_cells` column, `set_checked_cells` RPC, `supabase/history/add_check_marks.sql`): the toolbar's בדיקה/חשיפה menus act on the cursor cell or the active word. Check compares pen letters to `expectedLetter(analysis, key)` (`boardRender.js`) on the client and stores the wrong ones in `checked_cells` (`{"r,c": true}`), shared live and drawn with a red tint that fades after ~3s (the checking client clears it for everyone via `set_checked_cells`, also on unmount; correct cells get a local 1s green flash, never stored); empty cells and pencil letters are never marked. `set_cell` also drops a cell's mark, so typing over it clears it. Reveal just writes the answer letter through `set_cell`. Answers are computed client-side (no auth, same trust model as the rest). The page defaults `checked_cells` to `{}` so it loads before the SQL is run, but Check fails until then.
 
 ### Drafts, fork and publish
 

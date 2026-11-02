@@ -1,7 +1,7 @@
 // Checks a board against the spec's validation rules before you paste it into
 // Supabase (see src/validateBoard.js for the rules).
 //
-//   node scripts/validate-board.mjs add_board_2_4x4.sql other.json ...
+//   node scripts/validate-board.mjs supabase/boards/add_board_2_4x4.sql other.json ...
 //   node scripts/validate-board.mjs --board board-1     (needs VITE_SUPABASE_* exported)
 //   node scripts/validate-board.mjs --legacy ...        (ignore the Hebrew-only answer-charset rule)
 //

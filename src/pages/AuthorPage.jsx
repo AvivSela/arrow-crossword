@@ -1,6 +1,6 @@
 // Dev-only local board editor (route /author/local, only registered under `vite dev`).
 // Nothing is saved server-side: the draft lives in localStorage and the output
-// is the same paste-into-Supabase SQL script as add_board_2_4x4.sql. This is the
+// is the same paste-into-Supabase SQL script as supabase/boards/add_board_2_4x4.sql. This is the
 // thin wrapper around <BoardEditor> (src/pages/author/BoardEditor.jsx): it owns the
 // draft, the autosave, JSON import/export and Copy SQL. See src/boardSql.js for the
 // export and src/validateBoard.js for the live checks.

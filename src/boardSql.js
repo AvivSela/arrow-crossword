@@ -1,6 +1,6 @@
 // @ts-check
 // Turns an authored board into the same paste-into-Supabase script as
-// add_board_2_4x4.sql. Pure: used by the dev-only author page. The SQL editor is
+// supabase/boards/add_board_2_4x4.sql. Pure: used by the dev-only author page. The SQL editor is
 // the only way to write boards (no anon write policy), so this is the export.
 
 /** @param {unknown} s */

@@ -1,6 +1,6 @@
 -- Base schema: the `boards` and `solver_sessions` tables as they stood before 0001, plus the
--- solver RPCs. Written after the fact from the MVP guide (Step 2), add_session_sharing.sql,
--- add_pencil_cells.sql and add_check_marks.sql, so a fresh project can be rebuilt from this folder.
+-- solver RPCs. Written after the fact from the MVP guide (Step 2), supabase/history/add_session_sharing.sql,
+-- supabase/history/add_pencil_cells.sql and add_check_marks.sql, so a fresh project can be rebuilt from this folder.
 --
 -- Run by hand in the Supabase dashboard's SQL editor (no CLI/migration runner), before 0001.
 -- Idempotent: safe to run more than once, and a no-op on a project that already has these objects
@@ -12,7 +12,7 @@
 -- Order matters on a fresh project: this file, then 0001, 0002, ... The boards read policy created
 -- here is the MVP one; 0002 drops it in favour of boards_read_public. This file skips it when
 -- boards_read_public already exists, so re-running it after 0002 does not bring it back.
--- Board rows themselves come from the add_board_*.sql scripts, not from here.
+-- Board rows themselves come from the supabase/boards/add_board_*.sql scripts, not from here.
 
 -- 1. boards -------------------------------------------------------------------
 create table if not exists boards (
