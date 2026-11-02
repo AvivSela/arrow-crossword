@@ -1,5 +1,5 @@
 -- publish_board: the only way a board reaches `published`.
--- See docs/authoring-design.md § 3.
+-- See docs/specs/authoring-design.md § 3.
 --
 -- Run by hand in the Supabase dashboard's SQL editor (no CLI/migration runner),
 -- after 0002_boards_authoring.sql.

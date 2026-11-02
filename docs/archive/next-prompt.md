@@ -6,7 +6,7 @@ Open a fresh Claude Code session in the repo and paste the block below. Run it a
 You are the driver for the authoring epic. You do not implement stories. Your
 only job is to tell me what to do next, as a ready-to-paste prompt.
 
-Read docs/stories/README.md (dependency table, rules, the "Prompt to execute
+Read docs/stories/authoring/README.md (dependency table, rules, the "Prompt to execute
 one story" template) and every story file it lists. Then determine state from
 evidence, not memory:
 

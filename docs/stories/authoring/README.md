@@ -1,6 +1,6 @@
 # Authoring epic: stories
 
-Source of truth: [`../authoring-design.md`](../authoring-design.md). If a story and the design doc disagree, the design doc wins; stop and report the conflict instead of picking silently.
+Source of truth: [`../../specs/authoring-design.md`](../../specs/authoring-design.md). If a story and the design doc disagree, the design doc wins; stop and report the conflict instead of picking silently.
 
 Types: **agent** = an AI agent implements it in one PR. **human** = needs dashboard access, running SQL, or a real Google sign-in; an agent must not attempt it and should only prepare its inputs.
 
@@ -41,9 +41,9 @@ Run in parallel (separate worktrees): A1, A2, A3, A5. Never run two stories that
 Paste, replacing the story id:
 
 ```
-Implement story A3 from docs/stories/A3-schema-migration.md.
+Implement story A3 from docs/stories/authoring/A3-schema-migration.md.
 
-1. Read CLAUDE.md, docs/stories/README.md ("Rules for every agent story"),
+1. Read CLAUDE.md, docs/stories/authoring/README.md ("Rules for every agent story"),
    the story file, and the design-doc sections it lists.
 2. Create branch story/A3 from main. If the story's "Depends on" includes a human
    gate, check the gate is satisfied (the story says how); if not, stop and say so.
@@ -61,7 +61,7 @@ Implement story A3 from docs/stories/A3-schema-migration.md.
 ```
 Stories A1, A2, A3 and A5 in docs/stories/ have no dependencies on each other.
 Spawn one subagent per story, each with isolation "worktree", and give each the
-"Prompt to execute one story" text from docs/stories/README.md with its own
+"Prompt to execute one story" text from docs/stories/authoring/README.md with its own
 story id. When all finish, list each PR branch with its acceptance-criteria
 results and any conflicts between branches (expect none). Do not merge.
 ```

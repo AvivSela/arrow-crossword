@@ -7,7 +7,7 @@
 -- (create ... if not exists, add column if not exists, drop policy if exists before each policy,
 -- create or replace for functions, a guarded block for the realtime publication).
 --
--- Not applied to the live project by this repo; compare it first (see docs/quality/stories.md, Q19).
+-- Not applied to the live project by this repo; compare it first (see docs/stories/quality/README.md, Q19).
 --
 -- Order matters on a fresh project: this file, then 0001, 0002, ... The boards read policy created
 -- here is the MVP one; 0002 drops it in favour of boards_read_public. This file skips it when

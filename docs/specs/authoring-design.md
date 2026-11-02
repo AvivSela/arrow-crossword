@@ -303,7 +303,7 @@ Also check that a JWT with `"is_anonymous": true` is refused by every write poli
 ## 7. Deliberately left out
 
 - **Server-side `validate_board` and the parity test.** Reinstate if listed-by-default or untrusted clients ever matter.
-- **Clue bank ownership and `clueId`** (orphan handling, bank manager UI). Done: see `docs/clue-bank-stories.md` and migrations `0005`-`0008`. The bank is per-author private (`owner_id`, owner-only RLS), the answer is immutable, entries are archived rather than deleted, and drafts relink on edit; the manager UI is `/author/clues` and `src/clueBank.js` is the only code that queries the table. (History: originally nothing referenced the bank and `0001` made it read-only.)
+- **Clue bank ownership and `clueId`** (orphan handling, bank manager UI). Done: see `docs/stories/clue-bank/README.md` and migrations `0005`-`0008`. The bank is per-author private (`owner_id`, owner-only RLS), the answer is immutable, entries are archived rather than deleted, and drafts relink on edit; the manager UI is `/author/clues` and `src/clueBank.js` is the only code that queries the table. (History: originally nothing referenced the bank and `0001` made it read-only.)
 - `unpublish_board`, `archive_board` and `fork_board` RPCs, the `archived` status and the `forked_from` column. Retire by taking a board down; fork on the client.
 - Publish rate limits, draft/published count quotas, bank quotas.
 - Allowlists, profiles, bylines, in-app reports, an admin UI, co-authoring, draft playtest, version history, hiding `owner_id`, closing session enumeration, a migration runner.

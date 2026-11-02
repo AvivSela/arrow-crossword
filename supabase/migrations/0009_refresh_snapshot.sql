@@ -1,5 +1,5 @@
 -- refresh_snapshot: correct the wording of one clue on a published board from the
--- owner's clue bank. See docs/clue-bank-stories.md, story B10 (optional).
+-- owner's clue bank. See docs/stories/clue-bank/README.md, story B10 (optional).
 --
 -- Run by hand in the Supabase dashboard's SQL editor (no CLI/migration runner),
 -- after 0008_publish_board_bank_only.sql. Idempotent: safe to run more than once

@@ -322,7 +322,7 @@ As a future contributor, I want the docs to match the code, so that the next cha
 
 **Scope**
 
-- Update `CLAUDE.md` ("Current implementation status", "Drafts") and `docs/authoring-design.md` with the bank, the single placement shape, the immutable-answer rule, relink-on-edit, the archive rule and the `/author/clues` route.
+- Update `CLAUDE.md` ("Current implementation status", "Drafts") and `docs/specs/authoring-design.md` with the bank, the single placement shape, the immutable-answer rule, relink-on-edit, the archive rule and the `/author/clues` route.
 - Replace the stale `0001` header comment about "no auth, no write policy" with a pointer to `0005`.
 - Add the bank migrations (`0005` to `0008`) to the "Database changes" paragraph.
 

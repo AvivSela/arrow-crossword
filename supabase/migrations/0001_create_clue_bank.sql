@@ -4,7 +4,7 @@
 -- HISTORY: this is the original schema, with an open-read policy and no write
 -- policy. 0005_clue_bank_owner.sql supersedes it: the bank is per-author private
 -- (owner_id, owner-only select/insert/update RLS, no delete, immutable answer,
--- archived_at). Run 0005 after this file; see docs/clue-bank-stories.md.
+-- archived_at). Run 0005 after this file; see docs/stories/clue-bank/README.md.
 
 create table clue_bank (
   id text primary key,
