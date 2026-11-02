@@ -1,4 +1,5 @@
 # Clue bank: migration plan and stories
+> **Status:** completed; kept as the record of decisions and stories. Superseded for day-to-day use by `docs/architecture/implementation-notes.md`.
 
 **Status: completed 2026-10-31 (B10 implemented afterwards, see below).** Commits: B1 `8672507`, B2 `57be398`, B3 `40f8fd2`, B4 `fcdc64a`, B5 `19bf05e`, B6 `6b95707`, B7 `ed12da6`, B8 `a719c2a`, B9 the commit after it in `git log`. The sections below are the plan as written; "Where we are" is the starting point, kept as history.
 

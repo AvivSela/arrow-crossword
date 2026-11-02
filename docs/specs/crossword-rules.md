@@ -1,4 +1,5 @@
 # Common Crossword Rules
+> **Status:** reference (domain knowledge, not app requirements).
 
 Structural and editorial rules that come up most often in crosswords, split into standard grids and arrow (Scandinavian-style) grids like this app's.
 

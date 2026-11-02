@@ -1,4 +1,5 @@
 # Driver prompt: "what do I run next?"
+> **Status:** archived driver prompt for the authoring epic. Not current.
 
 Open a fresh Claude Code session in the repo and paste the block below. Run it again (or reply "next") after each story finishes. This session never implements a story; it only reads state and hands you the next prompt.
 

@@ -1,0 +1,13 @@
+# Decision records (ADRs)
+
+Short records of *why* a decision was made, so nobody (human or agent) re-litigates it. One file per decision, numbered, never rewritten: to change a decision, add a new ADR and mark the old one `superseded by NNNN`.
+
+Format: Status, Context, Decision, Consequences. Keep each under a page.
+
+| ADR | Decision | Status |
+| --- | --- | --- |
+| [0001](0001-snapshot-on-publish.md) | Freeze clue/answer into a snapshot on publish | accepted |
+| [0002](0002-derive-direction-and-roles.md) | Derive arrows and cell roles; never store them | accepted |
+| [0003](0003-immutable-clue-answers.md) | Clue answers are immutable; clues are archived, not deleted | accepted |
+| [0004](0004-sql-applied-by-hand.md) | Schema and board SQL is applied by hand in the Supabase editor | accepted |
+| [0005](0005-logical-coordinates-rtl.md) | Store logical coordinates; mirror for RTL at render time | accepted |

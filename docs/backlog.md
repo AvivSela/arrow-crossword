@@ -1,4 +1,5 @@
 # Backlog
+> **Status:** living list of future work; not in build order.
 
 Future features, consolidated from the design docs. Not in build order unless noted. Source docs:
 `docs/specs/shared-session-flow.md` (session) and `docs/specs/board-design-spec.md` (spec).

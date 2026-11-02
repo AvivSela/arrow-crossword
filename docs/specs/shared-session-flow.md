@@ -1,4 +1,5 @@
 # Arrow Crossword — Shared Session Flow Design
+> **Status:** implemented. **Authority:** session URLs, sharing and presence behaviour.
 
 2026-10-07
 

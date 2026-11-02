@@ -1,4 +1,5 @@
 # Running the tests
+> **Status:** current how-to.
 
 There is no single test runner. The repo has four kinds of checks; each is triggered on its own. All Node commands run from the repo root.
 

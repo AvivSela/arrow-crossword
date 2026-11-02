@@ -1,4 +1,5 @@
 # Arrow Crossword — Board Design Spec
+> **Status:** target architecture (the code implements part of it). **Authority:** data model, validation rules, editor/player flows. Wins over stories and notes.
 
 2026-09-21
 

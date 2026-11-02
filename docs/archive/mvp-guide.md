@@ -1,4 +1,5 @@
 # Arrow Crossword MVP — Step-by-Step Guide
+> **Status:** archived. The MVP build order is finished; kept for history. Current design: `docs/specs/`.
 
 2026-09-21 · @Someone
 

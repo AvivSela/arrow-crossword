@@ -1,6 +1,8 @@
 # Authenticated board authoring — design (simplified)
 
-Status: **design only, nothing implemented or run.** All SQL below is an untested draft. Written 2026-10-14, simplified the same day.
+> **Status:** design for the authoring epic, implemented. **Authority:** wins over `docs/stories/authoring/`.
+
+Written 2026-10-14. Originally a design-only draft; the epic is now built (see `docs/stories/authoring/`) and the SQL lives in `supabase/migrations/`. Where this text and a migration differ, the migration is what runs.
 
 Inputs: `CLAUDE.md`, `docs/specs/board-design-spec.md`, `docs/backlog.md`, `supabase/migrations/0001_create_clue_bank.sql`, `src/pages/AuthorPage.jsx`, `src/boardSql.js`, `src/validateBoard.js`, `add_session_sharing.sql`.
 

@@ -1,4 +1,5 @@
 # Authoring epic: stories
+> **Status:** work items for the authoring epic. **Authority:** `docs/specs/authoring-design.md` wins over any story.
 
 Source of truth: [`../../specs/authoring-design.md`](../../specs/authoring-design.md). If a story and the design doc disagree, the design doc wins; stop and report the conflict instead of picking silently.
 

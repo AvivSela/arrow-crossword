@@ -1,4 +1,5 @@
 # Implementation notes
+> **Status:** current (describes the code as it is). If it disagrees with the code, the code wins; fix the note. **Intent** lives in `docs/specs/`.
 
 Detail moved out of `CLAUDE.md` (Q20 of `docs/stories/quality/README.md`) so that file stays short. The text is the former "Current implementation status" paragraph and "Data flow (current MVP)" bullets, unchanged except where marked; `CLAUDE.md` keeps a summary of each section and links here.
 

@@ -1,4 +1,5 @@
 # Session flow kickoff prompt
+> **Status:** archived kickoff prompt. The design it produced is `docs/specs/shared-session-flow.md`.
 
 Paste the prompt below into a fresh agent session to define the pages and user scenarios for the "share a link and solve together" flow.
 
