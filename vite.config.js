@@ -10,9 +10,18 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       // The pure modules only; UI is covered by e2e. Floors are the reached numbers rounded down (see docs/quality-baseline.md).
-      include: ['src/validateBoard.js', 'src/boardRender.js', 'src/boardDrafts.js', 'src/boardSql.js'],
+      include: [
+        'src/validateBoard.js',
+        'src/boardRender.js',
+        'src/boardDrafts.js',
+        'src/boardSql.js',
+        'src/clueBankRules.js',
+        'src/sectionColor.js',
+        'src/supabaseErrors.js',
+        'src/cx.js',
+      ],
       reporter: ['text'],
-      thresholds: { statements: 93, branches: 85, functions: 100, lines: 93 },
+      thresholds: { statements: 100, branches: 96, functions: 100, lines: 100 },
     },
   },
 })
