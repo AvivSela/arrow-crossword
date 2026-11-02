@@ -1,5 +1,5 @@
 -- Clue Bank: flat, reusable library of {clue, answer} pairs, independent of any board.
--- See "Arrow Crossword — Board Design Spec.md" § Data model: Clue Bank.
+-- See "docs/specs/board-design-spec.md" § Data model: Clue Bank.
 --
 -- HISTORY: this is the original schema, with an open-read policy and no write
 -- policy. 0005_clue_bank_owner.sql supersedes it: the bank is per-author private

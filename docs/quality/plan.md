@@ -5,7 +5,7 @@ Order: measure, add cheap guardrails, add tests, then refactor under test cover,
 ## Phase 0: Baseline (~1h, no code changes)
 - Run `npx knip`, `npx jscpd src`, `npm audit`, `npm outdated`, and note the `npm run build` size.
 - List the 5 largest files in `src/`.
-- Save the numbers in `docs/quality-baseline.md`.
+- Save the numbers in `docs/quality/baseline.md`.
 
 Done when: the baseline file is committed.
 
@@ -53,7 +53,7 @@ Done when: a fresh Supabase project can be built from the repo alone.
 ## Phase 6: CI and trends (~0.5d)
 1. `npm run quality`: lint, `format:check`, `typecheck`, `test --coverage`, knip, build.
 2. GitHub Actions on push/PR: `quality` + Playwright e2e (stubbed Supabase, no secrets). Weekly job for `npm audit` / `npm outdated`.
-3. Script appending metrics (lint warnings, coverage, jscpd %, largest file, bundle size) to `docs/quality-log.csv`.
+3. Script appending metrics (lint warnings, coverage, jscpd %, largest file, bundle size) to `docs/quality/log.csv`.
 4. `rls-smoke.mjs` stays manual (or runs only against a throwaway project).
 
 Done when: a PR with lint/type/test failures is blocked.

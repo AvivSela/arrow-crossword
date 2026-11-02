@@ -1,4 +1,4 @@
-// Appends one row of code-quality numbers to docs/quality-log.csv:
+// Appends one row of code-quality numbers to docs/quality/log.csv:
 // date, lint warnings, statement coverage %, largest src file (lines), bundle size (bytes).
 // Run: node scripts/quality-metrics.mjs   (runs eslint, vitest coverage and a vite build)
 import { execSync } from 'node:child_process'
@@ -6,7 +6,7 @@ import { appendFileSync, existsSync, mkdtempSync, readFileSync, readdirSync, sta
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-const LOG = 'docs/quality-log.csv'
+const LOG = 'docs/quality/log.csv'
 const HEADER = 'date,lint_warnings,coverage_statements_pct,largest_file,largest_file_lines,bundle_bytes'
 
 // Runs a command and returns stdout; `allowFail` keeps the output of a non-zero exit

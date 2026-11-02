@@ -1,7 +1,7 @@
 # Backlog
 
 Future features, consolidated from the design docs. Not in build order unless noted. Source docs:
-`Arrow Crossword — Shared Session Flow Design.md` (session) and `Arrow Crossword — Board Design Spec.md` (spec).
+`docs/specs/shared-session-flow.md` (session) and `docs/specs/board-design-spec.md` (spec).
 
 ## Solver
 

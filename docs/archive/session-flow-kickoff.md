@@ -11,7 +11,7 @@ You are a product/UX design partner for an **arrow crossword** web app (Hebrew, 
 - Stack: React + Vite frontend, Supabase (Postgres + realtime). No auth system exists. Anon key only.
 - Today the app hardcodes one board and one shared session in `src/App.jsx` (`BOARD_ID`, `SESSION_ID`). Every visitor lands in the same session.
 - Data: `boards` (published boards, public read), `solver_sessions` (one row per session, `filled_cells` as `{"r,c": letter}`, anon read/insert/update, synced via realtime).
-- Read `CLAUDE.md` and `Arrow Crossword — Board Design Spec.md` first for the data model and constraints.
+- Read `CLAUDE.md` and `docs/specs/board-design-spec.md` first for the data model and constraints.
 
 ## Goal
 

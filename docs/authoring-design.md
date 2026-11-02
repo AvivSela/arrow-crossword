@@ -2,7 +2,7 @@
 
 Status: **design only, nothing implemented or run.** All SQL below is an untested draft. Written 2026-10-14, simplified the same day.
 
-Inputs: `CLAUDE.md`, `Arrow Crossword — Board Design Spec.md`, `BACKLOG.md`, `supabase/migrations/0001_create_clue_bank.sql`, `src/pages/AuthorPage.jsx`, `src/boardSql.js`, `src/validateBoard.js`, `add_session_sharing.sql`.
+Inputs: `CLAUDE.md`, `docs/specs/board-design-spec.md`, `docs/backlog.md`, `supabase/migrations/0001_create_clue_bank.sql`, `src/pages/AuthorPage.jsx`, `src/boardSql.js`, `src/validateBoard.js`, `add_session_sharing.sql`.
 
 ## 0. Decisions and the one principle
 

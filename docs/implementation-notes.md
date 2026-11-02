@@ -1,10 +1,10 @@
 # Implementation notes
 
-Detail moved out of `CLAUDE.md` (Q20 of `docs/quality-stories.md`) so that file stays short. The text is the former "Current implementation status" paragraph and "Data flow (current MVP)" bullets, unchanged except where marked; `CLAUDE.md` keeps a summary of each section and links here.
+Detail moved out of `CLAUDE.md` (Q20 of `docs/quality/stories.md`) so that file stays short. The text is the former "Current implementation status" paragraph and "Data flow (current MVP)" bullets, unchanged except where marked; `CLAUDE.md` keeps a summary of each section and links here.
 
 ## Implementation status
 
-The code only implements the single-board MVP described in `Arrow Crossword MVP — Step-by-Step Guide.md`, not the full spec above.
+The code only implements the single-board MVP described in `docs/specs/mvp-guide.md`, not the full spec above.
 
 ### Clue bank
 
@@ -34,7 +34,7 @@ Supabase Postgres holds two tables: `boards` (geometry + placements, RLS: public
 
 ### Sessions and `set_cell`
 
-Every session is its own row, created from the board landing page and shared by URL (`/b/:boardId/s/:sessionId`); there are no accounts or server-side per-user model, only a lightweight in-session "player name" (below). Letters are written per cell through the `set_cell` RPC (`supabase/history/add_session_sharing.sql`, which must be run before the app can type) rather than by overwriting `filled_cells`. See `Arrow Crossword — Shared Session Flow Design.md`.
+Every session is its own row, created from the board landing page and shared by URL (`/b/:boardId/s/:sessionId`); there are no accounts or server-side per-user model, only a lightweight in-session "player name" (below). Letters are written per cell through the `set_cell` RPC (`supabase/history/add_session_sharing.sql`, which must be run before the app can type) rather than by overwriting `filled_cells`. See `docs/specs/shared-session-flow.md`.
 
 ### Player names
 
