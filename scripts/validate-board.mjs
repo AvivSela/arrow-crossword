@@ -1,9 +1,9 @@
 // Checks a board against the spec's validation rules before you paste it into
 // Supabase (see src/validateBoard.js for the rules).
 //
-//   node validate-board.mjs add_board_2_4x4.sql other.json ...
-//   node validate-board.mjs --board board-1     (needs VITE_SUPABASE_* exported)
-//   node validate-board.mjs --legacy ...        (ignore the Hebrew-only answer-charset rule)
+//   node scripts/validate-board.mjs add_board_2_4x4.sql other.json ...
+//   node scripts/validate-board.mjs --board board-1     (needs VITE_SUPABASE_* exported)
+//   node scripts/validate-board.mjs --legacy ...        (ignore the Hebrew-only answer-charset rule)
 //
 // .sql files must be a full `insert into boards (...) values (...)`; incremental
 // `update boards ... placements = placements || ...` scripts are skipped since
@@ -11,7 +11,7 @@
 // Exits 1 if any board has errors.
 
 import { readFileSync } from 'node:fs'
-import { validateBoard } from './src/validateBoard.js'
+import { validateBoard } from '../src/validateBoard.js'
 
 // Drops `--` comments, ignoring dashes inside '...' literals.
 function stripSqlComments(sql) {
@@ -128,7 +128,7 @@ async function fetchBoard(id) {
 const legacy = process.argv.includes('--legacy')
 const args = process.argv.slice(2).filter((a) => a !== '--legacy')
 if (args.length === 0) {
-  console.error('usage: node validate-board.mjs [--legacy] <file.sql|file.json>... | --board <id>')
+  console.error('usage: node scripts/validate-board.mjs [--legacy] <file.sql|file.json>... | --board <id>')
   process.exit(2)
 }
 

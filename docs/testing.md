@@ -6,7 +6,7 @@ There is no single test runner. The repo has four kinds of checks; each is trigg
 |---|---|---|
 | End-to-end (Playwright) | No (everything is stubbed) | `e2e/` |
 | Pure-logic scripts | No | `scripts/` |
-| Live Supabase checks | Yes (env vars) | `test-connection.mjs`, `rls-smoke.mjs`, `validate-board.mjs --board` |
+| Live Supabase checks | Yes (env vars) | `scripts/test-connection.mjs`, `scripts/rls-smoke.mjs`, `scripts/validate-board.mjs --board` |
 | SQL policy checks | Yes (paste into SQL editor) | `supabase/tests/rls-check.sql` |
 
 ## 1. End-to-end tests (Playwright)
@@ -44,7 +44,7 @@ Scripts: each prints results and exits non-zero on failure.
 | Command | What it guards |
 |---|---|
 | `npm test` | Vitest (`src/*.test.js`): `validateBoard.test.js` (a passing and a failing case per rule), `boardDrafts.test.js` (`toRow`/`fromRow`/`forkRow` are lossless), `boardSql.test.js` (`boardSql.js` and `validateBoard.js` output matches `src/__fixtures__/author-golden.expected.txt`, CRLF-normalised) |
-| `node validate-board.mjs <file.sql\|file.json>...` | A board script against the validation rules before you paste it into Supabase (`--legacy` drops the Hebrew answer check for `board-1`) |
+| `node scripts/validate-board.mjs <file.sql\|file.json>...` | A board script against the validation rules before you paste it into Supabase (`--legacy` drops the Hebrew answer check for `board-1`) |
 
 ## 3. Live Supabase checks
 
@@ -66,9 +66,9 @@ $env:VITE_SUPABASE_ANON_KEY = '...'
 
 | Command | What it checks |
 |---|---|
-| `node test-connection.mjs` | Connection works; fetches `board-1` (fails if that board is unpublished or removed, even when the connection is fine) |
-| `node rls-smoke.mjs` | Anon-key `boards` RLS: only published rows readable, writes rejected, sessions and `set_cell` still work, `publish_board` rejected (`SKIP` until deployed). Prints `PASS`/`FAIL` per check; leaves one session row behind |
-| `node validate-board.mjs --board <id>` | Validates a published board fetched from Supabase |
+| `node scripts/test-connection.mjs` | Connection works; fetches `board-1` (fails if that board is unpublished or removed, even when the connection is fine) |
+| `node scripts/rls-smoke.mjs` | Anon-key `boards` RLS: only published rows readable, writes rejected, sessions and `set_cell` still work, `publish_board` rejected (`SKIP` until deployed). Prints `PASS`/`FAIL` per check; leaves one session row behind |
+| `node scripts/validate-board.mjs --board <id>` | Validates a published board fetched from Supabase |
 
 ## 4. SQL policy checks
 
@@ -90,8 +90,8 @@ Export the env vars (section 3), then:
 ```
 npm test \
   && npm run test:e2e \
-  && node test-connection.mjs \
-  && node rls-smoke.mjs
+  && node scripts/test-connection.mjs \
+  && node scripts/rls-smoke.mjs
 ```
 
 Then run `supabase/tests/rls-check.sql` by hand in the SQL editor; it can't be scripted from here.
