@@ -443,6 +443,9 @@
 .lp-intro .lp-note {
   margin-top: 16px;
 }
+.lp-intro .lp-h2 {
+  margin-bottom: 24px;
+}
 .lp-published {
   display: flex;
   flex-wrap: wrap;

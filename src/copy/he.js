@@ -90,6 +90,7 @@ const he = {
     copied: 'הועתק ✓',
     copyPrompt: 'העתיקו את הקישור:',
   },
+  notFound: 'הדף לא נמצא.',
   solver: {
     noSession: 'המשחק לא נמצא.',
     newSession: 'התחל משחק חדש בלוח הזה',

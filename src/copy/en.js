@@ -96,6 +96,7 @@ const en = {
     copied: 'Copied ✓',
     copyPrompt: 'Copy this link:',
   },
+  notFound: 'Page not found.',
   solver: {
     noSession: 'Game not found.',
     newSession: 'Start a new game on this board',
