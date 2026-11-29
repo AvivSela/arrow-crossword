@@ -6,7 +6,7 @@ export default function HomePage() {
   return (
     <SiteShell>
       {({ t }) => (
-        <section className="lp-play lp-section" aria-labelledby="play-title">
+        <section className="lp-intro lp-section" aria-labelledby="play-title">
           <p className="lp-eyebrow">{t.hero.eyebrow}</p>
           <h1 id="play-title" className="lp-title lp-title--block">
             {t.picker.title}
