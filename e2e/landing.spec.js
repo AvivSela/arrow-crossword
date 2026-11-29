@@ -10,11 +10,27 @@ const LEGAL = [
   { path: '/accessibility', heading: 'הצהרת נגישות', link: 'הצהרת נגישות' },
   { path: '/contact', heading: 'יצירת קשר', link: 'יצירת קשר' },
 ]
-const PAGES = ['/', '/play', ...LEGAL.map((l) => l.path)]
+const PAGES = ['/', '/play', '/b/b1', ...LEGAL.map((l) => l.path)]
 
 test.beforeEach(async ({ page }) => {
   await stubSupabase(page, { list: () => ({ body: BOARDS }) })
 })
+
+// Inserts answer with the given status; reads find no session.
+const stubSessions = (page, status) =>
+  page.route('**/rest/v1/solver_sessions*', (route) => {
+    const method = route.request().method()
+    return route.fulfill({
+      status: method === 'POST' ? status : 200,
+      headers: {
+        'access-control-allow-origin': '*',
+        'access-control-allow-headers': '*',
+        'access-control-allow-methods': '*',
+        'content-type': 'application/json',
+      },
+      body: method === 'POST' && status >= 400 ? '{"message":"stubbed failure"}' : '[]',
+    })
+  })
 
 const root = (page) => page.locator('.lp-page')
 const html = (page) => page.locator('html')
@@ -55,8 +71,30 @@ test('<html> goes back to the app default when leaving the site pages', async ({
   await expect(html(page)).toHaveAttribute('dir', 'ltr')
   await page.getByRole('link', { name: /לוח בדיקה/ }).click()
   await expect(page).toHaveURL(/\/b\/b1$/)
+  await expect(html(page)).toHaveAttribute('dir', 'ltr')
+  await stubSessions(page, 201)
+  await page.getByRole('button', { name: 'Start a new game' }).click()
+  await expect(page).toHaveURL(/\/b\/b1\/s\//)
   await expect(html(page)).toHaveAttribute('lang', 'he')
   await expect(html(page)).not.toHaveAttribute('dir', /.*/)
+})
+
+test('the board page uses the site frame and reports a failed start', async ({ page }) => {
+  await stubSessions(page, 500)
+  await page.goto('/b/b1')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('לוח בדיקה')
+  await expect(page.getByRole('contentinfo')).toBeVisible()
+  await page.getByRole('button', { name: 'התחל משחק חדש' }).click()
+  await expect(page.getByRole('alert')).toHaveText('לא הצלחנו להתחיל משחק. נסו שוב.')
+  await expect(page).toHaveURL(/\/b\/b1$/)
+})
+
+test('an unavailable board says so and links back to the list', async ({ page }) => {
+  await stubSupabase(page, { list: () => ({ body: [] }) })
+  await page.goto('/b/nope')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('התשבץ הזה לא זמין כרגע.')
+  await page.getByRole('link', { name: 'חזרה לתשבצים' }).click()
+  await expect(page).toHaveURL(/\/play$/)
 })
 
 test('the skip link is the first tab stop and jumps to the main content', async ({ page }) => {

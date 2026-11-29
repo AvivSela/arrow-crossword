@@ -81,6 +81,21 @@ const en = {
     error: "We couldn't load the puzzles.",
     retry: 'Try again',
   },
+  board: {
+    loading: 'Loading puzzle…',
+    error: "We couldn't load the puzzle.",
+    retry: 'Try again',
+    missing: "This puzzle isn't available right now.",
+    back: 'Back to puzzles',
+    size: 'Board size:',
+    start: 'Start a new game',
+    starting: 'Starting…',
+    startFailed: "We couldn't start a game. Try again.",
+    published: 'Published, unlisted. Share this link.',
+    copy: 'Copy link',
+    copied: 'Copied ✓',
+    copyPrompt: 'Copy this link:',
+  },
   faq: {
     title: 'FAQ',
     items: [

@@ -146,6 +146,7 @@
   color: var(--ink) !important;
 }
 .lp-lang {
+  flex: none;
   min-height: 44px;
   min-width: 44px;
   padding: 0 12px;
@@ -185,6 +186,13 @@
   text-decoration: none;
   white-space: nowrap;
   transition: transform 0.1s;
+}
+.lp-page button.lp-cta {
+  cursor: pointer;
+}
+.lp-page button.lp-cta:disabled {
+  cursor: wait;
+  opacity: 0.7;
 }
 .lp-page .lp-cta:hover {
   transform: translate(-1px, -1px);
@@ -414,16 +422,36 @@
   color: var(--ink-soft);
 }
 
-/* board list page (/play): same title spacing reasoning as the hero */
-.lp-play {
+/* board list (/play) and board (/b/:boardId) pages: same title spacing reasoning as the hero */
+.lp-intro {
   width: 100%;
   padding-top: clamp(32px, 6vw, 72px);
 }
-.lp-play .lp-eyebrow {
+.lp-intro .lp-eyebrow {
   margin-bottom: 28px;
 }
-.lp-play .lp-title {
+.lp-intro .lp-title {
+  max-width: 100%;
   margin-bottom: 48px;
+  overflow-wrap: anywhere;
+}
+.lp-intro .lp-size {
+  margin-bottom: 32px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+.lp-intro .lp-note {
+  margin-top: 16px;
+}
+.lp-published {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 32px;
+  padding: 12px 16px;
+  background: var(--sunshine);
+  border: var(--lp-border);
 }
 
 /* faq */
