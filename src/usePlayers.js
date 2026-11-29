@@ -63,8 +63,8 @@ function pickFree(taken) {
 }
 
 // Live roster via Supabase Presence. Returns my name, the other members, a
-// rename(name) that resolves to an error message (or null), and a notice set
-// when my name was taken away by a clash.
+// rename(name) that returns an error code (or null), and a notice { from, to }
+// set when my name was taken away by a clash. The page turns both into text.
 export function usePlayers(sessionId) {
   const [identity] = useState(() => loadIdentity(sessionId))
   const [name, setName] = useState(identity.name)
@@ -110,7 +110,7 @@ export function usePlayers(sessionId) {
       if (mine == null) next = pickFree(taken)
       else if (list.some((o) => norm(o.name) === norm(mine) && clientId > o.clientId)) {
         next = pickFree(taken)
-        setNotice(`השם "${mine}" נתפס על ידי מישהו אחר, קיבלת את השם ${next}`)
+        setNotice({ from: mine, to: next })
       }
       if (next != null) {
         mineRef.current = next
@@ -139,11 +139,11 @@ export function usePlayers(sessionId) {
   const rename = useCallback(
     (raw) => {
       const next = clean(raw)
-      if (!next) return 'צריך להקליד שם'
-      if (next.length > MAX_NAME) return `עד ${MAX_NAME} תווים`
-      if (!validName(next)) return 'אותיות, ספרות ורווחים בלבד'
+      if (!next) return 'empty'
+      if (next.length > MAX_NAME) return 'long'
+      if (!validName(next)) return 'invalid'
       if (norm(next) !== norm(mineRef.current) && othersRef.current.some((o) => norm(o.name) === norm(next)))
-        return 'השם תפוס'
+        return 'taken'
       mineRef.current = next
       saveIdentity(sessionId, { name: next, clientId })
       setName(next)

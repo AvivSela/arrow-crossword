@@ -13,7 +13,7 @@ function initialLang() {
   }
 }
 
-// Language shared by the landing, board list and legal pages (Hebrew default, remembered in localStorage).
+// Language shared by the site pages and the game screen (Hebrew default, remembered in localStorage).
 export function useLang() {
   const [lang, setLang] = useState(initialLang)
 

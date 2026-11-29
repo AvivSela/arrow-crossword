@@ -1,10 +1,28 @@
-body.sv-body {
-  background: var(--paper);
+/* Inside the site frame (landing.css). The header scrolls away, so the sticky clue bar and the phone
+   keyboard keep the room; the footer starts below the first screen (62px is the header's height). */
+.lp-page--game .lp-header {
+  position: static;
+}
+
+.lp-page--game .lp-footer {
+  margin-top: 0;
+}
+
+/* Win over the frame's link colour and heading margins. */
+.lp-page a.sv-btn,
+.lp-page a.sv-menuitem {
+  color: inherit;
+}
+
+.lp-page .sv-stamp {
+  margin: 6px 0 10px;
 }
 
 .sv-page {
   box-sizing: border-box;
-  min-height: 100dvh;
+  min-height: calc(100dvh - 62px);
+  font-size: 16px;
+  line-height: normal;
   padding: 12px;
   overflow-x: clip;
   display: flex;
@@ -330,10 +348,6 @@ body.sv-body {
   cursor: pointer;
 }
 
-.sv-btn:visited {
-  color: inherit;
-}
-
 .sv-btn--primary {
   background: var(--sunshine);
 }
@@ -407,6 +421,19 @@ body.sv-body {
   z-index: 8;
 }
 
+/* Narrow phones wrap the ⋯ button to a place where the menu would leave the screen: centre it under
+   the toolbar instead. */
+@media (max-width: 420px) {
+  .sv-menu-root {
+    position: static;
+  }
+
+  .sv-dropdown {
+    inset-inline: 0;
+    margin-inline: auto;
+  }
+}
+
 .sv-menuitem {
   box-sizing: border-box;
   display: flex;
@@ -423,10 +450,6 @@ body.sv-body {
   background: none;
   border: none;
   cursor: pointer;
-}
-
-.sv-menuitem:visited {
-  color: inherit;
 }
 
 .sv-menuitem:hover,
@@ -554,7 +577,6 @@ body.sv-body {
 
 .sv-stamp {
   align-self: center;
-  margin: 6px 0 10px;
   padding: 2px 18px 6px;
   font:
     400 34px/1.2 'Suez One',
@@ -583,6 +605,7 @@ body.sv-body {
 }
 
 .sv-confetti i {
+  box-sizing: content-box;
   position: absolute;
   width: 12px;
   height: 12px;

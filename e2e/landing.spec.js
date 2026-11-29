@@ -62,7 +62,7 @@ test('language toggle switches to English (ltr) and back, and is remembered', as
   await expect(html(page)).toHaveAttribute('dir', 'rtl')
 })
 
-test('<html> goes back to the app default when leaving the site pages', async ({ page }) => {
+test('<html> follows the language through to the game and goes back to the app default after', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'English' }).click()
   await expect(html(page)).toHaveAttribute('dir', 'ltr')
@@ -75,6 +75,15 @@ test('<html> goes back to the app default when leaving the site pages', async ({
   await stubSessions(page, 201)
   await page.getByRole('button', { name: 'Start a new game' }).click()
   await expect(page).toHaveURL(/\/b\/b1\/s\//)
+  await expect(html(page)).toHaveAttribute('dir', 'ltr')
+  // The not-found page is outside the site frame; navigate without a reload so the cleanup runs.
+  await page.evaluate(() => {
+    /* eslint-disable no-undef -- the callback runs in the browser */
+    history.pushState({}, '', '/no-such-page')
+    dispatchEvent(new PopStateEvent('popstate'))
+    /* eslint-enable no-undef */
+  })
+  await expect(page.getByText('Page not found.')).toBeVisible()
   await expect(html(page)).toHaveAttribute('lang', 'he')
   await expect(html(page)).not.toHaveAttribute('dir', /.*/)
 })

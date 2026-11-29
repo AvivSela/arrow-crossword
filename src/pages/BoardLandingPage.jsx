@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../supabaseClient'
 import SiteShell from '../landing/SiteShell'
+import PageMessage from '../landing/PageMessage'
 import { useStartSession } from '../sessions'
 
 // Keyed on boardId so a different board remounts in the loading state.
@@ -61,23 +62,22 @@ function Landing({ boardId }) {
           </Link>
         )
 
+        if (status === 'error' || status === 'missing') {
+          return (
+            <PageMessage title={status === 'error' ? p.error : p.missing}>
+              {status === 'error' && (
+                <button type="button" className="lp-cta" onClick={() => window.location.reload()}>
+                  {p.retry}
+                </button>
+              )}
+              {back}
+            </PageMessage>
+          )
+        }
+
         let body
         if (status === 'loading') body = <p role="status">{p.loading}</p>
-        else if (status !== 'ready') {
-          body = (
-            <>
-              <h1 className="lp-h2">{status === 'error' ? p.error : p.missing}</h1>
-              <div className="lp-actions">
-                {status === 'error' && (
-                  <button type="button" className="lp-cta" onClick={() => window.location.reload()}>
-                    {p.retry}
-                  </button>
-                )}
-                {back}
-              </div>
-            </>
-          )
-        } else {
+        else {
           body = (
             <>
               {justPublished && (

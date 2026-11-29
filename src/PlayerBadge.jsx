@@ -19,7 +19,8 @@ const slotFor = (clientId) => {
 }
 
 // My own chip. Tap to rename.
-export default function PlayerBadge({ name, clientId, onRename }) {
+export default function PlayerBadge({ t, name, clientId, onRename }) {
+  const s = t.solver
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
   const [error, setError] = useState(null)
@@ -48,7 +49,7 @@ export default function PlayerBadge({ name, clientId, onRename }) {
             autoFocus
             value={draft}
             maxLength={MAX_NAME}
-            aria-label="השם שלך"
+            aria-label={s.nameLabel}
             aria-invalid={!!error}
             onChange={(e) => {
               setDraft(e.target.value)
@@ -60,15 +61,15 @@ export default function PlayerBadge({ name, clientId, onRename }) {
             className="sv-field"
           />
           <button type="submit" className="sv-btn">
-            שמור
+            {s.save}
           </button>
           <button type="button" onClick={cancel} className="sv-btn">
-            ביטול
+            {s.cancel}
           </button>
         </span>
         {error && (
           <span role="alert" style={{ fontSize: 13, color: 'var(--tomato-deep)' }}>
-            {error}
+            {error === 'long' ? s.nameErrors.long(MAX_NAME) : s.nameErrors[error]}
           </span>
         )}
       </form>
@@ -79,22 +80,26 @@ export default function PlayerBadge({ name, clientId, onRename }) {
     <button
       type="button"
       onClick={start}
-      aria-label={`אתה ${name}, לחיצה לשינוי שם`}
+      aria-label={s.youLabel(name)}
       className={`sv-chip sv-chip--me sv-chip--${slotFor(clientId)}`}
     >
-      אתה <bdi dir="auto">{name}</bdi>
+      {s.you} <bdi dir="auto">{name}</bdi>
     </button>
   )
 }
 
-export function PlayerChips({ others }) {
+export function PlayerChips({ t, others }) {
   if (!others.length) return null
   const shown = others.slice(0, MAX_CHIPS)
   const extra = others.length - shown.length
   return (
-    <div dir="rtl" className="sv-chips">
+    <div className="sv-chips">
       {shown.map((o) => (
-        <span key={o.clientId} aria-label={`שחקן ${o.name}`} className={`sv-chip sv-chip--${slotFor(o.clientId)}`}>
+        <span
+          key={o.clientId}
+          aria-label={t.solver.playerLabel(o.name)}
+          className={`sv-chip sv-chip--${slotFor(o.clientId)}`}
+        >
           <bdi dir="auto">{o.name}</bdi>
         </span>
       ))}

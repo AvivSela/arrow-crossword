@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { cx } from './cx'
 
 // Native share sheet on phones (WhatsApp etc.); clipboard copy elsewhere.
-export default function InviteButton({ title }) {
+export default function InviteButton({ t, title }) {
   const [copied, setCopied] = useState(false)
 
   const invite = async () => {
@@ -20,13 +20,13 @@ export default function InviteButton({ title }) {
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
     } catch {
-      window.prompt('Copy this link:', url)
+      window.prompt(t.board.copyPrompt, url)
     }
   }
 
   return (
     <button onClick={invite} className={cx('sv-btn sv-btn--primary', copied && 'sv-btn--copied')}>
-      {copied ? 'הקישור הועתק ✓' : 'הזמן חברים'}
+      {copied ? t.solver.inviteCopied : t.solver.invite}
     </button>
   )
 }

@@ -4,6 +4,7 @@ import { useState } from 'react'
 // handlers that act on the cursor cell or active word. `top` renders above the button row
 // (the player roster) and `children` at the end of it (the session menu).
 export function SolverToolbar({
+  t,
   top,
   children,
   solved,
@@ -16,9 +17,10 @@ export function SolverToolbar({
 }) {
   // Open menu: null | 'check' | 'reveal' | { reveal: 'cell' | 'word' } (awaiting confirm)
   const [menu, setMenu] = useState(null)
+  const s = t.solver
 
   return (
-    <div className="sv-toolbar" dir="rtl">
+    <div className="sv-toolbar">
       <div className="sv-toolbar-row">{top}</div>
       <div className="sv-toolbar-row">
         <button
@@ -27,15 +29,12 @@ export function SolverToolbar({
           onClick={onTogglePencil}
           disabled={solved}
           aria-pressed={pencilMode}
-          title="Pencil mode (Alt+P)"
+          title={s.pencilTitle}
           className="sv-btn"
         >
-          ✎ עיפרון
+          ✎ {s.pencil}
         </button>
-        {[
-          ['check', 'בדיקה'],
-          ['reveal', 'חשיפה'],
-        ].map(([name, label]) => (
+        {['check', 'reveal'].map((name) => (
           <button
             key={name}
             type="button"
@@ -45,13 +44,13 @@ export function SolverToolbar({
             aria-expanded={menu === name || (menu?.reveal != null && name === 'reveal')}
             className="sv-btn"
           >
-            {label}
+            {s[name]}
           </button>
         ))}
         {children}
       </div>
       {menu && !solved && hasActive && (
-        <div role="group" aria-label={menu === 'check' ? 'בדיקה' : 'חשיפה'} className="sv-menu sv-popover">
+        <div role="group" aria-label={menu === 'check' ? s.check : s.reveal} className="sv-menu sv-popover">
           {menu === 'check' && (
             <>
               <button
@@ -63,7 +62,7 @@ export function SolverToolbar({
                 }}
                 className="sv-btn"
               >
-                תא
+                {s.cell}
               </button>
               <button
                 type="button"
@@ -74,7 +73,7 @@ export function SolverToolbar({
                 }}
                 className="sv-btn"
               >
-                מילה
+                {s.word}
               </button>
             </>
           )}
@@ -86,7 +85,7 @@ export function SolverToolbar({
                 onClick={() => setMenu({ reveal: 'cell' })}
                 className="sv-btn"
               >
-                תא
+                {s.cell}
               </button>
               <button
                 type="button"
@@ -94,13 +93,13 @@ export function SolverToolbar({
                 onClick={() => setMenu({ reveal: 'word' })}
                 className="sv-btn"
               >
-                מילה
+                {s.word}
               </button>
             </>
           )}
           {menu.reveal && (
             <>
-              <span>לחשוף {menu.reveal === 'cell' ? 'את התא' : 'את המילה'}?</span>
+              <span>{s.confirmReveal[menu.reveal]}</span>
               <button
                 type="button"
                 onMouseDown={keepFocus}
@@ -110,10 +109,10 @@ export function SolverToolbar({
                 }}
                 className="sv-btn sv-btn--danger"
               >
-                חשוף
+                {s.revealConfirm}
               </button>
               <button type="button" onMouseDown={keepFocus} onClick={() => setMenu(null)} className="sv-btn">
-                ביטול
+                {s.cancel}
               </button>
             </>
           )}

@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useStartSession } from './sessions'
 
-export default function SessionMenu({ boardId, solved }) {
+export default function SessionMenu({ t, boardId, solved }) {
+  const s = t.solver
   const [open, setOpen] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const rootRef = useRef(null)
@@ -32,7 +33,7 @@ export default function SessionMenu({ boardId, solved }) {
     <div ref={rootRef} className="sv-menu-root">
       <button
         onClick={() => (open ? close() : setOpen(true))}
-        aria-label="תפריט"
+        aria-label={s.menu}
         aria-haspopup="menu"
         aria-expanded={open}
         className="sv-btn"
@@ -40,28 +41,28 @@ export default function SessionMenu({ boardId, solved }) {
         ⋯
       </button>
       {open && (
-        <div role="menu" dir="rtl" className="sv-menu sv-dropdown">
+        <div role="menu" className="sv-menu sv-dropdown">
           {confirming ? (
             <div style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <p style={{ margin: 0 }}>הקישור הנוכחי ימשיך לעבוד, אבל חברים שנמצאים בו לא יעברו למשחק החדש.</p>
+              <p style={{ margin: 0 }}>{s.leaveWarning}</p>
               <button onClick={start} disabled={starting} className="sv-btn">
-                {starting ? 'מתחילים…' : 'התחל משחק חדש'}
+                {starting ? t.board.starting : t.board.start}
               </button>
               <button onClick={() => setConfirming(false)} disabled={starting} className="sv-btn">
-                ביטול
+                {s.cancel}
               </button>
             </div>
           ) : (
             <>
               <button role="menuitem" onClick={onNewSession} disabled={starting} className="sv-menuitem">
-                {starting ? 'מתחילים…' : 'משחק חדש בלוח הזה'}
+                {starting ? t.board.starting : s.newOnBoard}
               </button>
               <Link role="menuitem" to="/play" className="sv-menuitem">
-                חזרה לחידות
+                {s.toList}
               </Link>
             </>
           )}
-          {failed && <p style={{ margin: 0, padding: '0 12px 12px' }}>Couldn't start a session. Try again.</p>}
+          {failed && <p style={{ margin: 0, padding: '0 12px 12px' }}>{t.board.startFailed}</p>}
         </div>
       )}
     </div>
