@@ -94,6 +94,28 @@ test('the solved overlay is translated and its link looks like the other buttons
   await expect(page.getByText('Solved! ✓')).toBeVisible()
 })
 
+// The first tap focuses the hidden input, and focusing scrolls to wherever the input is.
+for (const target of ['answer square', 'clue']) {
+  test(`the first tap on a far ${target} does not move the view`, async ({ page }) => {
+    await stubSolver(page, { size: { rows: 20, cols: 15 } })
+    await page.setViewportSize({ width: 360, height: 640 })
+    await page.goto(URL)
+    // Last row: its last square (far side and far down), or its clue.
+    const cell =
+      target === 'clue'
+        ? page.getByRole('button', { name: 'שורה 20' })
+        : page.locator('.sv-grid > div').nth(20 * 15 - 1)
+    await cell.scrollIntoViewIfNeeded()
+    const before = await cell.boundingBox()
+    await cell.click()
+    await expect(page.locator('.sv-input')).toBeFocused()
+    await expect(page.locator('.is-cursor')).toBeInViewport()
+    const after = await cell.boundingBox()
+    expect(Math.abs(after.x - before.x)).toBeLessThanOrEqual(1)
+    expect(Math.abs(after.y - before.y)).toBeLessThanOrEqual(1)
+  })
+}
+
 test('an unknown session says so and offers a new game', async ({ page }) => {
   await page.route('**/rest/v1/solver_sessions*', (route) =>
     route.fulfill({

@@ -29,13 +29,28 @@ const board = {
 }
 const session = { id: SID, board_id: 'b1', filled_cells: {}, pencil_cells: {}, checked_cells: {}, completed_at: null }
 
+// A board too big for a phone screen: a clue in the first cell of every row, its answer filling the rest.
+const bigBoard = ({ rows, cols }) => ({
+  ...board,
+  rows,
+  cols,
+  cells: Array.from({ length: rows }, () => Array(cols).fill(open)),
+  placements: Array.from({ length: rows }, (_, r) => ({
+    id: `p${r}`,
+    clueCellPos: { r, c: 0 },
+    path: Array.from({ length: cols - 1 }, (_, i) => ({ r, c: i + 1 })),
+    snapshot: { clue: `שורה ${r + 1}`, answer: 'א'.repeat(cols - 1), length: cols - 1 },
+  })),
+})
+
 // One three-letter board and one empty session; every other Supabase call is aborted.
-export async function stubSolver(page, { setCellStatus = 200, completedAt = null } = {}) {
+export async function stubSolver(page, { setCellStatus = 200, completedAt = null, size } = {}) {
+  const served = size ? bigBoard(size) : board
   await page.route('**/*.supabase.co/**', (route) => route.abort())
   const json = (route, status, body) =>
     route.fulfill({ status, headers: { ...CORS, 'content-type': 'application/json' }, body: JSON.stringify(body) })
   await page.route('**/rest/v1/boards*', (route) =>
-    route.request().method() === 'OPTIONS' ? route.fulfill({ status: 204, headers: CORS }) : json(route, 200, board)
+    route.request().method() === 'OPTIONS' ? route.fulfill({ status: 204, headers: CORS }) : json(route, 200, served)
   )
   await page.route('**/rest/v1/solver_sessions*', (route) =>
     route.request().method() === 'OPTIONS'
