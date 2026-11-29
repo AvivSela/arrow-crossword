@@ -37,6 +37,15 @@ Known trade-off **[ASSUMPTION]**: unknown URLs also return `index.html` with sta
 - Do not add a `404.html`; it would switch the fallback off.
 - Set the two `VITE_` variables under Settings, Environment variables.
 
+## Docker
+
+- `docker compose up --build` serves the app on `http://localhost:8080` (set `WEB_PORT` to change it). Files: `Dockerfile`, `compose.yaml`, `nginx.conf`, `.dockerignore`.
+- Frontend only: the container talks to the hosted Supabase project.
+- The two `VITE_` variables are read from the shell or `.env` and compiled in at build time, so changing them needs a rebuild, and each environment needs its own image.
+- Without Compose: `docker build --build-arg VITE_SUPABASE_URL=... --build-arg VITE_SUPABASE_ANON_KEY=... -t crosswords .`
+- `nginx.conf` sets the SPA fallback and cache headers. It listens on plain HTTP, so put TLS in front of it for a public deployment.
+- Google sign-in on `/author` returns to the page's own origin, so add that origin's `/author` URL to the allowed redirect URLs in Supabase (Authentication, URL Configuration).
+
 ## Any other static host
 
 Configure "serve `index.html` for paths that match no file". Nginx: `try_files $uri /index.html;`. Apache: `FallbackResource /index.html`. Serve `index.html` with `Cache-Control: no-cache` and hashed files under `assets/` with `public, max-age=31536000, immutable` (see [technical.md](technical.md)).

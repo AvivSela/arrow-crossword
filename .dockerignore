@@ -1,0 +1,12 @@
+node_modules
+dist
+coverage
+test-results
+playwright-report
+
+.git
+.claude
+
+# Keep local env files out of the image; the VITE_ values come in as build args.
+.env
+.env.*
