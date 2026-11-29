@@ -10,7 +10,7 @@ const LEGAL = [
   { path: '/accessibility', heading: 'הצהרת נגישות', link: 'הצהרת נגישות' },
   { path: '/contact', heading: 'יצירת קשר', link: 'יצירת קשר' },
 ]
-const PAGES = ['/', ...LEGAL.map((l) => l.path)]
+const PAGES = ['/', '/play', ...LEGAL.map((l) => l.path)]
 
 test.beforeEach(async ({ page }) => {
   await stubSupabase(page, { list: () => ({ body: BOARDS }) })
@@ -52,6 +52,9 @@ test('<html> goes back to the app default when leaving the site pages', async ({
   await expect(html(page)).toHaveAttribute('dir', 'ltr')
   await page.getByRole('main').getByRole('link', { name: 'Play now' }).first().click()
   await expect(page).toHaveURL(/\/play$/)
+  await expect(html(page)).toHaveAttribute('dir', 'ltr')
+  await page.getByRole('link', { name: /לוח בדיקה/ }).click()
+  await expect(page).toHaveURL(/\/b\/b1$/)
   await expect(html(page)).toHaveAttribute('lang', 'he')
   await expect(html(page)).not.toHaveAttribute('dir', /.*/)
 })
@@ -70,6 +73,15 @@ test('the primary CTA leads to the board list at /play', async ({ page }) => {
   await page.getByRole('main').getByRole('link', { name: 'שחקו עכשיו' }).first().click()
   await expect(page).toHaveURL(/\/play$/)
   await expect(page.getByRole('link', { name: /לוח בדיקה/ })).toBeVisible()
+})
+
+test('/play uses the site frame, follows the language and drops its own CTA', async ({ page }) => {
+  await page.goto('/play')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('בוחרים לוח')
+  await expect(page.getByRole('contentinfo')).toBeVisible()
+  await expect(page.getByRole('banner').getByRole('link', { name: 'שחקו עכשיו' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'English' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Choose a board')
 })
 
 test('the board picker opens a board', async ({ page }) => {

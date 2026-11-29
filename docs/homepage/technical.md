@@ -32,7 +32,7 @@ e2e/
   landing.spec.js
 ```
 
-Keep `BoardPicker` reusing the data code of `HomePage.jsx` rather than copying the Supabase query. Route plan (open item 3 in the README): `/` becomes `LandingPage`, the old list moves to `/play`. Lazy-load the legal pages with `lazy()` like `AuthorRoutes`, so the landing chunk stays small and the solver bundle is untouched.
+`BoardPicker` and `HomePage.jsx` share `landing/BoardList.jsx` (and through it the Supabase query). Route plan (open item 3 in the README): `/` becomes `LandingPage`, the old list moves to `/play`. Lazy-load the legal pages with `lazy()` like `AuthorRoutes`, so the landing chunk stays small and the solver bundle is untouched.
 
 ## Naming conventions
 

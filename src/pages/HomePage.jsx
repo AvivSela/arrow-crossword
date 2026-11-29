@@ -1,45 +1,19 @@
-import { Link } from 'react-router-dom'
-import { useListedBoards } from '../useListedBoards'
-import { Message } from './Message'
+import SiteShell from '../landing/SiteShell'
+import BoardList from '../landing/BoardList'
 
+// The board list (/play), in the same frame and style as the marketing page.
 export default function HomePage() {
-  const { boards, failed } = useListedBoards()
-
-  if (failed) return <Message retry>Couldn't load puzzles.</Message>
-  if (!boards) return <Message>Loading…</Message>
-  if (boards.length === 0) return <Message>No puzzles yet — come back soon.</Message>
-
   return (
-    <div
-      style={{ maxWidth: 480, margin: '0 auto', minHeight: '100dvh', boxSizing: 'border-box', padding: 16 }}
-      dir="rtl"
-    >
-      <h1>חידות חצים</h1>
-      <ul style={{ listStyle: 'none', padding: 0, display: 'grid', gap: 12 }}>
-        {boards.map((b) => (
-          <li key={b.id}>
-            <Link
-              to={`/b/${b.id}`}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                minHeight: 56,
-                boxSizing: 'border-box',
-                padding: '12px 16px',
-                fontSize: 18,
-                border: '1px solid #1a1a1a',
-                color: 'inherit',
-                textDecoration: 'none',
-              }}
-            >
-              {b.title}{' '}
-              <span style={{ opacity: 0.6 }}>
-                ({b.rows}×{b.cols})
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <SiteShell>
+      {({ t }) => (
+        <section className="lp-play lp-section" aria-labelledby="play-title">
+          <p className="lp-eyebrow">{t.hero.eyebrow}</p>
+          <h1 id="play-title" className="lp-title lp-title--block">
+            {t.picker.title}
+          </h1>
+          <BoardList p={t.picker} />
+        </section>
+      )}
+    </SiteShell>
   )
 }
