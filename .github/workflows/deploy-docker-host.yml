@@ -21,9 +21,10 @@ jobs:
       - name: Build image tagged with the commit
         run: |
           set -a; . /srv/apps/crossword/build.env; set +a
-          TAG=${GITHUB_SHA::7}
+          TAG=${GITHUB_SHA::8}
           docker build -t crossword:$TAG -t crossword:latest \
-            --build-arg VITE_SUPABASE_URL --build-arg VITE_SUPABASE_ANON_KEY .
+            --build-arg VITE_SUPABASE_URL --build-arg VITE_SUPABASE_ANON_KEY \
+            --build-arg VITE_COMMIT_SHA="$GITHUB_SHA" .
           echo "TAG=$TAG" >> "$GITHUB_ENV"
 
       - name: Deploy and wait until healthy

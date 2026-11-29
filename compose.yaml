@@ -6,6 +6,8 @@ services:
         # Read from the shell or from .env next to this file.
         VITE_SUPABASE_URL: ${VITE_SUPABASE_URL:?set VITE_SUPABASE_URL in .env}
         VITE_SUPABASE_ANON_KEY: ${VITE_SUPABASE_ANON_KEY:?set VITE_SUPABASE_ANON_KEY in .env}
+        # Optional: set it in the shell to show the commit at the bottom of every page.
+        VITE_COMMIT_SHA: ${VITE_COMMIT_SHA:-}
     ports:
       - '${WEB_PORT:-8080}:80'
     restart: unless-stopped

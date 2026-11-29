@@ -4,6 +4,7 @@ import LandingPage from './pages/LandingPage'
 import HomePage from './pages/HomePage'
 import BoardLandingPage from './pages/BoardLandingPage'
 import { NotFound } from './pages/Message'
+import BuildTag from './components/BuildTag'
 
 // Authoring area (auth-guarded); lazy so solver visitors never load it or the auth provider.
 const AuthorRoutes = lazy(() => import('./pages/author/AuthorRoutes'))
@@ -21,39 +22,42 @@ const legal = (doc) => (
 
 export default function App() {
   return (
-    <Routes>
-      <Route path="/" element={<LandingPage />} />
-      <Route path="/privacy" element={legal('privacy')} />
-      <Route path="/terms" element={legal('terms')} />
-      <Route path="/storage" element={legal('storage')} />
-      <Route path="/accessibility" element={legal('accessibility')} />
-      <Route
-        path="/contact"
-        element={
-          <Suspense fallback={null}>
-            <ContactPage />
-          </Suspense>
-        }
-      />
-      <Route path="/play" element={<HomePage />} />
-      <Route path="/b/:boardId" element={<BoardLandingPage />} />
-      <Route
-        path="/b/:boardId/s/:sessionId"
-        element={
-          <Suspense fallback={null}>
-            <SessionPage />
-          </Suspense>
-        }
-      />
-      <Route
-        path="/author/*"
-        element={
-          <Suspense fallback={null}>
-            <AuthorRoutes />
-          </Suspense>
-        }
-      />
-      <Route path="*" element={<NotFound />} />
-    </Routes>
+    <>
+      <BuildTag />
+      <Routes>
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/privacy" element={legal('privacy')} />
+        <Route path="/terms" element={legal('terms')} />
+        <Route path="/storage" element={legal('storage')} />
+        <Route path="/accessibility" element={legal('accessibility')} />
+        <Route
+          path="/contact"
+          element={
+            <Suspense fallback={null}>
+              <ContactPage />
+            </Suspense>
+          }
+        />
+        <Route path="/play" element={<HomePage />} />
+        <Route path="/b/:boardId" element={<BoardLandingPage />} />
+        <Route
+          path="/b/:boardId/s/:sessionId"
+          element={
+            <Suspense fallback={null}>
+              <SessionPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/author/*"
+          element={
+            <Suspense fallback={null}>
+              <AuthorRoutes />
+            </Suspense>
+          }
+        />
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </>
   )
 }

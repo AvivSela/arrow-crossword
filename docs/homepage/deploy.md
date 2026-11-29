@@ -42,6 +42,7 @@ Known trade-off **[ASSUMPTION]**: unknown URLs also return `index.html` with sta
 - `docker compose up --build` serves the app on `http://localhost:8080` (set `WEB_PORT` to change it). Files: `Dockerfile`, `compose.yaml`, `nginx.conf`, `.dockerignore`.
 - Frontend only: the container talks to the hosted Supabase project.
 - The two `VITE_` variables are read from the shell or `.env` and compiled in at build time, so changing them needs a rebuild, and each environment needs its own image.
+- Every page shows the first 8 characters of `VITE_COMMIT_SHA` in the bottom-left corner (full value on hover), or `dev` when it is unset. The docker-host workflow passes it and also stores it in the image label `org.opencontainers.image.revision`. With Compose, run `VITE_COMMIT_SHA=$(git rev-parse HEAD) docker compose up --build`; don't save it in `.env`, where it would go stale. Other hosts show `dev` unless you set it.
 - Without Compose: `docker build --build-arg VITE_SUPABASE_URL=... --build-arg VITE_SUPABASE_ANON_KEY=... -t crosswords .`
 - `nginx.conf` sets the SPA fallback and cache headers. It listens on plain HTTP, so put TLS in front of it for a public deployment.
 - Google sign-in on `/author` returns to the page's own origin, so add that origin's `/author` URL to the allowed redirect URLs in Supabase (Authentication, URL Configuration).
