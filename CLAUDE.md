@@ -29,7 +29,7 @@ Copy `.env.example` to `.env` and fill in `VITE_SUPABASE_URL` and `VITE_SUPABASE
 
 ## Database changes
 
-There is no Supabase CLI or migration runner: all SQL is pasted into the Supabase SQL editor by hand, so write schema or board changes as a file and have the user run it (the anon key can't apply it). Migration order (`0000`-`0010`), the clue-bank sequence, board-edit scripts and `supabase/tests/` are in `docs/guides/database-changes.md`.
+There is no Supabase CLI or migration runner: all SQL is pasted into the Supabase SQL editor by hand, so write schema or board changes as a file and have the user run it (the anon key can't apply it). Migration order (`0000`-`0011`), the clue-bank sequence, board-edit scripts and `supabase/tests/` are in `docs/guides/database-changes.md`.
 
 ## Architecture
 
