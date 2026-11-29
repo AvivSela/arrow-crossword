@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { cellKey, normalizeLetter } from './boardRender'
 
 // The hidden input always holds this zero-width sentinel so a soft-keyboard
@@ -44,11 +45,17 @@ export function useSolverCursor({ board, analysis, byId, filled, pencil, solved,
       : activePlacement.path.map((_, i) => keyAt(activePlacement, i))
   }
 
+  // Focusing scrolls the input into view, so it has to be on the new cell first: render the move
+  // before focusing. This stays synchronous, so a tap still opens the phone keyboard.
+  const moveAndFocus = (next) => {
+    flushSync(() => setActive(next))
+    focusInput()
+  }
+
   const selectPlacement = (p) => {
     if (solved) return
     const firstEmpty = p.path.findIndex((_, i) => !filled[keyAt(p, i)])
-    setActive({ pid: p.id, i: Math.max(firstEmpty, 0) })
-    focusInput()
+    moveAndFocus({ pid: p.id, i: Math.max(firstEmpty, 0) })
   }
 
   // Re-tapping the selected cell flips to the other word through it (crossings).
@@ -63,8 +70,7 @@ export function useSolverCursor({ board, analysis, byId, filled, pencil, solved,
     } else {
       entry = entries.find((e) => e.placement.id === active?.pid) || entries[0]
     }
-    setActive({ pid: entry.placement.id, i: entry.index })
-    focusInput()
+    moveAndFocus({ pid: entry.placement.id, i: entry.index })
   }
 
   const moveBySteps = ([dr, dc]) => {
@@ -144,7 +150,6 @@ export function useSolverCursor({ board, analysis, byId, filled, pencil, solved,
     readOnly: solved,
     onChange: handleInput,
     onKeyDown: handleKeyDown,
-    'aria-label': 'Type the answer letter',
     lang: 'he',
     dir: 'rtl',
     autoComplete: 'off',

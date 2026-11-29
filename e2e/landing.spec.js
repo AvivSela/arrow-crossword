@@ -10,7 +10,7 @@ const LEGAL = [
   { path: '/accessibility', heading: 'הצהרת נגישות', link: 'הצהרת נגישות' },
   { path: '/contact', heading: 'יצירת קשר', link: 'יצירת קשר' },
 ]
-const PAGES = ['/', '/play', '/b/b1', ...LEGAL.map((l) => l.path)]
+const PAGES = ['/', '/play', '/b/b1', '/no-such-page', ...LEGAL.map((l) => l.path)]
 
 test.beforeEach(async ({ page }) => {
   await stubSupabase(page, { list: () => ({ body: BOARDS }) })
@@ -62,7 +62,7 @@ test('language toggle switches to English (ltr) and back, and is remembered', as
   await expect(html(page)).toHaveAttribute('dir', 'rtl')
 })
 
-test('<html> goes back to the app default when leaving the site pages', async ({ page }) => {
+test('<html> follows the language through to the game and goes back to the app default after', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'English' }).click()
   await expect(html(page)).toHaveAttribute('dir', 'ltr')
@@ -75,6 +75,15 @@ test('<html> goes back to the app default when leaving the site pages', async ({
   await stubSessions(page, 201)
   await page.getByRole('button', { name: 'Start a new game' }).click()
   await expect(page).toHaveURL(/\/b\/b1\/s\//)
+  await expect(html(page)).toHaveAttribute('dir', 'ltr')
+  // The author area is outside the site frame; navigate without a reload so the cleanup runs.
+  await page.evaluate(() => {
+    /* eslint-disable no-undef -- the callback runs in the browser */
+    history.pushState({}, '', '/author')
+    dispatchEvent(new PopStateEvent('popstate'))
+    /* eslint-enable no-undef */
+  })
+  await expect(page).toHaveURL(/\/author$/)
   await expect(html(page)).toHaveAttribute('lang', 'he')
   await expect(html(page)).not.toHaveAttribute('dir', /.*/)
 })
@@ -87,6 +96,16 @@ test('the board page uses the site frame and reports a failed start', async ({ p
   await page.getByRole('button', { name: 'התחל משחק חדש' }).click()
   await expect(page.getByRole('alert')).toHaveText('לא הצלחנו להתחיל משחק. נסו שוב.')
   await expect(page).toHaveURL(/\/b\/b1$/)
+})
+
+test('an unknown URL shows the not-found page in the site frame', async ({ page }) => {
+  await page.goto('/no-such-page')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('הדף לא נמצא.')
+  await expect(page.getByRole('contentinfo')).toBeVisible()
+  await page.getByRole('button', { name: 'English' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Page not found.')
+  await page.getByRole('main').getByRole('link', { name: 'Back to puzzles' }).click()
+  await expect(page).toHaveURL(/\/play$/)
 })
 
 test('an unavailable board says so and links back to the list', async ({ page }) => {
@@ -146,7 +165,7 @@ test('footer legal links and the FAQ privacy link resolve', async ({ page }) => 
     await page.getByRole('contentinfo').getByRole('link', { name: link }).click()
     await expect(page).toHaveURL(new RegExp(`${path}$`))
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading)
-    await expect(page.getByText('Page not found')).toHaveCount(0)
+    await expect(page.getByText('הדף לא נמצא.')).toHaveCount(0)
   }
   await page.goto('/')
   await page.locator('details', { hasText: 'מה קורה עם המידע שלי?' }).locator('summary').click()

@@ -3,7 +3,7 @@ import { Route, Routes } from 'react-router-dom'
 import LandingPage from './pages/LandingPage'
 import HomePage from './pages/HomePage'
 import BoardLandingPage from './pages/BoardLandingPage'
-import { NotFound } from './pages/Message'
+import NotFoundPage from './pages/NotFoundPage'
 import BuildTag from './components/BuildTag'
 
 // Authoring area (auth-guarded); lazy so solver visitors never load it or the auth provider.
@@ -56,7 +56,7 @@ export default function App() {
             </Suspense>
           }
         />
-        <Route path="*" element={<NotFound />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </>
   )

@@ -1,0 +1,131 @@
+import { test, expect } from '@playwright/test'
+import AxeBuilder from '@axe-core/playwright'
+import { SID, stubSolver } from './helpers/solver.js'
+
+const URL = `/b/b1/s/${SID}`
+
+test.beforeEach(async ({ page }) => {
+  await stubSolver(page)
+})
+
+test('the game screen uses the site frame without the "Play now" button', async ({ page }) => {
+  await page.goto(URL)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('לוח')
+  await expect(page.getByRole('banner')).toBeVisible()
+  await expect(page.getByRole('contentinfo')).toBeAttached()
+  await expect(page.getByRole('banner').getByRole('link', { name: 'שחקו עכשיו' })).toHaveCount(0)
+})
+
+test('switching to English translates the controls, keeps the grid right-to-left and the letters', async ({ page }) => {
+  await page.goto(URL)
+  await page.getByRole('button', { name: 'כוכב יום' }).click()
+  await page.keyboard.type('ש')
+  await page.getByRole('button', { name: 'English' }).click()
+  for (const name of ['Invite friends', 'Check', 'Reveal', 'Previous clue', 'Next clue']) {
+    await expect(page.getByRole('button', { name })).toBeVisible()
+  }
+  await expect(page.locator('.sv-letter')).toHaveText('ש')
+  await expect(page.locator('.sv-grid')).toHaveCSS('direction', 'rtl')
+  await page.getByRole('button', { name: 'Menu' }).click()
+  await expect(page.getByRole('menuitem', { name: 'Back to puzzles' })).toBeVisible()
+})
+
+for (const lang of ['he', 'en']) {
+  // The hidden input has to stay on the cursor cell, or the phone keyboard scrolls to the wrong place.
+  test(`the hidden input sits on the cursor cell (${lang})`, async ({ page }) => {
+    await page.addInitScript((l) => localStorage.setItem('landing:lang', l), lang)
+    await page.goto(URL)
+    await page.locator('.sv-grid > div').nth(3).click()
+    const cell = await page.locator('.is-cursor').boundingBox()
+    const input = await page.locator('.sv-input').boundingBox()
+    expect(Math.abs(cell.x - input.x)).toBeLessThanOrEqual(1)
+    expect(Math.abs(cell.y - input.y)).toBeLessThanOrEqual(1)
+  })
+
+  test(`axe: game screen (${lang}) has no violations`, async ({ page }) => {
+    await page.addInitScript((l) => localStorage.setItem('landing:lang', l), lang)
+    await page.goto(URL)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'])
+      .analyze()
+    expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([])
+  })
+
+  test(`no horizontal scroll at 320px (${lang})`, async ({ page }) => {
+    await page.addInitScript((l) => localStorage.setItem('landing:lang', l), lang)
+    await page.setViewportSize({ width: 320, height: 700 })
+    await page.goto(URL)
+    await page.getByRole('button', { name: lang === 'he' ? 'תפריט' : 'Menu' }).click()
+    const menu = await page.getByRole('menu').boundingBox()
+    expect(menu.x).toBeGreaterThanOrEqual(0)
+    expect(menu.x + menu.width).toBeLessThanOrEqual(320)
+    // eslint-disable-next-line no-undef -- the callback runs in the browser
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    expect(overflow).toBeLessThanOrEqual(0)
+  })
+}
+
+test('a rejected name is explained in the page language', async ({ page }) => {
+  // A stored identity shows the name chip without waiting for presence.
+  await page.addInitScript(
+    (key) => localStorage.setItem(key, JSON.stringify({ name: '7', clientId: 'me' })),
+    `player:${SID}`
+  )
+  await page.goto(URL)
+  await page.getByRole('button', { name: 'אתה 7, לחיצה לשינוי שם' }).click()
+  await page.getByRole('textbox', { name: 'השם שלך' }).fill('!')
+  await page.getByRole('button', { name: 'שמור' }).click()
+  await expect(page.getByRole('alert')).toHaveText('אותיות, ספרות ורווחים בלבד')
+  await page.getByRole('button', { name: 'English' }).click()
+  await expect(page.getByRole('alert')).toHaveText('Letters, digits and spaces only')
+})
+
+test('the solved overlay is translated and its link looks like the other buttons', async ({ page }) => {
+  await stubSolver(page, { completedAt: '2026-01-01T00:00:00Z' })
+  await page.addInitScript(() => localStorage.setItem('landing:lang', 'en'))
+  await page.goto(URL)
+  const dialog = page.getByRole('dialog', { name: 'Solved!' })
+  const ink = await dialog
+    .getByRole('button', { name: 'View the board' })
+    .evaluate((el) => el.computedStyleMap().get('color').toString())
+  await expect(dialog.getByRole('link', { name: 'Back to puzzles' })).toHaveCSS('color', ink)
+  await dialog.getByRole('button', { name: 'View the board' }).click()
+  await expect(page.getByText('Solved! ✓')).toBeVisible()
+})
+
+// The first tap focuses the hidden input, and focusing scrolls to wherever the input is.
+for (const target of ['answer square', 'clue']) {
+  test(`the first tap on a far ${target} does not move the view`, async ({ page }) => {
+    await stubSolver(page, { size: { rows: 20, cols: 15 } })
+    await page.setViewportSize({ width: 360, height: 640 })
+    await page.goto(URL)
+    // Last row: its last square (far side and far down), or its clue.
+    const cell =
+      target === 'clue'
+        ? page.getByRole('button', { name: 'שורה 20' })
+        : page.locator('.sv-grid > div').nth(20 * 15 - 1)
+    await cell.scrollIntoViewIfNeeded()
+    const before = await cell.boundingBox()
+    await cell.click()
+    await expect(page.locator('.sv-input')).toBeFocused()
+    await expect(page.locator('.is-cursor')).toBeInViewport()
+    const after = await cell.boundingBox()
+    expect(Math.abs(after.x - before.x)).toBeLessThanOrEqual(1)
+    expect(Math.abs(after.y - before.y)).toBeLessThanOrEqual(1)
+  })
+}
+
+test('an unknown session says so and offers a new game', async ({ page }) => {
+  await page.route('**/rest/v1/solver_sessions*', (route) =>
+    route.fulfill({
+      status: 200,
+      headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' },
+      contentType: 'application/json',
+      body: '[]',
+    })
+  )
+  await page.goto(URL)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('המשחק לא נמצא.')
+  await expect(page.getByRole('link', { name: 'התחל משחק חדש בלוח הזה' })).toHaveAttribute('href', '/b/b1')
+})

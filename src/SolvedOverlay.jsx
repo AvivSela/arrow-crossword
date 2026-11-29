@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 
-export default function SolvedOverlay({ onViewGrid, onPlayAgain, playingAgain, playAgainFailed }) {
+export default function SolvedOverlay({ t, onViewGrid, onPlayAgain, playingAgain, playAgainFailed }) {
+  const s = t.solver
   const firstRef = useRef(null)
 
   useEffect(() => {
@@ -13,7 +14,7 @@ export default function SolvedOverlay({ onViewGrid, onPlayAgain, playingAgain, p
 
   return (
     <div className="sv-overlay">
-      <div role="dialog" aria-modal="true" aria-labelledby="solved-title" dir="rtl" className="sv-menu sv-card">
+      <div role="dialog" aria-modal="true" aria-labelledby="solved-title" className="sv-menu sv-card">
         <span className="sv-confetti" aria-hidden="true">
           <i />
           <i />
@@ -21,18 +22,18 @@ export default function SolvedOverlay({ onViewGrid, onPlayAgain, playingAgain, p
           <i />
         </span>
         <h2 id="solved-title" className="sv-stamp">
-          פתרתם!
+          {s.solved}
         </h2>
         <button ref={firstRef} onClick={onViewGrid} className="sv-btn">
-          הצג את הלוח
+          {s.viewGrid}
         </button>
         <button onClick={onPlayAgain} disabled={playingAgain} className="sv-btn sv-btn--primary">
-          {playingAgain ? 'מתחילים…' : 'שחקו שוב'}
+          {playingAgain ? t.board.starting : s.playAgain}
         </button>
         <Link to="/play" className="sv-btn">
-          חזרה לחידות
+          {s.toList}
         </Link>
-        {playAgainFailed && <p style={{ margin: 0 }}>Couldn't start a session. Try again.</p>}
+        {playAgainFailed && <p style={{ margin: 0 }}>{t.board.startFailed}</p>}
       </div>
     </div>
   )
