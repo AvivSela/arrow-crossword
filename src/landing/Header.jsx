@@ -1,0 +1,35 @@
+import { Link } from 'react-router-dom'
+import Placeholder from './Placeholder'
+
+export default function Header({ t, home, onToggleLang }) {
+  return (
+    <header className="lp-header">
+      <div className="lp-header__inner">
+        {/* assets: src/assets/brand/logo-mark.svg (64x64) and logo-wordmark-light.svg (240x64) */}
+        <Link className="lp-logo" to="/">
+          <Placeholder name="logo-mark.svg" width={64} height={64} className="lp-logo__mark" />
+          <span className="lp-logo__name">{t.logo.alt}</span>
+        </Link>
+        {/* The section anchors only exist on the landing page. */}
+        <nav className="lp-nav" aria-label={t.nav.label}>
+          {home && (
+            <>
+              <a href="#how" className="lp-nav__link">
+                {t.nav.how}
+              </a>
+              <a href="#faq" className="lp-nav__link">
+                {t.nav.faq}
+              </a>
+            </>
+          )}
+        </nav>
+        <button type="button" className="lp-lang" onClick={onToggleLang} lang={t.dir === 'rtl' ? 'en' : 'he'}>
+          {t.switchTo}
+        </button>
+        <Link to="/play" className="lp-cta lp-cta--sm">
+          {t.nav.cta}
+        </Link>
+      </div>
+    </header>
+  )
+}

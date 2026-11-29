@@ -29,7 +29,7 @@ export default function SolvedOverlay({ onViewGrid, onPlayAgain, playingAgain, p
         <button onClick={onPlayAgain} disabled={playingAgain} className="sv-btn sv-btn--primary">
           {playingAgain ? 'מתחילים…' : 'שחקו שוב'}
         </button>
-        <Link to="/" className="sv-btn">
+        <Link to="/play" className="sv-btn">
           חזרה לחידות
         </Link>
         {playAgainFailed && <p style={{ margin: 0 }}>Couldn't start a session. Try again.</p>}

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- TEMPORARY placeholder icon (replace before launch, see docs/homepage/README.md). -->
+  <rect width="64" height="64" fill="#f6f0e2" />
+  <rect x="6" y="6" width="25" height="25" fill="#e8452c" stroke="#1b1b1f" stroke-width="3" />
+  <rect x="33" y="6" width="25" height="25" fill="#f7c531" stroke="#1b1b1f" stroke-width="3" />
+  <rect x="6" y="33" width="25" height="25" fill="#1f9e94" stroke="#1b1b1f" stroke-width="3" />
+  <rect x="33" y="33" width="25" height="25" fill="#1e2a5a" stroke="#1b1b1f" stroke-width="3" />
+  <path d="M14 18h10m-4-4 4 4-4 4" fill="none" stroke="#fbf8f0" stroke-width="3" stroke-linecap="square" />
+</svg>

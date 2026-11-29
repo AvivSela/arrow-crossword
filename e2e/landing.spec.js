@@ -1,0 +1,197 @@
+import { test, expect } from '@playwright/test'
+import AxeBuilder from '@axe-core/playwright'
+import { stubSupabase } from './helpers/auth.js'
+
+const BOARDS = [{ id: 'b1', title: 'לוח בדיקה', rows: 4, cols: 4 }]
+const LEGAL = [
+  { path: '/privacy', heading: 'מדיניות פרטיות', link: 'מדיניות פרטיות' },
+  { path: '/terms', heading: 'תנאי שימוש', link: 'תנאי שימוש' },
+  { path: '/storage', heading: 'אחסון בדפדפן', link: 'אחסון בדפדפן' },
+  { path: '/accessibility', heading: 'הצהרת נגישות', link: 'הצהרת נגישות' },
+  { path: '/contact', heading: 'יצירת קשר', link: 'יצירת קשר' },
+]
+const PAGES = ['/', ...LEGAL.map((l) => l.path)]
+
+test.beforeEach(async ({ page }) => {
+  await stubSupabase(page, { list: () => ({ body: BOARDS }) })
+})
+
+const root = (page) => page.locator('.lp-page')
+const html = (page) => page.locator('html')
+
+test('is Hebrew and right-to-left by default', async ({ page }) => {
+  await page.goto('/')
+  await expect(root(page)).toHaveAttribute('lang', 'he')
+  await expect(root(page)).toHaveAttribute('dir', 'rtl')
+  await expect(html(page)).toHaveAttribute('lang', 'he')
+  await expect(html(page)).toHaveAttribute('dir', 'rtl')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('פותרים תשבץ. ביחד.')
+})
+
+test('language toggle switches to English (ltr) and back, and is remembered', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'English' }).click()
+  await expect(root(page)).toHaveAttribute('lang', 'en')
+  await expect(root(page)).toHaveAttribute('dir', 'ltr')
+  await expect(html(page)).toHaveAttribute('lang', 'en')
+  await expect(html(page)).toHaveAttribute('dir', 'ltr')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Solve a crossword. Together.')
+  await page.reload()
+  await expect(root(page)).toHaveAttribute('lang', 'en')
+  await expect(html(page)).toHaveAttribute('lang', 'en')
+  await expect(html(page)).toHaveAttribute('dir', 'ltr')
+  await page.getByRole('button', { name: 'עברית' }).click()
+  await expect(root(page)).toHaveAttribute('dir', 'rtl')
+  await expect(html(page)).toHaveAttribute('lang', 'he')
+  await expect(html(page)).toHaveAttribute('dir', 'rtl')
+})
+
+test('<html> goes back to the app default when leaving the site pages', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'English' }).click()
+  await expect(html(page)).toHaveAttribute('dir', 'ltr')
+  await page.getByRole('main').getByRole('link', { name: 'Play now' }).first().click()
+  await expect(page).toHaveURL(/\/play$/)
+  await expect(html(page)).toHaveAttribute('lang', 'he')
+  await expect(html(page)).not.toHaveAttribute('dir', /.*/)
+})
+
+test('the skip link is the first tab stop and jumps to the main content', async ({ page }) => {
+  await page.goto('/')
+  await page.keyboard.press('Tab')
+  const skip = page.getByRole('link', { name: 'דלגו לתוכן' })
+  await expect(skip).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/#main$/)
+})
+
+test('the primary CTA leads to the board list at /play', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('main').getByRole('link', { name: 'שחקו עכשיו' }).first().click()
+  await expect(page).toHaveURL(/\/play$/)
+  await expect(page.getByRole('link', { name: /לוח בדיקה/ })).toBeVisible()
+})
+
+test('the board picker opens a board', async ({ page }) => {
+  await page.goto('/')
+  await page
+    .locator('#boards')
+    .getByRole('link', { name: /לוח בדיקה/ })
+    .click()
+  await expect(page).toHaveURL(/\/b\/b1$/)
+})
+
+test('a FAQ item expands', async ({ page }) => {
+  await page.goto('/')
+  const item = page.locator('details', { hasText: 'צריך להירשם כדי לשחק?' })
+  await expect(item).not.toHaveAttribute('open', '')
+  await item.locator('summary').click()
+  await expect(item).toHaveAttribute('open', '')
+  await expect(item.getByText('לא. נכנסים ללוח ומתחילים')).toBeVisible()
+})
+
+test('footer legal links and the FAQ privacy link resolve', async ({ page }) => {
+  for (const { path, heading, link } of LEGAL) {
+    await page.goto('/')
+    await page.getByRole('contentinfo').getByRole('link', { name: link }).click()
+    await expect(page).toHaveURL(new RegExp(`${path}$`))
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading)
+    await expect(page.getByText('Page not found')).toHaveCount(0)
+  }
+  await page.goto('/')
+  await page.locator('details', { hasText: 'מה קורה עם המידע שלי?' }).locator('summary').click()
+  await page.locator('#faq').getByRole('link', { name: 'מדיניות הפרטיות' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('מדיניות פרטיות')
+})
+
+test('legal pages follow the language toggle and flag drafts for review', async ({ page }) => {
+  await page.goto('/privacy')
+  await expect(page.locator('mark', { hasText: '[REVIEW' }).first()).toBeVisible()
+  await page.getByRole('button', { name: 'English' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Privacy policy')
+  await expect(root(page)).toHaveAttribute('dir', 'ltr')
+})
+
+test('the landing page does not load the solver or author code', async ({ page }) => {
+  const urls = []
+  page.on('request', (r) => urls.push(r.url()))
+  await page.goto('/')
+  await expect(page.locator('#boards')).toBeVisible()
+  expect(urls.filter((u) => /SessionPage|solver\.css|components\/Grid|AuthorRoutes/.test(u))).toEqual([])
+})
+
+test('icons, manifest and share image exist (no 404s), and the manifest is filled from the config', async ({
+  request,
+}) => {
+  for (const [path, type] of [
+    ['/favicon.svg', /svg/],
+    ['/favicon.ico', /icon|octet-stream/],
+    ['/apple-touch-icon.png', /png/],
+    ['/og-image.png', /png/],
+    ['/icon-192.png', /png/],
+    ['/icon-512.png', /png/],
+  ]) {
+    const res = await request.get(path)
+    expect(res.status(), path).toBe(200)
+    expect(res.headers()['content-type'], path).toMatch(type)
+  }
+  const manifest = await (await request.get('/manifest.webmanifest')).json()
+  expect(manifest.name).toBeTruthy()
+  for (const icon of manifest.icons) expect((await request.get(icon.src)).status(), icon.src).toBe(200)
+  const page = await (await request.get('/')).text()
+  for (const href of ['/favicon.svg', '/favicon.ico', '/apple-touch-icon.png', '/manifest.webmanifest']) {
+    expect(page).toContain(`href="${href}"`)
+  }
+})
+
+test('the accessibility statement marks unverified claims and the contact page has a mailto link', async ({ page }) => {
+  await page.goto('/accessibility')
+  await expect(page.locator('mark', { hasText: '[VERIFY' }).first()).toBeVisible()
+  await expect(page.locator('mark', { hasText: '[REVIEW' }).first()).toBeVisible()
+  await page.goto('/contact')
+  await expect(page.getByRole('main').getByRole('link', { name: /@|CONTACT_EMAIL/ })).toHaveAttribute(
+    'href',
+    /^mailto:/
+  )
+  await expect(page.locator('form')).toHaveCount(0)
+})
+
+test('static meta: real title, description and Open Graph tags are in index.html', async ({ request }) => {
+  const html = await (await request.get('/')).text()
+  expect(html).not.toContain('Arrow Crossword MVP')
+  for (const needle of ['name="description"', 'property="og:title"', 'name="twitter:card"', 'application/ld+json']) {
+    expect(html).toContain(needle)
+  }
+  const robots = await (await request.get('/robots.txt')).text()
+  expect(robots).toContain('Disallow: /author')
+  const sitemap = await (await request.get('/sitemap.xml')).text()
+  for (const path of ['/privacy', '/accessibility', '/contact']) expect(sitemap).toContain(path)
+})
+
+for (const width of [320, 640]) {
+  // 640 CSS px is what a 1280px window shows at 200% zoom; 320 is 400%.
+  test(`no horizontal scroll at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 })
+    for (const path of PAGES) {
+      await page.goto(path)
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      // eslint-disable-next-line no-undef -- the callback runs in the browser
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+      expect(overflow, path).toBeLessThanOrEqual(0)
+    }
+  })
+}
+
+for (const path of PAGES) {
+  for (const lang of ['he', 'en']) {
+    test(`axe: ${path} (${lang}) has no violations`, async ({ page }) => {
+      await page.addInitScript((l) => localStorage.setItem('landing:lang', l), lang)
+      await page.goto(path)
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      const { violations } = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'])
+        .analyze()
+      expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([])
+    })
+  }
+}

@@ -1,8 +1,9 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import siteMeta from './scripts/siteMetaPlugin.js'
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), siteMeta()],
   server: { host: true },
   test: {
     // Unit tests live next to the code; e2e/ is Playwright's.

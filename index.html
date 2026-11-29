@@ -1,15 +1,47 @@
 <!doctype html>
-<html lang="en">
+<html lang="he">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Arrow Crossword MVP</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;700&family=Heebo:wght@400;600;700&family=Suez+One&display=swap"
-      rel="stylesheet"
+    <!-- Double-brace placeholders are filled from src/siteConfig.js at build time (scripts/siteMetaPlugin.js). -->
+    <title>{{GAME_NAME}} – תשבצי חצים בעברית לפתרון משותף</title>
+    <meta
+      name="description"
+      content="פותרים תשבצי חצים בעברית ביחד, בזמן אמת. ההגדרות בתוך הרשת, חץ מראה לאן התשובה ממשיכה, ושולחים קישור לחברים. בלי הרשמה."
     />
+    <link rel="canonical" href="https://{{DOMAIN}}/" />
+    <meta name="theme-color" content="#f6f0e2" />
+    <meta name="color-scheme" content="light" />
+
+    <!-- Open Graph. og:image is public/og-image.png, a temporary placeholder (see docs/homepage/README.md). -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="{{GAME_NAME}}" />
+    <meta property="og:locale" content="he_IL" />
+    <meta property="og:title" content="{{GAME_NAME}} – פותרים תשבץ. ביחד." />
+    <meta
+      property="og:description"
+      content="תשבצי חצים בעברית: ההגדרה בתוך המשבצת, החץ מראה את הדרך, וקישור אחד מזמין את כולם."
+    />
+    <meta property="og:url" content="https://{{DOMAIN}}/" />
+    <meta property="og:image" content="https://{{DOMAIN}}/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="לוח תשבץ חצים בעברית עם שני שחקנים" />
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="{{GAME_NAME}} – פותרים תשבץ. ביחד." />
+    <meta name="twitter:description" content="תשבצי חצים בעברית לפתרון משותף בזמן אמת. בלי הרשמה." />
+    <meta name="twitter:image" content="https://{{DOMAIN}}/og-image.png" />
+
+    <!-- Icons and manifest: temporary placeholders in public/ (replace before launch, docs/homepage/README.md).
+         manifest.webmanifest is filled from src/siteConfig.js like robots.txt. -->
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+
+    <!--JSON_LD-->
     <style>
       body {
         margin: 0;
@@ -19,6 +51,7 @@
   </head>
   <body>
     <div id="root"></div>
+    <noscript>האתר דורש JavaScript כדי להציג את התשבץ.</noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

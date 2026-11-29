@@ -25,12 +25,12 @@ export function Message({ children, retry }) {
 }
 
 // One exit on every failure: a message plus a link back (home by default).
-export function NotFound({ message = 'Page not found.', action = { to: '/', label: 'Back to puzzles' } }) {
+export function NotFound({ message = 'Page not found.', action = { to: '/play', label: 'Back to puzzles' } }) {
   return (
     <div style={shell}>
       <p>{message}</p>
       <Link to={action.to}>{action.label}</Link>
-      {action.to !== '/' && <Link to="/">Back to puzzles</Link>}
+      {action.to !== '/play' && <Link to="/play">Back to puzzles</Link>}
     </div>
   )
 }

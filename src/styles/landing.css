@@ -1,0 +1,526 @@
+/* Landing page (docs/homepage/technical.md). Everything is scoped under .lp-page so the solver and
+   author styles are untouched. Palette/shadows come from tokens.css; fonts are self-hosted via
+   @fontsource (ADR 0006), so there are no @font-face blocks here.
+   Contrast pairs: ink on paper ~15:1; paper-light on tomato-deep ~5.6:1 (button text); ink on
+   sunshine ~11:1. Verify with a contrast checker before launch. */
+
+.lp-page {
+  --font-ui: 'Heebo', system-ui, sans-serif;
+  --font-display: 'Suez One', serif;
+  --lp-max: 1100px;
+  --lp-gutter: clamp(16px, 4vw, 32px);
+  --lp-section-gap: clamp(56px, 9vw, 112px);
+  --lp-border: 2px solid var(--ink);
+  --lp-focus: 3px solid var(--navy);
+
+  min-height: 100dvh;
+  overflow-x: clip;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 18px;
+  line-height: 1.6;
+}
+
+:root:has(.lp-page) {
+  scroll-behavior: smooth;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:has(.lp-page) {
+    scroll-behavior: auto;
+  }
+  .lp-page * {
+    animation: none !important;
+    transition: none !important;
+  }
+  .lp-title--block {
+    transform: none !important;
+  }
+}
+
+.lp-page *,
+.lp-page *::before,
+.lp-page *::after {
+  box-sizing: border-box;
+}
+.lp-page :focus-visible {
+  outline: var(--lp-focus);
+  outline-offset: 3px;
+}
+.lp-page a {
+  color: var(--navy);
+}
+.lp-page ul,
+.lp-page ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.lp-page h1,
+.lp-page h2,
+.lp-page h3,
+.lp-page p {
+  margin: 0;
+}
+
+.lp-skip {
+  position: absolute;
+  inset-inline-start: 8px;
+  top: -64px;
+  z-index: 20;
+  padding: 8px 12px;
+  background: var(--paper-light);
+  border: var(--lp-border);
+}
+.lp-skip:focus {
+  top: 8px;
+}
+
+/* ---------- placeholders ---------- */
+.lp-ph {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  overflow: hidden;
+  padding: 4px;
+  text-align: center;
+  font: 700 12px/1.3 monospace;
+  color: var(--ink-soft);
+  background: repeating-linear-gradient(45deg, var(--paper-light) 0 12px, #efe6cf 12px 24px);
+  border: 2px dashed var(--ink);
+}
+
+/* ---------- header ---------- */
+.lp-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--paper);
+  border-bottom: var(--lp-border);
+}
+.lp-header__inner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: var(--lp-max);
+  margin-inline: auto;
+  padding: 8px var(--lp-gutter);
+}
+.lp-logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  min-width: 0;
+  margin-inline-end: auto;
+  color: var(--ink) !important;
+  text-decoration: none;
+  font: 400 22px var(--font-display);
+}
+.lp-logo__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lp-logo__mark {
+  flex: none;
+  width: 40px;
+  font-size: 0;
+  padding: 0;
+}
+.lp-nav {
+  display: none;
+  gap: 20px;
+}
+.lp-nav__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink) !important;
+}
+.lp-lang {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 12px;
+  font: 600 16px var(--font-ui);
+  color: var(--ink);
+  background: transparent;
+  border: var(--lp-border);
+  cursor: pointer;
+}
+@media (min-width: 640px) {
+  .lp-nav {
+    display: flex;
+  }
+  .lp-logo {
+    margin-inline-end: 0;
+  }
+  .lp-header__inner {
+    gap: 20px;
+  }
+  .lp-nav {
+    margin-inline-end: auto;
+  }
+}
+
+/* ---------- buttons ---------- */
+.lp-page .lp-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 10px 28px;
+  font: 700 18px var(--font-ui);
+  color: var(--paper-light);
+  background: var(--tomato-deep);
+  border: var(--lp-border);
+  box-shadow: var(--shadow);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: transform 0.1s;
+}
+.lp-page .lp-cta:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 6px 6px 0 var(--ink);
+}
+.lp-page .lp-cta:active {
+  transform: translate(2px, 2px);
+  box-shadow: var(--shadow-sm);
+}
+.lp-page .lp-cta--ghost {
+  color: var(--ink);
+  background: var(--paper-light);
+}
+.lp-page .lp-cta--light {
+  color: var(--ink);
+  background: var(--sunshine);
+}
+.lp-page .lp-cta--sm {
+  min-height: 44px;
+  padding: 6px 16px;
+  font-size: 16px;
+  box-shadow: var(--shadow-sm);
+}
+.lp-link-btn {
+  min-height: 44px;
+  padding: 0 8px;
+  font: inherit;
+  color: var(--navy);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* ---------- sections ---------- */
+.lp-section {
+  max-width: var(--lp-max);
+  margin-inline: auto;
+  padding: var(--lp-section-gap) var(--lp-gutter) 0;
+  scroll-margin-top: 64px;
+}
+.lp-h2,
+.lp-title {
+  font-family: var(--font-display);
+  font-weight: 400;
+  line-height: 1.15;
+}
+.lp-h2 {
+  margin-bottom: 24px;
+  font-size: clamp(28px, 5vw, 44px);
+}
+.lp-h3 {
+  margin-bottom: 6px;
+  font-size: 20px;
+  font-weight: 700;
+}
+.lp-title {
+  font-size: clamp(34px, 8vw, 64px);
+}
+.lp-title--block {
+  display: inline-block;
+  padding: 4px 22px 8px;
+  color: var(--paper-light);
+  background: var(--tomato-deep);
+  text-shadow: 3px 3px 0 var(--navy);
+  box-shadow: var(--shadow-lg);
+  transform: rotate(-1.5deg);
+}
+.lp-eyebrow {
+  margin-bottom: 16px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+.lp-lead {
+  margin-block: 32px 24px;
+  font-size: 20px;
+}
+.lp-note {
+  margin-top: 16px;
+  font-size: 16px;
+  color: var(--ink-soft);
+}
+
+/* hero */
+.lp-hero {
+  display: grid;
+  gap: 32px;
+  padding-top: clamp(32px, 6vw, 72px);
+}
+/* Spacing around the tilted title. `.lp-page p { margin: 0 }` outranks the bare .lp-lead/.lp-eyebrow/.lp-note
+   rules, so the hero sets its own. The -1.5deg rotation lifts one corner and the 8px hard shadow hangs below
+   the box, which together reach ~17px past the layout box at the widest title; 40px / 28px leave >= 16px of
+   visible clear space at every width (verified 320-1920px, he and en). */
+.lp-hero__text .lp-eyebrow {
+  margin-bottom: 28px;
+}
+.lp-hero__text .lp-lead {
+  margin-block: 40px 24px;
+}
+.lp-hero__text .lp-note {
+  margin-top: 16px;
+}
+.lp-hero__img {
+  transform: rotate(1.5deg);
+  box-shadow: var(--shadow-lg);
+}
+.lp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+@media (min-width: 860px) {
+  .lp-hero {
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 56px;
+  }
+}
+
+/* gameplay strip */
+.lp-shots {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+.lp-shot {
+  margin: 0;
+}
+.lp-shot .lp-ph {
+  box-shadow: var(--shadow);
+}
+.lp-shot figcaption {
+  margin-top: 12px;
+  font-size: 16px;
+}
+@media (min-width: 860px) {
+  .lp-shots {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 24px;
+  }
+}
+
+/* explainer */
+.lp-explain {
+  display: grid;
+  gap: 32px;
+}
+.lp-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  counter-reset: step;
+}
+.lp-legend li {
+  counter-increment: step;
+  padding: 6px 14px;
+  font-weight: 700;
+  background: var(--sunshine);
+  border: var(--lp-border);
+}
+.lp-legend li::before {
+  content: counter(step) '. ';
+}
+.lp-explain__img {
+  max-width: 420px;
+  box-shadow: var(--shadow);
+}
+@media (min-width: 860px) {
+  .lp-explain {
+    grid-template-columns: 1.2fr 1fr;
+    align-items: center;
+  }
+}
+
+/* cards: features and steps */
+.lp-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: 20px;
+}
+.lp-card {
+  padding: 20px;
+  background: var(--paper-light);
+  border: var(--lp-border);
+  box-shadow: var(--shadow);
+}
+.lp-card__icon {
+  width: 48px;
+  margin-bottom: 12px;
+  font-size: 0;
+}
+.lp-step-no {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 12px;
+  font: 400 24px var(--font-display);
+  color: var(--paper-light);
+  background: var(--navy);
+  border: var(--lp-border);
+}
+
+/* board picker */
+.lp-boards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  gap: 16px;
+}
+.lp-page .lp-board {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding: 12px 16px;
+  color: var(--ink);
+  text-decoration: none;
+  background: var(--paper-light);
+  border: var(--lp-border);
+  box-shadow: var(--shadow-sm);
+}
+.lp-page .lp-board:hover {
+  background: var(--sunshine);
+}
+.lp-board__size {
+  color: var(--ink-soft);
+}
+
+/* faq */
+.lp-faq {
+  max-width: 800px;
+}
+.lp-details {
+  margin-bottom: 12px;
+  background: var(--paper-light);
+  border: var(--lp-border);
+}
+.lp-details summary {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 8px 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.lp-details p {
+  padding: 0 16px 16px;
+}
+
+/* final cta */
+.lp-band {
+  padding: clamp(28px, 6vw, 56px);
+  text-align: center;
+  color: var(--paper-light);
+  background: var(--navy);
+  border: var(--lp-border);
+  box-shadow: var(--shadow-lg);
+}
+.lp-band .lp-h2 {
+  margin-bottom: 8px;
+}
+.lp-band p {
+  margin-bottom: 24px;
+}
+
+/* footer */
+.lp-footer {
+  margin-top: var(--lp-section-gap);
+  padding: 32px var(--lp-gutter);
+  color: var(--paper-light);
+  background: var(--ink);
+}
+.lp-footer__inner {
+  display: grid;
+  gap: 12px;
+  max-width: var(--lp-max);
+  margin-inline: auto;
+  font-size: 16px;
+}
+.lp-footer__name {
+  font: 400 24px var(--font-display);
+}
+.lp-footer__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+.lp-page .lp-footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--paper-light);
+}
+.lp-page .lp-footer a:focus-visible {
+  outline-color: var(--sunshine);
+}
+
+/* legal pages */
+.lp-legal {
+  max-width: 800px;
+}
+.lp-legal .lp-title {
+  font-size: clamp(32px, 6vw, 48px);
+}
+.lp-legal section {
+  margin-top: 32px;
+}
+.lp-legal__h {
+  font-size: 22px;
+}
+.lp-legal p,
+.lp-legal li {
+  margin-bottom: 12px;
+}
+.lp-legal__list {
+  list-style: disc;
+  padding-inline-start: 24px;
+}
+.lp-legal mark {
+  padding: 0 4px;
+  color: var(--ink);
+  background: var(--sunshine);
+}
+.lp-legal code {
+  font-size: 0.9em;
+  direction: ltr;
+  unicode-bidi: isolate;
+  background: var(--paper-light);
+  padding: 0 4px;
+  border: 1px solid var(--ink-soft);
+}
+
+/* contact page: name / email / reply-time list */
+.lp-contact {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 24px;
+  margin: 24px 0 0;
+}
+.lp-contact dt {
+  font-weight: 700;
+}
+.lp-contact dd {
+  margin: 0;
+}

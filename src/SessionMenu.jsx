@@ -56,7 +56,7 @@ export default function SessionMenu({ boardId, solved }) {
               <button role="menuitem" onClick={onNewSession} disabled={starting} className="sv-menuitem">
                 {starting ? 'מתחילים…' : 'משחק חדש בלוח הזה'}
               </button>
-              <Link role="menuitem" to="/" className="sv-menuitem">
+              <Link role="menuitem" to="/play" className="sv-menuitem">
                 חזרה לחידות
               </Link>
             </>

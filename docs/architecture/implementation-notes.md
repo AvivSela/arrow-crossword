@@ -13,11 +13,11 @@ Every clue lives in `clue_bank` (per-author private, queried only through `src/c
 
 ### Routing and sessions
 
-The app is routed (`react-router-dom`): `/` lists published boards, `/b/:boardId` is the landing page that creates a session (session rows are inserted only by `createSession` in `src/sessions.js`, reached through the `useStartSession(boardId)` hook, which creates then navigates; the landing page, the solved overlay's "Play again" and `src/SessionMenu.jsx`'s "new session on this board" all use it, and the solver page never creates one implicitly), and `/b/:boardId/s/:sessionId` (`src/SessionPage.jsx`) is the shareable solver URL (board/session ids come from the URL; unknown ones render a not-found screen).
+The app is routed (`react-router-dom`): `/` is the marketing page (`LandingPage.jsx`, which includes a board picker), `/play` lists published boards, `/privacy`, `/terms`, `/storage`, `/accessibility` and `/contact` are public info pages, `/b/:boardId` is the landing page that creates a session (session rows are inserted only by `createSession` in `src/sessions.js`, reached through the `useStartSession(boardId)` hook, which creates then navigates; the landing page, the solved overlay's "Play again" and `src/SessionMenu.jsx`'s "new session on this board" all use it, and the solver page never creates one implicitly), and `/b/:boardId/s/:sessionId` (`src/SessionPage.jsx`) is the shareable solver URL (board/session ids come from the URL; unknown ones render a not-found screen).
 
 ### Solver
 
-The solver renders the full grid derived from `board.cells` + all of `board.placements` (via `src/boardRender.js`'s `analyzeBoard`/`getCellInfo`, per the spec's derived-rendering logic), so multi-clue boards and crossings render correctly; there's realtime sync, solved detection with `SolvedOverlay.jsx` (cells go read-only once solved; `mark_completed` stamps `completed_at`), and a "⋯" `SessionMenu` beside `InviteButton` (new session with an inline confirm while unsolved, link back to `/`), and a `PlayerBadge` name chip with a live roster of the other people in the session (`PlayerChips`, see "Player names" below).
+The solver renders the full grid derived from `board.cells` + all of `board.placements` (via `src/boardRender.js`'s `analyzeBoard`/`getCellInfo`, per the spec's derived-rendering logic), so multi-clue boards and crossings render correctly; there's realtime sync, solved detection with `SolvedOverlay.jsx` (cells go read-only once solved; `mark_completed` stamps `completed_at`), and a "⋯" `SessionMenu` beside `InviteButton` (new session with an inline confirm while unsolved, link back to `/play`), and a `PlayerBadge` name chip with a live roster of the other people in the session (`PlayerChips`, see "Player names" below).
 
 ### Build order
 
@@ -27,7 +27,7 @@ Steps 1–8 of the guide are done, plus Check/Reveal buttons in the toolbar (see
 
 ### Tables and RLS
 
-Supabase Postgres holds two tables: `boards` (geometry + placements, RLS: public read where `status = 'published'`; the home page additionally filters `listed = true`, while `BoardLandingPage`/`SessionPage` load any `published` board, listed or not, and treat draft/removed/unknown ids as not-found; `boardSql.js` exports `listed = true` and leaves `owner_id` alone) and `solver_sessions` (one row per session holding `filled_cells` as `{"r,c": letter}`, keyed by cell coordinate rather than array index so a cell shared by two placements' paths — a crossing — resolves to one shared entry; RLS: open read for `anon`, insert only with empty `filled_cells`, and no direct update once `supabase/history/add_session_sharing.sql` is applied — writes go through the `set_cell`/`mark_completed` RPCs; no auth yet).
+Supabase Postgres holds two tables: `boards` (geometry + placements, RLS: public read where `status = 'published'`; the board lists on `/play` and `/` additionally filter `listed = true`, while `BoardLandingPage`/`SessionPage` load any `published` board, listed or not, and treat draft/removed/unknown ids as not-found; `boardSql.js` exports `listed = true` and leaves `owner_id` alone) and `solver_sessions` (one row per session holding `filled_cells` as `{"r,c": letter}`, keyed by cell coordinate rather than array index so a cell shared by two placements' paths — a crossing — resolves to one shared entry; RLS: open read for `anon`, insert only with empty `filled_cells`, and no direct update once `supabase/history/add_session_sharing.sql` is applied — writes go through the `set_cell`/`mark_completed` RPCs; no auth yet).
 
 ### Realtime
 

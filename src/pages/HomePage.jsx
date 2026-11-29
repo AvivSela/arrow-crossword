@@ -1,21 +1,9 @@
-import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { supabase } from '../supabaseClient'
+import { useListedBoards } from '../useListedBoards'
 import { Message } from './Message'
 
 export default function HomePage() {
-  const [boards, setBoards] = useState(null)
-  const [failed, setFailed] = useState(false)
-
-  useEffect(() => {
-    supabase
-      .from('boards')
-      .select('id, title, rows, cols')
-      .eq('listed', true)
-      .order('id')
-      .then(({ data, error }) => (error ? setFailed(true) : setBoards(data)))
-      .catch(() => setFailed(true))
-  }, [])
+  const { boards, failed } = useListedBoards()
 
   if (failed) return <Message retry>Couldn't load puzzles.</Message>
   if (!boards) return <Message>Loading…</Message>

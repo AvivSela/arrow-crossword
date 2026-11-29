@@ -1,0 +1,263 @@
+import { CONTACT_EMAIL, GAME_NAME_EN, OPERATOR_ADDRESS, OPERATOR_NAME } from '../siteConfig'
+
+// DRAFT legal texts, English; same shape and facts as legal.he.js. Not legal advice.
+// [REVIEW] = needs a lawyer; [ASSUMPTION] = not verified in the code.
+const legalEn = {
+  updatedLabel: 'Last updated',
+  updated: '2026-11-02 [REVIEW: real effective date]',
+  draftNote:
+    'Draft: this text has not been reviewed by a professional. Clauses marked [REVIEW] need legal review before launch.',
+  privacy: {
+    title: 'Privacy policy',
+    intro: `This explains what data is kept when you use ${GAME_NAME_EN}, where, and who receives it. We describe only what the site actually does.`,
+    sections: [
+      {
+        id: 'who',
+        h: 'Who we are',
+        p: [`Operator: ${OPERATOR_NAME}, ${OPERATOR_ADDRESS}. [REVIEW]`, `Privacy contact: ${CONTACT_EMAIL}.`],
+      },
+      {
+        id: 'collect',
+        h: 'What data is collected',
+        ul: [
+          'Random session name: a number picked automatically for each participant. It is stored in your browser (`localStorage`, key `player:<session id>`) together with a random browser id, and shared with the other participants of the session while you are connected (Supabase Realtime Presence). It is not stored in a server table.',
+          'Session progress: ink and pencil letters, check marks, completion time, and creation and last-activity timestamps. Stored in the database (Supabase) against the session id and the board, not against an account or a person.',
+          'Language choice: key `landing:lang` in your browser `localStorage` only.',
+          'Request logs: when your browser loads the site, the board list or a session, it contacts our web host and database provider, who may log your IP address, browser type and request time. [ASSUMPTION: we keep no logs of our own beyond what providers record] [REVIEW]',
+          'Puzzle authors only (the `/author` area): Google sign-in through Supabase (email and basic profile), a sign-in token in the browser, and board drafts saved on the server and as a local copy in the browser.',
+        ],
+      },
+      {
+        id: 'not-collect',
+        h: 'What we do not collect',
+        ul: [
+          'No accounts for people who solve puzzles, and no request for a real name or email.',
+          'We found no ads, analytics or cross-site tracking in the site code, and the site sets no cookies. [ASSUMPTION: true at launch; the hosting provider may behave differently] [REVIEW]',
+          'Fonts are hosted by us and not loaded from Google, so visiting a page sends nothing to Google because of fonts.',
+        ],
+      },
+      {
+        id: 'basis',
+        h: 'Purposes and legal basis',
+        p: [
+          'We use data to run the service (syncing the session between participants and saving progress) and for security and abuse prevention. We will not add a non-essential tracker without updating this policy and asking for consent where required. [REVIEW: GDPR art. 6 basis and Israeli Privacy Protection Law]',
+        ],
+      },
+      {
+        id: 'recipients',
+        h: 'Who receives data',
+        ul: [
+          'Supabase: the database and realtime service. Server region: [ASSUMPTION: unknown, to be filled in] [REVIEW: international transfer and contractual clauses]',
+          'Web hosting provider: [ASSUMPTION: not chosen yet, fill in name and region] [REVIEW]',
+          'Google: only for puzzle authors who sign in to the authoring area.',
+        ],
+      },
+      {
+        id: 'retention',
+        h: 'How long data is kept',
+        p: [
+          'The code currently has no automatic deletion and no user-initiated deletion: session rows are kept until the operator removes them. [REVIEW: set a retention period we can actually honor and state it here]',
+        ],
+      },
+      {
+        id: 'storage',
+        h: 'Browser storage',
+        p: [
+          'The site uses no cookies. The keys kept in your browser are listed on the Browser storage page (/storage).',
+        ],
+      },
+      {
+        id: 'rights',
+        h: 'Your rights',
+        p: [
+          `You can ask to access, correct or delete data, or object to its processing, and complain to the supervisory authority. Write to ${CONTACT_EMAIL} and we will reply within one month. Because sessions are not linked to a person, please include the link to the session. [REVIEW: rights under the Israeli Protection of Privacy Law, 1981 (Amendment 13) and GDPR; whether a database registration or privacy officer is needed]`,
+        ],
+      },
+      {
+        id: 'security',
+        h: 'Security',
+        p: [
+          'Data is stored in a database with row-level security, and connections to the services are encrypted [ASSUMPTION: HTTPS at the hosting provider]. No system is 100% secure. Anyone who holds a session link can view and edit that session.',
+        ],
+      },
+      {
+        id: 'children',
+        h: 'Children',
+        p: ['The service is not intended for children under 13. [ASSUMPTION: 13+] [REVIEW]'],
+      },
+      {
+        id: 'changes',
+        h: 'Changes to this policy',
+        p: ['We will update this document and its date when the policy changes.'],
+      },
+    ],
+  },
+  terms: {
+    title: 'Terms of use',
+    intro: `Use of ${GAME_NAME_EN} is subject to these terms.`,
+    sections: [
+      {
+        id: 'accept',
+        h: 'Acceptance and who may use it',
+        p: [
+          'Using the site means you accept the terms. The service is for people aged 13 and over. [ASSUMPTION: 13+] [REVIEW]',
+        ],
+      },
+      {
+        id: 'service',
+        h: 'The service',
+        p: [
+          'A browser game, free of charge [ASSUMPTION: free]. It is provided "as is", and features may change or be removed.',
+        ],
+      },
+      {
+        id: 'sessions',
+        h: 'Shared sessions',
+        p: [
+          'Anyone with a session link can join it and edit it. Do not share a link with anyone you do not want in. We cannot recover a lost link.',
+        ],
+      },
+      {
+        id: 'use',
+        h: 'Acceptable use',
+        p: [
+          'No automated tools that harm the service, no attacks on it, and no attempts to read data that is not yours.',
+        ],
+      },
+      {
+        id: 'content',
+        h: 'Content',
+        p: [
+          'Puzzles and clues are the operator’s content or licensed content. Personal, non-commercial use only; no scraping or republishing. [REVIEW]',
+        ],
+      },
+      {
+        id: 'ip',
+        h: 'Intellectual property',
+        p: ['The name, logo, design and code belong to the operator. [REVIEW]'],
+      },
+      {
+        id: 'liability',
+        h: 'Disclaimers and limitation of liability',
+        p: [
+          'The service is provided without warranties of any kind, and the operator’s liability is limited to the extent Israeli law permits. [REVIEW]',
+        ],
+      },
+      {
+        id: 'termination',
+        h: 'Termination and suspension',
+        p: ['We may suspend or block abusive use of the service. [REVIEW]'],
+      },
+      {
+        id: 'law',
+        h: 'Governing law and venue',
+        p: [
+          `Israeli law applies, with jurisdiction in the courts of Israel. [ASSUMPTION] [REVIEW] For comments and complaints: ${CONTACT_EMAIL}.`,
+        ],
+      },
+      {
+        id: 'changes',
+        h: 'Changes',
+        p: ['We will update the terms and their date when they change.'],
+      },
+    ],
+  },
+  storage: {
+    title: 'Browser storage',
+    intro:
+      'The site uses no cookies. It keeps in your browser only what it needs to work, and you can clear all of it in your browser settings.',
+    sections: [
+      {
+        id: 'keys',
+        h: 'What is stored',
+        ul: [
+          '`player:<session id>`: your random name in a session and a random browser id, so you keep the same name each time you visit a board. Needed for the service to work.',
+          '`landing:lang`: the page language you chose (Hebrew or English).',
+          'Puzzle authors only: the Supabase sign-in token (`sb-…-auth-token`) and draft copies (`author:draft` and `author:draft:<board id>`).',
+        ],
+      },
+      {
+        id: 'consent',
+        h: 'Consent',
+        p: [
+          'This storage is needed for the site to work, so there is no consent banner. If we ever add analytics, ads or a non-essential third-party script, we will update this page and ask for consent. [REVIEW: whether storing the language choice counts as essential]',
+        ],
+      },
+    ],
+  },
+  accessibility: {
+    title: 'Accessibility statement',
+    updated: 'DD.MM.YYYY [REVIEW: date of the last accessibility review]',
+    intro: `We want ${GAME_NAME_EN} to be usable by as many people as possible, including people with disabilities. This statement says what has been checked and what has not. We do not claim conformance with any WCAG level or with Israeli Standard 5568. [REVIEW: which standard and level the Israeli accessibility regulations require for this service, and the exact legal wording]`,
+    sections: [
+      {
+        id: 'scope',
+        h: 'What this statement covers',
+        p: [
+          'The home page, this page, the contact page, and the privacy, terms and browser-storage pages, in Hebrew and English.',
+          'It does not yet cover the board list (/play), the board pages, the puzzle grid itself (the solver) or the author area (/author). They have not been through the checks below. [VERIFY]',
+        ],
+      },
+      {
+        id: 'checked',
+        h: 'What was checked',
+        ul: [
+          'Automated test: axe-core, run through Playwright with its WCAG 2.0 and 2.1 level A and AA rules plus its best-practice rules, reports no violations on the pages listed above, in both languages, at the time of the last run. Automated tools find only part of the problems. [VERIFY: record the date and axe-core version]',
+          'Contrast: the colour-contrast rule of that test reports no failures. The main text and background pairs were also computed by hand and are at or above 4.5:1. [VERIFY: keep the measured pairs and date]',
+          'Zoom and reflow: an automated test confirms that these pages do not scroll horizontally at a viewport width of 320 and of 640 CSS pixels (what a 1280 pixel window shows at 400% and 200% zoom).',
+          'Keyboard: an automated test confirms that the first Tab stop is the “skip to content” link and that it jumps to the main content. Everything else relies on native links, buttons and expandable `details` elements with a visible focus outline. [VERIFY: a manual keyboard pass over every page]',
+          'Language and direction: each page declares its language and direction (Hebrew right-to-left, English left-to-right) and updates them when you switch language.',
+          'Motion: the tilt of headings, transitions and smooth scrolling are switched off when your system asks for reduced motion. [VERIFY: test with the system setting turned on]',
+        ],
+      },
+      {
+        id: 'not-checked',
+        h: 'What has not been checked',
+        ul: [
+          'No screen-reader testing (NVDA, VoiceOver, TalkBack) has been done. [VERIFY]',
+          'No testing with people with disabilities has been done.',
+          'Some images on the home page are still placeholders. Their descriptions will be reviewed when the final images are added.',
+        ],
+      },
+      {
+        id: 'limits',
+        h: 'Known limitations',
+        ul: [
+          'The puzzle is a visual grid with clues inside cells and arrows. There is no text-only version of a puzzle. [VERIFY]',
+          'When you use Check, wrong letters are marked only by a red tint that fades after a few seconds, so colour is the only signal. [VERIFY]',
+          'The solver has no announcements for screen readers when another player changes a cell. [VERIFY]',
+          'The site needs JavaScript to run.',
+        ],
+      },
+      {
+        id: 'contact',
+        h: 'Report a problem or ask for help',
+        p: [
+          `If something is hard to use, write to ${CONTACT_EMAIL} (see also the Contact page) and say which page and what device or assistive technology you use. We will try to offer another way to get the same thing.`,
+          `Accessibility coordinator: ${OPERATOR_NAME}. [REVIEW: Israeli regulations require naming an accessibility coordinator with contact details; add the person's name and phone number]`,
+          'Expected reply time: [ASSUMPTION: a few working days] [REVIEW: complaint procedure and legal wording]',
+        ],
+      },
+    ],
+  },
+  contact: {
+    title: 'Contact',
+    intro:
+      'Write to us about a bug, a mistake in a clue, a privacy request, an accessibility problem or anything else. There is no contact form and this page collects no data.',
+    nameLabel: 'Name',
+    emailLabel: 'Email',
+    responseLabel: 'Expected reply time',
+    response: '[ASSUMPTION: a few working days]',
+    sections: [
+      {
+        id: 'about',
+        h: 'What to include',
+        p: [
+          'For a clue mistake, include the puzzle title and the clue. For a privacy request, include the link to the session, because sessions are not tied to a person. See the privacy policy.',
+        ],
+      },
+    ],
+  },
+}
+
+export default legalEn
