@@ -11,3 +11,4 @@ Format: Status, Context, Decision, Consequences. Keep each under a page.
 | [0003](0003-immutable-clue-answers.md) | Clue answers are immutable; clues are archived, not deleted | accepted |
 | [0004](0004-sql-applied-by-hand.md) | Schema and board SQL is applied by hand in the Supabase editor | accepted |
 | [0005](0005-logical-coordinates-rtl.md) | Store logical coordinates; mirror for RTL at render time | accepted |
+| [0006](0006-homepage-route-and-fonts.md) | Marketing page at `/`, list at `/play`; self-hosted fonts | accepted |
