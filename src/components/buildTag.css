@@ -1,0 +1,17 @@
+.build-tag {
+  position: fixed;
+  left: 4px;
+  bottom: 4px;
+  z-index: 30;
+  padding: 1px 4px;
+  font: 10px/1.4 monospace;
+  color: var(--ink-soft);
+  background: var(--paper-light);
+  user-select: all;
+}
+
+@media print {
+  .build-tag {
+    display: none;
+  }
+}
