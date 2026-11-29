@@ -13,6 +13,8 @@
   --lp-border: 2px solid var(--ink);
   --lp-focus: 3px solid var(--navy);
 
+  display: flex;
+  flex-direction: column;
   min-height: 100dvh;
   overflow-x: clip;
   background: var(--paper);
@@ -74,6 +76,11 @@
 }
 .lp-skip:focus {
   top: 8px;
+}
+
+/* keeps the footer at the bottom of short pages */
+.lp-page main {
+  flex: 1 0 auto;
 }
 
 /* ---------- placeholders ---------- */
@@ -405,6 +412,18 @@
 }
 .lp-board__size {
   color: var(--ink-soft);
+}
+
+/* board list page (/play): same title spacing reasoning as the hero */
+.lp-play {
+  width: 100%;
+  padding-top: clamp(32px, 6vw, 72px);
+}
+.lp-play .lp-eyebrow {
+  margin-bottom: 28px;
+}
+.lp-play .lp-title {
+  margin-bottom: 48px;
 }
 
 /* faq */

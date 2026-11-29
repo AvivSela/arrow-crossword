@@ -1,7 +1,9 @@
-import { Link } from 'react-router-dom'
+import { Link, useMatch } from 'react-router-dom'
 import Placeholder from './Placeholder'
 
 export default function Header({ t, home, onToggleLang }) {
+  // No "Play now" button on the page it leads to.
+  const onPlay = useMatch('/play')
   return (
     <header className="lp-header">
       <div className="lp-header__inner">
@@ -26,9 +28,11 @@ export default function Header({ t, home, onToggleLang }) {
         <button type="button" className="lp-lang" onClick={onToggleLang} lang={t.dir === 'rtl' ? 'en' : 'he'}>
           {t.switchTo}
         </button>
-        <Link to="/play" className="lp-cta lp-cta--sm">
-          {t.nav.cta}
-        </Link>
+        {!onPlay && (
+          <Link to="/play" className="lp-cta lp-cta--sm">
+            {t.nav.cta}
+          </Link>
+        )}
       </div>
     </header>
   )
