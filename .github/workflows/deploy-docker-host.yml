@@ -1,0 +1,36 @@
+# Builds and deploys the frontend on the home server (docker-host) through its
+# self-hosted runner. The VITE_ values are read from the server's build.env.
+name: deploy-docker-host
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-docker-host
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: [self-hosted, docker-host]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image tagged with the commit
+        run: |
+          set -a; . /srv/apps/crossword/build.env; set +a
+          TAG=${GITHUB_SHA::7}
+          docker build -t crossword:$TAG -t crossword:latest \
+            --build-arg VITE_SUPABASE_URL --build-arg VITE_SUPABASE_ANON_KEY .
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+
+      - name: Deploy and wait until healthy
+        run: docker compose -f /srv/apps/crossword/compose.yaml up -d --wait
+
+      - name: Keep the last 5 images
+        if: success()
+        run: |
+          docker images crossword --format '{{.Tag}}' | grep -vx latest | tail -n +6 \
+            | xargs -r -I{} docker rmi crossword:{} || true
