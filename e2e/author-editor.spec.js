@@ -1,5 +1,5 @@
-// The board editor: both languages with axe at 320px, keyboard editing, cell size on large boards and the
-// offer to restore edits left behind by navigating away.
+// The board editor: both languages with axe at 320px, keyboard editing and focus, cell size on large boards,
+// and what happens to unsaved edits on leaving, restoring and publishing.
 
 import { test, expect } from '@playwright/test'
 import { fakeSignIn, stubSupabase, TEST_USER } from './helpers/auth.js'
@@ -223,14 +223,92 @@ test.describe('large boards', () => {
   })
 })
 
-test('leaving before the autosave fires keeps the edit and offers it on return', async ({ page }) => {
-  await setLang(page, 'en')
-  const patches = await edit(page, board(1, 4))
-  await page.getByLabel('title', { exact: true }).fill('שינוי')
-  await page.getByRole('link', { name: '← My boards' }).click()
-  await expect(page).toHaveURL(/\/author$/)
-  await page.goBack()
-  await page.getByRole('button', { name: 'Restore them' }).click()
-  await expect(page.getByLabel('title', { exact: true })).toHaveValue('שינוי')
-  await expect.poll(() => patches().at(-1)?.body.title).toBe('שינוי')
+test.describe('saving, restoring and publishing', () => {
+  test.beforeEach(({ page }) => setLang(page, 'en'))
+  const title = (page) => page.getByLabel('title', { exact: true })
+  const myBoards = (page) => page.getByRole('link', { name: '← My boards' })
+  const restoreButton = (page) => page.getByRole('button', { name: 'Restore them' })
+  const linked = [{ clueCellPos: { r: 0, c: 0 }, path: run(0, 1, 3), clueId: 'c9' }]
+
+  test('leaving before the autosave delay sends the edit at once', async ({ page }) => {
+    const patches = await edit(page, board(1, 4))
+    await title(page).fill('שינוי')
+    expect(patches()).toHaveLength(0)
+    await myBoards(page).click()
+    await expect.poll(() => patches().map((p) => p.body.title)).toEqual(['שינוי'])
+    await page.goBack()
+    await expect(page.getByRole('grid')).toBeVisible()
+    await expect(restoreButton(page)).toHaveCount(0)
+  })
+
+  test('clue text the row cannot hold is still offered after leaving', async ({ page }) => {
+    await edit(page, board(1, 4, [{ clueCellPos: { r: 0, c: 0 }, path: run(0, 1, 3) }]))
+    await page.getByRole('button', { name: /^Clue 1 of 1/ }).click()
+    await page.getByPlaceholder('clue', { exact: true }).fill('כוכב יום')
+    await myBoards(page).click()
+    await expect(page).toHaveURL(/\/author$/)
+    await page.goBack()
+    await restoreButton(page).click()
+    await page.getByRole('button', { name: /^Clue 1 of 1: כוכב יום/ }).click()
+    await expect(page.getByPlaceholder('clue', { exact: true })).toHaveValue('כוכב יום')
+  })
+
+  test('leaving while offline tries once, stops, and offers the edit on return', async ({ page }) => {
+    await edit(page, board(1, 4))
+    let attempts = 0
+    await page.route('**/rest/v1/boards*', (route) => {
+      if (route.request().method() !== 'PATCH') return route.fallback()
+      attempts += 1
+      return route.abort()
+    })
+    await title(page).fill('שינוי')
+    await myBoards(page).click()
+    await expect.poll(() => attempts).toBe(1)
+    await page.waitForTimeout(2500) // longer than the first retry delay
+    expect(attempts).toBe(1)
+    await page.goBack()
+    await restoreButton(page).click()
+    await expect(title(page)).toHaveValue('שינוי')
+  })
+
+  test('restoring edits made on an older save reports a conflict instead of overwriting', async ({ page }) => {
+    const old = '2025-01-01T00:00:00Z'
+    const stale = { id: 'b1', title: 'ישן', rows: 1, cols: 4, cells: grid(1, 4), placements: [] }
+    await page.addInitScript(
+      (value) => localStorage.setItem('author:draft:b1', value),
+      JSON.stringify({ draft: stale, dirty: true, base: old })
+    )
+    const patches = await edit(page, board(1, 4), { patch: () => ({ body: [] }) })
+    await restoreButton(page).click()
+    await expect(page.getByRole('alert')).toContainText('This board changed elsewhere')
+    expect(new URL(patches()[0].url).searchParams.get('updated_at')).toBe(`eq.${old}`)
+  })
+
+  test('a failed Overwrite is explained inside the conflict warning', async ({ page }) => {
+    await edit(page, board(1, 4), { patch: () => ({ body: [] }) })
+    await title(page).fill('שינוי')
+    await expect(page.getByRole('alert')).toContainText('This board changed elsewhere')
+    await page.route('**/rest/v1/boards*select=updated_at*', (route) => {
+      if (route.request().method() !== 'GET') return route.fallback()
+      // A 400, not a dropped request: supabase-js quietly retries those for several seconds.
+      return route.fulfill({
+        status: 400,
+        headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' },
+        body: '{"message":"stubbed failure"}',
+      })
+    })
+    await page.getByRole('button', { name: 'Overwrite' }).click()
+    await expect(page.getByRole('alert')).toContainText('Could not re-read the board')
+  })
+
+  test('a draft broken while the publish confirmation is open cannot be published', async ({ page }) => {
+    await edit(page, board(1, 4, linked))
+    await page.getByRole('button', { name: 'Publish', exact: true }).click()
+    const confirm = page.getByRole('button', { name: 'Publish', exact: true })
+    await expect(confirm).toBeEnabled()
+    await page.getByRole('button', { name: /^Clue 1 of 1/ }).click()
+    await page.getByRole('button', { name: 'Clear path' }).click()
+    await expect(confirm).toBeDisabled()
+    await expect(page.getByText(/Fix the \d+ validation errors? above/)).toBeVisible()
+  })
 })
