@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { fakeSignIn, stubSupabase, TEST_USER } from './helpers/auth.js'
+import { setLang } from './helpers/a11y.js'
 
 const open = { role: 'open' }
 const path = [
@@ -56,6 +57,8 @@ async function load(page, row, bankClue, rpcCalls = []) {
   })
   await page.goto('/author/b1')
 }
+
+test.beforeEach(({ page }) => setLang(page, 'en'))
 
 test('owner sees the button when the bank text differs, and it calls the RPC', async ({ page }) => {
   const calls = []

@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { fakeSignIn, stubSupabase, TEST_USER } from './helpers/auth.js'
+import { setLang } from './helpers/a11y.js'
 
 const open = { role: 'open' }
 const path = [
@@ -57,6 +58,8 @@ async function typePair(page, clue, answer) {
   await page.getByPlaceholder('answer', { exact: true }).fill(answer)
   await page.getByPlaceholder('answer', { exact: true }).blur()
 }
+
+test.beforeEach(({ page }) => setLang(page, 'en'))
 
 test('commit creates a bank row, links the placement and autosaves clueId', async ({ page }) => {
   await fakeSignIn(page)

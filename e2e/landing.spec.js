@@ -62,7 +62,7 @@ test('language toggle switches to English (ltr) and back, and is remembered', as
   await expect(html(page)).toHaveAttribute('dir', 'rtl')
 })
 
-test('<html> follows the language through to the game and goes back to the app default after', async ({ page }) => {
+test('<html> follows the language through to the game and the author area', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'English' }).click()
   await expect(html(page)).toHaveAttribute('dir', 'ltr')
@@ -76,7 +76,7 @@ test('<html> follows the language through to the game and goes back to the app d
   await page.getByRole('button', { name: 'Start a new game' }).click()
   await expect(page).toHaveURL(/\/b\/b1\/s\//)
   await expect(html(page)).toHaveAttribute('dir', 'ltr')
-  // The author area is outside the site frame; navigate without a reload so the cleanup runs.
+  // Navigate without a reload, so the old frame's cleanup and the next frame's effect both run.
   await page.evaluate(() => {
     /* eslint-disable no-undef -- the callback runs in the browser */
     history.pushState({}, '', '/author')
@@ -84,8 +84,9 @@ test('<html> follows the language through to the game and goes back to the app d
     /* eslint-enable no-undef */
   })
   await expect(page).toHaveURL(/\/author$/)
-  await expect(html(page)).toHaveAttribute('lang', 'he')
-  await expect(html(page)).not.toHaveAttribute('dir', /.*/)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sign in to author boards.')
+  await expect(html(page)).toHaveAttribute('lang', 'en')
+  await expect(html(page)).toHaveAttribute('dir', 'ltr')
 })
 
 test('the board page uses the site frame and reports a failed start', async ({ page }) => {
@@ -186,7 +187,7 @@ test('the landing page does not load the solver or author code', async ({ page }
   page.on('request', (r) => urls.push(r.url()))
   await page.goto('/')
   await expect(page.locator('#boards')).toBeVisible()
-  expect(urls.filter((u) => /SessionPage|solver\.css|components\/Grid|AuthorRoutes/.test(u))).toEqual([])
+  expect(urls.filter((u) => /SessionPage|solver\.css|components\/Grid|AuthorRoutes|author/i.test(u))).toEqual([])
 })
 
 test('icons, manifest and share image exist (no 404s), and the manifest is filled from the config', async ({

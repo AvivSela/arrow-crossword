@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { fakeSignIn, stubSupabase } from './helpers/auth.js'
+import { setLang } from './helpers/a11y.js'
 
 const clue = (over) => ({
   id: 'c1',
@@ -11,6 +12,8 @@ const clue = (over) => ({
   ...over,
 })
 const bankRequests = (seen, method) => seen.filter((r) => r.table === 'clue_bank' && r.method === method)
+
+test.beforeEach(({ page }) => setLang(page, 'en'))
 
 test('signed out: /author/clues shows the sign-in prompt and reads no clues', async ({ page }) => {
   const seen = await stubSupabase(page)

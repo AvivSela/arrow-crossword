@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { fakeSignIn, stubSupabase, TEST_USER } from './helpers/auth.js'
+import { setLang } from './helpers/a11y.js'
 
 const board = (over) => ({
   id: 'b1',
@@ -11,6 +12,8 @@ const board = (over) => ({
   updated_at: new Date().toISOString(),
   ...over,
 })
+
+test.beforeEach(({ page }) => setLang(page, 'en'))
 
 test('signed out: shows the sign-in prompt and reads no boards', async ({ page }) => {
   const seen = await stubSupabase(page)
