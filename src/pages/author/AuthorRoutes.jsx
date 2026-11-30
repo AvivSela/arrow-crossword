@@ -8,6 +8,7 @@ import DraftEditorPage from './DraftEditorPage'
 import MyBoardsPage from './MyBoardsPage'
 import MyCluesPage from './MyCluesPage'
 import { NotFound } from '../Message'
+import '../../styles/author.css'
 
 // Local (unsaved) editor stays dev-only; the build-time constant drops the chunk from production.
 const AuthorPage = import.meta.env.DEV ? lazy(() => import('../AuthorPage')) : null

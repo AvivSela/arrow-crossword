@@ -1,0 +1,10 @@
+/* Author area (/author/*), on top of the site frame (landing.css). Loaded with the lazy author chunk and
+   kept afterwards, so every selector starts from an .au- class. */
+
+/* the server's own error text, on its own line above the buttons */
+.lp-page .au-detail {
+  flex-basis: 100%;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+  text-align: start;
+}

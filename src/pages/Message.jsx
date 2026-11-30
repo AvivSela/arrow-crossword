@@ -1,36 +1,51 @@
+// The author area's whole-page states, inside the site frame: loading, a failed load and not-found.
+
 import { Link } from 'react-router-dom'
+import PageMessage from '../landing/PageMessage'
+import { cx } from '../cx'
+import { useAuthorCopy } from './author/authorCopy'
 
-const shell = {
-  minHeight: '100dvh',
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'center',
-  justifyContent: 'center',
-  gap: 12,
-  padding: 16,
-  textAlign: 'center',
-}
-
-export function Message({ children, retry }) {
+export function Loading() {
+  const a = useAuthorCopy()
   return (
-    <div style={shell}>
-      <p>{children}</p>
-      {retry && (
-        <button onClick={() => window.location.reload()} style={{ fontSize: 16, minHeight: 44, padding: '0 20px' }}>
-          Retry
-        </button>
-      )}
-    </div>
+    <section className="lp-intro lp-section">
+      <p role="status">{a.loading}</p>
+    </section>
   )
 }
 
-// One exit on every failure: a message plus a link back (home by default).
-export function NotFound({ message = 'Page not found.', action = { to: '/play', label: 'Back to puzzles' } }) {
+// What failed, the server's own words when there are any, retry and a way out (the board list, or the puzzles).
+export function LoadError({ title, detail, toBoards = false }) {
+  const a = useAuthorCopy()
   return (
-    <div style={shell}>
-      <p>{message}</p>
-      <Link to={action.to}>{action.label}</Link>
-      {action.to !== '/play' && <Link to="/play">Back to puzzles</Link>}
-    </div>
+    <PageMessage title={title}>
+      {detail && (
+        <p className="au-detail" dir="ltr" lang="en">
+          {detail}
+        </p>
+      )}
+      <button type="button" className="lp-cta" onClick={() => window.location.reload()}>
+        {a.retry}
+      </button>
+      <Link to={toBoards ? '/author' : '/play'} className="lp-cta lp-cta--ghost">
+        {toBoards ? a.myBoards : a.backToPuzzles}
+      </Link>
+    </PageMessage>
+  )
+}
+
+export function NotFound({ board = false }) {
+  const a = useAuthorCopy()
+  return (
+    <PageMessage title={board ? a.boardMissing : a.pageMissing}>
+      {board && (
+        <Link to="/author" className="lp-cta">
+          {a.myBoards}
+        </Link>
+      )}
+      <Link to="/play" className={cx('lp-cta', board && 'lp-cta--ghost')}>
+        {a.backToPuzzles}
+      </Link>
+    </PageMessage>
   )
 }

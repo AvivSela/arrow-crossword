@@ -3,7 +3,8 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Message } from '../Message'
+import { LoadError, Loading } from '../Message'
+import { useAuthorCopy } from './authorCopy'
 import { archiveClue, findOrCreateClue, listClues, updateClueText } from '../../clueBank'
 import { checkAnswer, checkClue, filterClues, MAX_ANSWER_LENGTH, MAX_CLUE_LENGTH } from '../../clueBankRules'
 
@@ -200,6 +201,7 @@ function ClueRow({ row, onChanged, onArchived }) {
 }
 
 export default function MyCluesPage() {
+  const a = useAuthorCopy()
   const [clues, setClues] = useState(null)
   const [error, setError] = useState('')
   const [query, setQuery] = useState('')
@@ -210,8 +212,8 @@ export default function MyCluesPage() {
 
   const shown = useMemo(() => (clues ? filterClues(clues, query) : []), [clues, query])
 
-  if (error) return <Message retry>{error}</Message>
-  if (!clues) return <Message>Loading…</Message>
+  if (error) return <LoadError title={a.clues.loadError} detail={error} toBoards />
+  if (!clues) return <Loading />
 
   // A re-added pair is already listed (find-or-create returns the same row): replace, never duplicate.
   const added = (row) => setClues((cs) => [row, ...cs.filter((c) => c.id !== row.id)])

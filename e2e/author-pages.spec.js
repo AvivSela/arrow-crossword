@@ -2,10 +2,13 @@
 // passes axe and fits a 320px phone.
 
 import { test, expect } from '@playwright/test'
-import { stubSupabase } from './helpers/auth.js'
+import { fakeSignIn, stubSupabase } from './helpers/auth.js'
 import { expectAccessible, setLang } from './helpers/a11y.js'
 
 const DIR = { he: 'rtl', en: 'ltr' }
+const failure = () => ({ status: 500, body: { message: 'stubbed failure' } })
+const noRows = () => ({ status: 406, body: { code: 'PGRST116', message: 'no rows' } })
+const noClues = { GET: () => ({ body: [] }) }
 
 for (const lang of ['he', 'en']) {
   const text = (he, en) => (lang === 'he' ? he : en)
@@ -27,6 +30,57 @@ for (const lang of ['he', 'en']) {
       await page.goto('/author')
       await expectFrame(page, text('כדי לערוך לוחות צריך להתחבר.', 'Sign in to author boards.'))
       await expect(page.getByRole('button', { name: text('התחברות עם Google', 'Sign in with Google') })).toBeVisible()
+    })
+
+    // Signed in, with the given stubs, on the given page.
+    async function open(page, path, stubs = {}) {
+      await fakeSignIn(page)
+      await stubSupabase(page, stubs)
+      await page.goto(path)
+    }
+
+    test('loading state', async ({ page }) => {
+      await fakeSignIn(page)
+      await stubSupabase(page)
+      await page.route('**/rest/v1/boards*', () => {}) // never answers
+      await page.goto('/author')
+      await expect(page.getByRole('status')).toHaveText(text('טוען…', 'Loading…'))
+    })
+
+    for (const [name, path, stubs, heading, wayOut] of [
+      ['boards', '/author', { list: failure }, ['לא הצלחנו לטעון את הלוחות.', "Couldn't load your boards."], '/play'],
+      [
+        'clues',
+        '/author/clues',
+        { clues: { GET: failure } },
+        ['לא הצלחנו לטעון את ההגדרות.', "Couldn't load your clues."],
+        '/author',
+      ],
+      [
+        'board',
+        '/author/b1',
+        { list: failure, clues: noClues },
+        ['לא הצלחנו לטעון את הלוח.', "Couldn't load the board."],
+        '/author',
+      ],
+    ]) {
+      test(`failed load: ${name}`, async ({ page }) => {
+        await open(page, path, stubs)
+        await expectFrame(page, text(...heading))
+        await expect(page.getByRole('button', { name: text('ניסיון נוסף', 'Retry') })).toBeVisible()
+        await expect(page.getByRole('main').getByRole('link')).toHaveAttribute('href', wayOut)
+      })
+    }
+
+    test('board not found', async ({ page }) => {
+      await open(page, '/author/nope', { list: noRows, clues: noClues })
+      await expectFrame(page, text('הלוח לא נמצא.', 'Board not found.'))
+      await expect(page.getByRole('main').getByRole('link', { name: text('הלוחות שלי', 'My boards') })).toBeVisible()
+    })
+
+    test('unknown author page', async ({ page }) => {
+      await open(page, '/author/a/b')
+      await expectFrame(page, text('הדף לא נמצא.', 'Page not found.'))
     })
   })
 }

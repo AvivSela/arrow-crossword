@@ -13,7 +13,8 @@ import { fromRow, toRow } from '../../boardDrafts'
 import { findOrCreateClue, listAllForResolution } from '../../clueBank'
 import { validateBoard } from '../../validateBoard'
 import { boardToSql, toBoardRow } from '../../boardSql'
-import { Message, NotFound } from '../Message'
+import { LoadError, Loading, NotFound } from '../Message'
+import { useAuthorCopy } from './authorCopy'
 import BoardEditor from './BoardEditor'
 import { forkBoard } from './boardActions'
 
@@ -68,6 +69,7 @@ export default function DraftEditorPage() {
 }
 
 function Loader({ boardId }) {
+  const a = useAuthorCopy()
   const [state, setState] = useState({ phase: 'loading' }) // loading | missing | error | ready
   const [loadKey, setLoadKey] = useState(0)
 
@@ -87,10 +89,9 @@ function Loader({ boardId }) {
     }
   }, [boardId, loadKey])
 
-  if (state.phase === 'loading') return <Message>Loading…</Message>
-  if (state.phase === 'missing')
-    return <NotFound message="Board not found." action={{ to: '/author', label: 'My boards' }} />
-  if (state.phase === 'error') return <Message retry>Couldn't load the board.</Message>
+  if (state.phase === 'loading') return <Loading />
+  if (state.phase === 'missing') return <NotFound board />
+  if (state.phase === 'error') return <LoadError title={a.editor.loadError} toBoards />
   return (
     <Editor
       key={`${boardId}:${loadKey}`}

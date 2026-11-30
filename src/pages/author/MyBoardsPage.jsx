@@ -7,7 +7,8 @@ import { useAuth } from '../../auth/useAuth'
 import { supabase } from '../../supabaseClient'
 import { MAX_SIZE } from '../../boardRender'
 import { blankCells } from './boardCells'
-import { Message } from '../Message'
+import { LoadError, Loading } from '../Message'
+import { useAuthorCopy } from './authorCopy'
 import { forkBoard } from './boardActions'
 import { insertErrorMessage } from '../../supabaseErrors'
 
@@ -212,8 +213,9 @@ function BoardRow({ board, onDeleted }) {
 
 export default function MyBoardsPage({ localEditorLink }) {
   const { user, signOut } = useAuth()
+  const a = useAuthorCopy()
   const [boards, setBoards] = useState(null)
-  const [error, setError] = useState('')
+  const [error, setError] = useState(null)
   const [creating, setCreating] = useState(false)
 
   useEffect(() => {
@@ -225,17 +227,17 @@ export default function MyBoardsPage({ localEditorLink }) {
       .order('updated_at', { ascending: false })
       .then(({ data, error: e }) => {
         if (!active) return
-        if (e) setError(e.message)
+        if (e) setError({ detail: e.message })
         else setBoards(data)
       })
-      .catch((e) => active && setError(e.message ?? "Couldn't load your boards."))
+      .catch((e) => active && setError({ detail: e.message }))
     return () => {
       active = false
     }
   }, [user.id])
 
-  if (error) return <Message retry>{error}</Message>
-  if (!boards) return <Message>Loading…</Message>
+  if (error) return <LoadError title={a.boards.loadError} detail={error.detail} />
+  if (!boards) return <Loading />
 
   return (
     <div style={{ padding: 16 }}>
