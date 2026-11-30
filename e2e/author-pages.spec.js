@@ -99,6 +99,15 @@ for (const lang of ['he', 'en']) {
       await expect(page.getByText(text('אין הגדרות מתאימות.', 'No clues match.'))).toBeVisible()
     })
 
+    test('local editor (dev only): shared editor in the page language, its own controls in English', async ({
+      page,
+    }) => {
+      await open(page, '/author/local')
+      await expectFrame(page, text('עריכת לוח', 'Board editor'))
+      await expect(page.getByRole('grid')).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Export JSON' }).locator('..')).toHaveAttribute('lang', 'en')
+    })
+
     test('loading state', async ({ page }) => {
       await fakeSignIn(page)
       await stubSupabase(page)
