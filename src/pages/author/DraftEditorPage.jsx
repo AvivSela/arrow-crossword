@@ -6,7 +6,7 @@
 // (`author:draft:${id}`) as a safety net for failed saves and closed tabs.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../../supabaseClient'
 import { useAuth } from '../../auth/useAuth'
 import { fromRow, toRow } from '../../boardDrafts'
@@ -19,27 +19,12 @@ import BoardEditor from './BoardEditor'
 import { forkBoard } from './boardActions'
 import { toMessage } from './messages'
 import Msg from './Msg'
+import { useReturnFocus } from './useReturnFocus'
+import { BTN, BTN_GHOST } from './ui'
 
 const SAVE_DELAY = 1500
 const RETRY_BASE = 2000
 const RETRY_MAX = 30000
-
-const BUTTON = {
-  fontSize: 14,
-  padding: '4px 10px',
-  borderRadius: 6,
-  border: '1px solid #1a1a1a',
-  cursor: 'pointer',
-  color: '#1a1a1a',
-  background: '#fff',
-}
-const INPUT = {
-  fontSize: 16,
-  padding: '4px 8px',
-  borderRadius: 6,
-  border: '1px solid #1a1a1a',
-  boxSizing: 'border-box',
-}
 
 const localKey = (id) => `author:draft:${id}`
 // toRow omits a pending placement's text, so compare the working snapshots as well.
@@ -107,14 +92,54 @@ function Loader({ boardId }) {
   )
 }
 
-const STATUS_TEXT = {
-  saved: 'Saved',
-  saving: 'Saving…',
-  retrying: 'Offline: retrying…',
-  error: 'Save rejected',
+// Above the grid: the way back, edits found in this browser, and the save state or the conflict warning.
+function DraftNotice({ readOnly, restorable, onRestore, onDiscard, status, detail, onReload, onOverwrite }) {
+  const a = useAuthorCopy()
+  const e = a.editor
+  return (
+    <>
+      <Link to="/author" className="au-back">
+        {a.backToBoards}
+      </Link>
+      {!readOnly && restorable && (
+        <div role="alert" className="au-banner">
+          <span>{e.restorable}</span>
+          <button type="button" onClick={onRestore} className={BTN}>
+            {e.restore}
+          </button>
+          <button type="button" onClick={onDiscard} className={BTN_GHOST}>
+            {e.discard}
+          </button>
+        </div>
+      )}
+      {!readOnly &&
+        (status === 'conflict' ? (
+          <div role="alert" className="au-banner au-banner--warn">
+            <span>{e.conflict}</span>
+            <button type="button" onClick={onReload} className={BTN}>
+              {e.reload}
+            </button>
+            <button type="button" onClick={onOverwrite} className={BTN_GHOST}>
+              {e.overwrite}
+            </button>
+          </div>
+        ) : (
+          <p role="status" className="au-savestate">
+            {e.status[status]}
+            {status === 'error' && detail && (
+              <>
+                : <Msg m={{ raw: detail }} />
+              </>
+            )}
+          </p>
+        ))}
+    </>
+  )
 }
 
 function Editor({ row, initialBank, onReload }) {
+  const a = useAuthorCopy()
+  const e = a.editor
   const id = row.id
   const readOnly = row.status !== 'draft'
   const { user } = useAuth()
@@ -136,6 +161,7 @@ function Editor({ row, initialBank, onReload }) {
   const [detail, setDetail] = useState('')
   const [message, setMessage] = useState(null)
   const [confirmingPublish, setConfirmingPublish] = useState(false)
+  const publishButton = useReturnFocus(confirmingPublish)
   const [publishing, setPublishing] = useState(false)
   const [refreshing, setRefreshing] = useState('')
 
@@ -345,129 +371,92 @@ function Editor({ row, initialBank, onReload }) {
       bank={bank}
       onCommitClue={commitClue}
       requireClueId={!readOnly}
+      notice={
+        <DraftNotice
+          readOnly={readOnly}
+          restorable={restorable}
+          onRestore={restore}
+          onDiscard={() => setRestorable(null)}
+          status={status}
+          detail={detail}
+          onReload={reload}
+          onOverwrite={overwrite}
+        />
+      }
     >
       {readOnly ? (
-        <div role="status" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', fontSize: 13 }}>
+        <div role="status" className="au-banner">
           <span>
             {row.status === 'published'
-              ? `This board is published, ${row.listed ? 'listed' : 'unlisted'}: read-only.`
-              : `This board is ${row.status}: read-only.`}
+              ? e.publishedReadOnly(row.listed)
+              : e.otherReadOnly(a.boards.status[row.status] ?? row.status)}
           </span>
           {canFork && (
-            <button type="button" onClick={fork} disabled={forking} style={BUTTON}>
-              Fork
+            <button type="button" onClick={fork} disabled={forking} className={BTN}>
+              {a.boards.fork}
             </button>
           )}
           {stale.map((s) => (
-            <div
-              key={s.id}
-              style={{ flexBasis: '100%', display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}
-            >
+            <div key={s.id} className="au-stale">
               <span>
-                Clue {s.n}: “<bdi>{s.from}</bdi>” differs from your bank (“<bdi>{s.to}</bdi>”).
+                {e.staleClue(s.n)} “<bdi>{s.from}</bdi>” {e.staleDiffers} (“<bdi>{s.to}</bdi>”).
               </span>
-              <button type="button" onClick={() => refreshClue(s.id)} disabled={!!refreshing} style={BUTTON}>
-                Refresh clue text
+              <button type="button" onClick={() => refreshClue(s.id)} disabled={!!refreshing} className={BTN_GHOST}>
+                {e.refresh}
               </button>
             </div>
           ))}
         </div>
       ) : (
-        <>
-          {restorable && (
-            <div role="alert" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', fontSize: 13 }}>
-              <span>Unsaved edits from this browser were found.</span>
-              <button type="button" onClick={restore} style={BUTTON}>
-                Restore them
-              </button>
-              <button type="button" onClick={() => setRestorable(null)} style={BUTTON}>
-                Discard
-              </button>
-            </div>
-          )}
-          {status === 'conflict' ? (
-            <div role="alert" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', fontSize: 13 }}>
-              <span>This board changed elsewhere. Your edits are kept here but not saved.</span>
-              <button type="button" onClick={reload} style={BUTTON}>
-                Reload
-              </button>
-              <button type="button" onClick={overwrite} style={BUTTON}>
-                Overwrite
-              </button>
-            </div>
-          ) : (
-            <p role="status" style={{ margin: 0, fontSize: 13 }}>
-              {STATUS_TEXT[status]}
-              {status === 'error' && detail ? `: ${detail}` : ''}
-            </p>
-          )}
-        </>
-      )}
-      {!readOnly && (
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', fontSize: 13 }}>
+        <div className="au-bar">
           {confirmingPublish ? (
             <>
-              <span>
-                Publishing locks this board; to change it later you fork. It will be unlisted: only people with the link
-                can play.
-              </span>
-              <button type="button" onClick={publish} disabled={publishing} style={BUTTON}>
-                {publishing ? 'Publishing…' : 'Publish'}
+              <span>{e.publishWarning}</span>
+              <button type="button" onClick={publish} disabled={publishing} className={BTN}>
+                {publishing ? e.publishing : e.publish}
               </button>
-              <button type="button" onClick={() => setConfirmingPublish(false)} disabled={publishing} style={BUTTON}>
-                Cancel
+              <button
+                type="button"
+                // eslint-disable-next-line jsx-a11y/no-autofocus -- the confirmation opens on a user click; focus the safe choice
+                autoFocus
+                onClick={() => setConfirmingPublish(false)}
+                disabled={publishing}
+                className={BTN_GHOST}
+              >
+                {a.cancel}
               </button>
             </>
           ) : (
             <>
               <button
                 type="button"
+                ref={publishButton}
                 onClick={() => setConfirmingPublish(true)}
                 disabled={publishBlocked}
-                style={{
-                  ...BUTTON,
-                  opacity: publishBlocked ? 0.5 : 1,
-                  cursor: publishBlocked ? 'not-allowed' : 'pointer',
-                }}
+                className={BTN}
               >
-                Publish
+                {e.publish}
               </button>
-              {errors.length > 0 && (
-                <span>
-                  Fix the {errors.length} validation error{errors.length === 1 ? '' : 's'} above to publish.
-                </span>
-              )}
-              {errors.length === 0 && status !== 'saved' && <span>Waiting for the draft to save.</span>}
+              {errors.length > 0 && <span>{e.fixErrors(errors.length)}</span>}
+              {errors.length === 0 && status !== 'saved' && <span>{e.waitingSave}</span>}
             </>
           )}
         </div>
       )}
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <button
-          type="button"
-          onClick={copySql}
-          disabled={sqlErrors.length > 0}
-          style={{
-            ...BUTTON,
-            opacity: sqlErrors.length ? 0.5 : 1,
-            cursor: sqlErrors.length ? 'not-allowed' : 'pointer',
-          }}
-        >
-          Copy SQL
+      <div className="au-bar">
+        <button type="button" onClick={copySql} disabled={sqlErrors.length > 0} className={BTN_GHOST}>
+          {e.copySql}
         </button>
       </div>
       {message && (
-        <p role="status" style={{ margin: 0, fontSize: 13 }}>
+        <p role="status">
           <Msg m={message} />
         </p>
       )}
-      <textarea
-        readOnly
-        value={sql}
-        dir="ltr"
-        rows={14}
-        style={{ ...INPUT, fontFamily: 'monospace', fontSize: 12, width: '100%' }}
-      />
+      <label className="au-field">
+        {e.sql}
+        <textarea readOnly value={sql} dir="ltr" rows={14} className="au-input au-sql" />
+      </label>
     </BoardEditor>
   )
 }

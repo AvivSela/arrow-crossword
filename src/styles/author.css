@@ -113,7 +113,7 @@
   background: var(--sunshine);
 }
 
-.lp-page .au-back {
+.lp-page p.au-back {
   margin-bottom: 24px;
 }
 .au-search {
@@ -138,6 +138,329 @@
   flex: 1 1 100px;
   font-weight: 700;
   color: var(--navy);
+}
+
+/* ---------- board editor ---------- */
+/* A work tool: the header scrolls away and the footer starts below the first screen (62px is the header). */
+.lp-page:has(.au-editor) .lp-header {
+  position: static;
+}
+.lp-page:has(.au-editor) .lp-footer {
+  margin-top: 24px;
+}
+.au-editor {
+  --au-cell-min: 32px;
+  --au-pending: color-mix(in srgb, var(--tomato) 18%, var(--paper-light));
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  align-items: flex-start;
+  gap: 16px 24px;
+  max-width: 1240px;
+  min-height: calc(100dvh - 62px);
+  margin-inline: auto;
+  padding: 16px var(--lp-gutter) 0;
+  font-size: 15px;
+  line-height: 1.4;
+}
+/* title and way back on one line; the save state and warnings each take their own */
+.au-editor__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  flex-basis: 100%;
+}
+.au-editor__head > .au-savestate,
+.au-editor__head > .au-banner {
+  flex-basis: 100%;
+}
+.au-editor__title {
+  font: 400 28px/1.2 var(--font-display);
+}
+/* 685px holds 21 cells of 32px, their right border and the scroll box's padding */
+.au-editor__main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 2 1 320px;
+  min-width: 0;
+  max-width: 685px;
+}
+.au-editor__side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1 1 260px;
+  min-width: 0;
+  max-width: 520px;
+}
+.au-hint {
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+.lp-page .au-editor .au-btn {
+  padding: 4px 12px;
+  font-size: 15px;
+  white-space: normal;
+}
+.lp-page .au-editor .au-toggle[aria-pressed='true'] {
+  color: var(--paper-light);
+  background: var(--navy);
+  box-shadow: none;
+}
+.lp-page .au-editor .au-toggle[aria-pressed='true']:disabled {
+  color: var(--ink);
+  background: var(--sunshine);
+}
+.au-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  background: var(--sunshine);
+  border: var(--lp-border);
+}
+.au-banner--warn {
+  background: var(--wrong-tint);
+}
+.au-stale {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  flex-basis: 100%;
+}
+.au-savestate {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.au-bar--end {
+  align-items: flex-end;
+}
+.au-input--short {
+  width: 130px;
+}
+.au-input--board {
+  font-family: 'Frank Ruhl Libre', serif;
+  font-size: 18px;
+}
+.au-sql {
+  font: 12px/1.4 monospace;
+}
+.au-fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 12px;
+  background: var(--paper-light);
+  border: var(--lp-border);
+}
+.au-fieldset legend {
+  padding: 0 6px;
+  font-weight: 700;
+  background: var(--paper-light);
+}
+.au-state {
+  font-weight: 600;
+}
+.au-state--ok {
+  color: color-mix(in srgb, var(--teal) 55%, var(--ink));
+}
+.au-state--bad {
+  color: var(--tomato-deep);
+}
+.au-summary {
+  padding: 10px 0;
+  font-weight: 700;
+  cursor: pointer;
+}
+.au-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.lp-page .au-options {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 220px;
+  padding: 4px;
+  overflow-y: auto;
+}
+.au-option {
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 10px;
+  font:
+    400 18px 'Frank Ruhl Libre',
+    serif;
+  text-align: start;
+  color: var(--ink);
+  background: var(--paper);
+  border: var(--lp-border);
+  cursor: pointer;
+}
+.au-option:hover {
+  background: var(--sunshine);
+}
+.lp-page .au-issues {
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+.lp-page .au-issues--error {
+  color: var(--tomato-deep);
+}
+
+/* ---------- editor grid ---------- */
+/* Cells never shrink below --au-cell-min: wider boards scroll sideways in their own box, which opens on
+   column 0 because the box is right-to-left. */
+.au-gridscroll {
+  overflow-x: auto;
+  padding: 4px 6px 8px;
+}
+.au-gridframe {
+  width: max(min(100%, 560px), calc(var(--cols) * var(--au-cell-min) + 1px));
+  margin-inline: auto;
+  container-type: inline-size;
+  user-select: none;
+}
+.au-grid {
+  --cell: calc(100cqw / var(--cols));
+  direction: rtl;
+  border-top: 1px solid var(--ink);
+  border-right: 1px solid var(--ink);
+  box-shadow: var(--shadow);
+}
+.au-gridrow {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+}
+/* As in the solver: no z-index or transform here, the arrow's svg must paint over the next cell. */
+.au-cell {
+  position: relative;
+  aspect-ratio: 1;
+  min-width: 0;
+  min-height: 0;
+  background: var(--paper-light);
+  border-left: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+  line-height: 1.2;
+  cursor: pointer;
+}
+.au-grid[aria-readonly='true'] .au-cell,
+.au-grid[aria-readonly='true'] .au-clue {
+  cursor: default;
+}
+.lp-page .au-cell:focus-visible {
+  outline: 3px solid var(--tomato);
+  outline-offset: -3px;
+}
+.au-cell--block {
+  background: var(--ink);
+}
+.au-cell--path {
+  background: var(--sunshine);
+}
+.au-cell--answer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font:
+    700 calc(var(--cell) * 0.5) / 1 'Frank Ruhl Libre',
+    serif;
+  color: var(--navy);
+}
+.au-order {
+  position: absolute;
+  left: 6%;
+  top: 4%;
+  font: 600 max(8px, calc(var(--cell) * 0.16)) / 1 var(--font-ui);
+  color: var(--ink);
+}
+.au-cell--clue {
+  display: flex;
+  flex-direction: column;
+  direction: ltr;
+  color: var(--navy);
+  background: var(--clue-tint);
+  font-family: 'Frank Ruhl Libre', serif;
+}
+.au-cell--side {
+  flex-direction: row;
+}
+.au-clue {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 3px;
+  overflow: hidden;
+  direction: rtl;
+  text-align: center;
+  text-overflow: ellipsis;
+  font-size: max(7px, calc(var(--cell) * 0.22));
+}
+.au-cell--split .au-clue {
+  padding: 1px;
+  line-height: 1;
+  font-size: max(7px, calc(var(--cell) * 0.17));
+}
+.au-cell--clue > .au-clue + .au-clue {
+  border-top: 1px solid var(--ink);
+}
+.au-cell--side > .au-clue + .au-clue {
+  border-top: 0;
+  border-left: 1px solid var(--ink);
+}
+.au-clue--empty {
+  color: var(--ink-soft);
+  font-style: italic;
+}
+.au-clue--pending {
+  color: var(--ink);
+  background: var(--au-pending);
+}
+.au-clue--active {
+  color: var(--ink);
+  background: var(--clue-active);
+}
+.au-cell--split .au-clue--active {
+  box-shadow: inset 0 0 0 2px var(--navy);
+}
+.au-clue__nopath {
+  position: absolute;
+  inset-inline-end: 2px;
+  bottom: 0;
+  font: 600 max(6px, calc(var(--cell) * 0.11)) / 1.2 var(--font-ui);
+  color: var(--ink);
+}
+.au-slot {
+  flex: 0 0 30%;
+  min-height: 0;
+  padding: 0;
+  font: 600 max(7px, calc(var(--cell) * 0.15)) / 1 var(--font-ui);
+  color: var(--navy);
+  background: var(--paper-light);
+  border: 1px dashed var(--navy);
+  cursor: pointer;
+}
+
+.au-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* the server's own error text, on its own line above the buttons */
