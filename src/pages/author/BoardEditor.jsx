@@ -233,6 +233,13 @@ export default function BoardEditor({
     setSel(null)
   }
 
+  // The clue form holds focus when "Done" or "Delete clue" closes it: hand focus back to the clue's cell.
+  const root = useRef(null)
+  const focusSelectedCell = () => {
+    const { r, c } = selected.clueCellPos
+    root.current.querySelector(`[data-cell="${r}-${c}"]`).focus()
+  }
+
   const modeButton = (value, label) => (
     <button
       type="button"
@@ -246,7 +253,7 @@ export default function BoardEditor({
   )
 
   return (
-    <div className="au-editor">
+    <div className="au-editor" ref={root}>
       <div className="au-editor__head">
         <h1 className="au-editor__title">{a.heading}</h1>
         {notice}
@@ -322,9 +329,15 @@ export default function BoardEditor({
             onCommit={() => commit(sel)}
             onPick={(entry) => pick(sel, entry)}
             onClearPath={() => patch(sel, (p) => ({ ...p, path: [] }))}
-            onDelete={removeSelected}
+            onDelete={() => {
+              focusSelectedCell()
+              removeSelected()
+            }}
             onAddSecond={() => addSecondClue(selected.clueCellPos)}
-            onDone={() => setSel(null)}
+            onDone={() => {
+              focusSelectedCell()
+              setSel(null)
+            }}
           />
         )}
 

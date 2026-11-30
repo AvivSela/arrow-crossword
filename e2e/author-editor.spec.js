@@ -160,6 +160,44 @@ test.describe('keyboard', () => {
   })
 })
 
+test.describe('focus', () => {
+  test.beforeEach(({ page }) => setLang(page, 'en'))
+
+  test('the focus ring is drawn above a selected or unfinished clue', async ({ page }) => {
+    await edit(page, sample)
+    await cell(page, 0, 0).focus()
+    await page.keyboard.press('ArrowDown') // the clue that still needs its text
+    await page.keyboard.press('Enter')
+    const ring = await cell(page, 1, 0).evaluate((el) => {
+      // eslint-disable-next-line no-undef -- the callback runs in the browser
+      const s = getComputedStyle(el, '::after')
+      return [s.borderTopStyle, s.borderTopWidth, s.zIndex]
+    })
+    expect(ring).toEqual(['solid', '3px', '2'])
+  })
+
+  test('the selected clue is announced when Enter switches inside a shared cell', async ({ page }) => {
+    await edit(page, sample)
+    await cell(page, 2, 0).focus()
+    const live = page.locator('[aria-live="polite"]')
+    await page.keyboard.press('Enter')
+    await expect(live).toHaveText('Clue 1 of 2 selected')
+    await page.keyboard.press('Enter')
+    await expect(live).toHaveText('Clue 2 of 2 selected')
+  })
+
+  for (const button of ['Done', 'Delete clue']) {
+    test(`"${button}" hands focus back to the clue's cell`, async ({ page }) => {
+      await edit(page, sample)
+      await cell(page, 1, 0).focus()
+      await page.keyboard.press('Enter')
+      await page.getByRole('button', { name: button }).press('Enter')
+      await expect(page.locator('fieldset')).toHaveCount(0)
+      await expect(cell(page, 1, 0)).toBeFocused()
+    })
+  }
+})
+
 test.describe('large boards', () => {
   const big = board(21, 21)
 

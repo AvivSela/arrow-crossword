@@ -97,6 +97,7 @@ const en = {
     pathStep: (n) => `step ${n} of the selected path`,
     clueOf: (n, count) => `Clue ${n} of ${count}:`,
     needsPath: '(needs path)',
+    selected: (n, count) => `Clue ${n} of ${count} selected`,
     cluePlaceholder: 'clue…',
     pathMissing: 'path?',
     slot: '+ clue',

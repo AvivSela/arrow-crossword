@@ -209,6 +209,10 @@ export default function EditorGrid({
   const [active, setActive] = useState({ r: 0, c: 0 })
   const at = { r: clamp(active.r, rows), c: clamp(active.c, cols) }
 
+  // Focus stays on the cell while Enter switches between its two clues, so say which one is selected.
+  const selected = draft.placements[sel]
+  const inCell = selected ? cluesAt(selected.clueCellPos.r, selected.clueCellPos.c) : []
+
   const ctx = {
     draft,
     cols,
@@ -297,6 +301,9 @@ export default function EditorGrid({
           </div>
         </div>
       </div>
+      <p className="au-sr" aria-live="polite">
+        {selected && copy.selected(inCell.indexOf(sel) + 1, inCell.length)}
+      </p>
       <p id={keysId} className="au-hint">
         {copy.note}
       </p>

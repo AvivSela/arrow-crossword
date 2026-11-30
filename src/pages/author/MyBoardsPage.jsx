@@ -24,13 +24,18 @@ const UNITS = [
   ['minute', 60],
 ]
 
+const startOfDay = (time) => new Date(time).setHours(0, 0, 0, 0)
+
 function relativeTime(iso, { lang, boards }) {
   const s = (Date.now() - new Date(iso).getTime()) / 1000
   const unit = UNITS.find(([, size]) => s >= size)
   if (!unit) return boards.justNow
   const [name, size] = unit
+  // Days are counted on the calendar, so "yesterday" is never two days back.
+  const count =
+    name === 'day' ? Math.round((startOfDay(Date.now()) - startOfDay(iso)) / (size * 1000)) : Math.floor(s / size)
   // 'auto' reads naturally in Hebrew; with 'always' one hour comes out as "לפני שעה (1)".
-  return new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }).format(-Math.floor(s / size), name)
+  return new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }).format(-count, name)
 }
 
 function NewBoardForm({ onCancel }) {

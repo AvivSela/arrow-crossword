@@ -154,6 +154,16 @@ for (const lang of ['he', 'en']) {
   })
 }
 
+test('a board from two days ago is not called "yesterday"', async ({ page }) => {
+  await setLang(page, 'en')
+  await page.clock.setFixedTime(new Date('2026-03-04T22:00:00'))
+  await fakeSignIn(page)
+  const row = { id: 'd', title: 'לוח', status: 'draft', rows: 5, cols: 5, updated_at: '2026-03-02T23:30:00' }
+  await stubSupabase(page, { list: () => ({ body: [row] }) })
+  await page.goto('/author')
+  await expect(page.getByText('2 days ago')).toBeVisible()
+})
+
 test('the language toggle translates an author page', async ({ page }) => {
   await stubSupabase(page)
   await page.goto('/author')
