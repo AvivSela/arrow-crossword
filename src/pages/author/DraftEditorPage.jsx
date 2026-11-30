@@ -17,6 +17,8 @@ import { LoadError, Loading, NotFound } from '../Message'
 import { useAuthorCopy } from './authorCopy'
 import BoardEditor from './BoardEditor'
 import { forkBoard } from './boardActions'
+import { toMessage } from './messages'
+import Msg from './Msg'
 
 const SAVE_DELAY = 1500
 const RETRY_BASE = 2000
@@ -132,7 +134,7 @@ function Editor({ row, initialBank, onReload }) {
   const [draft, setDraft] = useState(serverDraft)
   const [status, setStatus] = useState('saved') // saved | saving | retrying | error | conflict
   const [detail, setDetail] = useState('')
-  const [message, setMessage] = useState('')
+  const [message, setMessage] = useState(null)
   const [confirmingPublish, setConfirmingPublish] = useState(false)
   const [publishing, setPublishing] = useState(false)
   const [refreshing, setRefreshing] = useState('')
@@ -237,12 +239,12 @@ function Editor({ row, initialBank, onReload }) {
   async function overwrite() {
     const { data, error } = await supabase.from('boards').select('updated_at').eq('id', id).single()
     if (error || !data) {
-      setMessage('Could not re-read the board; try again')
+      setMessage({ key: 'rereadFailed' })
       return
     }
     loadedAt.current = data.updated_at
     halted.current = false
-    setMessage('')
+    setMessage(null)
     save()
   }
 
@@ -261,9 +263,9 @@ function Editor({ row, initialBank, onReload }) {
 
   async function publish() {
     setPublishing(true)
-    setMessage('')
+    setMessage(null)
     if (!(await flushSave())) {
-      setMessage('Could not save the latest edits; fix that before publishing')
+      setMessage({ key: 'flushFailed' })
       setConfirmingPublish(false)
       setPublishing(false)
       return
@@ -276,7 +278,7 @@ function Editor({ row, initialBank, onReload }) {
     setConfirmingPublish(false)
     setPublishing(false)
     if (error.message.includes('only a draft can be published')) onReload()
-    else setMessage(error.message)
+    else setMessage(toMessage(error))
   }
 
   function reload() {
@@ -308,7 +310,7 @@ function Editor({ row, initialBank, onReload }) {
 
   async function fork() {
     setForking(true)
-    setMessage('')
+    setMessage(null)
     const result = await forkBoard(id)
     if (result.error) {
       setMessage(result.error)
@@ -318,10 +320,10 @@ function Editor({ row, initialBank, onReload }) {
 
   async function refreshClue(placementId) {
     setRefreshing(placementId)
-    setMessage('')
+    setMessage(null)
     const { error } = await supabase.rpc('refresh_snapshot', { p_board_id: id, p_placement_id: placementId })
     if (error) {
-      setMessage(error.message)
+      setMessage(toMessage(error))
       setRefreshing('')
     } else onReload()
   }
@@ -329,9 +331,9 @@ function Editor({ row, initialBank, onReload }) {
   async function copySql() {
     try {
       await navigator.clipboard.writeText(sql)
-      setMessage('SQL copied')
+      setMessage({ key: 'sqlCopied' })
     } catch {
-      setMessage('Copy blocked by the browser: select the text below and copy it')
+      setMessage({ key: 'copyBlocked' })
     }
   }
 
@@ -456,7 +458,7 @@ function Editor({ row, initialBank, onReload }) {
       </div>
       {message && (
         <p role="status" style={{ margin: 0, fontSize: 13 }}>
-          {message}
+          <Msg m={message} />
         </p>
       )}
       <textarea

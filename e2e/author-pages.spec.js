@@ -39,6 +39,39 @@ for (const lang of ['he', 'en']) {
       await page.goto(path)
     }
 
+    test('my boards: empty, then the list, the new-board form and a delete confirmation', async ({ page }) => {
+      const row = (over) => ({ title: 'לוח', rows: 5, cols: 5, updated_at: '2026-01-01T00:00:00Z', ...over })
+      let boards = []
+      await open(page, '/author', { list: () => ({ body: boards }) })
+      await expectFrame(page, text('הלוחות שלי', 'My boards'))
+      await expect(
+        page.getByText(text('עדיין אין לוחות. אפשר ליצור את הראשון.', 'No boards yet. Create your first one.'))
+      ).toBeVisible()
+
+      boards = [
+        row({ id: 'd', status: 'draft', title: 'טיוטה עם כותרת ארוכה מאוד מאוד מאוד מאוד' }),
+        row({ id: 'p', status: 'published', listed: true, updated_at: new Date(Date.now() - 7200e3).toISOString() }),
+      ]
+      await page.reload()
+      await expect(page.getByText(text('לפני שעתיים', '2 hours ago'))).toBeVisible()
+      const newBoard = page.getByRole('button', { name: text('לוח חדש', 'New board') })
+      await newBoard.click()
+      await expect(page.getByLabel(text('כותרת', 'Title'))).toBeFocused()
+      await page.getByRole('button', { name: text('יצירה', 'Create') }).click()
+      await expect(page.getByRole('alert')).toHaveText(text('צריך להזין כותרת.', 'Enter a title.'))
+      await expectAccessible(page)
+      await page.getByRole('button', { name: text('ביטול', 'Cancel') }).click()
+      await expect(newBoard).toBeFocused()
+
+      const remove = page.getByRole('button', { name: text('מחיקה', 'Delete'), exact: true })
+      await remove.click()
+      const cancel = page.getByRole('button', { name: text('ביטול', 'Cancel') })
+      await expect(cancel).toBeFocused()
+      await expectAccessible(page)
+      await cancel.click()
+      await expect(remove).toBeFocused()
+    })
+
     test('loading state', async ({ page }) => {
       await fakeSignIn(page)
       await stubSupabase(page)

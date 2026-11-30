@@ -4,23 +4,23 @@ import { supabase } from '../../supabaseClient'
 import { forkRow } from '../../boardDrafts'
 import { findOrCreateClues } from '../../clueBank'
 import { pairKey } from '../../clueBankRules'
-import { insertErrorMessage } from '../../supabaseErrors'
+import { insertMessage, toMessage } from './messages'
 
 // Reads a published board and inserts a copy as a new draft whose placements point into the
 // forker's own bank (find-or-create per distinct pair). Not atomic: if the insert fails, the
-// bank rows stay (harmless; archive them). Returns { id } or { error }.
+// bank rows stay (harmless; archive them). Returns { id } or { error: message descriptor }.
 export async function forkBoard(boardId) {
   const { data: source, error: readError } = await supabase.from('boards').select('*').eq('id', boardId).single()
-  if (readError) return { error: readError.message }
+  if (readError) return { error: toMessage(readError) }
   const pairs = [
     ...new Map(
       source.placements.map((p) => [pairKey(p.snapshot), { clue: p.snapshot.clue, answer: p.snapshot.answer }])
     ).values(),
   ]
   const { data: rows, error: bankError } = await findOrCreateClues(pairs)
-  if (bankError) return { error: bankError.message }
+  if (bankError) return { error: toMessage(bankError) }
   const idByPair = new Map(pairs.map((pair, i) => [pairKey(pair), rows[i].id]))
   const { data, error } = await supabase.from('boards').insert(forkRow(source, idByPair)).select('id').single()
-  if (error) return { error: insertErrorMessage(error) }
+  if (error) return { error: insertMessage(error) }
   return { id: data.id }
 }

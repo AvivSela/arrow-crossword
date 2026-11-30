@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { Link, Route, Routes } from 'react-router-dom'
+import { Route, Routes } from 'react-router-dom'
 import { AuthProvider } from '../../auth/AuthProvider'
 import SiteShell from '../../landing/SiteShell'
 import { AUTHOR_COPY, AuthorCopyContext } from './authorCopy'
@@ -33,20 +33,7 @@ export default function AuthorRoutes() {
 function AuthorPages() {
   return (
     <Routes>
-      <Route
-        index
-        element={
-          <MyBoardsPage
-            localEditorLink={
-              AuthorPage && (
-                <p>
-                  <Link to="/author/local">Local editor</Link>
-                </p>
-              )
-            }
-          />
-        }
-      />
+      <Route index element={<MyBoardsPage localEditor={!!AuthorPage} />} />
       {AuthorPage && (
         <Route
           path="local"

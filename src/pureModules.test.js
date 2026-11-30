@@ -11,7 +11,7 @@ import {
   MAX_ANSWER_LENGTH,
 } from './clueBankRules.js'
 import { sectionFor } from './sectionColor.js'
-import { insertErrorMessage, watchWrite } from './supabaseErrors.js'
+import { isBoardLimit, watchWrite } from './supabaseErrors.js'
 import { cx } from './cx.js'
 
 describe('checkClue', () => {
@@ -84,11 +84,13 @@ describe('sectionFor', () => {
   })
 })
 
-describe('insertErrorMessage', () => {
-  it('maps the quota code', () => expect(insertErrorMessage({ code: '54000' })).toMatch(/limit of 50 boards/))
-  it('maps a board-limit message', () =>
-    expect(insertErrorMessage({ message: 'Board Limit reached' })).toMatch(/limit/))
-  it('passes other messages through', () => expect(insertErrorMessage({ message: 'boom' })).toBe('boom'))
+describe('isBoardLimit', () => {
+  it('matches the quota code', () => expect(isBoardLimit({ code: '54000' })).toBe(true))
+  it('matches a board-limit message', () => expect(isBoardLimit({ message: 'Board Limit reached' })).toBe(true))
+  it('rejects other errors', () => {
+    expect(isBoardLimit({ message: 'boom' })).toBe(false)
+    expect(isBoardLimit({})).toBe(false)
+  })
 })
 
 describe('watchWrite', () => {
