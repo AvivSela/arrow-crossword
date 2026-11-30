@@ -72,6 +72,33 @@ for (const lang of ['he', 'en']) {
       await expect(remove).toBeFocused()
     })
 
+    test('my clues: add form errors, search, editing and an archive confirmation', async ({ page }) => {
+      const row = { id: 'c1', clue: 'עיר בירה עתיקה שיושבת בהרים', answer: 'ירושלים', length: 7, archived_at: null }
+      await open(page, '/author/clues', { clues: { GET: () => ({ body: [row] }) } })
+      await expectFrame(page, text('ההגדרות שלי', 'My clues'))
+      await expect(page.getByText(text('7 אותיות', '7 letters'))).toBeVisible()
+
+      await page.getByRole('button', { name: text('הוספה', 'Add'), exact: true }).click()
+      await expect(page.getByRole('alert')).toHaveText(text('צריך להזין הגדרה.', 'Enter a clue.'))
+      await expectAccessible(page)
+
+      const edit = page.getByRole('button', { name: text('עריכה', 'Edit'), exact: true })
+      await edit.click()
+      await expect(page.getByLabel(text('עריכת ההגדרה', 'Edit clue'))).toBeFocused()
+      await expectAccessible(page)
+      await page.getByRole('button', { name: text('ביטול', 'Cancel') }).click()
+      await expect(edit).toBeFocused()
+
+      const archive = page.getByRole('button', { name: text('העברה לארכיון', 'Archive'), exact: true })
+      await archive.click()
+      await expectAccessible(page)
+      await page.getByRole('button', { name: text('ביטול', 'Cancel') }).click()
+      await expect(archive).toBeFocused()
+
+      await page.getByLabel(text('חיפוש', 'Search')).fill('zzz')
+      await expect(page.getByText(text('אין הגדרות מתאימות.', 'No clues match.'))).toBeVisible()
+    })
+
     test('loading state', async ({ page }) => {
       await fakeSignIn(page)
       await stubSupabase(page)

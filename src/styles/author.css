@@ -113,6 +113,33 @@
   background: var(--sunshine);
 }
 
+.lp-page .au-back {
+  margin-bottom: 24px;
+}
+.au-search {
+  max-width: 360px;
+}
+.au-row__edit {
+  flex: 2 1 220px;
+  width: auto;
+}
+/* board content keeps the solver's serif */
+.au-cluetext,
+.au-answer {
+  min-width: 0;
+  font-family: 'Frank Ruhl Libre', serif;
+  font-size: 20px;
+  overflow-wrap: anywhere;
+}
+.au-cluetext {
+  flex: 2 1 220px;
+}
+.au-answer {
+  flex: 1 1 100px;
+  font-weight: 700;
+  color: var(--navy);
+}
+
 /* the server's own error text, on its own line above the buttons */
 .lp-page .au-detail {
   flex-basis: 100%;

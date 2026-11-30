@@ -4,46 +4,34 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { LoadError, Loading } from '../Message'
-import { useAuthorCopy } from './authorCopy'
 import { archiveClue, findOrCreateClue, listClues, updateClueText } from '../../clueBank'
 import { checkAnswer, checkClue, filterClues, MAX_ANSWER_LENGTH, MAX_CLUE_LENGTH } from '../../clueBankRules'
-
-const BUTTON = {
-  fontSize: 14,
-  padding: '4px 10px',
-  borderRadius: 6,
-  border: '1px solid #1a1a1a',
-  cursor: 'pointer',
-  color: '#1a1a1a',
-  background: '#fff',
-}
-const INPUT = {
-  fontSize: 16,
-  padding: '4px 8px',
-  borderRadius: 6,
-  border: '1px solid #1a1a1a',
-  boxSizing: 'border-box',
-}
+import { useAuthorCopy } from './authorCopy'
+import { toMessage } from './messages'
+import Msg from './Msg'
+import { useReturnFocus } from './useReturnFocus'
+import { BTN, BTN_GHOST } from './ui'
 
 function AddForm({ onAdded }) {
+  const a = useAuthorCopy()
   const [clue, setClue] = useState('')
   const [answer, setAnswer] = useState('')
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState(null)
 
   async function add(e) {
     e.preventDefault()
-    const problem = checkClue(clue).error || checkAnswer(answer).error
-    if (problem) {
-      setError(problem)
+    const failed = [checkClue(clue), checkAnswer(answer)].find((check) => check.error)
+    if (failed) {
+      setError({ key: failed.reason })
       return
     }
     setBusy(true)
-    setError('')
+    setError(null)
     const { data, error: err } = await findOrCreateClue({ clue, answer })
     setBusy(false)
     if (err) {
-      setError(err.message)
+      setError(toMessage(err))
       return
     }
     onAdded(data)
@@ -52,45 +40,51 @@ function AddForm({ onAdded }) {
   }
 
   return (
-    <form onSubmit={add} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', margin: '12px 0' }}>
-      <input
-        value={clue}
-        disabled={busy}
-        placeholder="Clue"
-        dir="auto"
-        aria-label="Clue"
-        maxLength={MAX_CLUE_LENGTH + 20}
-        onChange={(e) => setClue(e.target.value)}
-        style={{ ...INPUT, flex: '2 1 200px' }}
-      />
-      <input
-        value={answer}
-        disabled={busy}
-        placeholder="Answer"
-        dir="rtl"
-        aria-label="Answer"
-        maxLength={MAX_ANSWER_LENGTH + 10}
-        onChange={(e) => setAnswer(e.target.value)}
-        style={{ ...INPUT, flex: '1 1 120px' }}
-      />
-      <button type="submit" disabled={busy} style={BUTTON}>
-        Add
+    <form onSubmit={add} className="lp-card au-form">
+      <label className="au-field au-field--grow">
+        {a.clues.clue}
+        <input
+          value={clue}
+          disabled={busy}
+          dir="auto"
+          maxLength={MAX_CLUE_LENGTH + 20}
+          onChange={(e) => setClue(e.target.value)}
+          className="au-input"
+        />
+      </label>
+      <label className="au-field au-field--grow">
+        {a.clues.answer}
+        <input
+          value={answer}
+          disabled={busy}
+          dir="rtl"
+          lang="he"
+          maxLength={MAX_ANSWER_LENGTH + 10}
+          onChange={(e) => setAnswer(e.target.value)}
+          className="au-input"
+        />
+      </label>
+      <button type="submit" disabled={busy} className={BTN}>
+        {a.clues.add}
       </button>
       {error && (
-        <span role="alert" style={{ flexBasis: '100%' }}>
-          {error}
-        </span>
+        <p role="alert" className="au-error">
+          <Msg m={error} />
+        </p>
       )}
     </form>
   )
 }
 
 function ClueRow({ row, onChanged, onArchived }) {
+  const a = useAuthorCopy()
   const [editing, setEditing] = useState(false)
   const [text, setText] = useState(row.clue)
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState(null)
+  const editButton = useReturnFocus(editing)
+  const archiveButton = useReturnFocus(confirming)
 
   async function save() {
     if (text.trim() === row.clue) {
@@ -98,11 +92,11 @@ function ClueRow({ row, onChanged, onArchived }) {
       return
     }
     setBusy(true)
-    setError('')
+    setError(null)
     const { data, error: err } = await updateClueText(row.id, text)
     setBusy(false)
     if (err) {
-      setError(err.message)
+      setError(toMessage(err))
       return
     }
     onChanged(data)
@@ -111,11 +105,11 @@ function ClueRow({ row, onChanged, onArchived }) {
 
   async function archive() {
     setBusy(true)
-    setError('')
+    setError(null)
     // RLS turns a refused update into zero rows rather than an error.
     const { data, error: err } = await archiveClue(row.id)
-    if (err) setError(err.message)
-    else if (!data?.length) setError('Could not archive this clue.')
+    if (err) setError(toMessage(err))
+    else if (!data?.length) setError({ key: 'archiveFailed' })
     else {
       onArchived(row.id)
       return
@@ -123,78 +117,83 @@ function ClueRow({ row, onChanged, onArchived }) {
     setBusy(false)
   }
 
+  function cancelEdit() {
+    setEditing(false)
+    setText(row.clue)
+    setError(null)
+  }
+
+  let actions
+  if (editing) {
+    actions = (
+      <span className="au-bar">
+        <button type="button" onClick={save} disabled={busy} className={BTN}>
+          {a.clues.save}
+        </button>
+        <button type="button" onClick={cancelEdit} disabled={busy} className={BTN_GHOST}>
+          {a.cancel}
+        </button>
+      </span>
+    )
+  } else if (confirming) {
+    actions = (
+      <span className="au-confirm">
+        <span>{a.clues.confirmArchive}</span>
+        <button type="button" onClick={archive} disabled={busy} className={BTN}>
+          {a.clues.archive}
+        </button>
+        <button
+          type="button"
+          // eslint-disable-next-line jsx-a11y/no-autofocus -- the confirmation opens on a user click; focus the safe choice
+          autoFocus
+          onClick={() => setConfirming(false)}
+          disabled={busy}
+          className={BTN_GHOST}
+        >
+          {a.cancel}
+        </button>
+      </span>
+    )
+  } else {
+    actions = (
+      <span className="au-bar">
+        <button type="button" ref={editButton} onClick={() => setEditing(true)} className={BTN_GHOST}>
+          {a.clues.edit}
+        </button>
+        <button type="button" ref={archiveButton} onClick={() => setConfirming(true)} className={BTN_GHOST}>
+          {a.clues.archive}
+        </button>
+      </span>
+    )
+  }
+
   return (
-    <li
-      style={{
-        display: 'flex',
-        flexWrap: 'wrap',
-        gap: 8,
-        alignItems: 'center',
-        padding: '8px 0',
-        borderBottom: '1px solid #ddd',
-      }}
-    >
+    <li className="lp-card au-row">
       {editing ? (
         <input
           value={text}
           disabled={busy}
           dir="auto"
-          aria-label="Edit clue"
+          aria-label={a.clues.editLabel}
           // eslint-disable-next-line jsx-a11y/no-autofocus -- inline edit input opens on a user click; focus is the expected result
           autoFocus
           onChange={(e) => setText(e.target.value)}
-          style={{ ...INPUT, flex: '2 1 200px' }}
+          className="au-input au-row__edit"
         />
       ) : (
-        <span dir="auto" style={{ flex: '2 1 200px' }}>
-          {row.clue}
+        <span className="au-cluetext">
+          <bdi>{row.clue}</bdi>
         </span>
       )}
-      <span dir="rtl" style={{ flex: '1 1 100px', fontWeight: 600 }}>
-        {row.answer}
+      <span className="au-answer">
+        <bdi lang="he">{row.answer}</bdi>
       </span>
-      <span style={{ fontSize: 13 }}>{row.length} letters</span>
-      {editing ? (
-        <span>
-          <button onClick={save} disabled={busy} style={BUTTON}>
-            Save
-          </button>{' '}
-          <button
-            onClick={() => {
-              setEditing(false)
-              setText(row.clue)
-              setError('')
-            }}
-            disabled={busy}
-            style={BUTTON}
-          >
-            Cancel
-          </button>
-        </span>
-      ) : confirming ? (
-        <span>
-          Archive this clue?{' '}
-          <button onClick={archive} disabled={busy} style={BUTTON}>
-            Archive
-          </button>{' '}
-          <button onClick={() => setConfirming(false)} disabled={busy} style={BUTTON}>
-            Cancel
-          </button>
-        </span>
-      ) : (
-        <span>
-          <button onClick={() => setEditing(true)} style={BUTTON}>
-            Edit
-          </button>{' '}
-          <button onClick={() => setConfirming(true)} style={BUTTON}>
-            Archive
-          </button>
-        </span>
-      )}
+      <span className="au-meta">{a.clues.letters(row.length)}</span>
+      {actions}
       {error && (
-        <span role="alert" style={{ flexBasis: '100%' }}>
-          {error}
-        </span>
+        <p role="alert" className="au-error">
+          <Msg m={error} />
+        </p>
       )}
     </li>
   )
@@ -219,37 +218,41 @@ export default function MyCluesPage() {
   const added = (row) => setClues((cs) => [row, ...cs.filter((c) => c.id !== row.id)])
 
   return (
-    <div style={{ padding: 16 }}>
-      <p>
-        <Link to="/author">← My boards</Link>
+    <section className="lp-intro lp-section">
+      <p className="au-back">
+        <Link to="/author">{a.backToBoards}</Link>
       </p>
-      <h1>My clues</h1>
-      <AddForm onAdded={added} />
-      <input
-        type="search"
-        value={query}
-        placeholder="Search clues and answers"
-        dir="auto"
-        aria-label="Search"
-        onChange={(e) => setQuery(e.target.value)}
-        style={{ ...INPUT, width: '100%', maxWidth: 360 }}
-      />
-      {clues.length === 0 ? (
-        <p>No clues yet. Add your first one above.</p>
-      ) : shown.length === 0 ? (
-        <p>No clues match.</p>
-      ) : (
-        <ul style={{ listStyle: 'none', padding: 0 }}>
-          {shown.map((r) => (
-            <ClueRow
-              key={r.id}
-              row={r}
-              onChanged={(next) => setClues((cs) => cs.map((c) => (c.id === next.id ? next : c)))}
-              onArchived={(id) => setClues((cs) => cs.filter((c) => c.id !== id))}
-            />
-          ))}
-        </ul>
-      )}
-    </div>
+      <h1 className="lp-title lp-title--block">{a.clues.title}</h1>
+      <div className="au-stack">
+        <AddForm onAdded={added} />
+        <label className="au-field au-search">
+          {a.clues.search}
+          <input
+            type="search"
+            value={query}
+            placeholder={a.clues.searchHint}
+            dir="auto"
+            onChange={(e) => setQuery(e.target.value)}
+            className="au-input"
+          />
+        </label>
+        {clues.length === 0 ? (
+          <p>{a.clues.empty}</p>
+        ) : shown.length === 0 ? (
+          <p>{a.clues.noMatch}</p>
+        ) : (
+          <ul className="au-list">
+            {shown.map((r) => (
+              <ClueRow
+                key={r.id}
+                row={r}
+                onChanged={(next) => setClues((cs) => cs.map((c) => (c.id === next.id ? next : c)))}
+                onArchived={(id) => setClues((cs) => cs.filter((c) => c.id !== id))}
+              />
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
   )
 }

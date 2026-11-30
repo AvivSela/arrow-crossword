@@ -3,6 +3,7 @@
 
 import { isBoardLimit } from '../../supabaseErrors'
 
-export const toMessage = (error) => ({ raw: error.message })
+// error.reason comes from the clue rules (clueBankRules.js).
+export const toMessage = (error) => (error.reason ? { key: error.reason } : { raw: error.message })
 
 export const insertMessage = (error) => (isBoardLimit(error) ? { key: 'boardLimit' } : toMessage(error))

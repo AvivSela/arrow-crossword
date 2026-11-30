@@ -10,6 +10,8 @@ import {
   MAX_CLUE_LENGTH,
   MAX_ANSWER_LENGTH,
 } from './clueBankRules.js'
+import en from './copy/author.en.js'
+import he from './copy/author.he.js'
 import { sectionFor } from './sectionColor.js'
 import { isBoardLimit, watchWrite } from './supabaseErrors.js'
 import { cx } from './cx.js'
@@ -51,6 +53,24 @@ describe('checkClueInput', () => {
   })
   it('reports the answer error when the clue is fine', () => {
     expect(checkClueInput({ clue: 'רמז', answer: '' }).error).toMatch(/answer/i)
+  })
+})
+
+describe('clue problem reasons', () => {
+  const problems = [
+    checkClue(''),
+    checkClue('א'.repeat(MAX_CLUE_LENGTH + 1)),
+    checkClue('רמז\u0007'),
+    checkAnswer(''),
+    checkAnswer('א'.repeat(MAX_ANSWER_LENGTH + 1)),
+    checkAnswer('abc'),
+  ]
+  it('gives each problem its own code', () => expect(new Set(problems.map((p) => p.reason)).size).toBe(6))
+  it('has the same words in the English copy and a Hebrew translation', () => {
+    for (const { error, reason } of problems) {
+      expect(en.messages[reason]).toBe(error)
+      expect(he.messages[reason]).toMatch(/[א-ת]/)
+    }
   })
 })
 
