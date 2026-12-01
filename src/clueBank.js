@@ -22,14 +22,14 @@ export async function listAllForResolution() {
 // lists every payload column in DO UPDATE SET, and `answer` has no column UPDATE grant (0005).
 /**
  * @param {{ clue: string, answer: string }[]} pairs
- * @returns {Promise<{ data?: any[], error?: { message: string, code?: string } }>}
+ * @returns {Promise<{ data?: any[], error?: { message: string, code?: string, reason?: string } }>}
  */
 export async function findOrCreateClues(pairs) {
   /** @type {{ clue: string, answer: string }[]} */
   const checked = []
   for (const p of pairs) {
     const ok = checkClueInput(p)
-    if (ok.error !== undefined) return { error: { message: ok.error } }
+    if (ok.error !== undefined) return { error: { message: ok.error, reason: ok.reason } }
     checked.push(ok)
   }
   if (!checked.length) return { data: [] }
@@ -71,7 +71,7 @@ export async function findOrCreateClue(pair) {
 /** @param {string} id @param {string} clue */
 export async function updateClueText(id, clue) {
   const ok = checkClue(clue)
-  if (ok.error) return { error: { message: ok.error } }
+  if (ok.error) return { error: { message: ok.error, reason: ok.reason } }
   return supabase.from('clue_bank').update({ clue: ok.value }).eq('id', id).select('*').single()
 }
 

@@ -2,7 +2,7 @@ import { Link, useMatch } from 'react-router-dom'
 import Placeholder from './Placeholder'
 
 export default function Header({ t, home, cta, onToggleLang }) {
-  // No "Play now" button on the page it leads to, or during a game (cta is false).
+  // No "Play now" button on the page it leads to, during a game or while authoring (cta is false).
   const onPlay = useMatch('/play')
   return (
     <header className="lp-header">

@@ -10,25 +10,30 @@ export const MAX_ANSWER_LENGTH = 30
 const BAD_CLUE_CHARS = /[\u0001-\u001F‪-‮⁦-⁩]/
 const ANSWER_RE = /^[א-ת]{1,30}$/
 
-// Each returns the trimmed value as { value } or { error } naming the problem.
+// Each returns the trimmed value as { value } or { error, reason }: the problem in English, and a code
+// the author pages translate (copy/author.*.js, messages).
 export function checkClue(clue = '') {
   const c = clue.trim()
-  if (!c) return { error: 'Enter a clue.' }
-  if (c.length > MAX_CLUE_LENGTH) return { error: `The clue is limited to ${MAX_CLUE_LENGTH} characters.` }
-  if (BAD_CLUE_CHARS.test(c)) return { error: 'The clue contains control or bidi-override characters.' }
+  if (!c) return { error: 'Enter a clue.', reason: 'clueEmpty' }
+  if (c.length > MAX_CLUE_LENGTH)
+    return { error: `The clue is limited to ${MAX_CLUE_LENGTH} characters.`, reason: 'clueTooLong' }
+  if (BAD_CLUE_CHARS.test(c))
+    return { error: 'The clue contains control or bidi-override characters.', reason: 'clueBadChars' }
   return { value: c }
 }
 
 export function checkAnswer(answer = '') {
   const a = answer.trim()
-  if (!a) return { error: 'Enter an answer.' }
-  if (a.length > MAX_ANSWER_LENGTH) return { error: `The answer is limited to ${MAX_ANSWER_LENGTH} letters.` }
-  if (!ANSWER_RE.test(a)) return { error: 'The answer must be Hebrew letters only (א-ת), without spaces.' }
+  if (!a) return { error: 'Enter an answer.', reason: 'answerEmpty' }
+  if (a.length > MAX_ANSWER_LENGTH)
+    return { error: `The answer is limited to ${MAX_ANSWER_LENGTH} letters.`, reason: 'answerTooLong' }
+  if (!ANSWER_RE.test(a))
+    return { error: 'The answer must be Hebrew letters only (א-ת), without spaces.', reason: 'answerNotHebrew' }
   return { value: a }
 }
 
-// Returns { clue, answer } trimmed, or { error } for the first problem.
-/** @returns {{ clue: string, answer: string, error?: undefined } | { error: string, clue?: undefined, answer?: undefined }} */
+// Returns { clue, answer } trimmed, or { error, reason } for the first problem.
+/** @returns {{ clue: string, answer: string, error?: undefined, reason?: undefined } | { error: string, reason: string, clue?: undefined, answer?: undefined }} */
 export function checkClueInput({ clue, answer }) {
   const c = checkClue(clue)
   if (c.error) return c

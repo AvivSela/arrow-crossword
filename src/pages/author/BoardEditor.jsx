@@ -2,8 +2,9 @@
 // the live validation list. Controlled: `value` is the draft object and
 // `onChange(nextDraft)` replaces it. It knows nothing about storage, routing or
 // files; the page around it owns those. `children` render under the validation
-// list (the page puts its action buttons there). `readOnly` still draws the grid
-// and the validation list but disables every editing control and click handler.
+// list (the page puts its action buttons there) and `notice` renders above the grid
+// (the page's save state and way back). `readOnly` still draws the grid and the
+// validation list but disables every editing control and click handler.
 // Optional clue bank props (the server-backed draft page passes them, /author/local does not):
 // `bank` (rows { id, clue, answer, archived_at }) enables the picker, `onCommitClue({ clue, answer })`
 // (async, resolves { data: row } or { error }) saves a typed pair to the bank, and `requireClueId`
@@ -15,7 +16,10 @@ import { validateBoard } from '../../validateBoard'
 import { toBoardRow } from '../../boardSql'
 import { checkClueInput } from '../../clueBankRules'
 import { blankCells } from './boardCells'
-import { BUTTON, COLORS, INPUT } from './editorStyles'
+import { useAuthorCopy } from './authorCopy'
+import { toMessage } from './messages'
+import { BTN_GHOST } from './ui'
+import { cx } from '../../cx'
 import ClueForm from './ClueForm'
 import EditorGrid from './EditorGrid'
 import SizeInput from './SizeInput'
@@ -30,8 +34,10 @@ export default function BoardEditor({
   bank,
   onCommitClue,
   requireClueId = false,
+  notice,
   children,
 }) {
+  const a = useAuthorCopy().editor
   const [mode, setMode] = useState('clues')
   const [sel, setSel] = useState(null) // index into draft.placements
 
@@ -50,16 +56,16 @@ export default function BoardEditor({
   // Typing in the clue form unlinks the placement (it becomes pending); leaving a field or
   // pressing Enter with both fields valid commits the pair to the bank and links it. The old
   // bank entry is never touched. The commit applies only if the placement still holds that text.
-  const [commitError, setCommitError] = useState('')
+  const [commitError, setCommitError] = useState(null)
   const [committing, setCommitting] = useState(false)
   const inFlight = useRef(new Set())
   const unlink = ({ clueId, ...rest }) => rest
   const editSnapshot = (i, field, text) => {
-    setCommitError('')
+    setCommitError(null)
     patch(i, (p) => ({ ...unlink(p), snapshot: { ...p.snapshot, [field]: text } }))
   }
   const pick = (i, entry) => {
-    setCommitError('')
+    setCommitError(null)
     patch(i, (p) => ({ ...p, snapshot: { clue: entry.clue, answer: entry.answer }, clueId: entry.id }))
   }
   async function commit(i) {
@@ -71,12 +77,12 @@ export default function BoardEditor({
     if (inFlight.current.has(key)) return
     inFlight.current.add(key)
     setCommitting(true)
-    setCommitError('')
+    setCommitError(null)
     const { data, error } = await onCommitClue({ clue: ok.clue, answer: ok.answer })
     inFlight.current.delete(key)
     setCommitting(inFlight.current.size > 0)
     if (error) {
-      setCommitError(error.message)
+      setCommitError(toMessage(error))
       return
     }
     const latest = lastEmitted.current
@@ -227,38 +233,38 @@ export default function BoardEditor({
     setSel(null)
   }
 
-  const disabledBtn = readOnly ? { opacity: 0.5, cursor: 'not-allowed' } : null
+  // The clue form holds focus when "Done" or "Delete clue" closes it: hand focus back to the clue's cell.
+  const root = useRef(null)
+  const focusSelectedCell = () => {
+    const { r, c } = selected.clueCellPos
+    root.current.querySelector(`[data-cell="${r}-${c}"]`).focus()
+  }
+
+  const modeButton = (value, label) => (
+    <button
+      type="button"
+      disabled={readOnly}
+      aria-pressed={mode === value}
+      onClick={() => setMode(value)}
+      className={cx(BTN_GHOST, 'au-toggle')}
+    >
+      {label}
+    </button>
+  )
 
   return (
-    <div
-      style={{ padding: 16, display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'flex-start', color: '#1a1a1a' }}
-    >
-      <div style={{ flex: '1 1 320px', maxWidth: 560, display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            disabled={readOnly}
-            onClick={() => setMode('cells')}
-            style={{ ...BUTTON, ...disabledBtn, background: mode === 'cells' ? COLORS.active : '#fff' }}
-          >
-            Cells (block / open)
-          </button>
-          <button
-            type="button"
-            disabled={readOnly}
-            onClick={() => setMode('clues')}
-            style={{ ...BUTTON, ...disabledBtn, background: mode === 'clues' ? COLORS.active : '#fff' }}
-          >
-            Clues &amp; paths
-          </button>
+    <div className="au-editor" ref={root}>
+      <div className="au-editor__head">
+        <h1 className="au-editor__title">{a.heading}</h1>
+        {notice}
+      </div>
+
+      <div className="au-editor__main">
+        <div className="au-bar" role="group" aria-label={a.modes}>
+          {modeButton('cells', a.cellsMode)}
+          {modeButton('clues', a.cluesMode)}
         </div>
-        <p style={{ margin: 0, fontSize: 13, color: '#555' }}>
-          {mode === 'cells'
-            ? 'Click a cell to toggle block / open.'
-            : selected
-              ? 'Click cells in order to build the answer path (first one next to the clue cell). Click the last cell again to remove it. Drag a clue to move it. Click an empty open cell to add another clue, or "+ clue" under this clue to put a second clue in the same cell.'
-              : 'Click an empty open cell to add a clue, or a clue cell (or one half of it) to edit it.'}
-        </p>
+        <p className="au-hint">{mode === 'cells' ? a.hintCells : selected ? a.hintSelected : a.hintIdle}</p>
         <EditorGrid
           draft={draft}
           rows={rows}
@@ -276,36 +282,34 @@ export default function BoardEditor({
           onMoveClue={moveClue}
           onAddSecondClue={addSecondClue}
         />
-        <p style={{ margin: 0, fontSize: 12, color: '#555' }}>
-          Drawn right-to-left like the solver: column 0 is the right edge.
-        </p>
       </div>
 
-      <div style={{ flex: '1 1 300px', maxWidth: 520, display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-          <label>
-            id{' '}
+      <div className="au-editor__side">
+        <div className="au-bar au-bar--end">
+          <label className="au-field">
+            {a.id}
             <input
               value={draft.id}
+              dir="ltr"
               disabled={readOnly}
               onChange={(e) => emit({ ...draft, id: e.target.value.trim() })}
-              style={{ ...INPUT, width: 110 }}
+              className="au-input au-input--short"
             />
           </label>
-          <label>
-            title{' '}
+          <label className="au-field au-field--grow">
+            {a.title}
             <input
               value={draft.title}
               dir="rtl"
               disabled={readOnly}
               onChange={(e) => emit({ ...draft, title: e.target.value.replace(/[\r\n]/g, ' ') })}
-              style={{ ...INPUT, width: 150 }}
+              className="au-input"
             />
           </label>
         </div>
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <SizeInput label="rows" value={rows} disabled={readOnly} onCommit={(n) => resize(n, cols)} />
-          <SizeInput label="cols" value={cols} disabled={readOnly} onCommit={(n) => resize(rows, n)} />
+        <div className="au-bar au-bar--end">
+          <SizeInput label={a.rows} value={rows} disabled={readOnly} onCommit={(n) => resize(n, cols)} />
+          <SizeInput label={a.cols} value={cols} disabled={readOnly} onCommit={(n) => resize(rows, n)} />
         </div>
 
         {selected && mode === 'clues' && (
@@ -325,9 +329,15 @@ export default function BoardEditor({
             onCommit={() => commit(sel)}
             onPick={(entry) => pick(sel, entry)}
             onClearPath={() => patch(sel, (p) => ({ ...p, path: [] }))}
-            onDelete={removeSelected}
+            onDelete={() => {
+              focusSelectedCell()
+              removeSelected()
+            }}
             onAddSecond={() => addSecondClue(selected.clueCellPos)}
-            onDone={() => setSel(null)}
+            onDone={() => {
+              focusSelectedCell()
+              setSel(null)
+            }}
           />
         )}
 

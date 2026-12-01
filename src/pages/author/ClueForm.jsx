@@ -3,9 +3,13 @@
 
 import { MAX_CLUES_PER_CELL } from '../../boardRender'
 import { filterClues } from '../../clueBankRules'
-import { BORDER, BUTTON, COLORS, INPUT } from './editorStyles'
+import { cx } from '../../cx'
+import { useAuthorCopy } from './authorCopy'
+import Msg from './Msg'
+import { BTN_GHOST } from './ui'
 
 function BankPicker({ bank, selected, query, onQueryChange, onPick }) {
+  const a = useAuthorCopy().form
   const len = selected.path.length
   const offered =
     len === 0
@@ -16,47 +20,33 @@ function BankPicker({ bank, selected, query, onQueryChange, onPick }) {
         )
   return (
     <details>
-      <summary style={{ cursor: 'pointer', fontSize: 13 }}>Pick from my clues</summary>
-      <input
-        type="search"
-        aria-label="Search my clues"
-        placeholder="search"
-        dir="rtl"
-        value={query}
-        onChange={(e) => onQueryChange(e.target.value)}
-        style={{ ...INPUT, width: '100%', margin: '6px 0' }}
-      />
-      {len === 0 ? (
-        <span style={{ fontSize: 12, color: '#555' }}>Draw the answer path first: clues are offered by length.</span>
-      ) : offered.length === 0 ? (
-        <span style={{ fontSize: 12, color: '#555' }}>No clues with {len} letters.</span>
-      ) : (
-        <ul
-          style={{
-            listStyle: 'none',
-            margin: 0,
-            padding: 0,
-            maxHeight: 160,
-            overflowY: 'auto',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 4,
-          }}
-        >
-          {offered.map((c) => (
-            <li key={c.id}>
-              <button
-                type="button"
-                onClick={() => onPick(c)}
-                dir="rtl"
-                style={{ ...BUTTON, width: '100%', textAlign: 'start' }}
-              >
-                {c.clue} · {c.answer}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      <summary className="au-summary">{a.pick}</summary>
+      <div className="au-picker">
+        <input
+          type="search"
+          aria-label={a.search}
+          placeholder={a.searchHint}
+          dir="rtl"
+          value={query}
+          onChange={(e) => onQueryChange(e.target.value)}
+          className="au-input"
+        />
+        {len === 0 ? (
+          <span className="au-hint">{a.needPath}</span>
+        ) : offered.length === 0 ? (
+          <span className="au-hint">{a.noneOfLength(len)}</span>
+        ) : (
+          <ul className="au-options">
+            {offered.map((c) => (
+              <li key={c.id}>
+                <button type="button" onClick={() => onPick(c)} dir="rtl" lang="he" className="au-option">
+                  {c.clue} · {c.answer}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </details>
   )
 }
@@ -81,47 +71,52 @@ export default function ClueForm({
   onAddSecond,
   onDone,
 }) {
+  const { form: a, clues } = useAuthorCopy()
   const letterCount = [...selected.snapshot.answer.replace(/\s/g, '')].length
-  const textField = (field, placeholder, ref) => (
-    <input
-      ref={ref}
-      value={selected.snapshot[field]}
-      dir="rtl"
-      lang="he"
-      placeholder={placeholder}
-      onChange={(e) => onEdit(field, e.target.value)}
-      onBlur={onCommit}
-      onKeyDown={(e) => e.key === 'Enter' && onCommit()}
-      style={INPUT}
-    />
+  const linked = selected.clueId != null
+  const textField = (field, ref) => (
+    <label className="au-field">
+      {clues[field]}
+      <input
+        ref={ref}
+        value={selected.snapshot[field]}
+        dir="rtl"
+        lang="he"
+        placeholder={a[field]}
+        onChange={(e) => onEdit(field, e.target.value)}
+        onBlur={onCommit}
+        onKeyDown={(e) => e.key === 'Enter' && onCommit()}
+        className="au-input au-input--board"
+      />
+    </label>
+  )
+  const action = (label, onClick) => (
+    <button type="button" onClick={onClick} className={BTN_GHOST}>
+      {label}
+    </button>
   )
   return (
-    <fieldset
-      disabled={readOnly}
-      style={{ border: BORDER, borderRadius: 6, display: 'flex', flexDirection: 'column', gap: 8 }}
-    >
+    <fieldset disabled={readOnly} className="au-fieldset">
       <legend>
-        Clue p{index + 1}
-        {sharedCell.length > 1 && ` · ${sharedCell.indexOf(index) + 1} of ${sharedCell.length} in cell`} · (
-        {selected.clueCellPos.r},{selected.clueCellPos.c})
+        {a.legend(index + 1)}
+        {sharedCell.length > 1 && ` · ${a.inCell(sharedCell.indexOf(index) + 1, sharedCell.length)}`} ·{' '}
+        <bdi dir="ltr">
+          ({selected.clueCellPos.r},{selected.clueCellPos.c})
+        </bdi>
       </legend>
-      {textField('clue', 'clue', inputRef)}
-      {textField('answer', 'answer')}
-      <span style={{ fontSize: 13, color: letterCount === selected.path.length ? '#2a7a2a' : '#b00020' }}>
-        {letterCount} letters / {selected.path.length} path cells
+      {textField('clue', inputRef)}
+      {textField('answer')}
+      <span className={cx('au-state', letterCount === selected.path.length ? 'au-state--ok' : 'au-state--bad')}>
+        {a.letters(letterCount, selected.path.length)}
       </span>
       {bank && onCommitClue && (
         <>
-          <span role="status" style={{ fontSize: 13, color: selected.clueId != null ? '#2a7a2a' : COLORS.needsPath }}>
-            {committing && selected.clueId == null
-              ? 'Saving to bank…'
-              : selected.clueId != null
-                ? 'from bank'
-                : 'not saved to bank'}
+          <span role="status" className={cx('au-state', linked && 'au-state--ok')}>
+            {committing && !linked ? a.saving : linked ? a.fromBank : a.notSaved}
           </span>
           {commitError && (
-            <span role="alert" style={{ fontSize: 13, color: '#b00020' }}>
-              {commitError}
+            <span role="alert" className="au-error">
+              <Msg m={commitError} />
             </span>
           )}
           <BankPicker
@@ -133,27 +128,13 @@ export default function ClueForm({
           />
         </>
       )}
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <button type="button" onClick={onClearPath} style={BUTTON}>
-          Clear path
-        </button>
-        <button type="button" onClick={onDelete} style={BUTTON}>
-          Delete clue
-        </button>
-        {sharedCell.length < MAX_CLUES_PER_CELL && (
-          <button type="button" onClick={onAddSecond} style={BUTTON}>
-            Add second clue here
-          </button>
-        )}
-        <button type="button" onClick={onDone} style={BUTTON}>
-          Done
-        </button>
+      <div className="au-bar">
+        {action(a.clearPath, onClearPath)}
+        {action(a.deleteClue, onDelete)}
+        {sharedCell.length < MAX_CLUES_PER_CELL && action(a.addSecond, onAddSecond)}
+        {action(a.done, onDone)}
       </div>
-      {sharedCell.length >= MAX_CLUES_PER_CELL && (
-        <span style={{ fontSize: 12, color: '#555' }}>
-          This cell holds two clues (the maximum). Click a half of the cell to switch between them.
-        </span>
-      )}
+      {sharedCell.length >= MAX_CLUES_PER_CELL && <span className="au-hint">{a.cellFull}</span>}
     </fieldset>
   )
 }

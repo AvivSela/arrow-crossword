@@ -10,25 +10,9 @@ import { validateBoard } from '../validateBoard'
 import { boardToSql, toBoardRow } from '../boardSql'
 import BoardEditor from './author/BoardEditor'
 import { blankCells } from './author/boardCells'
+import { BTN, BTN_GHOST } from './author/ui'
 
 const STORAGE_KEY = 'author:draft'
-
-const BUTTON = {
-  fontSize: 14,
-  padding: '4px 10px',
-  borderRadius: 6,
-  border: '1px solid #1a1a1a',
-  cursor: 'pointer',
-  color: '#1a1a1a',
-  background: '#fff',
-}
-const INPUT = {
-  fontSize: 16,
-  padding: '4px 8px',
-  borderRadius: 6,
-  border: '1px solid #1a1a1a',
-  boxSizing: 'border-box',
-}
 
 const newDraft = () => ({
   id: 'board-new',
@@ -125,24 +109,20 @@ export default function AuthorPage() {
     }
   }
 
+  // The shared editor follows the page language; this dev-only page's own controls stay English.
   return (
     <BoardEditor value={draft} onChange={setDraft}>
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <button
-          type="button"
-          onClick={copySql}
-          disabled={errors.length > 0}
-          style={{ ...BUTTON, opacity: errors.length ? 0.5 : 1, cursor: errors.length ? 'not-allowed' : 'pointer' }}
-        >
+      <div className="au-bar" lang="en" dir="ltr">
+        <button type="button" onClick={copySql} disabled={errors.length > 0} className={BTN}>
           Copy SQL
         </button>
-        <button type="button" onClick={exportJson} style={BUTTON}>
+        <button type="button" onClick={exportJson} className={BTN_GHOST}>
           Export JSON
         </button>
-        <button type="button" onClick={() => fileRef.current?.click()} style={BUTTON}>
+        <button type="button" onClick={() => fileRef.current?.click()} className={BTN_GHOST}>
           Import JSON
         </button>
-        <button type="button" onClick={startNew} style={BUTTON}>
+        <button type="button" onClick={startNew} className={BTN_GHOST}>
           New board
         </button>
         <input
@@ -157,17 +137,14 @@ export default function AuthorPage() {
         />
       </div>
       {message && (
-        <p role="status" style={{ margin: 0, fontSize: 13 }}>
+        <p role="status" lang="en" dir="ltr">
           {message}
         </p>
       )}
-      <textarea
-        readOnly
-        value={sql}
-        dir="ltr"
-        rows={14}
-        style={{ ...INPUT, fontFamily: 'monospace', fontSize: 12, width: '100%' }}
-      />
+      <label className="au-field" lang="en" dir="ltr">
+        SQL script
+        <textarea readOnly value={sql} dir="ltr" rows={14} className="au-input au-sql" />
+      </label>
     </BoardEditor>
   )
 }

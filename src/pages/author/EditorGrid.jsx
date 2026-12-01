@@ -1,49 +1,44 @@
 // The editor's grid: draws every cell (block, clue halves, answer, empty) right-to-left like the solver.
-// Presentational: all edits go out through the callbacks. Drag state lives here since only the grid uses it.
+// Presentational: all edits go out through the callbacks. Drag and keyboard-focus state live here since
+// only the grid uses them. The grid is one tab stop: arrows move between cells as seen on screen, and
+// Enter or Space does what a click on the cell does. Wide boards scroll sideways inside .au-gridscroll.
 
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { Arrow } from '../../components/Arrow'
 import { cellKey, getCellInfo, layoutClues, normalizeLetter } from '../../boardRender'
-import { BORDER, COLORS, GRID_WIDTH, MIN_SLOT_CELL } from './editorStyles'
+import { cx } from '../../cx'
+import { useAuthorCopy } from './authorCopy'
+
+// The "+ clue" slot is offered only while cells are big enough to tap it at the grid's usual 560px width.
+const GRID_WIDTH = 560
+const MIN_SLOT_CELL = 40
+
+// [row, column] steps. The grid is right-to-left, so the left arrow goes to the next column.
+const STEPS = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, 1], ArrowRight: [0, -1] }
+const clamp = (n, size) => Math.min(size - 1, Math.max(0, n))
 
 const idToIndex = (id) => Number(id.slice(1)) - 1
 
-const CellBox = ({ cellProps, style, children }) => (
-  // Grid cells are mouse-driven (props are spread, so jsx-a11y can't see the handlers). Q18 revisits.
-  <div {...cellProps} style={style}>
-    {children}
-  </div>
-)
+// Words for screen readers only. Cells and clues are named by their contents, so the visible text stays
+// part of each name; the grid itself announces the row and column.
+const Spoken = ({ children }) => <span className="au-sr">{children}</span>
 
-function ClueHalf({
-  pi,
-  n,
-  count,
-  placement: p,
-  isSel,
-  split,
-  side,
-  cellSize,
-  editable,
-  readOnly,
-  onSelect,
-  setDragging,
-}) {
+function ClueHalf({ pi, n, count, placement: p, isSel, editable, onSelect, setDragging }) {
+  const a = useAuthorCopy().grid
   const needsPath = p.path.length === 0
-  const select = (e) => {
-    if (!editable) return
-    e.stopPropagation()
-    onSelect(pi)
-  }
+  const text = p.snapshot.clue
   return (
-    // eslint-disable-next-line jsx-a11y/interactive-supports-focus -- tabIndex is intentionally unset when readOnly
+    // Not a tab stop: a click focuses the grid cell around it, and the grid handles its keys.
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/interactive-supports-focus
     <div
       role="button"
-      tabIndex={readOnly ? undefined : 0}
       aria-pressed={isSel}
-      aria-label={`Clue ${n + 1} of ${count}: ${p.snapshot.clue || 'empty'}${needsPath ? ' (needs path)' : ''}`}
-      title={p.snapshot.clue}
-      onClick={select}
+      title={text}
+      onClick={(e) => {
+        if (!editable) return
+        e.stopPropagation()
+        onSelect(pi)
+      }}
       draggable={editable}
       onDragStart={(e) => {
         e.dataTransfer.effectAllowed = 'move'
@@ -51,51 +46,30 @@ function ClueHalf({
         setDragging(pi)
       }}
       onDragEnd={() => setDragging(null)}
-      onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), select(e))}
-      style={{
-        flex: 1,
-        minWidth: 0,
-        minHeight: 0,
-        boxSizing: 'border-box',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        direction: 'rtl',
-        position: 'relative',
-        background: isSel ? COLORS.clueActive : needsPath ? COLORS.pending : undefined,
-        boxShadow: isSel && split ? `inset 0 0 0 2px ${COLORS.outline}` : undefined,
-        fontSize: `max(7px, calc(${cellSize} * ${split ? 0.17 : 0.22}))`,
-        lineHeight: split ? 1 : undefined,
-        textAlign: 'center',
-        overflow: 'hidden',
-        textOverflow: 'ellipsis',
-        padding: split ? 1 : 3,
-        color: p.snapshot.clue ? undefined : COLORS.placeholder,
-        fontStyle: p.snapshot.clue ? undefined : 'italic',
-        [side ? 'borderLeft' : 'borderTop']: n > 0 ? `1px solid ${COLORS.divider}` : undefined,
-      }}
+      className={cx('au-clue', needsPath && 'au-clue--pending', isSel && 'au-clue--active', !text && 'au-clue--empty')}
     >
-      {p.snapshot.clue || 'clue…'}
+      <Spoken>{a.clueOf(n + 1, count)} </Spoken>
+      {text || (
+        <>
+          <Spoken>{a.noText}</Spoken>
+          <span aria-hidden="true">{a.cluePlaceholder}</span>
+        </>
+      )}
       {needsPath && (
-        <span
-          style={{
-            position: 'absolute',
-            insetInlineEnd: 2,
-            bottom: 0,
-            fontSize: `max(6px, calc(${cellSize} * 0.11))`,
-            fontStyle: 'normal',
-            color: COLORS.needsPath,
-          }}
-        >
-          path?
-        </span>
+        <>
+          <Spoken> {a.needsPath}</Spoken>
+          <span aria-hidden="true" className="au-clue__nopath">
+            {a.pathMissing}
+          </span>
+        </>
       )}
     </div>
   )
 }
 
-function ClueCell({ r, c, here, info, ctx, base, cellProps }) {
-  const { draft, cols, readOnly, mode, sel, cellSize, onSelect, onAddSecondClue, setDragging } = ctx
+// The class and contents of a cell holding one or two clues.
+function clueCell({ r, c, here, info, ctx }) {
+  const { draft, cols, readOnly, mode, sel, copy, onSelect, onAddSecondClue, setDragging } = ctx
   // Pathless (pending) clues aren't in `analysis`, so only some of the cell's
   // clues may have arrow info; the rest are drawn as tinted halves without one.
   const arrows = new Map((info.type === 'clue' ? info.clues : []).map((cl) => [idToIndex(cl.placement.id), cl]))
@@ -107,105 +81,107 @@ function ClueCell({ r, c, here, info, ctx, base, cellProps }) {
     halves = laid.clues.map((cl) => ({ i: idToIndex(cl.placement.id), arrow: cl }))
   }
   // The "+ clue" slot sits under the selected clue when its cell has room for a second one.
-  const showSlot =
-    !readOnly && mode === 'clues' && halves.length === 1 && halves[0].i === sel && GRID_WIDTH / cols >= MIN_SLOT_CELL
-  if (showSlot) orientation = 'stacked'
-  const split = halves.length > 1 || showSlot
-  const side = orientation === 'side'
   const editable = !readOnly && mode === 'clues'
-  return (
-    <CellBox
-      cellProps={cellProps}
-      style={{
-        ...base,
-        background: COLORS.clue,
-        display: 'flex',
-        flexDirection: side ? 'row' : 'column',
-        direction: 'ltr',
-      }}
-    >
-      {halves.map(({ i: pi }, n) => (
-        <ClueHalf
-          key={pi}
-          pi={pi}
-          n={n}
-          count={halves.length}
-          placement={draft.placements[pi]}
-          isSel={pi === sel}
-          split={split}
-          side={side}
-          cellSize={cellSize}
-          editable={editable}
-          readOnly={readOnly}
-          onSelect={onSelect}
-          setDragging={setDragging}
-        />
-      ))}
-      {showSlot && (
-        <button
-          type="button"
-          aria-label="Add a second clue to this cell"
-          onClick={(e) => {
-            e.stopPropagation()
-            onAddSecondClue({ r, c })
-          }}
-          style={{
-            flex: '0 0 30%',
-            minHeight: 0,
-            boxSizing: 'border-box',
-            border: `1px dashed ${COLORS.slotText}`,
-            background: COLORS.slot,
-            color: COLORS.slotText,
-            fontSize: `max(7px, calc(${cellSize} * 0.15))`,
-            cursor: 'pointer',
-            padding: 0,
-            lineHeight: 1,
-          }}
-        >
-          + clue
-        </button>
-      )}
-      {halves.map(
-        ({ i: pi, arrow }, n) =>
-          arrow && (
-            <Arrow
-              key={pi}
-              entry={arrow.arrowDirection}
-              turn={arrow.turnDirection}
-              slot={n}
-              orientation={orientation}
-            />
-          )
-      )}
-    </CellBox>
-  )
+  const showSlot = editable && halves.length === 1 && halves[0].i === sel && GRID_WIDTH / cols >= MIN_SLOT_CELL
+  if (showSlot) orientation = 'stacked'
+
+  return {
+    kind: cx(
+      'au-cell--clue',
+      (halves.length > 1 || showSlot) && 'au-cell--split',
+      orientation === 'side' && 'au-cell--side'
+    ),
+    content: (
+      <>
+        {halves.map(({ i: pi }, n) => (
+          <ClueHalf
+            key={pi}
+            pi={pi}
+            n={n}
+            count={halves.length}
+            placement={draft.placements[pi]}
+            isSel={pi === sel}
+            editable={editable}
+            onSelect={onSelect}
+            setDragging={setDragging}
+          />
+        ))}
+        {showSlot && (
+          // Mouse and touch only; the keyboard has "Add second clue here" in the clue form.
+          <button
+            type="button"
+            tabIndex={-1}
+            onClick={(e) => {
+              e.stopPropagation()
+              onAddSecondClue({ r, c })
+            }}
+            className="au-slot"
+          >
+            <Spoken>{copy.slotLabel}</Spoken>
+            <span aria-hidden="true">{copy.slot}</span>
+          </button>
+        )}
+        {halves.map(
+          ({ i: pi, arrow }, n) =>
+            arrow && (
+              <Arrow
+                key={pi}
+                entry={arrow.arrowDirection}
+                turn={arrow.turnDirection}
+                slot={n}
+                orientation={orientation}
+              />
+            )
+        )}
+      </>
+    ),
+  }
 }
 
-function AnswerCell({ info, onPath, order, base, cellProps, cellSize }) {
-  const { placement, index } = info.entries[0]
+// What one cell is: its class and what is in it.
+function describeCell(r, c, ctx) {
+  const { draft, analysis, renderBoard, selPathOrder, cluesAt, copy } = ctx
+  if (draft.cells[r][c].role === 'block') return { kind: 'au-cell--block', content: <Spoken>{copy.block}</Spoken> }
+
+  const info = analysis ? getCellInfo(renderBoard, analysis, r, c, { rtl: true }) : { type: 'empty' }
+  const here = cluesAt(r, c)
+  if (here.length > 0) return clueCell({ r, c, here, info, ctx })
+
+  const order = selPathOrder.get(cellKey(r, c))
+  const onPath = order !== undefined
+  const step = onPath && (
+    <>
+      <span aria-hidden="true" className="au-order">
+        {order}
+      </span>
+      <Spoken>, {copy.pathStep(order)}</Spoken>
+    </>
+  )
+  if (info.type !== 'answer')
+    return {
+      kind: onPath && 'au-cell--path',
+      content: (
+        <>
+          <Spoken>{copy.empty}</Spoken>
+          {step}
+        </>
+      ),
+    }
+
   // Cells hold the regular letter (a crossing may sit mid-word in another answer).
+  const { placement, index } = info.entries[0]
   const raw = [...placement.snapshot.answer][index] ?? ''
   const letter = normalizeLetter(raw) ?? raw
-  return (
-    <CellBox
-      cellProps={cellProps}
-      style={{
-        ...base,
-        background: onPath ? COLORS.path : '#fff',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        fontSize: `calc(${cellSize} * 0.5)`,
-      }}
-    >
-      {letter}
-      {onPath && (
-        <span style={{ position: 'absolute', left: '6%', top: '2%', fontSize: '0.3em', color: '#7a7a7a' }}>
-          {order}
-        </span>
-      )}
-    </CellBox>
-  )
+  return {
+    kind: cx('au-cell--answer', onPath && 'au-cell--path'),
+    content: (
+      <>
+        <Spoken>{letter ? copy.letter : copy.noLetter} </Spoken>
+        {letter}
+        {step}
+      </>
+    ),
+  }
 }
 
 export default function EditorGrid({
@@ -225,10 +201,48 @@ export default function EditorGrid({
   onMoveClue,
   onAddSecondClue,
 }) {
+  const copy = useAuthorCopy().grid
+  const keysId = useId()
   // Drag a clue to another cell (see canDrop/onMoveClue in the editor for the rules).
   const [dragging, setDragging] = useState(null)
-  const cellSize = `calc(100cqw / ${cols})`
-  const ctx = { draft, cols, readOnly, mode, sel, cellSize, onSelect, onAddSecondClue, setDragging }
+  // The one cell in the tab order; it follows focus.
+  const [active, setActive] = useState({ r: 0, c: 0 })
+  const at = { r: clamp(active.r, rows), c: clamp(active.c, cols) }
+
+  // Focus stays on the cell while Enter switches between its two clues, so say which one is selected.
+  const selected = draft.placements[sel]
+  const inCell = selected ? cluesAt(selected.clueCellPos.r, selected.clueCellPos.c) : []
+
+  const ctx = {
+    draft,
+    cols,
+    readOnly,
+    mode,
+    sel,
+    analysis,
+    renderBoard,
+    selPathOrder,
+    cluesAt,
+    copy,
+    onSelect,
+    onAddSecondClue,
+    setDragging,
+  }
+
+  function onKeyDown(e) {
+    const cell = e.target.closest('[data-cell]')
+    if (!cell || e.altKey || e.ctrlKey || e.metaKey) return
+    const [r, c] = cell.dataset.cell.split('-').map(Number)
+    const step = { ...STEPS, Home: [0, -cols], End: [0, cols] }[e.key]
+    if (step) {
+      e.preventDefault()
+      const next = `${clamp(r + step[0], rows)}-${clamp(c + step[1], cols)}`
+      e.currentTarget.querySelector(`[data-cell="${next}"]`).focus()
+    } else if ((e.key === 'Enter' || e.key === ' ') && e.target === cell) {
+      e.preventDefault()
+      if (!readOnly) onCellClick(r, c)
+    }
+  }
 
   const dropProps = (r, c) =>
     readOnly || mode !== 'clues'
@@ -247,60 +261,52 @@ export default function EditorGrid({
           },
         }
 
+  // One element per position whatever it holds, so focus stays put when a cell changes kind.
   const renderCell = (r, c) => {
-    const k = cellKey(r, c)
-    const base = {
-      aspectRatio: '1',
-      minWidth: 0,
-      boxSizing: 'border-box',
-      borderLeft: BORDER,
-      borderBottom: BORDER,
-      cursor: readOnly ? 'default' : 'pointer',
-      position: 'relative',
-    }
+    const { kind, content } = describeCell(r, c, ctx)
     const cellProps = { onClick: readOnly ? undefined : () => onCellClick(r, c), ...dropProps(r, c) }
-
-    if (draft.cells[r][c].role === 'block')
-      return <CellBox key={`${r}-${c}`} cellProps={cellProps} style={{ ...base, background: '#111' }} />
-
-    const info = analysis ? getCellInfo(renderBoard, analysis, r, c, { rtl: true }) : { type: 'empty' }
-    const here = cluesAt(r, c)
-    if (here.length > 0)
-      return (
-        <ClueCell key={`${r}-${c}`} r={r} c={c} here={here} info={info} ctx={ctx} base={base} cellProps={cellProps} />
-      )
-
-    const onPath = selPathOrder.has(k)
-    if (info.type === 'answer')
-      return (
-        <AnswerCell
-          key={`${r}-${c}`}
-          info={info}
-          onPath={onPath}
-          order={selPathOrder.get(k)}
-          base={base}
-          cellProps={cellProps}
-          cellSize={cellSize}
-        />
-      )
     return (
-      <CellBox key={`${r}-${c}`} cellProps={cellProps} style={{ ...base, background: onPath ? COLORS.path : '#fff' }} />
+      <div
+        key={c}
+        role="gridcell"
+        data-cell={`${r}-${c}`}
+        tabIndex={r === at.r && c === at.c ? 0 : -1}
+        className={cx('au-cell', kind)}
+        onFocus={() => setActive({ r, c })}
+        {...cellProps}
+      >
+        {content}
+      </div>
     )
   }
 
   return (
-    <div style={{ position: 'relative', width: 'min(100%, 560px)', containerType: 'inline-size', userSelect: 'none' }}>
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
-          direction: 'rtl',
-          borderTop: BORDER,
-          borderRight: BORDER,
-        }}
-      >
-        {Array.from({ length: rows }).map((_, r) => Array.from({ length: cols }).map((_, c) => renderCell(r, c)))}
+    <div>
+      <div className="au-gridscroll" dir="rtl">
+        <div className="au-gridframe" style={{ '--cols': cols }}>
+          {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- the cells hold the focus (roving tabindex) */}
+          <div
+            role="grid"
+            aria-label={copy.label}
+            aria-describedby={keysId}
+            aria-readonly={readOnly}
+            className="au-grid"
+            onKeyDown={onKeyDown}
+          >
+            {Array.from({ length: rows }, (_, r) => (
+              <div role="row" key={r} className="au-gridrow">
+                {Array.from({ length: cols }, (_, c) => renderCell(r, c))}
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
+      <p className="au-sr" aria-live="polite">
+        {selected && copy.selected(sel + 1, inCell.indexOf(sel) + 1, inCell.length)}
+      </p>
+      <p id={keysId} className="au-hint">
+        {copy.note}
+      </p>
     </div>
   )
 }

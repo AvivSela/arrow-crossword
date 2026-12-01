@@ -10,8 +10,10 @@ import {
   MAX_CLUE_LENGTH,
   MAX_ANSWER_LENGTH,
 } from './clueBankRules.js'
+import en from './copy/author.en.js'
+import he from './copy/author.he.js'
 import { sectionFor } from './sectionColor.js'
-import { insertErrorMessage, watchWrite } from './supabaseErrors.js'
+import { isBoardLimit, watchWrite } from './supabaseErrors.js'
 import { cx } from './cx.js'
 
 describe('checkClue', () => {
@@ -54,6 +56,24 @@ describe('checkClueInput', () => {
   })
 })
 
+describe('clue problem reasons', () => {
+  const problems = [
+    checkClue(''),
+    checkClue('א'.repeat(MAX_CLUE_LENGTH + 1)),
+    checkClue('רמז\u0007'),
+    checkAnswer(''),
+    checkAnswer('א'.repeat(MAX_ANSWER_LENGTH + 1)),
+    checkAnswer('abc'),
+  ]
+  it('gives each problem its own code', () => expect(new Set(problems.map((p) => p.reason)).size).toBe(6))
+  it('has the same words in the English copy and a Hebrew translation', () => {
+    for (const { error, reason } of problems) {
+      expect(en.messages[reason]).toBe(error)
+      expect(he.messages[reason]).toMatch(/[א-ת]/)
+    }
+  })
+})
+
 describe('filterClues / pairKey', () => {
   const rows = [
     { clue: 'Sun', answer: 'שמש' },
@@ -84,11 +104,13 @@ describe('sectionFor', () => {
   })
 })
 
-describe('insertErrorMessage', () => {
-  it('maps the quota code', () => expect(insertErrorMessage({ code: '54000' })).toMatch(/limit of 50 boards/))
-  it('maps a board-limit message', () =>
-    expect(insertErrorMessage({ message: 'Board Limit reached' })).toMatch(/limit/))
-  it('passes other messages through', () => expect(insertErrorMessage({ message: 'boom' })).toBe('boom'))
+describe('isBoardLimit', () => {
+  it('matches the quota code', () => expect(isBoardLimit({ code: '54000' })).toBe(true))
+  it('matches a board-limit message', () => expect(isBoardLimit({ message: 'Board Limit reached' })).toBe(true))
+  it('rejects other errors', () => {
+    expect(isBoardLimit({ message: 'boom' })).toBe(false)
+    expect(isBoardLimit({})).toBe(false)
+  })
 })
 
 describe('watchWrite', () => {

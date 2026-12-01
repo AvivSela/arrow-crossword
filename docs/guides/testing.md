@@ -12,7 +12,7 @@ There is no single test runner. The repo has four kinds of checks; each is trigg
 
 ## 1. End-to-end tests (Playwright)
 
-Cover the `/author` auth flow (sign-in guard, boards list, New board, Delete, Sign out) with a fake session and stubbed Supabase responses. No Google, real user or network is involved, and the app never sees your `.env`.
+Cover the public pages, the solver and the author area (auth guard, boards list, clue bank, board editor) with stubbed Supabase responses; the author specs use a fake session. `author-pages.spec.js` and `author-editor.spec.js` check each author page in Hebrew and English, including axe and a 320px width check (`e2e/helpers/a11y.js`; set the language with its `setLang`, as specs that select English text do). No Google, real user or network is involved, and the app never sees your `.env`.
 
 One-time setup on a new machine:
 

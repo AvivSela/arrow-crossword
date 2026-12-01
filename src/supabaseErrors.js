@@ -1,11 +1,7 @@
 // Shared handling for Supabase errors, so a failed call is never silent.
 
-export function insertErrorMessage(e) {
-  if (e.code === '54000' || /board limit/i.test(e.message ?? '')) {
-    return 'You have reached the limit of 50 boards. Delete a draft to make room.'
-  }
-  return e.message
-}
+// The database refused a new board: this author already has as many as it allows.
+export const isBoardLimit = (e) => e.code === '54000' || /board limit/i.test(e.message ?? '')
 
 // Runs a Supabase write (a thenable builder or promise), logs a failure with its name, and calls
 // `onError(error)` for both a returned error and a rejection (e.g. the network went away), or

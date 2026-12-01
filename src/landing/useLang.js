@@ -13,7 +13,7 @@ function initialLang() {
   }
 }
 
-// Language shared by the site pages and the game screen (Hebrew default, remembered in localStorage).
+// Language shared by every page in the site frame (Hebrew default, remembered in localStorage).
 export function useLang() {
   const [lang, setLang] = useState(initialLang)
 
@@ -30,7 +30,7 @@ export function useLang() {
   const t = COPY[lang]
 
   // Keep <html lang dir> in step with the page language (screen readers, hyphenation, form controls).
-  // The app's other routes expect the static <html lang="he"> without dir, so restore it on leave.
+  // Restore the static <html lang="he"> (no dir) on leave, e.g. while a lazy page is still loading.
   useEffect(() => {
     const root = document.documentElement
     const prev = { lang: root.getAttribute('lang'), dir: root.getAttribute('dir') }

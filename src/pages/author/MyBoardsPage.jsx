@@ -7,72 +7,64 @@ import { useAuth } from '../../auth/useAuth'
 import { supabase } from '../../supabaseClient'
 import { MAX_SIZE } from '../../boardRender'
 import { blankCells } from './boardCells'
-import { Message } from '../Message'
+import { LoadError, Loading } from '../Message'
+import { useAuthorCopy } from './authorCopy'
 import { forkBoard } from './boardActions'
-import { insertErrorMessage } from '../../supabaseErrors'
-
-const BUTTON = {
-  fontSize: 14,
-  padding: '4px 10px',
-  borderRadius: 6,
-  border: '1px solid #1a1a1a',
-  cursor: 'pointer',
-  color: '#1a1a1a',
-  background: '#fff',
-}
-const BIG_BUTTON = { fontSize: 16, minHeight: 44, padding: '0 20px' }
-const INPUT = {
-  fontSize: 16,
-  padding: '4px 8px',
-  borderRadius: 6,
-  border: '1px solid #1a1a1a',
-  boxSizing: 'border-box',
-}
+import { insertMessage, toMessage } from './messages'
+import Msg from './Msg'
+import { useReturnFocus } from './useReturnFocus'
+import { BTN, BTN_GHOST } from './ui'
+import { cx } from '../../cx'
 
 const clampSize = (n) => Math.min(MAX_SIZE, Math.max(1, Math.round(n) || 1))
 
-function relativeTime(iso) {
-  const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000)
-  if (s < 60) return 'just now'
-  const units = [
-    ['day', 86400],
-    ['hour', 3600],
-    ['minute', 60],
-  ]
-  for (const [name, size] of units) {
-    if (s >= size) {
-      const n = Math.floor(s / size)
-      return `${n} ${name}${n === 1 ? '' : 's'} ago`
-    }
-  }
+const UNITS = [
+  ['day', 86400],
+  ['hour', 3600],
+  ['minute', 60],
+]
+
+const startOfDay = (time) => new Date(time).setHours(0, 0, 0, 0)
+
+function relativeTime(iso, { lang, boards }) {
+  const s = (Date.now() - new Date(iso).getTime()) / 1000
+  const unit = UNITS.find(([, size]) => s >= size)
+  if (!unit) return boards.justNow
+  const [name, size] = unit
+  // Days are counted on the calendar, so "yesterday" is never two days back.
+  const count =
+    name === 'day' ? Math.round((startOfDay(Date.now()) - startOfDay(iso)) / (size * 1000)) : Math.floor(s / size)
+  // 'auto' reads naturally in Hebrew; with 'always' one hour comes out as "לפני שעה (1)".
+  return new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }).format(-count, name)
 }
 
 function NewBoardForm({ onCancel }) {
   const navigate = useNavigate()
+  const a = useAuthorCopy()
   const [title, setTitle] = useState('')
   const [rows, setRows] = useState(5)
   const [cols, setCols] = useState(5)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState(null)
 
   async function create(e) {
     e.preventDefault()
     const t = title.trim()
     if (!t) {
-      setError('Enter a title.')
+      setError({ key: 'titleRequired' })
       return
     }
     const r = clampSize(rows)
     const c = clampSize(cols)
     setBusy(true)
-    setError('')
+    setError(null)
     const { data, error: err } = await supabase
       .from('boards')
       .insert({ title: t, rows: r, cols: c, cells: blankCells(r, c), placements: [] })
       .select('id')
       .single()
     if (err) {
-      setError(insertErrorMessage(err))
+      setError(insertMessage(err))
       setBusy(false)
     } else {
       navigate(`/author/${data.id}`)
@@ -80,70 +72,76 @@ function NewBoardForm({ onCancel }) {
   }
 
   const size = (label, value, set) => (
-    <label>
-      {label}{' '}
+    <label className="au-field">
+      {label}
       <input
         type="number"
         min={1}
         max={MAX_SIZE}
         value={value}
         disabled={busy}
-        style={{ ...INPUT, width: 64 }}
+        className="au-input au-input--num"
         onChange={(e) => set(e.target.value === '' ? '' : Number(e.target.value))}
       />
     </label>
   )
 
   return (
-    <form
-      onSubmit={create}
-      style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', margin: '12px 0' }}
-    >
-      <input
-        value={title}
-        disabled={busy}
-        placeholder="Title"
-        maxLength={100}
-        dir="auto"
-        aria-label="Title"
-        onChange={(e) => setTitle(e.target.value)}
-        style={{ ...INPUT, flex: '1 1 160px' }}
-      />
-      {size('Rows', rows, setRows)}
-      {size('Cols', cols, setCols)}
-      <button type="submit" disabled={busy} style={BUTTON}>
-        Create
-      </button>
-      <button type="button" disabled={busy} onClick={onCancel} style={BUTTON}>
-        Cancel
-      </button>
+    <form onSubmit={create} className="lp-card au-form">
+      <label className="au-field au-field--grow">
+        {a.boards.form.title}
+        <input
+          value={title}
+          disabled={busy}
+          maxLength={100}
+          dir="auto"
+          // eslint-disable-next-line jsx-a11y/no-autofocus -- the form opens on a user click; focus is the expected result
+          autoFocus
+          onChange={(e) => setTitle(e.target.value)}
+          className="au-input"
+        />
+      </label>
+      {size(a.boards.form.rows, rows, setRows)}
+      {size(a.boards.form.cols, cols, setCols)}
+      <div className="au-bar">
+        <button type="submit" disabled={busy} className={BTN}>
+          {a.boards.form.create}
+        </button>
+        <button type="button" disabled={busy} onClick={onCancel} className={BTN_GHOST}>
+          {a.cancel}
+        </button>
+      </div>
       {error && (
-        <span role="alert" style={{ flexBasis: '100%' }}>
-          {error}
-        </span>
+        <p role="alert" className="au-error">
+          <Msg m={error} />
+        </p>
       )}
     </form>
   )
 }
 
-function Badges({ board }) {
-  const text = board.status === 'published' ? `published, ${board.listed ? 'listed' : 'unlisted'}` : board.status
-  return <span style={{ fontSize: 12, border: '1px solid #1a1a1a', borderRadius: 10, padding: '1px 8px' }}>{text}</span>
+function Badge({ board }) {
+  const a = useAuthorCopy()
+  const published = board.status === 'published'
+  const key = published ? (board.listed ? 'publishedListed' : 'publishedUnlisted') : board.status
+  return <span className={cx('au-badge', published && 'au-badge--published')}>{a.boards.status[key] ?? key}</span>
 }
 
 function BoardRow({ board, onDeleted }) {
   const navigate = useNavigate()
+  const a = useAuthorCopy()
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState(null)
+  const deleteButton = useReturnFocus(confirming)
 
   async function remove() {
     setBusy(true)
-    setError('')
+    setError(null)
     // RLS turns a refused delete into zero rows rather than an error, so ask for the row back.
     const { data, error: e } = await supabase.from('boards').delete().eq('id', board.id).select('id')
-    if (e) setError(e.message)
-    else if (!data?.length) setError('Could not delete this board.')
+    if (e) setError(toMessage(e))
+    else if (!data?.length) setError({ key: 'deleteFailed' })
     else {
       onDeleted(board.id)
       return
@@ -153,7 +151,7 @@ function BoardRow({ board, onDeleted }) {
 
   async function fork() {
     setBusy(true)
-    setError('')
+    setError(null)
     const result = await forkBoard(board.id)
     if (result.error) {
       setError(result.error)
@@ -162,59 +160,59 @@ function BoardRow({ board, onDeleted }) {
   }
 
   return (
-    <li
-      style={{
-        display: 'flex',
-        flexWrap: 'wrap',
-        gap: 8,
-        alignItems: 'center',
-        padding: '8px 0',
-        borderBottom: '1px solid #ddd',
-      }}
-    >
-      <Link to={`/author/${board.id}`} dir="auto" style={{ flex: '1 1 160px', fontWeight: 600 }}>
-        {board.title || '(untitled)'}
+    <li className="lp-card au-row">
+      <Link to={`/author/${board.id}`} className="au-row__title">
+        <bdi>{board.title || a.boards.untitled}</bdi>
       </Link>
-      <span>
+      <bdi className="au-meta">
         {board.rows}×{board.cols}
-      </span>
-      <Badges board={board} />
-      <span style={{ fontSize: 13 }}>{relativeTime(board.updated_at)}</span>
+      </bdi>
+      <Badge board={board} />
+      <span className="au-meta">{relativeTime(board.updated_at, a)}</span>
       {board.status === 'draft' &&
         (confirming ? (
-          <span>
-            Delete this draft?{' '}
-            <button onClick={remove} disabled={busy} style={BUTTON}>
-              Delete
-            </button>{' '}
-            <button onClick={() => setConfirming(false)} disabled={busy} style={BUTTON}>
-              Cancel
+          <span className="au-confirm">
+            <span>{a.boards.confirmDelete}</span>
+            <button type="button" onClick={remove} disabled={busy} className={BTN}>
+              {a.boards.delete}
+            </button>
+            <button
+              type="button"
+              // eslint-disable-next-line jsx-a11y/no-autofocus -- the confirmation opens on a user click; focus the safe choice
+              autoFocus
+              onClick={() => setConfirming(false)}
+              disabled={busy}
+              className={BTN_GHOST}
+            >
+              {a.cancel}
             </button>
           </span>
         ) : (
-          <button onClick={() => setConfirming(true)} style={BUTTON}>
-            Delete
+          <button type="button" ref={deleteButton} onClick={() => setConfirming(true)} className={BTN_GHOST}>
+            {a.boards.delete}
           </button>
         ))}
       {board.status === 'published' && (
-        <button onClick={fork} disabled={busy} style={BUTTON}>
-          Fork
+        <button type="button" onClick={fork} disabled={busy} className={BTN_GHOST}>
+          {a.boards.fork}
         </button>
       )}
       {error && (
-        <span role="alert" style={{ flexBasis: '100%' }}>
-          {error}
-        </span>
+        <p role="alert" className="au-error">
+          <Msg m={error} />
+        </p>
       )}
     </li>
   )
 }
 
-export default function MyBoardsPage({ localEditorLink }) {
+export default function MyBoardsPage({ localEditor }) {
   const { user, signOut } = useAuth()
+  const a = useAuthorCopy()
   const [boards, setBoards] = useState(null)
-  const [error, setError] = useState('')
+  const [error, setError] = useState(null)
   const [creating, setCreating] = useState(false)
+  const newButton = useReturnFocus(creating)
 
   useEffect(() => {
     let active = true
@@ -225,47 +223,52 @@ export default function MyBoardsPage({ localEditorLink }) {
       .order('updated_at', { ascending: false })
       .then(({ data, error: e }) => {
         if (!active) return
-        if (e) setError(e.message)
+        if (e) setError({ detail: e.message })
         else setBoards(data)
       })
-      .catch((e) => active && setError(e.message ?? "Couldn't load your boards."))
+      .catch((e) => active && setError({ detail: e.message }))
     return () => {
       active = false
     }
   }, [user.id])
 
-  if (error) return <Message retry>{error}</Message>
-  if (!boards) return <Message>Loading…</Message>
+  if (error) return <LoadError title={a.boards.loadError} detail={error.detail} />
+  if (!boards) return <Loading />
 
   return (
-    <div style={{ padding: 16 }}>
-      <h1>My boards</h1>
-      <p>Signed in as {user.email}</p>
-      <p>
-        <Link to="/author/clues">My clues</Link>
-      </p>
-      {creating ? (
-        <NewBoardForm onCancel={() => setCreating(false)} />
-      ) : (
-        <p>
-          <button onClick={() => setCreating(true)} style={BIG_BUTTON}>
-            New board
-          </button>
+    <section className="lp-intro lp-section">
+      <h1 className="lp-title lp-title--block">{a.boards.title}</h1>
+      <div className="au-stack">
+        <p className="au-meta">
+          {a.boards.signedInAs} <bdi>{user.email}</bdi>
         </p>
-      )}
-      {boards.length === 0 ? (
-        <p>No boards yet. Create your first one.</p>
-      ) : (
-        <ul style={{ listStyle: 'none', padding: 0 }}>
-          {boards.map((b) => (
-            <BoardRow key={b.id} board={b} onDeleted={(id) => setBoards((bs) => bs.filter((x) => x.id !== id))} />
-          ))}
-        </ul>
-      )}
-      {localEditorLink}
-      <button onClick={signOut} style={BIG_BUTTON}>
-        Sign out
-      </button>
-    </div>
+        <div className="au-bar">
+          {!creating && (
+            <button type="button" ref={newButton} onClick={() => setCreating(true)} className={BTN}>
+              {a.boards.newBoard}
+            </button>
+          )}
+          <Link to="/author/clues" className={BTN_GHOST}>
+            {a.boards.cluesLink}
+          </Link>
+        </div>
+        {creating && <NewBoardForm onCancel={() => setCreating(false)} />}
+        {boards.length === 0 ? (
+          <p>{a.boards.empty}</p>
+        ) : (
+          <ul className="au-list">
+            {boards.map((b) => (
+              <BoardRow key={b.id} board={b} onDeleted={(id) => setBoards((bs) => bs.filter((x) => x.id !== id))} />
+            ))}
+          </ul>
+        )}
+        <div className="au-bar">
+          {localEditor && <Link to="/author/local">{a.boards.localEditor}</Link>}
+          <button type="button" onClick={signOut} className="lp-link-btn">
+            {a.boards.signOut}
+          </button>
+        </div>
+      </div>
+    </section>
   )
 }

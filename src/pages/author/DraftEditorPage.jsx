@@ -6,37 +6,33 @@
 // (`author:draft:${id}`) as a safety net for failed saves and closed tabs.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../../supabaseClient'
 import { useAuth } from '../../auth/useAuth'
 import { fromRow, toRow } from '../../boardDrafts'
 import { findOrCreateClue, listAllForResolution } from '../../clueBank'
 import { validateBoard } from '../../validateBoard'
 import { boardToSql, toBoardRow } from '../../boardSql'
-import { Message, NotFound } from '../Message'
+import { LoadError, Loading, NotFound } from '../Message'
+import { useAuthorCopy } from './authorCopy'
 import BoardEditor from './BoardEditor'
 import { forkBoard } from './boardActions'
+import { toMessage } from './messages'
+import Msg from './Msg'
+import { useReturnFocus } from './useReturnFocus'
+import { BTN, BTN_GHOST } from './ui'
 
 const SAVE_DELAY = 1500
 const RETRY_BASE = 2000
 const RETRY_MAX = 30000
 
-const BUTTON = {
-  fontSize: 14,
-  padding: '4px 10px',
-  borderRadius: 6,
-  border: '1px solid #1a1a1a',
-  cursor: 'pointer',
-  color: '#1a1a1a',
-  background: '#fff',
-}
-const INPUT = {
-  fontSize: 16,
-  padding: '4px 8px',
-  borderRadius: 6,
-  border: '1px solid #1a1a1a',
-  boxSizing: 'border-box',
-}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+
+// Per board id, shared by editor instances: the last save of a closing editor, which the next load waits for
+// so it doesn't read a row that is about to change; and the editor that may still write the draft (none
+// while a board is loading).
+const closing = new Map()
+const owner = new Map()
 
 const localKey = (id) => `author:draft:${id}`
 // toRow omits a pending placement's text, so compare the working snapshots as well.
@@ -53,9 +49,13 @@ function readLocal(id) {
   }
 }
 
-function writeLocal(id, draft, dirty) {
+// Text the row cannot hold (a clue not yet in the bank): only the local copy keeps it.
+const hasPendingText = (d) => d.placements.some((p) => p.clueId == null && (p.snapshot.clue || p.snapshot.answer))
+
+// `base` is the `updated_at` of the saved row the draft was edited from.
+function writeLocal(id, draft, dirty, base) {
   try {
-    localStorage.setItem(localKey(id), JSON.stringify({ draft, dirty }))
+    localStorage.setItem(localKey(id), JSON.stringify({ draft, dirty, base }))
   } catch {
     // storage blocked: the server copy is still the source of truth
   }
@@ -68,12 +68,15 @@ export default function DraftEditorPage() {
 }
 
 function Loader({ boardId }) {
+  const a = useAuthorCopy()
   const [state, setState] = useState({ phase: 'loading' }) // loading | missing | error | ready
   const [loadKey, setLoadKey] = useState(0)
 
   useEffect(() => {
     let active = true
-    Promise.all([supabase.from('boards').select('*').eq('id', boardId).single(), listAllForResolution()])
+    owner.delete(boardId) // from here on, a closed editor's late clue-bank save is dropped, not raced
+    Promise.resolve(closing.get(boardId))
+      .then(() => Promise.all([supabase.from('boards').select('*').eq('id', boardId).single(), listAllForResolution()]))
       .then(([board, bank]) => {
         if (!active) return
         if (board.error?.code === 'PGRST116')
@@ -87,10 +90,9 @@ function Loader({ boardId }) {
     }
   }, [boardId, loadKey])
 
-  if (state.phase === 'loading') return <Message>Loading…</Message>
-  if (state.phase === 'missing')
-    return <NotFound message="Board not found." action={{ to: '/author', label: 'My boards' }} />
-  if (state.phase === 'error') return <Message retry>Couldn't load the board.</Message>
+  if (state.phase === 'loading') return <Loading />
+  if (state.phase === 'missing') return <NotFound board />
+  if (state.phase === 'error') return <LoadError title={a.editor.loadError} toBoards />
   return (
     <Editor
       key={`${boardId}:${loadKey}`}
@@ -104,14 +106,56 @@ function Loader({ boardId }) {
   )
 }
 
-const STATUS_TEXT = {
-  saved: 'Saved',
-  saving: 'Saving…',
-  retrying: 'Offline: retrying…',
-  error: 'Save rejected',
+// Above the grid: the way back, edits found in this browser, and the save state or the conflict warning.
+function DraftNotice(props) {
+  const { readOnly, restorable, onRestore, onDiscard, status, detail, onReload, onOverwrite, overwriteFailed } = props
+  const a = useAuthorCopy()
+  const e = a.editor
+  return (
+    <>
+      <Link to="/author" className="au-back">
+        {a.backToBoards}
+      </Link>
+      {!readOnly && restorable && (
+        <div role="alert" className="au-banner">
+          <span>{e.restorable}</span>
+          <button type="button" onClick={onRestore} className={BTN}>
+            {e.restore}
+          </button>
+          <button type="button" onClick={onDiscard} className={BTN_GHOST}>
+            {e.discard}
+          </button>
+        </div>
+      )}
+      {!readOnly &&
+        (status === 'conflict' ? (
+          <div role="alert" className="au-banner au-banner--warn">
+            <span>{e.conflict}</span>
+            <button type="button" onClick={onReload} className={BTN}>
+              {e.reload}
+            </button>
+            <button type="button" onClick={onOverwrite} className={BTN_GHOST}>
+              {e.overwrite}
+            </button>
+            {overwriteFailed && <span className="au-error">{a.messages.rereadFailed}</span>}
+          </div>
+        ) : (
+          <p role="status" className="au-savestate">
+            {e.status[status]}
+            {status === 'error' && detail && (
+              <>
+                : <Msg m={{ raw: detail }} />
+              </>
+            )}
+          </p>
+        ))}
+    </>
+  )
 }
 
 function Editor({ row, initialBank, onReload }) {
+  const a = useAuthorCopy()
+  const e = a.editor
   const id = row.id
   const readOnly = row.status !== 'draft'
   const { user } = useAuth()
@@ -126,13 +170,15 @@ function Editor({ row, initialBank, onReload }) {
   const [restorable, setRestorable] = useState(() => {
     if (readOnly) return null
     const local = readLocal(id)
-    return local?.dirty && !sameContent(local.draft, serverDraft) ? local.draft : null
+    return local?.dirty && !sameContent(local.draft, serverDraft) ? local : null
   })
   const [draft, setDraft] = useState(serverDraft)
   const [status, setStatus] = useState('saved') // saved | saving | retrying | error | conflict
   const [detail, setDetail] = useState('')
-  const [message, setMessage] = useState('')
+  const [message, setMessage] = useState(null)
+  const [overwriteFailed, setOverwriteFailed] = useState(false)
   const [confirmingPublish, setConfirmingPublish] = useState(false)
+  const publishButton = useReturnFocus(confirmingPublish)
   const [publishing, setPublishing] = useState(false)
   const [refreshing, setRefreshing] = useState('')
 
@@ -155,6 +201,7 @@ function Editor({ row, initialBank, onReload }) {
   const failures = useRef(0)
   const halted = useRef(false) // conflict: no autosave until the author decides
   const dirty = useRef(false)
+  const left = useRef(false) // the editor is closed: no more retries or debounce
 
   const saveRef = useRef(null) // lets save() reschedule itself
   const save = useCallback(async () => {
@@ -170,6 +217,7 @@ function Editor({ row, initialBank, onReload }) {
       .eq('updated_at', loadedAt.current)
       .select('updated_at')
     inFlight.current = false
+    if (halted.current) return // an older local copy was restored meanwhile: the author decides what to save
 
     if (error) {
       // No error code means the request never reached the server (offline): keep retrying.
@@ -181,6 +229,7 @@ function Editor({ row, initialBank, onReload }) {
       } else {
         failures.current += 1
         setStatus('retrying')
+        if (left.current) return // the local copy is offered for restore on return
         timer.current = setTimeout(
           () => saveRef.current(),
           Math.min(RETRY_BASE * 2 ** (failures.current - 1), RETRY_MAX)
@@ -195,53 +244,62 @@ function Editor({ row, initialBank, onReload }) {
     }
     failures.current = 0
     loadedAt.current = data[0].updated_at
-    if (draftRef.current !== sent) {
-      timer.current = setTimeout(() => saveRef.current(), SAVE_DELAY) // edited while saving
-      setStatus('saving')
-    } else {
-      dirty.current = false
-      writeLocal(id, sent, false)
-      setStatus('saved')
-    }
+    const edited = draftRef.current !== sent // while saving
+    dirty.current = edited
+    // Stays offered for restore while it holds anything the row doesn't, such as a clue not yet in the bank.
+    writeLocal(id, draftRef.current, edited || hasPendingText(sent), loadedAt.current)
+    setStatus(edited ? 'saving' : 'saved')
+    if (edited && !left.current) timer.current = setTimeout(() => saveRef.current(), SAVE_DELAY)
   }, [id])
   useEffect(() => {
     saveRef.current = save
   }, [save])
 
+  // As the editor closes: wait out a save in flight, then try once to send what is left.
+  const sendRest = useCallback(async () => {
+    while (inFlight.current) await sleep(50)
+    if (dirty.current) await save()
+  }, [save])
+
   const onChange = useCallback(
     (next) => {
+      // A clue can finish saving to the bank after this editor closed; a newer editor of the board wins.
+      if (owner.get(id) !== left) return
       draftRef.current = next
       dirty.current = true
       setDraft(next)
-      writeLocal(id, next, true)
+      writeLocal(id, next, true, loadedAt.current)
       if (halted.current) return
       setStatus((s) => (s === 'retrying' ? s : 'saving'))
       clearTimeout(timer.current)
-      timer.current = setTimeout(save, SAVE_DELAY)
+      if (left.current) closing.set(id, sendRest())
+      else timer.current = setTimeout(save, SAVE_DELAY)
     },
-    [id, save]
+    [id, save, sendRest]
   )
 
   useEffect(() => {
+    left.current = false
+    owner.set(id, left)
     const online = () => {
       if (dirty.current && !halted.current && !inFlight.current) save()
     }
     window.addEventListener('online', online)
     return () => {
+      left.current = true
       window.removeEventListener('online', online)
       clearTimeout(timer.current)
+      closing.set(id, sendRest()) // don't drop an edit still waiting out the debounce
     }
-  }, [save])
+  }, [id, save, sendRest])
 
   async function overwrite() {
     const { data, error } = await supabase.from('boards').select('updated_at').eq('id', id).single()
-    if (error || !data) {
-      setMessage('Could not re-read the board; try again')
-      return
-    }
+    setOverwriteFailed(!!error || !data)
+    if (error || !data) return
     loadedAt.current = data.updated_at
     halted.current = false
-    setMessage('')
+    setMessage(null)
     save()
   }
 
@@ -250,7 +308,7 @@ function Editor({ row, initialBank, onReload }) {
   async function flushSave() {
     for (let i = 0; i < 5; i++) {
       clearTimeout(timer.current)
-      while (inFlight.current) await new Promise((r) => setTimeout(r, 50))
+      while (inFlight.current) await sleep(50)
       if (halted.current) return false
       if (!dirty.current) return true
       await save()
@@ -260,9 +318,9 @@ function Editor({ row, initialBank, onReload }) {
 
   async function publish() {
     setPublishing(true)
-    setMessage('')
+    setMessage(null)
     if (!(await flushSave())) {
-      setMessage('Could not save the latest edits; fix that before publishing')
+      setMessage({ key: 'flushFailed' })
       setConfirmingPublish(false)
       setPublishing(false)
       return
@@ -275,7 +333,7 @@ function Editor({ row, initialBank, onReload }) {
     setConfirmingPublish(false)
     setPublishing(false)
     if (error.message.includes('only a draft can be published')) onReload()
-    else setMessage(error.message)
+    else setMessage(toMessage(error))
   }
 
   function reload() {
@@ -288,7 +346,13 @@ function Editor({ row, initialBank, onReload }) {
   }
 
   function restore() {
-    onChange(restorable)
+    // Edits made on top of an older save would replace what was saved since: stop and let the author choose.
+    if (restorable.base && restorable.base !== row.updated_at) {
+      halted.current = true
+      loadedAt.current = restorable.base
+      setStatus('conflict')
+    }
+    onChange(restorable.draft)
     setRestorable(null)
   }
 
@@ -307,7 +371,7 @@ function Editor({ row, initialBank, onReload }) {
 
   async function fork() {
     setForking(true)
-    setMessage('')
+    setMessage(null)
     const result = await forkBoard(id)
     if (result.error) {
       setMessage(result.error)
@@ -317,10 +381,10 @@ function Editor({ row, initialBank, onReload }) {
 
   async function refreshClue(placementId) {
     setRefreshing(placementId)
-    setMessage('')
+    setMessage(null)
     const { error } = await supabase.rpc('refresh_snapshot', { p_board_id: id, p_placement_id: placementId })
     if (error) {
-      setMessage(error.message)
+      setMessage(toMessage(error))
       setRefreshing('')
     } else onReload()
   }
@@ -328,9 +392,9 @@ function Editor({ row, initialBank, onReload }) {
   async function copySql() {
     try {
       await navigator.clipboard.writeText(sql)
-      setMessage('SQL copied')
+      setMessage({ key: 'sqlCopied' })
     } catch {
-      setMessage('Copy blocked by the browser: select the text below and copy it')
+      setMessage({ key: 'copyBlocked' })
     }
   }
 
@@ -342,129 +406,94 @@ function Editor({ row, initialBank, onReload }) {
       bank={bank}
       onCommitClue={commitClue}
       requireClueId={!readOnly}
+      notice={
+        <DraftNotice
+          readOnly={readOnly}
+          restorable={restorable}
+          onRestore={restore}
+          onDiscard={() => setRestorable(null)}
+          status={status}
+          detail={detail}
+          onReload={reload}
+          onOverwrite={overwrite}
+          overwriteFailed={overwriteFailed}
+        />
+      }
     >
       {readOnly ? (
-        <div role="status" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', fontSize: 13 }}>
+        <div role="status" className="au-banner">
           <span>
             {row.status === 'published'
-              ? `This board is published, ${row.listed ? 'listed' : 'unlisted'}: read-only.`
-              : `This board is ${row.status}: read-only.`}
+              ? e.publishedReadOnly(row.listed)
+              : e.otherReadOnly(a.boards.status[row.status] ?? row.status)}
           </span>
           {canFork && (
-            <button type="button" onClick={fork} disabled={forking} style={BUTTON}>
-              Fork
+            <button type="button" onClick={fork} disabled={forking} className={BTN}>
+              {a.boards.fork}
             </button>
           )}
           {stale.map((s) => (
-            <div
-              key={s.id}
-              style={{ flexBasis: '100%', display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}
-            >
+            <div key={s.id} className="au-stale">
               <span>
-                Clue {s.n}: “<bdi>{s.from}</bdi>” differs from your bank (“<bdi>{s.to}</bdi>”).
+                {e.staleClue(s.n)} “<bdi>{s.from}</bdi>” {e.staleDiffers} (“<bdi>{s.to}</bdi>”).
               </span>
-              <button type="button" onClick={() => refreshClue(s.id)} disabled={!!refreshing} style={BUTTON}>
-                Refresh clue text
+              <button type="button" onClick={() => refreshClue(s.id)} disabled={!!refreshing} className={BTN_GHOST}>
+                {e.refresh}
               </button>
             </div>
           ))}
         </div>
       ) : (
-        <>
-          {restorable && (
-            <div role="alert" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', fontSize: 13 }}>
-              <span>Unsaved edits from this browser were found.</span>
-              <button type="button" onClick={restore} style={BUTTON}>
-                Restore them
-              </button>
-              <button type="button" onClick={() => setRestorable(null)} style={BUTTON}>
-                Discard
-              </button>
-            </div>
-          )}
-          {status === 'conflict' ? (
-            <div role="alert" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', fontSize: 13 }}>
-              <span>This board changed elsewhere. Your edits are kept here but not saved.</span>
-              <button type="button" onClick={reload} style={BUTTON}>
-                Reload
-              </button>
-              <button type="button" onClick={overwrite} style={BUTTON}>
-                Overwrite
-              </button>
-            </div>
-          ) : (
-            <p role="status" style={{ margin: 0, fontSize: 13 }}>
-              {STATUS_TEXT[status]}
-              {status === 'error' && detail ? `: ${detail}` : ''}
-            </p>
-          )}
-        </>
-      )}
-      {!readOnly && (
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', fontSize: 13 }}>
+        <div className="au-bar">
           {confirmingPublish ? (
             <>
-              <span>
-                Publishing locks this board; to change it later you fork. It will be unlisted: only people with the link
-                can play.
-              </span>
-              <button type="button" onClick={publish} disabled={publishing} style={BUTTON}>
-                {publishing ? 'Publishing…' : 'Publish'}
+              <span>{e.publishWarning}</span>
+              <button type="button" onClick={publish} disabled={publishing || errors.length > 0} className={BTN}>
+                {publishing ? e.publishing : e.publish}
               </button>
-              <button type="button" onClick={() => setConfirmingPublish(false)} disabled={publishing} style={BUTTON}>
-                Cancel
+              <button
+                type="button"
+                // eslint-disable-next-line jsx-a11y/no-autofocus -- the confirmation opens on a user click; focus the safe choice
+                autoFocus
+                onClick={() => setConfirmingPublish(false)}
+                disabled={publishing}
+                className={BTN_GHOST}
+              >
+                {a.cancel}
               </button>
+              {errors.length > 0 && <span>{e.fixErrors(errors.length)}</span>}
             </>
           ) : (
             <>
               <button
                 type="button"
+                ref={publishButton}
                 onClick={() => setConfirmingPublish(true)}
                 disabled={publishBlocked}
-                style={{
-                  ...BUTTON,
-                  opacity: publishBlocked ? 0.5 : 1,
-                  cursor: publishBlocked ? 'not-allowed' : 'pointer',
-                }}
+                className={BTN}
               >
-                Publish
+                {e.publish}
               </button>
-              {errors.length > 0 && (
-                <span>
-                  Fix the {errors.length} validation error{errors.length === 1 ? '' : 's'} above to publish.
-                </span>
-              )}
-              {errors.length === 0 && status !== 'saved' && <span>Waiting for the draft to save.</span>}
+              {errors.length > 0 && <span>{e.fixErrors(errors.length)}</span>}
+              {errors.length === 0 && status !== 'saved' && <span>{e.waitingSave}</span>}
             </>
           )}
         </div>
       )}
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <button
-          type="button"
-          onClick={copySql}
-          disabled={sqlErrors.length > 0}
-          style={{
-            ...BUTTON,
-            opacity: sqlErrors.length ? 0.5 : 1,
-            cursor: sqlErrors.length ? 'not-allowed' : 'pointer',
-          }}
-        >
-          Copy SQL
+      <div className="au-bar">
+        <button type="button" onClick={copySql} disabled={sqlErrors.length > 0} className={BTN_GHOST}>
+          {e.copySql}
         </button>
       </div>
       {message && (
-        <p role="status" style={{ margin: 0, fontSize: 13 }}>
-          {message}
+        <p role="status">
+          <Msg m={message} />
         </p>
       )}
-      <textarea
-        readOnly
-        value={sql}
-        dir="ltr"
-        rows={14}
-        style={{ ...INPUT, fontFamily: 'monospace', fontSize: 12, width: '100%' }}
-      />
+      <label className="au-field">
+        {e.sql}
+        <textarea readOnly value={sql} dir="ltr" rows={14} className="au-input au-sql" />
+      </label>
     </BoardEditor>
   )
 }
