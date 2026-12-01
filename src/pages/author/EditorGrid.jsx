@@ -5,7 +5,7 @@
 
 import { useId, useState } from 'react'
 import { Arrow } from '../../components/Arrow'
-import { cellKey, getCellInfo, layoutClues, normalizeLetter } from '../../boardRender'
+import { answerLetters, cellKey, getCellInfo, layoutClues, normalizeLetter } from '../../boardRender'
 import { cx } from '../../cx'
 import { useAuthorCopy } from './authorCopy'
 
@@ -170,7 +170,7 @@ function describeCell(r, c, ctx) {
 
   // Cells hold the regular letter (a crossing may sit mid-word in another answer).
   const { placement, index } = info.entries[0]
-  const raw = [...placement.snapshot.answer][index] ?? ''
+  const raw = answerLetters(placement.snapshot.answer)[index] ?? ''
   const letter = normalizeLetter(raw) ?? raw
   return {
     kind: cx('au-cell--answer', onPath && 'au-cell--path'),

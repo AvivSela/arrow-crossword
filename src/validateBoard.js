@@ -9,10 +9,11 @@
 // `clueId` rules: a repeated clueId is the clue-duplicate warning; with
 // { requireClueId: true } a placement without one is the clue-uncommitted error.
 
-import { cellKey, isAdjacent, normalizeLetter, MAX_CLUES_PER_CELL, MAX_SIZE } from './boardRender.js'
+import { answerLetters, cellKey, isAdjacent, normalizeLetter, MAX_CLUES_PER_CELL, MAX_SIZE } from './boardRender.js'
 
 const MAX_PLACEMENTS = 150
 const MAX_CLUE_LENGTH = 200
+const MAX_ANSWER_LENGTH = 30
 
 /** @param {any} p */
 const isCoord = (p) => p != null && Number.isInteger(p.r) && Number.isInteger(p.c)
@@ -20,7 +21,7 @@ const isCoord = (p) => p != null && Number.isInteger(p.r) && Number.isInteger(p.
 // Control characters and bidi overrides/isolates (U+202A-202E, U+2066-2069).
 // eslint-disable-next-line no-control-regex -- rejecting control characters is the point
 const BAD_CLUE_CHARS = /[\u0001-\u001F‪-‮⁦-⁩]/
-const ANSWER_RE = /^[א-ת]{1,30}$/
+const ANSWER_RE = /^[א-ת]+( [א-ת]+)*$/ // words separated by single spaces
 
 /**
  * @param {any} board
@@ -156,12 +157,16 @@ export function validateBoard(board, { requireClueId = false } = {}) {
     } else if (BAD_CLUE_CHARS.test(clue)) {
       err('clue-text', id, 'snapshot.clue contains control or bidi-override characters')
     }
-    if (!ANSWER_RE.test(answer)) {
-      err('answer-charset', id, `answer "${answer}" must be 1-30 Hebrew letters (א-ת)`)
+    const letters = answerLetters(answer)
+    if (!ANSWER_RE.test(answer) || letters.length > MAX_ANSWER_LENGTH) {
+      err(
+        'answer-charset',
+        id,
+        `answer "${answer}" must be 1-${MAX_ANSWER_LENGTH} Hebrew letters (א-ת), with single spaces between words`
+      )
       return
     }
 
-    const letters = [...answer]
     if (letters.length !== path.length) {
       err('length-match', id, `answer "${answer}" has ${letters.length} letters but path has ${path.length} cells`)
       return

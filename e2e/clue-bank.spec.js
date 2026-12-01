@@ -69,7 +69,7 @@ test('add: checks first, then creates; the same pair again shows one row and ins
   await clueBox.fill('פרי אדום')
   await answerBox.fill('apple')
   await add.click()
-  await expect(page.getByRole('alert')).toContainText('Hebrew letters only')
+  await expect(page.getByRole('alert')).toContainText('only Hebrew letters')
   await answerBox.fill('')
   await add.click()
   await expect(page.getByRole('alert')).toContainText('Enter an answer')

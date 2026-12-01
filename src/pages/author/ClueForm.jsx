@@ -1,7 +1,7 @@
 // The form for the selected placement: clue/answer text, bank status and picker, and path actions.
 // Stateless: the editor owns the draft, the selection and the bank-commit state.
 
-import { MAX_CLUES_PER_CELL } from '../../boardRender'
+import { answerLetters, MAX_CLUES_PER_CELL } from '../../boardRender'
 import { filterClues } from '../../clueBankRules'
 import { cx } from '../../cx'
 import { useAuthorCopy } from './authorCopy'
@@ -15,7 +15,7 @@ function BankPicker({ bank, selected, query, onQueryChange, onPick }) {
     len === 0
       ? []
       : filterClues(
-          bank.filter((c) => !c.archived_at && [...c.answer].length === len),
+          bank.filter((c) => !c.archived_at && answerLetters(c.answer).length === len),
           query
         )
   return (
@@ -72,7 +72,7 @@ export default function ClueForm({
   onDone,
 }) {
   const { form: a, clues } = useAuthorCopy()
-  const letterCount = [...selected.snapshot.answer.replace(/\s/g, '')].length
+  const letterCount = answerLetters(selected.snapshot.answer).length
   const linked = selected.clueId != null
   const textField = (field, ref) => (
     <label className="au-field">

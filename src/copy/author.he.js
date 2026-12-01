@@ -130,7 +130,7 @@ const he = {
     clueBadChars: 'ההגדרה מכילה תווי בקרה או תווים שמשנים את כיוון הטקסט.',
     answerEmpty: 'צריך להזין תשובה.',
     answerTooLong: `התשובה מוגבלת ל-${MAX_ANSWER_LENGTH} אותיות.`,
-    answerNotHebrew: 'התשובה יכולה לכלול רק אותיות בעברית (א-ת), בלי רווחים.',
+    answerNotHebrew: 'התשובה יכולה לכלול רק אותיות בעברית (א-ת) ורווחים.',
     archiveFailed: 'לא הצלחנו להעביר את ההגדרה לארכיון.',
     titleRequired: 'צריך להזין כותרת.',
     deleteFailed: 'לא הצלחנו למחוק את הלוח.',

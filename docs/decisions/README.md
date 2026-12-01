@@ -13,3 +13,4 @@ Format: Status, Context, Decision, Consequences. Keep each under a page.
 | [0005](0005-logical-coordinates-rtl.md) | Store logical coordinates; mirror for RTL at render time | accepted |
 | [0006](0006-homepage-route-and-fonts.md) | Marketing page at `/`, list at `/play`; self-hosted fonts | accepted |
 | [0007](0007-author-area-frame-and-editor.md) | Author area in the site frame; 32px editor cells and keyboard grid | accepted |
+| [0008](0008-answers-keep-spaces.md) | Answers keep their spaces; only letters fill cells | accepted |

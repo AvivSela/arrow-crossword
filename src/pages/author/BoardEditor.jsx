@@ -87,12 +87,9 @@ export default function BoardEditor({
     }
     const latest = lastEmitted.current
     const now = latest.placements[i]
-    if (
-      !now ||
-      now.clueId != null ||
-      !(now.snapshot.clue.trim() === ok.clue && now.snapshot.answer.trim() === ok.answer)
-    )
-      return
+    if (!now || now.clueId != null) return
+    const held = checkClueInput(now.snapshot)
+    if (held.clue !== ok.clue || held.answer !== ok.answer) return
     emit({
       ...latest,
       placements: latest.placements.map((q, j) =>

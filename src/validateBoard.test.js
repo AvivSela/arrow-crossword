@@ -69,6 +69,12 @@ describe('validateBoard', () => {
   // answer-charset.
   check('answer-charset: Hebrew passes', () => !hasRule(withSnapshot({ answer: 'שמש' }), 'answer-charset'))
   check('answer-charset: final letter passes', () => !hasRule(withSnapshot({ answer: 'שלום' }), 'answer-charset'))
+  check(
+    'answer-charset: space between words passes',
+    () => !hasRule(withSnapshot({ answer: 'שם טוב' }), 'answer-charset')
+  )
+  check('answer-charset: double space fails', () => hasRule(withSnapshot({ answer: 'שם  טוב' }), 'answer-charset'))
+  check('answer-charset: outer space fails', () => hasRule(withSnapshot({ answer: ' שם' }), 'answer-charset'))
   check('answer-charset: English fails', () => hasRule(withSnapshot({ answer: 'SUN' }), 'answer-charset'))
   check('answer-charset: mixed fails', () => hasRule(withSnapshot({ answer: 'שמ1' }), 'answer-charset'))
   check('answer-charset: empty fails', () => hasRule(withSnapshot({ answer: '' }), 'answer-charset'))

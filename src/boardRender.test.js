@@ -287,3 +287,26 @@ describe('isSolved', () => {
     expect(isSolved({ placements: [] }, {})).toBe(true)
   })
 })
+
+describe('answers with spaces', () => {
+  const path = [
+    { r: 0, c: 1 },
+    { r: 0, c: 2 },
+    { r: 0, c: 3 },
+    { r: 0, c: 4 },
+  ]
+  const placement = {
+    id: 'p1',
+    clueCellPos: { r: 0, c: 0 },
+    path,
+    snapshot: { clue: 'x', answer: 'שם טו', length: 4 },
+  }
+  const board = { rows: 1, cols: 5, cells: [Array(5).fill({ role: 'open' })], placements: [placement] }
+
+  it('gives the cell after a word break the next letter', () => {
+    expect(expectedLetter(analyzeBoard(board), '0,3')).toBe('ט')
+  })
+  it('is solved by the letters alone', () => {
+    expect(isSolved(board, { '0,1': 'ש', '0,2': 'מ', '0,3': 'ט', '0,4': 'ו' })).toBe(true)
+  })
+})
