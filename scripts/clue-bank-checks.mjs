@@ -30,7 +30,7 @@ check('1-letter answer accepted', !bad({ clue: 'רמז', answer: 'א' }))
 check('30-letter answer accepted', !bad({ clue: 'רמז', answer: letters(30) }))
 check('31-letter answer rejected', bad({ clue: 'רמז', answer: letters(31) }))
 check('Latin answer rejected', bad({ clue: 'רמז', answer: 'apple' }))
-check('answer with a space rejected', bad({ clue: 'רמז', answer: 'תפוח עץ' }))
+check('answer with a hyphen rejected', bad({ clue: 'רמז', answer: 'תפוח-עץ' }))
 check('missing fields rejected', bad({}))
 
 const rows = [

@@ -3,13 +3,15 @@
 // supabase/boards/add_board_2_4x4.sql. Pure: used by the dev-only author page. The SQL editor is
 // the only way to write boards (no anon write policy), so this is the export.
 
+import { normalizeAnswer } from './boardRender.js'
+
 /** @param {unknown} s */
 const sqlString = (s) => `'${String(s).replace(/'/g, "''")}'`
 /** @param {unknown} v @param {string} [indent] */
 const sqlJson = (v, indent = '') => `${sqlString(JSON.stringify(v, null, 2).replace(/\n/g, `\n${indent}`))}::jsonb`
 
 // Stored shape: placement ids p1..pN in array order, snapshot frozen from the
-// clue/answer text (answers have no spaces; path length is the length).
+// clue/answer text (an answer keeps its spaces; path length is the length).
 /** @param {import('./types.js').Draft} draft */
 export function toBoardRow(draft) {
   return {
@@ -24,7 +26,7 @@ export function toBoardRow(draft) {
       clueCellPos: p.clueCellPos,
       path: p.path,
       ...(p.clueId != null && { clueId: p.clueId }),
-      snapshot: { clue: p.snapshot.clue, answer: p.snapshot.answer.replace(/\s/g, ''), length: p.path.length },
+      snapshot: { clue: p.snapshot.clue, answer: normalizeAnswer(p.snapshot.answer), length: p.path.length },
     })),
   }
 }

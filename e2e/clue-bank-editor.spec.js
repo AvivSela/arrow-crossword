@@ -191,3 +191,17 @@ test("fork writes the source clues into the forker's bank and inserts clueIds", 
   expect(insert.body.placements).toEqual([{ clueCellPos: { r: 0, c: 0 }, path, clueId: 'c9' }])
   expect(Object.keys(insert.body).sort()).toEqual(['cells', 'cols', 'placements', 'rows', 'title'])
 })
+
+test('an answer with a space is saved with it; the board shows only the letters', async ({ page }) => {
+  await fakeSignIn(page)
+  const spaced = bankRow({ id: 'c11', clue: 'צמד מילים', answer: 'אב ג', length: 3 })
+  const seen = await stubSupabase(page, draftStubs(pending, { created: [spaced] }))
+  await page.goto('/author/b1')
+  await typePair(page, 'צמד מילים', ' אב   ג ')
+  await expect(page.getByText('from bank')).toBeVisible()
+  expect(requests(seen, 'clue_bank', 'POST')[0].body).toEqual([{ clue: 'צמד מילים', answer: 'אב ג' }])
+  await expect(page.getByPlaceholder('answer', { exact: true })).toHaveValue('אב ג')
+  await expect(page.getByText('3 letters / 3 path cells')).toBeVisible()
+  await expect(page.getByRole('gridcell').nth(3)).toContainText('ג')
+  await expect.poll(() => lastBoardPatch(seen)?.body.placements[0].clueId).toBe('c11')
+})

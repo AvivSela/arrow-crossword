@@ -302,7 +302,8 @@ begin;
       ('bidi override',     'a' || chr(8238) || 'b',    'אב'),
       ('latin answer',      'ok',                       'abc'),
       ('31-letter answer',  'ok',                       repeat('א', 31)),
-      ('answer with space', 'ok',                       'א ב'),
+      ('double space',      'ok',                       'א  ב'),
+      ('trailing space',    'ok',                       'א '),
       ('empty answer',      'ok',                       '')
     ) v(label, clue, answer) loop
       begin
@@ -312,7 +313,14 @@ begin;
       end;
     end loop;
   end $$;
-  -- DO (nine check violations)
+  -- DO (ten check violations)
+
+  -- a space between words is kept and does not count toward the length
+  do $$ declare r clue_bank; begin
+    insert into clue_bank (clue, answer) values ('שתי מילים', 'אב גד') returning * into r;
+    if r.answer <> 'אב גד' or r.length <> 4 then raise exception 'got [%], length %', r.answer, r.length; end if;
+  end $$;
+  -- DO (answer kept, length 4; needs 0012)
 
   insert into clue_bank (clue, answer) values (repeat('x', 200), repeat('א', 30));
   -- INSERT 0 1 (200 characters and 30 letters are the largest accepted values)

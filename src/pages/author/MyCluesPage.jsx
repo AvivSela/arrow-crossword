@@ -59,7 +59,7 @@ function AddForm({ onAdded }) {
           disabled={busy}
           dir="rtl"
           lang="he"
-          maxLength={MAX_ANSWER_LENGTH + 10}
+          maxLength={MAX_ANSWER_LENGTH * 2}
           onChange={(e) => setAnswer(e.target.value)}
           className="au-input"
         />

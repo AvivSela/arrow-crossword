@@ -39,8 +39,16 @@ describe('checkAnswer', () => {
     expect(checkAnswer('א'.repeat(MAX_ANSWER_LENGTH)).value).toBeTruthy()
     expect(checkAnswer('א'.repeat(MAX_ANSWER_LENGTH + 1)).error).toBeTruthy()
   })
-  it('rejects non-Hebrew, digits and inner spaces', () => {
-    for (const a of ['abc', 'שמ1', 'של ום']) expect(checkAnswer(a).error).toBeTruthy()
+  it('keeps single spaces between words', () => {
+    expect(checkAnswer('  תפוח \u00a0  עץ ')).toEqual({ value: 'תפוח עץ' })
+  })
+  it('counts letters, not spaces, toward the limit', () => {
+    const words = Array(MAX_ANSWER_LENGTH).fill('א').join(' ')
+    expect(checkAnswer(words).value).toBe(words)
+    expect(checkAnswer(`${words} א`).reason).toBe('answerTooLong')
+  })
+  it('rejects non-Hebrew and digits', () => {
+    for (const a of ['abc', 'שמ1', 'של-ום']) expect(checkAnswer(a).error).toBeTruthy()
   })
 })
 

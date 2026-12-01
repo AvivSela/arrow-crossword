@@ -129,7 +129,7 @@ const en = {
     clueBadChars: 'The clue contains control or bidi-override characters.',
     answerEmpty: 'Enter an answer.',
     answerTooLong: `The answer is limited to ${MAX_ANSWER_LENGTH} letters.`,
-    answerNotHebrew: 'The answer must be Hebrew letters only (א-ת), without spaces.',
+    answerNotHebrew: 'The answer may contain only Hebrew letters (א-ת) and spaces.',
     archiveFailed: 'Could not archive this clue.',
     titleRequired: 'Enter a title.',
     deleteFailed: 'Could not delete this board.',

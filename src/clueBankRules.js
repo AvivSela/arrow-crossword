@@ -2,15 +2,17 @@
 // They mirror the checks in 0005_clue_bank_owner.sql and validateBoard.js (clue-text,
 // answer-charset); the database stays the authority.
 
+import { answerLetters, normalizeAnswer } from './boardRender.js'
+
 export const MAX_CLUE_LENGTH = 200
 export const MAX_ANSWER_LENGTH = 30
 
 // Control characters and bidi overrides/isolates (U+202A-202E, U+2066-2069).
 // eslint-disable-next-line no-control-regex -- rejecting control characters is the point
 const BAD_CLUE_CHARS = /[\u0001-\u001F‪-‮⁦-⁩]/
-const ANSWER_RE = /^[א-ת]{1,30}$/
+const ANSWER_RE = /^[א-ת]+( [א-ת]+)*$/ // words separated by single spaces
 
-// Each returns the trimmed value as { value } or { error, reason }: the problem in English, and a code
+// Each returns the cleaned value (trimmed; runs of spaces in an answer become one) as { value } or { error, reason }: the problem in English, and a code
 // the author pages translate (copy/author.*.js, messages).
 export function checkClue(clue = '') {
   const c = clue.trim()
@@ -23,12 +25,12 @@ export function checkClue(clue = '') {
 }
 
 export function checkAnswer(answer = '') {
-  const a = answer.trim()
+  const a = normalizeAnswer(answer)
   if (!a) return { error: 'Enter an answer.', reason: 'answerEmpty' }
-  if (a.length > MAX_ANSWER_LENGTH)
+  if (answerLetters(a).length > MAX_ANSWER_LENGTH)
     return { error: `The answer is limited to ${MAX_ANSWER_LENGTH} letters.`, reason: 'answerTooLong' }
   if (!ANSWER_RE.test(a))
-    return { error: 'The answer must be Hebrew letters only (א-ת), without spaces.', reason: 'answerNotHebrew' }
+    return { error: 'The answer may contain only Hebrew letters (א-ת) and spaces.', reason: 'answerNotHebrew' }
   return { value: a }
 }
 

@@ -49,8 +49,8 @@ The bank is a flat collection, keyed by id, with no awareness of any board.
 | --- | --- | --- |
 | `id` | string | Stable, immutable. Generate once (UUID or slug); never reused after deletion. |
 | `clue` | string | The clue text shown to solvers. Editable at any time — draft boards referencing it pick up the change immediately. |
-| `answer` | string | The correct solution string. Must not contain spaces; strip nikud/diacritics before storing so comparisons are consistent. |
-| `length` | number | Derived from `answer.length`, but stored for cheap lookups (e.g. "show me all 4-letter answers to fill a gap"). Recompute whenever `answer` changes. |
+| `answer` | string | The correct solution string. May contain single spaces between words, which take no cell; strip nikud/diacritics before storing so comparisons are consistent. |
+| `length` | number | Number of letters in `answer` (spaces excluded), but stored for cheap lookups (e.g. "show me all 4-letter answers to fill a gap"). Recompute whenever `answer` changes. |
 | `tags` | string\[\] | Optional. Category/difficulty/theme labels for filtering and future reuse analytics. |
 | `createdAt` / `updatedAt` | timestamp | For auditing and for detecting drift on published boards (see next section). |
 

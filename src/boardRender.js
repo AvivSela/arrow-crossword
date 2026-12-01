@@ -162,6 +162,18 @@ export function getCellInfo(board, analysis, r, c, { rtl = false } = {}) {
 /** @type {Record<string, string>} */
 const FINALS = { ך: 'כ', ם: 'מ', ן: 'נ', ף: 'פ', ץ: 'צ' }
 
+// An answer may keep the spaces between its words (single spaces, none at the ends).
+// Only its letters fill cells, so read an answer through answerLetters.
+/** @param {string} answer */
+export function normalizeAnswer(answer) {
+  return answer.trim().replace(/\s+/g, ' ')
+}
+
+/** @param {string} answer @returns {string[]} */
+export function answerLetters(answer) {
+  return [...answer.replace(/\s/g, '')]
+}
+
 // Returns the regular Hebrew letter for a typed character, or null if it isn't one.
 /** @param {string} ch @returns {string | null} */
 export function normalizeLetter(ch) {
@@ -174,7 +186,7 @@ export function normalizeLetter(ch) {
 /** @param {import('./types.js').Analysis} analysis @param {string} key @returns {string | null} */
 export function expectedLetter(analysis, key) {
   const entry = analysis.pathCells.get(key)?.[0]
-  return entry ? normalizeLetter([...entry.placement.snapshot.answer][entry.index]) : null
+  return entry ? normalizeLetter(answerLetters(entry.placement.snapshot.answer)[entry.index]) : null
 }
 
 // Every answer cell matches its placement's expected letter. Compared after
@@ -187,7 +199,7 @@ export function expectedLetter(analysis, key) {
  */
 export function isSolved(board, filled) {
   return board.placements.every(({ path, snapshot }) => {
-    const answer = [...snapshot.answer]
+    const answer = answerLetters(snapshot.answer)
     if (answer.length !== path.length) {
       console.error(`isSolved(): answer/path length mismatch for "${snapshot.answer}"`)
       return false
