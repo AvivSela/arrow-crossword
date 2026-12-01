@@ -26,6 +26,14 @@ const SAVE_DELAY = 1500
 const RETRY_BASE = 2000
 const RETRY_MAX = 30000
 
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+
+// Per board id, shared by editor instances: the last save of a closing editor, which the next load waits for
+// so it doesn't read a row that is about to change; and the editor that may still write the draft (none
+// while a board is loading).
+const closing = new Map()
+const owner = new Map()
+
 const localKey = (id) => `author:draft:${id}`
 // toRow omits a pending placement's text, so compare the working snapshots as well.
 const sameContent = (a, b) =>
@@ -66,7 +74,9 @@ function Loader({ boardId }) {
 
   useEffect(() => {
     let active = true
-    Promise.all([supabase.from('boards').select('*').eq('id', boardId).single(), listAllForResolution()])
+    owner.delete(boardId) // from here on, a closed editor's late clue-bank save is dropped, not raced
+    Promise.resolve(closing.get(boardId))
+      .then(() => Promise.all([supabase.from('boards').select('*').eq('id', boardId).single(), listAllForResolution()]))
       .then(([board, bank]) => {
         if (!active) return
         if (board.error?.code === 'PGRST116')
@@ -191,7 +201,7 @@ function Editor({ row, initialBank, onReload }) {
   const failures = useRef(0)
   const halted = useRef(false) // conflict: no autosave until the author decides
   const dirty = useRef(false)
-  const left = useRef(false) // the editor is closed: send what is unsaved once, schedule nothing
+  const left = useRef(false) // the editor is closed: no more retries or debounce
 
   const saveRef = useRef(null) // lets save() reschedule itself
   const save = useCallback(async () => {
@@ -207,6 +217,7 @@ function Editor({ row, initialBank, onReload }) {
       .eq('updated_at', loadedAt.current)
       .select('updated_at')
     inFlight.current = false
+    if (halted.current) return // an older local copy was restored meanwhile: the author decides what to save
 
     if (error) {
       // No error code means the request never reached the server (offline): keep retrying.
@@ -233,27 +244,27 @@ function Editor({ row, initialBank, onReload }) {
     }
     failures.current = 0
     loadedAt.current = data[0].updated_at
-    if (draftRef.current !== sent) {
-      // edited while saving
-      writeLocal(id, draftRef.current, true, loadedAt.current)
-      if (left.current) saveRef.current()
-      else timer.current = setTimeout(() => saveRef.current(), SAVE_DELAY)
-      setStatus('saving')
-    } else {
-      dirty.current = false
-      if (!left.current) writeLocal(id, sent, false, loadedAt.current)
-      // A newer editor of this board may own the local copy by now, so touch it only if it is still ours.
-      else if (JSON.stringify(readLocal(id)?.draft) === JSON.stringify(sent))
-        writeLocal(id, sent, hasPendingText(sent), loadedAt.current)
-      setStatus('saved')
-    }
+    const edited = draftRef.current !== sent // while saving
+    dirty.current = edited
+    // Stays offered for restore while it holds anything the row doesn't, such as a clue not yet in the bank.
+    writeLocal(id, draftRef.current, edited || hasPendingText(sent), loadedAt.current)
+    setStatus(edited ? 'saving' : 'saved')
+    if (edited && !left.current) timer.current = setTimeout(() => saveRef.current(), SAVE_DELAY)
   }, [id])
   useEffect(() => {
     saveRef.current = save
   }, [save])
 
+  // As the editor closes: wait out a save in flight, then try once to send what is left.
+  const sendRest = useCallback(async () => {
+    while (inFlight.current) await sleep(50)
+    if (dirty.current) await save()
+  }, [save])
+
   const onChange = useCallback(
     (next) => {
+      // A clue can finish saving to the bank after this editor closed; a newer editor of the board wins.
+      if (owner.get(id) !== left) return
       draftRef.current = next
       dirty.current = true
       setDraft(next)
@@ -261,15 +272,15 @@ function Editor({ row, initialBank, onReload }) {
       if (halted.current) return
       setStatus((s) => (s === 'retrying' ? s : 'saving'))
       clearTimeout(timer.current)
-      // A clue can finish saving to the bank after the editor was closed.
-      if (left.current) save()
+      if (left.current) closing.set(id, sendRest())
       else timer.current = setTimeout(save, SAVE_DELAY)
     },
-    [id, save]
+    [id, save, sendRest]
   )
 
   useEffect(() => {
     left.current = false
+    owner.set(id, left)
     const online = () => {
       if (dirty.current && !halted.current && !inFlight.current) save()
     }
@@ -278,9 +289,9 @@ function Editor({ row, initialBank, onReload }) {
       left.current = true
       window.removeEventListener('online', online)
       clearTimeout(timer.current)
-      if (dirty.current) save() // don't drop an edit still waiting out the debounce
+      closing.set(id, sendRest()) // don't drop an edit still waiting out the debounce
     }
-  }, [save])
+  }, [id, save, sendRest])
 
   async function overwrite() {
     const { data, error } = await supabase.from('boards').select('updated_at').eq('id', id).single()
@@ -288,6 +299,7 @@ function Editor({ row, initialBank, onReload }) {
     if (error || !data) return
     loadedAt.current = data.updated_at
     halted.current = false
+    setMessage(null)
     save()
   }
 
@@ -296,7 +308,7 @@ function Editor({ row, initialBank, onReload }) {
   async function flushSave() {
     for (let i = 0; i < 5; i++) {
       clearTimeout(timer.current)
-      while (inFlight.current) await new Promise((r) => setTimeout(r, 50))
+      while (inFlight.current) await sleep(50)
       if (halted.current) return false
       if (!dirty.current) return true
       await save()
@@ -334,9 +346,12 @@ function Editor({ row, initialBank, onReload }) {
   }
 
   function restore() {
-    // Edits made on top of an older save keep its time, so saving them reports a conflict instead of
-    // replacing what was saved since.
-    loadedAt.current = restorable.base ?? loadedAt.current
+    // Edits made on top of an older save would replace what was saved since: stop and let the author choose.
+    if (restorable.base && restorable.base !== row.updated_at) {
+      halted.current = true
+      loadedAt.current = restorable.base
+      setStatus('conflict')
+    }
     onChange(restorable.draft)
     setRestorable(null)
   }

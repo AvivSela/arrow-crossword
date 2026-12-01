@@ -302,7 +302,7 @@ export default function EditorGrid({
         </div>
       </div>
       <p className="au-sr" aria-live="polite">
-        {selected && copy.selected(inCell.indexOf(sel) + 1, inCell.length)}
+        {selected && copy.selected(sel + 1, inCell.indexOf(sel) + 1, inCell.length)}
       </p>
       <p id={keysId} className="au-hint">
         {copy.note}

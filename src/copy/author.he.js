@@ -98,7 +98,7 @@ const he = {
     pathStep: (n) => `צעד ${n} במסלול הנבחר`,
     clueOf: (n, count) => `הגדרה ${n} מתוך ${count}:`,
     needsPath: '(חסר מסלול)',
-    selected: (n, count) => `נבחרה הגדרה ${n} מתוך ${count}`,
+    selected: (p, n, count) => `נבחרה הגדרה p${p}, ${n} מתוך ${count} במשבצת`,
     cluePlaceholder: 'הגדרה…',
     pathMissing: 'מסלול?',
     slot: '+ הגדרה',

@@ -181,9 +181,9 @@ test.describe('focus', () => {
     await cell(page, 2, 0).focus()
     const live = page.locator('[aria-live="polite"]')
     await page.keyboard.press('Enter')
-    await expect(live).toHaveText('Clue 1 of 2 selected')
+    await expect(live).toHaveText('Clue p3 selected, 1 of 2 in its cell')
     await page.keyboard.press('Enter')
-    await expect(live).toHaveText('Clue 2 of 2 selected')
+    await expect(live).toHaveText('Clue p4 selected, 2 of 2 in its cell')
   })
 
   for (const button of ['Done', 'Delete clue']) {
@@ -228,6 +228,8 @@ test.describe('saving, restoring and publishing', () => {
   const title = (page) => page.getByLabel('title', { exact: true })
   const myBoards = (page) => page.getByRole('link', { name: '← My boards' })
   const restoreButton = (page) => page.getByRole('button', { name: 'Restore them' })
+  // The URL changes before the editor is gone, so going back is safe only once the next page shows.
+  const boardsHeading = (page) => page.getByRole('heading', { name: 'My boards' })
   const linked = [{ clueCellPos: { r: 0, c: 0 }, path: run(0, 1, 3), clueId: 'c9' }]
 
   test('leaving before the autosave delay sends the edit at once', async ({ page }) => {
@@ -241,16 +243,108 @@ test.describe('saving, restoring and publishing', () => {
     await expect(restoreButton(page)).toHaveCount(0)
   })
 
-  test('clue text the row cannot hold is still offered after leaving', async ({ page }) => {
-    await edit(page, board(1, 4, [{ clueCellPos: { r: 0, c: 0 }, path: run(0, 1, 3) }]))
-    await page.getByRole('button', { name: /^Clue 1 of 1/ }).click()
-    await page.getByPlaceholder('clue', { exact: true }).fill('כוכב יום')
+  for (const when of ['before', 'after']) {
+    test(`clue text the row cannot hold is still offered when leaving ${when} the autosave`, async ({ page }) => {
+      await edit(page, board(1, 4, [{ clueCellPos: { r: 0, c: 0 }, path: run(0, 1, 3) }]))
+      await page.getByRole('button', { name: /^Clue 1 of 1/ }).click()
+      await page.getByPlaceholder('clue', { exact: true }).fill('כוכב יום')
+      if (when === 'after') await expect(page.getByRole('status').first()).toHaveText('Saved')
+      await myBoards(page).click()
+      await expect(boardsHeading(page)).toBeVisible()
+      await page.goBack()
+      await restoreButton(page).click()
+      await page.getByRole('button', { name: /^Clue 1 of 1: כוכב יום/ }).click()
+      await expect(page.getByPlaceholder('clue', { exact: true })).toHaveValue('כוכב יום')
+    })
+  }
+
+  test('reopening while the closing save is still on its way waits for it, without a false conflict', async ({
+    page,
+  }) => {
+    // A server that, like the real one, rejects a save made against an older row.
+    const server = board(1, 4)
+    let version = 0
+    const patch = (req) => {
+      if (new URL(req.url()).searchParams.get('updated_at') !== `eq.${server.updated_at}`) return { body: [] }
+      Object.assign(server, JSON.parse(req.postData()), { updated_at: `2026-01-01T00:00:0${++version}Z` })
+      return { body: [{ updated_at: server.updated_at }] }
+    }
+    await edit(page, server, { patch })
+    await page.route('**/rest/v1/boards*', async (route) => {
+      if (route.request().method() === 'PATCH') await new Promise((r) => setTimeout(r, 1500))
+      await route.fallback()
+    })
+    await title(page).fill('ראשון')
     await myBoards(page).click()
-    await expect(page).toHaveURL(/\/author$/)
+    await expect(boardsHeading(page)).toBeVisible()
     await page.goBack()
-    await restoreButton(page).click()
-    await page.getByRole('button', { name: /^Clue 1 of 1: כוכב יום/ }).click()
-    await expect(page.getByPlaceholder('clue', { exact: true })).toHaveValue('כוכב יום')
+    await expect(title(page)).toHaveValue('ראשון')
+    await expect(restoreButton(page)).toHaveCount(0)
+    await title(page).fill('שני')
+    await expect.poll(() => server.title).toBe('שני')
+    await expect(page.getByRole('status').first()).toHaveText('Saved')
+    await expect(page.getByRole('alert')).toHaveCount(0)
+  })
+
+  test('a clue reaching the bank while the board reopens does not change the row behind its back', async ({ page }) => {
+    const server = board(1, 4, [{ clueCellPos: { r: 0, c: 0 }, path: run(0, 1, 3) }])
+    let version = 0
+    const patch = (req) => {
+      if (new URL(req.url()).searchParams.get('updated_at') !== `eq.${server.updated_at}`) return { body: [] }
+      Object.assign(server, JSON.parse(req.postData()), { updated_at: `2026-01-01T00:00:0${++version}Z` })
+      return { body: [{ updated_at: server.updated_at }] }
+    }
+    const patches = await edit(page, server, { patch })
+    const json = { 'access-control-allow-origin': '*', 'content-type': 'application/json' }
+    let bankAnswered = false
+    await page.route('**/rest/v1/clue_bank*', async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback()
+      await new Promise((r) => setTimeout(r, 1500))
+      const [pair] = route.request().postDataJSON()
+      await route.fulfill({ status: 201, headers: json, body: JSON.stringify([{ ...clue, id: 'c10', ...pair }]) })
+      bankAnswered = true
+    })
+
+    await page.getByRole('button', { name: /^Clue 1 of 1/ }).click()
+    await page.getByPlaceholder('clue', { exact: true }).fill('כוכב לכת')
+    await page.getByPlaceholder('answer', { exact: true }).fill('נגה')
+    await expect(page.getByRole('status').first()).toHaveText('Saved')
+    const sentBefore = patches().length
+    await myBoards(page).click() // leaving the field sends the pair to the bank
+    await expect(boardsHeading(page)).toBeVisible()
+    // The next load reads the row at once but answers only after the bank has.
+    await page.route('**/rest/v1/boards*', async (route) => {
+      const req = route.request()
+      if (req.method() !== 'GET' || !req.headers().accept?.includes('vnd.pgrst.object')) return route.fallback()
+      const body = JSON.stringify(server)
+      await new Promise((r) => setTimeout(r, 2500))
+      await route.fulfill({ status: 200, headers: json, body })
+    })
+    await page.goBack()
+    await expect(page.getByRole('grid')).toBeVisible()
+    expect(bankAnswered).toBe(true)
+    expect(patches()).toHaveLength(sentBefore)
+    await expect(restoreButton(page)).toBeVisible() // the typed text is still there to restore
+    await title(page).fill('שני')
+    await expect.poll(() => server.title).toBe('שני')
+    await expect(page.getByRole('alert').filter({ hasText: 'changed elsewhere' })).toHaveCount(0)
+  })
+
+  test('an edit made while a save was failing is sent on leaving', async ({ page }) => {
+    await edit(page, board(1, 4))
+    const sent = []
+    await page.route('**/rest/v1/boards*', async (route) => {
+      if (route.request().method() !== 'PATCH') return route.fallback()
+      sent.push(route.request().postDataJSON().title)
+      if (sent.length > 1) return route.fallback()
+      await new Promise((r) => setTimeout(r, 1500))
+      return route.abort()
+    })
+    await title(page).fill('ראשון')
+    await expect.poll(() => sent.length).toBe(1)
+    await title(page).fill('שני')
+    await myBoards(page).click()
+    await expect.poll(() => sent).toEqual(['ראשון', 'שני'])
   })
 
   test('leaving while offline tries once, stops, and offers the edit on return', async ({ page }) => {
@@ -271,17 +365,21 @@ test.describe('saving, restoring and publishing', () => {
     await expect(title(page)).toHaveValue('שינוי')
   })
 
-  test('restoring edits made on an older save reports a conflict instead of overwriting', async ({ page }) => {
-    const old = '2025-01-01T00:00:00Z'
-    const stale = { id: 'b1', title: 'ישן', rows: 1, cols: 4, cells: grid(1, 4), placements: [] }
+  test('restoring edits made on an older save asks before overwriting', async ({ page }) => {
+    const row = board(1, 4)
+    const stale = { id: 'b1', title: 'ישן', rows: 1, cols: 4, cells: row.cells, placements: [] }
     await page.addInitScript(
       (value) => localStorage.setItem('author:draft:b1', value),
-      JSON.stringify({ draft: stale, dirty: true, base: old })
+      JSON.stringify({ draft: stale, dirty: true, base: '2025-01-01T00:00:00Z' })
     )
-    const patches = await edit(page, board(1, 4), { patch: () => ({ body: [] }) })
+    const patches = await edit(page, row)
     await restoreButton(page).click()
     await expect(page.getByRole('alert')).toContainText('This board changed elsewhere')
-    expect(new URL(patches()[0].url).searchParams.get('updated_at')).toBe(`eq.${old}`)
+    await expect(title(page)).toHaveValue('ישן')
+    await page.waitForTimeout(2000) // longer than the autosave delay
+    expect(patches()).toHaveLength(0)
+    await page.getByRole('button', { name: 'Overwrite' }).click()
+    await expect.poll(() => patches().map((p) => p.body.title)).toEqual(['ישן'])
   })
 
   test('a failed Overwrite is explained inside the conflict warning', async ({ page }) => {
