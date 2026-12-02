@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { cellKey, normalizeLetter } from './boardRender'
+import { useKeepCursorInView } from './useKeepCursorInView'
 
 // The hidden input always holds this zero-width sentinel so a soft-keyboard
 // Backspace (which Android reports as keydown 229 and never fires on an empty
@@ -24,6 +25,7 @@ export const keepFocus = (e) => e.preventDefault()
 export function useSolverCursor({ board, analysis, byId, filled, pencil, solved, pencilMode, writeCell }) {
   const [active, setActive] = useState(null) // { pid, i }
   const inputRef = useRef(null)
+  const follow = useKeepCursorInView(inputRef, active, solved)
 
   // Solved boards are read-only: drop the keyboard.
   useEffect(() => {
@@ -83,6 +85,7 @@ export function useSolverCursor({ board, analysis, byId, filled, pencil, solved,
       const entries = analysis.pathCells.get(cellKey(r, c))
       if (entries) {
         const entry = entries.find((e) => e.placement.id === active.pid) || entries[0]
+        follow()
         setActive({ pid: entry.placement.id, i: entry.index })
         return
       }
@@ -92,6 +95,7 @@ export function useSolverCursor({ board, analysis, byId, filled, pencil, solved,
   const jumpWord = (delta) => {
     const list = board.placements
     const at = active ? list.findIndex((p) => p.id === active.pid) : -1
+    follow()
     selectPlacement(list[(at + delta + list.length) % list.length])
   }
 
@@ -102,6 +106,7 @@ export function useSolverCursor({ board, analysis, byId, filled, pencil, solved,
       writeCell(keyAt(activePlacement, i), letter, pencilMode)
       i = Math.min(i + 1, activePlacement.path.length - 1) // stay on the last cell
     }
+    follow()
     setActive({ pid: active.pid, i })
   }
 
@@ -112,6 +117,7 @@ export function useSolverCursor({ board, analysis, byId, filled, pencil, solved,
     if (filled[here] || pencil[here]) return clear(here)
     if (active.i > 0) {
       clear(keyAt(activePlacement, active.i - 1))
+      follow()
       setActive({ pid: active.pid, i: active.i - 1 })
     }
   }

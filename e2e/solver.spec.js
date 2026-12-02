@@ -193,7 +193,7 @@ test('the zoom level survives a reload, applies on any board, and a corrupt valu
   await expect(frame).toHaveAttribute('data-zoom', 'large')
   await page.reload()
   await expect(frame).toHaveAttribute('data-zoom', 'large')
-  await page.evaluate(() => localStorage.setItem('solver:zoom:v1', 'banana')) // eslint-disable-line no-undef -- runs in the browser
+  await page.evaluate(() => localStorage.setItem('solver:zoom:v1', 'banana'))
   await page.reload()
   await expect(frame).toHaveAttribute('data-zoom', 'comfortable')
 })
@@ -212,4 +212,115 @@ test('the solver still works when localStorage throws', async ({ page }) => {
   await expect(frame).toHaveAttribute('data-zoom', 'comfortable')
   await page.getByRole('button', { name: 'הגדלה' }).click()
   await expect(frame).toHaveAttribute('data-zoom', 'large')
+})
+
+// The cursor cell must be inside the viewport and not under the sticky clue bar.
+async function cursorVisible(page) {
+  return page.evaluate(() => {
+    /* eslint-disable no-undef -- runs in the browser */
+    const c = document.querySelector('.is-cursor').getBoundingClientRect()
+    const bar = document.querySelector('.sv-cluebar').getBoundingClientRect()
+    return c.left >= 0 && c.right <= window.innerWidth && c.top >= bar.bottom - 1 && c.bottom <= window.innerHeight
+    /* eslint-enable no-undef */
+  })
+}
+
+test.describe('the view follows the cursor', () => {
+  test.beforeEach(async ({ page }) => {
+    await stubSolver(page, { size: { rows: 20, cols: 15 } })
+    await page.setViewportSize({ width: 360, height: 640 })
+    await page.goto(URL)
+    await page.getByRole('button', { name: 'שורה 1', exact: true }).click()
+  })
+
+  test('typing through a word', async ({ page }) => {
+    for (let i = 0; i < 14; i++) {
+      await page.keyboard.type('א')
+      await expect.poll(() => cursorVisible(page)).toBe(true)
+    }
+  })
+
+  test('arrow keys, down and sideways', async ({ page }) => {
+    for (let i = 0; i < 19; i++) {
+      await page.keyboard.press('ArrowDown')
+      await expect.poll(() => cursorVisible(page)).toBe(true)
+    }
+    for (let i = 0; i < 13; i++) {
+      await page.keyboard.press('ArrowLeft') // screen-left is the next column
+      await expect.poll(() => cursorVisible(page)).toBe(true)
+    }
+    for (let i = 0; i < 13; i++) {
+      await page.keyboard.press('ArrowRight')
+      await expect.poll(() => cursorVisible(page)).toBe(true)
+    }
+  })
+
+  test('previous and next clue to a far word', async ({ page }) => {
+    await page.getByRole('button', { name: 'החידה הקודמת' }).click() // wraps to the last row
+    await expect.poll(() => cursorVisible(page)).toBe(true)
+    await page.getByRole('button', { name: 'החידה הבאה' }).click()
+    await expect.poll(() => cursorVisible(page)).toBe(true)
+  })
+
+  test('with reduced motion the move is immediate', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.getByRole('button', { name: 'החידה הקודמת' }).click()
+    await expect(page.locator('.sv-cluebar-text')).toContainText('שורה 20')
+    expect(await cursorVisible(page)).toBe(true)
+  })
+
+  test('a remote update does not move the view', async ({ page }) => {
+    // Stand in for the realtime server: accept the join, then push one session UPDATE on request.
+    let push
+    await page.routeWebSocket(/realtime/, (ws) => {
+      const reply = (join, ref, topic, event, payload) => ws.send(JSON.stringify([join, ref, topic, event, payload]))
+      push = (record) =>
+        ws.send(
+          JSON.stringify([
+            null,
+            null,
+            'realtime:session-' + SID,
+            'postgres_changes',
+            {
+              ids: [1],
+              data: {
+                schema: 'public',
+                table: 'solver_sessions',
+                commit_timestamp: new Date().toISOString(),
+                type: 'UPDATE',
+                record,
+                old_record: {},
+                columns: [],
+                errors: null,
+              },
+            },
+          ])
+        )
+      ws.onMessage((raw) => {
+        const [join, ref, topic, event] = JSON.parse(raw)
+        if (event === 'phx_join') {
+          const pc = [{ id: 1, event: 'UPDATE', schema: 'public', table: 'solver_sessions', filter: `id=eq.${SID}` }]
+          reply(join, ref, topic, 'phx_reply', { status: 'ok', response: { postgres_changes: pc } })
+        } else if (event === 'heartbeat') reply(null, ref, 'phoenix', 'phx_reply', { status: 'ok', response: {} })
+      })
+    })
+    await page.reload()
+    await page.getByRole('button', { name: 'שורה 1', exact: true }).click()
+    await page.keyboard.press('ArrowDown')
+    await page.waitForTimeout(500)
+    const spot = () => page.evaluate(() => [window.scrollY, document.querySelector('.sv-scroll').scrollLeft]) // eslint-disable-line no-undef -- browser
+    const before = await spot()
+    await expect.poll(() => !!push).toBe(true)
+    push({
+      id: SID,
+      board_id: 'b1',
+      filled_cells: { '19,14': 'א' },
+      pencil_cells: {},
+      checked_cells: {},
+      completed_at: null,
+    })
+    await expect(page.locator('.sv-grid > div').nth(20 * 15 - 1)).toContainText('א')
+    await page.waitForTimeout(500)
+    expect(await spot()).toEqual(before)
+  })
 })
