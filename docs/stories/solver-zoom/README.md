@@ -16,7 +16,7 @@ Update this table in the same commit as the story it describes. Values: `todo`, 
 | Z4 | Keep the active cell in view | Z1 | done ee33e35 |
 | Z5 | Keyboard-aware viewport | Z4 | done db4eb80 |
 | Z6 | Overview map | Z4 | done 41fdcfa |
-| Z7 | Pinch to zoom (final) | Z2, Z4, Z5 | todo |
+| Z7 | Pinch to zoom (final) | Z2, Z4, Z5 | done 301cd3d |
 
 ## Rules for every story
 
