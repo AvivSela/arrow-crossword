@@ -52,7 +52,6 @@
   position: relative;
   /* Cells never shrink below 44px: wide boards scroll sideways in .sv-scroll,
      like the print, where each clue gets room for 4-5 lines. */
-  width: max(min(100%, 960px), calc(var(--cols) * 44px));
   container-type: inline-size;
   touch-action: manipulation;
   user-select: none;
@@ -62,6 +61,19 @@
   outline: 2px solid var(--ink);
   outline-offset: 3px;
   box-shadow: var(--shadow);
+}
+
+/* One width rule per zoom level (data-zoom, src/zoomLevels.js); --cell derives from it. */
+.sv-frame[data-zoom='fit'] {
+  width: min(100%, 960px);
+}
+
+.sv-frame[data-zoom='comfortable'] {
+  width: max(min(100%, 960px), calc(var(--cols) * 44px));
+}
+
+.sv-frame[data-zoom='large'] {
+  width: max(min(100%, 960px), calc(var(--cols) * 64px));
 }
 
 /* The real cell width: the 1px gaps come out of the frame's width. */

@@ -14,6 +14,7 @@ import { Grid } from './components/Grid'
 import { SolverToolbar } from './components/SolverToolbar'
 import { cx } from './cx'
 import { sectionFor } from './sectionColor'
+import { DEFAULT_ZOOM } from './zoomLevels'
 import './solver.css'
 
 // Keyed on the URL ids so navigating to another session remounts with fresh state.
@@ -27,6 +28,7 @@ function Solver({ boardId, sessionId }) {
   const { status, board, filled, solved, syncError, checkKeys, revealKeys } = session
   const [pencilMode, setPencilMode] = useState(false)
   const [dismissed, setDismissed] = useState(false)
+  const [zoom] = useState(DEFAULT_ZOOM) // Z2 adds the buttons that change it
   const { start: playAgain, starting: playingAgain, failed: playAgainFailed } = useStartSession(boardId)
   const { name: myName, clientId, others, rename, notice } = usePlayers(sessionId)
   const cursor = useSolverCursor({ ...session, pencilMode })
@@ -180,7 +182,7 @@ function Solver({ boardId, sessionId }) {
         </div>
         {/* The puzzle is Hebrew whatever the page language: a wide grid starts scrolled to column 0. */}
         <div className="sv-scroll" dir="rtl" lang="he">
-          <div className="sv-frame" style={{ '--cols': cols }}>
+          <div className="sv-frame" data-zoom={zoom} style={{ '--cols': cols }}>
             <Grid
               board={board}
               analysis={session.analysis}

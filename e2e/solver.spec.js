@@ -129,3 +129,24 @@ test('an unknown session says so and offers a new game', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('המשחק לא נמצא.')
   await expect(page.getByRole('link', { name: 'התחל משחק חדש בלוח הזה' })).toHaveAttribute('href', '/b/b1')
 })
+
+test('the zoom level only changes the cell width, with no horizontal page scroll at 320px', async ({ page }) => {
+  await stubSolver(page, { size: { rows: 20, cols: 20 } })
+  await page.setViewportSize({ width: 360, height: 640 })
+  await page.goto(URL)
+  const frame = page.locator('.sv-frame')
+  await expect(frame).toHaveAttribute('data-zoom', 'comfortable')
+  const widthAt = async (level) => {
+    await frame.evaluate((el, l) => el.setAttribute('data-zoom', l), level)
+    return (await frame.boundingBox()).width
+  }
+  const fit = await widthAt('fit')
+  const comfortable = await widthAt('comfortable')
+  const large = await widthAt('large')
+  expect(large).toBeGreaterThan(comfortable)
+  expect(comfortable).toBeGreaterThanOrEqual(fit)
+  await page.setViewportSize({ width: 320, height: 640 })
+  // eslint-disable-next-line no-undef -- the callback runs in the browser
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+  expect(overflow).toBeLessThanOrEqual(0)
+})
