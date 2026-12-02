@@ -12,7 +12,7 @@ Update this table in the same commit as the story it describes. Values: `todo`, 
 | --- | --- | --- | --- |
 | Z1 | Zoom levels in CSS | none | done ab20609 |
 | Z2 | Zoom buttons in the toolbar | Z1 | done 711bf4f |
-| Z3 | Remember the level on this device | Z2 | todo |
+| Z3 | Remember the level on this device | Z2 | done 011f141 |
 | Z4 | Keep the active cell in view | Z1 | todo |
 | Z5 | Keyboard-aware viewport | Z4 | todo |
 | Z6 | Overview map | Z4 | todo |
