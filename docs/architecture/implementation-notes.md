@@ -51,7 +51,7 @@ Every session is its own row, created from the board landing page and shared by 
 
 ### Solver zoom
 
-`SessionPage` holds the zoom level (`fit` / `comfortable` / `large`, `src/zoomLevels.js`) and sets it as `data-zoom` on `.sv-frame`; CSS owns the widths. The toolbar's −, + and reset buttons (`SolverToolbar`, `keepFocus` on mouse-down so the keyboard stays open) change it; the level is not persisted yet (Z3). Spec: `docs/specs/solver-zoom.md`.
+`SessionPage` holds the zoom level (`fit` / `comfortable` / `large`, `src/zoomLevels.js`) and sets it as `data-zoom` on `.sv-frame`; CSS owns the widths. The toolbar's −, + and reset buttons (`SolverToolbar`, `keepFocus` on mouse-down so the keyboard stays open) change it; the level is remembered per device in `localStorage` `solver:zoom:v1` (`useZoomLevel`; an invalid value or blocked storage gives `comfortable`; never sent to Supabase). Spec: `docs/specs/solver-zoom.md`.
 
 ### Drafts, fork and publish
 

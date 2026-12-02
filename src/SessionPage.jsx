@@ -15,6 +15,7 @@ import { SolverToolbar } from './components/SolverToolbar'
 import { cx } from './cx'
 import { sectionFor } from './sectionColor'
 import { DEFAULT_ZOOM, stepZoom } from './zoomLevels'
+import { useZoomLevel } from './useZoomLevel'
 import './solver.css'
 
 // Keyed on the URL ids so navigating to another session remounts with fresh state.
@@ -28,7 +29,7 @@ function Solver({ boardId, sessionId }) {
   const { status, board, filled, solved, syncError, checkKeys, revealKeys } = session
   const [pencilMode, setPencilMode] = useState(false)
   const [dismissed, setDismissed] = useState(false)
-  const [zoom, setZoom] = useState(DEFAULT_ZOOM)
+  const [zoom, setZoom] = useZoomLevel()
   const { start: playAgain, starting: playingAgain, failed: playAgainFailed } = useStartSession(boardId)
   const { name: myName, clientId, others, rename, notice } = usePlayers(sessionId)
   const cursor = useSolverCursor({ ...session, pencilMode })

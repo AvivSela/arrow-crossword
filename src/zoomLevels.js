@@ -8,3 +8,11 @@ export function stepZoom(level, step) {
   if (i < 0) return DEFAULT_ZOOM
   return ZOOM_LEVELS[Math.min(ZOOM_LEVELS.length - 1, Math.max(0, i + step))]
 }
+
+// localStorage key for the per-device level (one value for all boards, never sent to the server).
+export const ZOOM_STORAGE_KEY = 'solver:zoom:v1'
+
+// A stored value is used only if it is one of the known levels; anything else gives the default.
+export function parseZoom(raw) {
+  return ZOOM_LEVELS.includes(raw) ? raw : DEFAULT_ZOOM
+}

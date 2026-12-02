@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_ZOOM, ZOOM_LEVELS, stepZoom } from './zoomLevels'
+import { DEFAULT_ZOOM, ZOOM_LEVELS, parseZoom, stepZoom } from './zoomLevels'
 
 describe('zoom levels', () => {
   it('lists fit, comfortable, large with comfortable as the default', () => {
@@ -14,5 +14,11 @@ describe('zoom levels', () => {
   })
   it('falls back to the default for an unknown level', () => {
     expect(stepZoom('banana', 1)).toBe('comfortable')
+  })
+  it('parses a stored value, falling back to the default when invalid', () => {
+    expect(parseZoom('large')).toBe('large')
+    expect(parseZoom('fit')).toBe('fit')
+    expect(parseZoom('banana')).toBe('comfortable')
+    expect(parseZoom(null)).toBe('comfortable')
   })
 })

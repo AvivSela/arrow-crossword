@@ -182,3 +182,34 @@ for (const lang of ['he', 'en']) {
     expect(overflow).toBeLessThanOrEqual(0)
   })
 }
+
+test('the zoom level survives a reload, applies on any board, and a corrupt value gives comfortable', async ({
+  page,
+}) => {
+  await stubSolver(page, { size: { rows: 20, cols: 20 } })
+  await page.goto(URL)
+  const frame = page.locator('.sv-frame')
+  await page.getByRole('button', { name: 'הגדלה' }).click()
+  await expect(frame).toHaveAttribute('data-zoom', 'large')
+  await page.reload()
+  await expect(frame).toHaveAttribute('data-zoom', 'large')
+  await page.evaluate(() => localStorage.setItem('solver:zoom:v1', 'banana')) // eslint-disable-line no-undef -- runs in the browser
+  await page.reload()
+  await expect(frame).toHaveAttribute('data-zoom', 'comfortable')
+})
+
+test('the solver still works when localStorage throws', async ({ page }) => {
+  await page.addInitScript(() => {
+    const boom = () => {
+      throw new Error('blocked')
+    }
+    Storage.prototype.getItem = boom
+    Storage.prototype.setItem = boom
+  })
+  await stubSolver(page, { size: { rows: 20, cols: 20 } })
+  await page.goto(URL)
+  const frame = page.locator('.sv-frame')
+  await expect(frame).toHaveAttribute('data-zoom', 'comfortable')
+  await page.getByRole('button', { name: 'הגדלה' }).click()
+  await expect(frame).toHaveAttribute('data-zoom', 'large')
+})
