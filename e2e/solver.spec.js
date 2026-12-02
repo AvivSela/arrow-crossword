@@ -339,3 +339,46 @@ test.describe('the view follows the cursor', () => {
     expect(await spot()).toEqual(before)
   })
 })
+
+test('the overview map shows only when the board overflows, follows the view and jumps on a tap', async ({ page }) => {
+  await stubSolver(page, { size: { rows: 20, cols: 15 } })
+  await page.setViewportSize({ width: 360, height: 640 })
+  await page.goto(URL)
+  const map = page.getByTestId('overview-map')
+  const view = map.locator('.sv-map-view')
+  await expect(map).toBeVisible()
+  await expect(map).toHaveAttribute('aria-hidden', 'true')
+  // Relative to the map: its sticky bar moves when the page scrolls.
+  const offset = async () => {
+    const [v, m] = await Promise.all([view.boundingBox(), map.boundingBox()])
+    return { x: v.x - m.x, y: v.y - m.y }
+  }
+  const before = await offset()
+  // A tap near the bottom-left corner (the far corner of the right-to-left grid) brings the last cell into view.
+  const box = await map.boundingBox()
+  await page.mouse.click(box.x + 2, box.y + box.height - 2)
+  const last = page.locator('.sv-grid > *').nth(20 * 15 - 1)
+  await expect
+    .poll(async () => {
+      const r = await last.boundingBox()
+      return r.x >= 0 && r.x + r.width <= 360 && r.y >= 0 && r.y + r.height <= 640
+    })
+    .toBe(true)
+  const after = await offset()
+  expect(after.y).toBeGreaterThan(before.y + 1)
+  expect(after.x).toBeLessThan(before.x - 1)
+  await page.setViewportSize({ width: 320, height: 640 })
+  const results = await new AxeBuilder({ page }).analyze()
+  expect(results.violations).toEqual([])
+  // eslint-disable-next-line no-undef -- the callback runs in the browser
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+  expect(overflow).toBeLessThanOrEqual(0)
+})
+
+test('the overview map is hidden on a board that fits the screen', async ({ page }) => {
+  await stubSolver(page, { size: { rows: 3, cols: 8 } })
+  await page.setViewportSize({ width: 1200, height: 1000 })
+  await page.goto(URL)
+  await expect(page.locator('.sv-grid')).toBeVisible()
+  await expect(page.getByTestId('overview-map')).toHaveCount(0)
+})

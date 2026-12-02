@@ -352,6 +352,39 @@
   box-shadow: none;
 }
 
+.sv-map {
+  flex: none;
+  align-self: center;
+  touch-action: none;
+  cursor: pointer;
+  background: var(--paper);
+  border: 1px solid var(--ink);
+}
+
+.sv-map-answer {
+  fill: var(--paper-light);
+}
+
+.sv-map-clue {
+  fill: var(--clue-tint);
+}
+
+.sv-map-block {
+  fill: var(--ink);
+}
+
+.sv-map-filled {
+  fill: var(--section);
+}
+
+.sv-map-view {
+  fill: none;
+  stroke: var(--tomato);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
 .sv-btn {
   box-sizing: border-box;
   display: flex;

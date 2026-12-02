@@ -11,6 +11,8 @@ import { useStartSession } from './sessions'
 import { useSessionState } from './useSessionState'
 import { keepFocus, useSolverCursor } from './useSolverCursor'
 import { Grid } from './components/Grid'
+import { OverviewMap } from './components/OverviewMap'
+import { useGridViewport } from './useGridViewport'
 import { SolverToolbar } from './components/SolverToolbar'
 import { cx } from './cx'
 import { sectionFor } from './sectionColor'
@@ -30,6 +32,8 @@ function Solver({ boardId, sessionId }) {
   const [pencilMode, setPencilMode] = useState(false)
   const [dismissed, setDismissed] = useState(false)
   const [zoom, setZoom] = useZoomLevel()
+  const [scroller, setScroller] = useState(null)
+  const map = useGridViewport(scroller, status === 'ready')
   const { start: playAgain, starting: playingAgain, failed: playAgainFailed } = useStartSession(boardId)
   const { name: myName, clientId, others, rename, notice } = usePlayers(sessionId)
   const cursor = useSolverCursor({ ...session, pencilMode })
@@ -182,9 +186,19 @@ function Solver({ boardId, sessionId }) {
           >
             ←
           </button>
+          {map.overflowing && (
+            <OverviewMap
+              board={board}
+              analysis={session.analysis}
+              filled={filled}
+              viewport={map.viewport}
+              onJump={map.jump}
+              keepFocus={keepFocus}
+            />
+          )}
         </div>
         {/* The puzzle is Hebrew whatever the page language: a wide grid starts scrolled to column 0. */}
-        <div className="sv-scroll" dir="rtl" lang="he">
+        <div className="sv-scroll" dir="rtl" lang="he" ref={setScroller}>
           <div className="sv-frame" data-zoom={zoom} style={{ '--cols': cols }}>
             <Grid
               board={board}
