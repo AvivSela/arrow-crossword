@@ -283,6 +283,18 @@
   gap: 12px;
 }
 
+.sv-zoom {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sv-zoom-level {
+  min-width: 3.5em;
+  text-align: center;
+  font-size: 0.9rem;
+}
+
 .sv-toolbar-row {
   display: flex;
   flex-wrap: wrap;

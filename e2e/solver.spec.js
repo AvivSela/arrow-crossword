@@ -150,3 +150,35 @@ test('the zoom level only changes the cell width, with no horizontal page scroll
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
   expect(overflow).toBeLessThanOrEqual(0)
 })
+
+for (const lang of ['he', 'en']) {
+  test(`the zoom buttons step the level, stop at the ends and keep the keyboard open (${lang})`, async ({ page }) => {
+    await page.addInitScript((l) => localStorage.setItem('landing:lang', l), lang)
+    await stubSolver(page, { size: { rows: 20, cols: 20 } })
+    await page.setViewportSize({ width: 320, height: 700 })
+    await page.goto(URL)
+    const name = (he, en) => (lang === 'he' ? he : en)
+    const out = page.getByRole('button', { name: name('הקטנה', 'Zoom out') })
+    const inn = page.getByRole('button', { name: name('הגדלה', 'Zoom in') })
+    const reset = page.getByRole('button', { name: name('איפוס הגודל', 'Reset zoom') })
+    const frame = page.locator('.sv-frame')
+    await page.getByRole('button', { name: 'שורה 1', exact: true }).click()
+    await expect(reset).toBeDisabled()
+    await inn.click()
+    await expect(frame).toHaveAttribute('data-zoom', 'large')
+    await expect(inn).toBeDisabled()
+    // The click must not take focus from the hidden input, or the phone keyboard closes.
+    await expect(page.locator('.sv-input')).toBeFocused()
+    await reset.click()
+    await expect(frame).toHaveAttribute('data-zoom', 'comfortable')
+    await out.click()
+    await expect(frame).toHaveAttribute('data-zoom', 'fit')
+    await expect(out).toBeDisabled()
+    await expect(page.locator('.sv-input')).toBeFocused()
+    const results = await new AxeBuilder({ page }).analyze()
+    expect(results.violations).toEqual([])
+    // eslint-disable-next-line no-undef -- the callback runs in the browser
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    expect(overflow).toBeLessThanOrEqual(0)
+  })
+}

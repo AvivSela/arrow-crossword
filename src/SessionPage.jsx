@@ -14,7 +14,7 @@ import { Grid } from './components/Grid'
 import { SolverToolbar } from './components/SolverToolbar'
 import { cx } from './cx'
 import { sectionFor } from './sectionColor'
-import { DEFAULT_ZOOM } from './zoomLevels'
+import { DEFAULT_ZOOM, stepZoom } from './zoomLevels'
 import './solver.css'
 
 // Keyed on the URL ids so navigating to another session remounts with fresh state.
@@ -28,7 +28,7 @@ function Solver({ boardId, sessionId }) {
   const { status, board, filled, solved, syncError, checkKeys, revealKeys } = session
   const [pencilMode, setPencilMode] = useState(false)
   const [dismissed, setDismissed] = useState(false)
-  const [zoom] = useState(DEFAULT_ZOOM) // Z2 adds the buttons that change it
+  const [zoom, setZoom] = useState(DEFAULT_ZOOM)
   const { start: playAgain, starting: playingAgain, failed: playAgainFailed } = useStartSession(boardId)
   const { name: myName, clientId, others, rename, notice } = usePlayers(sessionId)
   const cursor = useSolverCursor({ ...session, pencilMode })
@@ -128,6 +128,8 @@ function Solver({ boardId, sessionId }) {
             revealKeys(cursor.scopeKeys(scope))
             focusInput()
           }}
+          zoom={zoom}
+          onZoom={(step) => setZoom((z) => (step === 0 ? DEFAULT_ZOOM : stepZoom(z, step)))}
           keepFocus={keepFocus}
         >
           <SessionMenu t={t} boardId={boardId} solved={solved} />

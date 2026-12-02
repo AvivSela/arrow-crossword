@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { DEFAULT_ZOOM, ZOOM_LEVELS } from '../zoomLevels'
 
 // Pencil toggle and the Check / Reveal menus. Props in, no Supabase calls: the page owns the
 // handlers that act on the cursor cell or active word. `top` renders above the button row
@@ -13,6 +14,8 @@ export function SolverToolbar({
   onTogglePencil,
   onCheck,
   onReveal,
+  zoom,
+  onZoom,
   keepFocus,
 }) {
   // Open menu: null | 'check' | 'reveal' | { reveal: 'cell' | 'word' } (awaiting confirm)
@@ -47,6 +50,42 @@ export function SolverToolbar({
             {s[name]}
           </button>
         ))}
+        <div role="group" aria-label={s.zoom} className="sv-zoom">
+          <button
+            type="button"
+            onMouseDown={keepFocus}
+            onClick={() => onZoom(-1)}
+            disabled={zoom === ZOOM_LEVELS[0]}
+            aria-label={s.zoomOut}
+            title={s.zoomOut}
+            className="sv-btn"
+          >
+            −
+          </button>
+          <span className="sv-zoom-level">{s.zoomLevels[zoom]}</span>
+          <button
+            type="button"
+            onMouseDown={keepFocus}
+            onClick={() => onZoom(1)}
+            disabled={zoom === ZOOM_LEVELS[ZOOM_LEVELS.length - 1]}
+            aria-label={s.zoomIn}
+            title={s.zoomIn}
+            className="sv-btn"
+          >
+            +
+          </button>
+          <button
+            type="button"
+            onMouseDown={keepFocus}
+            onClick={() => onZoom(0)}
+            disabled={zoom === DEFAULT_ZOOM}
+            aria-label={s.zoomReset}
+            title={s.zoomReset}
+            className="sv-btn"
+          >
+            ↺
+          </button>
+        </div>
         {children}
       </div>
       {menu && !solved && hasActive && (
