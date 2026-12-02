@@ -225,6 +225,21 @@ async function cursorVisible(page) {
   })
 }
 
+test('a short viewport (keyboard open) keeps the cursor cell and the clue bar visible', async ({ page }) => {
+  await stubSolver(page, { size: { rows: 20, cols: 15 } })
+  await page.setViewportSize({ width: 360, height: 320 })
+  await page.goto(URL)
+  await page.getByRole('button', { name: 'שורה 1', exact: true }).click()
+  await page.getByRole('button', { name: 'החידה הקודמת' }).click()
+  for (let i = 0; i < 6; i++) {
+    await page.keyboard.type('א')
+    await expect.poll(() => cursorVisible(page)).toBe(true)
+  }
+  const bar = await page.locator('.sv-cluebar').boundingBox()
+  expect(bar.y).toBeGreaterThanOrEqual(0)
+  expect(bar.y + bar.height).toBeLessThanOrEqual(320)
+})
+
 test.describe('the view follows the cursor', () => {
   test.beforeEach(async ({ page }) => {
     await stubSolver(page, { size: { rows: 20, cols: 15 } })
