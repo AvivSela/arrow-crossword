@@ -1,0 +1,25 @@
+// The part of the screen the player can actually see around the solver grid, and how to scroll it.
+// Shared by cursor-follow and the overview map so the clue bar and keyboard rules live in one place.
+// Rects and scrollBy deltas only, so it is the same in RTL.
+
+// { left, right, top, bottom } in viewport coordinates: `scroller` clipped to the window, below the sticky
+// clue bar, above an overlaid on-screen keyboard (the visual viewport is shorter than the window on iOS).
+export function visibleArea(scroller) {
+  const box = scroller.getBoundingClientRect()
+  const bar = document.querySelector('.sv-cluebar')?.getBoundingClientRect()
+  const vv = window.visualViewport
+  return {
+    left: Math.max(box.left, 0),
+    right: Math.min(box.right, window.innerWidth),
+    // offsetTop is added because rects are relative to the layout viewport.
+    top: Math.max(bar ? bar.bottom : 0, vv ? vv.offsetTop : 0, 0),
+    bottom: vv ? vv.offsetTop + vv.height : window.innerHeight,
+  }
+}
+
+// Scrolls the grid sideways and the page vertically; instant under prefers-reduced-motion or when not `smooth`.
+export function scrollViewBy(scroller, dx, dy, smooth = true) {
+  const behavior = smooth && !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto'
+  if (dx) scroller.scrollBy({ left: dx, behavior })
+  if (dy) window.scrollBy({ top: dy, behavior })
+}

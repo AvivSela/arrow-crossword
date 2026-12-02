@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react'
+import { scrollViewBy, visibleArea } from './viewArea'
 
 // Rect differences, not scrollLeft values: scrollBy deltas are physical, so this is the same in RTL.
 // Returns how far (in px) the view must scroll so [start, end] sits inside [min, max] with `margin` to spare.
@@ -24,25 +25,10 @@ export function useKeepCursorInView(inputRef, active, solved) {
     const cell = input.getBoundingClientRect()
     const scroller = input.closest('.sv-scroll')
     if (!scroller) return
-    const box = scroller.getBoundingClientRect()
-    const bar = document.querySelector('.sv-cluebar')?.getBoundingClientRect()
-    // Visible bottom: with an overlaid keyboard (iOS) the visual viewport is shorter than the window.
-    // Its offsetTop is added because cell rects are relative to the layout viewport.
-    const vv = window.visualViewport
-    const top = Math.max(bar ? bar.bottom : 0, vv ? vv.offsetTop : 0, 0)
-    const bottom = vv ? vv.offsetTop + vv.height : window.innerHeight
-    const dx = scrollDelta(
-      cell.left,
-      cell.right,
-      Math.max(box.left, 0),
-      Math.min(box.right, window.innerWidth),
-      cell.width
-    )
-    const dy = scrollDelta(cell.top, cell.bottom, top, bottom, cell.height)
-    if (!dx && !dy) return
-    const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
-    if (dx) scroller.scrollBy({ left: dx, behavior })
-    if (dy) window.scrollBy({ top: dy, behavior })
+    const area = visibleArea(scroller)
+    const dx = scrollDelta(cell.left, cell.right, area.left, area.right, cell.width)
+    const dy = scrollDelta(cell.top, cell.bottom, area.top, area.bottom, cell.height)
+    if (dx || dy) scrollViewBy(scroller, dx, dy)
   }, [inputRef, solved])
 
   useEffect(() => {

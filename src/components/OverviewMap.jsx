@@ -1,5 +1,8 @@
-import { memo, useMemo, useRef } from 'react'
+import { memo, useMemo } from 'react'
 import { getCellInfo } from '../boardRender'
+
+// Column 0 at the right, like the grid.
+const cellPath = (r, c, cols) => `M${cols - 1 - c} ${r}h1v1h-1z`
 
 const MAX_W = 96
 const MAX_H = 48
@@ -13,7 +16,7 @@ const Cells = memo(function Cells({ board, analysis, filled }) {
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         const type = getCellInfo(board, analysis, r, c, { rtl: true }).type
-        if (type in out) out[type] += `M${cols - 1 - c} ${r}h1v1h-1z`
+        if (type in out) out[type] += cellPath(r, c, cols)
       }
     }
     return out
@@ -22,7 +25,7 @@ const Cells = memo(function Cells({ board, analysis, filled }) {
     let d = ''
     for (const key of Object.keys(filled)) {
       const [r, c] = key.split(',').map(Number)
-      if (filled[key] && r < rows && c < cols) d += `M${cols - 1 - c} ${r}h1v1h-1z`
+      if (filled[key] && r < rows && c < cols) d += cellPath(r, c, cols)
     }
     return d
   }, [filled, rows, cols])
@@ -40,7 +43,6 @@ const Cells = memo(function Cells({ board, analysis, filled }) {
 // (aria-hidden): the zoom buttons and the follow-the-cursor scrolling do everything it does.
 export const OverviewMap = memo(function OverviewMap({ board, analysis, filled, viewport, onJump, keepFocus }) {
   const { rows, cols } = board
-  const dragging = useRef(false)
   const scale = Math.min(MAX_W / cols, MAX_H / rows)
   const at = (e, smooth) => {
     const box = e.currentTarget.getBoundingClientRect()
@@ -55,13 +57,10 @@ export const OverviewMap = memo(function OverviewMap({ board, analysis, filled, 
       style={{ width: cols * scale, height: rows * scale }}
       onMouseDown={keepFocus}
       onPointerDown={(e) => {
-        dragging.current = true
         e.currentTarget.setPointerCapture?.(e.pointerId)
         at(e, true)
       }}
-      onPointerMove={(e) => dragging.current && at(e, false)}
-      onPointerUp={() => (dragging.current = false)}
-      onPointerCancel={() => (dragging.current = false)}
+      onPointerMove={(e) => e.currentTarget.hasPointerCapture?.(e.pointerId) && at(e, false)}
     >
       <Cells board={board} analysis={analysis} filled={filled} />
       {viewport && (

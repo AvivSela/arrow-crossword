@@ -11,8 +11,7 @@ import { useStartSession } from './sessions'
 import { useSessionState } from './useSessionState'
 import { keepFocus, useSolverCursor } from './useSolverCursor'
 import { Grid } from './components/Grid'
-import { OverviewMap } from './components/OverviewMap'
-import { useGridViewport } from './useGridViewport'
+import { OverviewMapHost } from './components/OverviewMapHost'
 import { SolverToolbar } from './components/SolverToolbar'
 import { cx } from './cx'
 import { sectionFor } from './sectionColor'
@@ -33,7 +32,6 @@ function Solver({ boardId, sessionId }) {
   const [dismissed, setDismissed] = useState(false)
   const [zoom, setZoom] = useZoomLevel()
   const [scroller, setScroller] = useState(null)
-  const map = useGridViewport(scroller, status === 'ready')
   const { start: playAgain, starting: playingAgain, failed: playAgainFailed } = useStartSession(boardId)
   const { name: myName, clientId, others, rename, notice } = usePlayers(sessionId)
   const cursor = useSolverCursor({ ...session, pencilMode })
@@ -186,13 +184,12 @@ function Solver({ boardId, sessionId }) {
           >
             ←
           </button>
-          {map.overflowing && (
-            <OverviewMap
+          {scroller && (
+            <OverviewMapHost
+              scroller={scroller}
               board={board}
               analysis={session.analysis}
               filled={filled}
-              viewport={map.viewport}
-              onJump={map.jump}
               keepFocus={keepFocus}
             />
           )}
