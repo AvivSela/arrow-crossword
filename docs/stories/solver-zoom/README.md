@@ -10,7 +10,7 @@ Update this table in the same commit as the story it describes. Values: `todo`, 
 
 | Story | Title | Depends on | Status |
 | --- | --- | --- | --- |
-| Z1 | Zoom levels in CSS | none | done 207b6e4 |
+| Z1 | Zoom levels in CSS | none | done ab20609 |
 | Z2 | Zoom buttons in the toolbar | Z1 | todo |
 | Z3 | Remember the level on this device | Z2 | todo |
 | Z4 | Keep the active cell in view | Z1 | todo |
