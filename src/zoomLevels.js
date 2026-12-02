@@ -16,3 +16,10 @@ export const ZOOM_STORAGE_KEY = 'solver:zoom:v1'
 export function parseZoom(raw) {
   return ZOOM_LEVELS.includes(raw) ? raw : DEFAULT_ZOOM
 }
+
+// How many levels a pinch moves: `ratio` is the finger distance now over the distance at the start.
+// Each level is roughly 1.45x the one before, so a small pinch snaps back and a long one skips a level.
+export function pinchSteps(ratio) {
+  if (!(ratio > 0)) return 0
+  return Math.round(Math.log(ratio) / Math.log(1.45)) || 0 // || 0 turns -0 into 0
+}

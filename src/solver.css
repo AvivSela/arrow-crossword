@@ -53,7 +53,9 @@
   /* Cells never shrink below 44px: wide boards scroll sideways in .sv-scroll,
      like the print, where each clue gets room for 4-5 lines. */
   container-type: inline-size;
-  touch-action: manipulation;
+  /* One finger pans the grid natively; two fingers are handled by usePinchZoom. Only here, so the
+     page's own pinch-zoom outside the grid is untouched. */
+  touch-action: pan-x pan-y;
   user-select: none;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;

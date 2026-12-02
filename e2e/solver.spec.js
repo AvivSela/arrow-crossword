@@ -382,3 +382,79 @@ test('the overview map is hidden on a board that fits the screen', async ({ page
   await expect(page.locator('.sv-grid')).toBeVisible()
   await expect(page.getByTestId('overview-map')).toHaveCount(0)
 })
+
+// Playwright's touchscreen is single-touch, so two fingers are synthetic PointerEvents on the frame.
+test.describe('pinch to zoom', () => {
+  test.use({ hasTouch: true })
+  test.beforeEach(async ({ page }) => {
+    await stubSolver(page, { size: { rows: 20, cols: 15 } })
+    await page.setViewportSize({ width: 360, height: 640 })
+    await page.goto(URL)
+    await expect(page.locator('.sv-frame')).toBeVisible()
+  })
+
+  // Two touches centred on the frame's visible middle, moving from `from` px apart to `to` px apart.
+  /* eslint-disable no-undef -- the callbacks below run in the browser */
+  const pinch = (page, from, to, { release = true } = {}) =>
+    page.evaluate(
+      ([f, t, rel]) => {
+        const frame = document.querySelector('.sv-frame')
+        const cx = 180
+        const cy = 400
+        const fire = (type, id, x, target = frame) =>
+          target.dispatchEvent(
+            new PointerEvent(type, {
+              pointerId: id,
+              pointerType: 'touch',
+              clientX: x,
+              clientY: cy,
+              bubbles: true,
+              isPrimary: id === 1,
+            })
+          )
+        fire('pointerdown', 1, cx - f / 2)
+        fire('pointerdown', 2, cx + f / 2)
+        for (let i = 1; i <= 5; i++) {
+          const d = f + ((t - f) * i) / 5
+          fire('pointermove', 1, cx - d / 2, window)
+          fire('pointermove', 2, cx + d / 2, window)
+        }
+        const during = frame.style.transform
+        if (rel) {
+          fire('pointerup', 1, cx - t / 2, window)
+          fire('pointerup', 2, cx + t / 2, window)
+        }
+        return during
+      },
+      [from, to, release]
+    )
+
+  /* eslint-enable no-undef */
+  test('pinching out raises the level, in lowers it, and no transform is left behind', async ({ page }) => {
+    const frame = page.locator('.sv-frame')
+    await expect(frame).toHaveAttribute('data-zoom', 'comfortable')
+    expect(await pinch(page, 100, 160)).toContain('scale')
+    await expect(frame).toHaveAttribute('data-zoom', 'large')
+    expect(await frame.evaluate((el) => el.style.transform)).toBe('')
+    await pinch(page, 160, 100)
+    await expect(frame).toHaveAttribute('data-zoom', 'comfortable')
+    await pinch(page, 160, 100)
+    await expect(frame).toHaveAttribute('data-zoom', 'fit')
+  })
+
+  test('a small pinch changes nothing, and the toolbar buttons still work', async ({ page }) => {
+    const frame = page.locator('.sv-frame')
+    await pinch(page, 100, 108)
+    await expect(frame).toHaveAttribute('data-zoom', 'comfortable')
+    await page.getByRole('button', { name: 'הגדלה' }).click()
+    await expect(frame).toHaveAttribute('data-zoom', 'large')
+  })
+
+  // Headless Chromium does not scroll from synthetic touch input (even with the old touch-action), so
+  // native one-finger scrolling is checked by hand; here only that the frame leaves panning to the browser.
+  test('the frame leaves one-finger panning to the browser', async ({ page }) => {
+    const frame = page.locator('.sv-frame')
+    // eslint-disable-next-line no-undef -- runs in the browser
+    expect(await frame.evaluate((el) => getComputedStyle(el).touchAction)).toBe('pan-x pan-y')
+  })
+})

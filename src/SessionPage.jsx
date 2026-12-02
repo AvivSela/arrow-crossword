@@ -16,6 +16,7 @@ import { SolverToolbar } from './components/SolverToolbar'
 import { cx } from './cx'
 import { sectionFor } from './sectionColor'
 import { DEFAULT_ZOOM, stepZoom } from './zoomLevels'
+import { usePinchZoom } from './usePinchZoom'
 import { useZoomLevel } from './useZoomLevel'
 import './solver.css'
 
@@ -32,10 +33,17 @@ function Solver({ boardId, sessionId }) {
   const [dismissed, setDismissed] = useState(false)
   const [zoom, setZoom] = useZoomLevel()
   const [scroller, setScroller] = useState(null)
+  const [frame, setFrame] = useState(null)
   const { start: playAgain, starting: playingAgain, failed: playAgainFailed } = useStartSession(boardId)
   const { name: myName, clientId, others, rename, notice } = usePlayers(sessionId)
   const cursor = useSolverCursor({ ...session, pencilMode })
   const { active, activePlacement, activeCell, activePathKeys, keyAt, focusInput, jumpWord } = cursor
+
+  usePinchZoom(frame, scroller, {
+    enabled: !solved,
+    zoom,
+    onSteps: (n) => n && setZoom((z) => stepZoom(z, n)),
+  })
 
   // Window-level so Alt+P works before any cell has focus.
   useEffect(() => {
@@ -196,7 +204,7 @@ function Solver({ boardId, sessionId }) {
         </div>
         {/* The puzzle is Hebrew whatever the page language: a wide grid starts scrolled to column 0. */}
         <div className="sv-scroll" dir="rtl" lang="he" ref={setScroller}>
-          <div className="sv-frame" data-zoom={zoom} style={{ '--cols': cols }}>
+          <div className="sv-frame" ref={setFrame} data-zoom={zoom} style={{ '--cols': cols }}>
             <Grid
               board={board}
               analysis={session.analysis}
