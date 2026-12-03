@@ -23,7 +23,7 @@ Update this table in the same commit as the story it describes. Values: `todo`, 
 | Story | Title | Depends on | Status |
 | --- | --- | --- | --- |
 | U1 | Optional sign-in in the header | none | blocked: awaiting user checks (code in f5901eb) |
-| U2 | `/me` with the Published tab | U1 | todo |
+| U2 | `/me` with the Published tab | U1 | done f6f5b9e |
 | U3 | `board_likes` table (SQL) | none | done 7b1a241 |
 | U4 | Like button and Liked tab | U2, U3 (run by user) | todo |
 | U5 | Legal pages, account deletion, docs | U4 | todo |
