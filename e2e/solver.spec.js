@@ -311,6 +311,31 @@ test.describe('the view follows the cursor', () => {
     expect(await cursorVisible(page)).toBe(true)
   })
 
+  test('a keyboard resize brings the cursor back, a page zoom leaves the view alone', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.getByRole('button', { name: 'שורה 1', exact: true }).click()
+    // eslint-disable-next-line no-undef -- runs in the browser
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+    const resize = (scale, shrink) =>
+      page.evaluate(
+        ([s, d]) => {
+          /* eslint-disable no-undef -- runs in the browser */
+          const vv = window.visualViewport
+          const height = vv.height - d
+          Object.defineProperty(vv, 'scale', { configurable: true, get: () => s })
+          Object.defineProperty(vv, 'height', { configurable: true, get: () => height })
+          vv.dispatchEvent(new Event('resize'))
+          /* eslint-enable no-undef */
+        },
+        [scale, shrink]
+      )
+    expect(await cursorVisible(page)).toBe(false)
+    await resize(2, 100)
+    expect(await cursorVisible(page)).toBe(false)
+    await resize(2, 50)
+    await expect.poll(() => cursorVisible(page)).toBe(true)
+  })
+
   test('a remote update does not move the view', async ({ page }) => {
     // Stand in for the realtime server: accept the join, then push one session UPDATE on request.
     let push
@@ -491,4 +516,10 @@ test.describe('pinch to zoom', () => {
     // eslint-disable-next-line no-undef -- runs in the browser
     expect(await frame.evaluate((el) => getComputedStyle(el).touchAction)).toBe('pan-x pan-y')
   })
+})
+
+test('a solved board leaves pinching to the browser', async ({ page }) => {
+  await stubSolver(page, { completedAt: '2026-01-01T00:00:00Z' })
+  await page.goto(URL)
+  await expect(page.locator('.sv-frame')).toHaveCSS('touch-action', 'manipulation')
 })

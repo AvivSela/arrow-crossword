@@ -65,6 +65,11 @@
   box-shadow: var(--shadow);
 }
 
+/* A solved board has no custom pinch, so the browser gets the gesture back. */
+.sv-page--solved .sv-frame {
+  touch-action: manipulation;
+}
+
 /* One width rule per zoom level (data-zoom, src/zoomLevels.js); --cell derives from it. */
 .sv-frame[data-zoom='fit'] {
   width: min(100%, 960px);

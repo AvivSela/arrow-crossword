@@ -38,12 +38,16 @@ export function useKeepCursorInView(inputRef, active, solved) {
     if (pid != null) reveal()
   }, [request, pid, reveal])
 
-  // The keyboard opening or closing resizes the visual viewport: keep the cell clear of it while typing.
+  // The keyboard opening or closing changes the visual viewport's height: keep the cell clear of it while
+  // typing. A page zoom resizes it too, but changes its scale, and must not move the view.
   useEffect(() => {
     const vv = window.visualViewport
     if (!vv) return
+    let { height, scale } = vv
     const onResize = () => {
-      if (document.activeElement === inputRef.current) reveal()
+      const keyboard = vv.scale === scale && vv.height !== height
+      ;({ height, scale } = vv)
+      if (keyboard && document.activeElement === inputRef.current) reveal()
     }
     vv.addEventListener('resize', onResize)
     return () => vv.removeEventListener('resize', onResize)
