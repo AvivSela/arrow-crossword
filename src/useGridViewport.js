@@ -25,6 +25,10 @@ export function useGridViewport(scroller) {
     scroller.addEventListener('scroll', schedule, { passive: true })
     window.addEventListener('scroll', schedule, { passive: true })
     window.addEventListener('resize', schedule)
+    // An overlaid keyboard or a pinch-pan changes the visible area without any of the events above.
+    const vv = window.visualViewport
+    vv?.addEventListener('resize', schedule)
+    vv?.addEventListener('scroll', schedule)
     const observer = new ResizeObserver(schedule)
     observer.observe(grid)
     return () => {
@@ -32,6 +36,8 @@ export function useGridViewport(scroller) {
       scroller.removeEventListener('scroll', schedule)
       window.removeEventListener('scroll', schedule)
       window.removeEventListener('resize', schedule)
+      vv?.removeEventListener('resize', schedule)
+      vv?.removeEventListener('scroll', schedule)
       observer.disconnect()
     }
   }, [scroller])

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { scrollViewBy, visibleArea } from './viewArea'
 
 // Rect differences, not scrollLeft values: scrollBy deltas are physical, so this is the same in RTL.
@@ -14,9 +14,10 @@ export function scrollDelta(start, end, min, max, margin) {
 // the player's own moves. `follow()` must be called just before such a move; taps, remote updates and
 // solved boards never call it, so they never move the view.
 export function useKeepCursorInView(inputRef, active, solved) {
-  const wanted = useRef(false)
+  // Each follow() is a new request, so it is used up by its own render even when the position stays put.
+  const [request, setRequest] = useState(0)
+  const handled = useRef(0)
   const pid = active?.pid
-  const index = active?.i
 
   // Moves the view if the cursor cell is outside the visible area. Safe to call any time.
   const reveal = useCallback(() => {
@@ -32,10 +33,10 @@ export function useKeepCursorInView(inputRef, active, solved) {
   }, [inputRef, solved])
 
   useEffect(() => {
-    if (!wanted.current) return
-    wanted.current = false
+    if (request === handled.current) return
+    handled.current = request
     if (pid != null) reveal()
-  }, [pid, index, reveal])
+  }, [request, pid, reveal])
 
   // The keyboard opening or closing resizes the visual viewport: keep the cell clear of it while typing.
   useEffect(() => {
@@ -48,7 +49,5 @@ export function useKeepCursorInView(inputRef, active, solved) {
     return () => vv.removeEventListener('resize', onResize)
   }, [inputRef, reveal])
 
-  return () => {
-    wanted.current = true
-  }
+  return () => setRequest((n) => n + 1)
 }

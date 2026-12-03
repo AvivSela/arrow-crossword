@@ -277,6 +277,33 @@ test.describe('the view follows the cursor', () => {
     await expect.poll(() => cursorVisible(page)).toBe(true)
   })
 
+  test('a tap after typing on the last square of a word does not move the view', async ({ page }) => {
+    // 15 columns: the extra letters stay on the word's last square, so the position does not change.
+    for (let i = 0; i < 16; i++) await page.keyboard.type('א')
+    await page.waitForTimeout(500) // let the smooth scrolling settle
+    // Scroll away by hand, then tap a square that sits at the edge of the view.
+    // eslint-disable-next-line no-undef -- runs in the browser
+    await page.evaluate(() => window.scrollTo({ top: 300, behavior: 'instant' }))
+    const spot = () => page.evaluate(() => [window.scrollY, document.querySelector('.sv-scroll').scrollLeft]) // eslint-disable-line no-undef -- browser
+    const before = await spot()
+    const edge = await page.evaluate(() => {
+      /* eslint-disable no-undef -- runs in the browser */
+      const area = document.querySelector('.sv-scroll').getBoundingClientRect()
+      const cells = [...document.querySelectorAll('.sv-grid > div')]
+      return cells.findIndex((el) => {
+        const r = el.getBoundingClientRect()
+        const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
+        return r.left >= area.left && r.left < area.left + r.width && r.top > 200 && el.contains(hit)
+      })
+      /* eslint-enable no-undef */
+    })
+    expect(edge).toBeGreaterThanOrEqual(0)
+    const box = await page.locator('.sv-grid > div').nth(edge).boundingBox()
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+    await page.waitForTimeout(500)
+    expect(await spot()).toEqual(before)
+  })
+
   test('with reduced motion the move is immediate', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.getByRole('button', { name: 'החידה הקודמת' }).click()
@@ -395,9 +422,9 @@ test.describe('pinch to zoom', () => {
 
   // Two touches centred on the frame's visible middle, moving from `from` px apart to `to` px apart.
   /* eslint-disable no-undef -- the callbacks below run in the browser */
-  const pinch = (page, from, to, { release = true } = {}) =>
+  const pinch = (page, from, to, { release = true, end = 'pointerup' } = {}) =>
     page.evaluate(
-      ([f, t, rel]) => {
+      ([f, t, rel, end]) => {
         const frame = document.querySelector('.sv-frame')
         const cx = 180
         const cy = 400
@@ -421,12 +448,12 @@ test.describe('pinch to zoom', () => {
         }
         const during = frame.style.transform
         if (rel) {
-          fire('pointerup', 1, cx - t / 2, window)
-          fire('pointerup', 2, cx + t / 2, window)
+          fire(end, 1, cx - t / 2, window)
+          fire(end, 2, cx + t / 2, window)
         }
         return during
       },
-      [from, to, release]
+      [from, to, release, end]
     )
 
   /* eslint-enable no-undef */
@@ -440,6 +467,13 @@ test.describe('pinch to zoom', () => {
     await expect(frame).toHaveAttribute('data-zoom', 'comfortable')
     await pinch(page, 160, 100)
     await expect(frame).toHaveAttribute('data-zoom', 'fit')
+  })
+
+  test('a gesture the browser cancels leaves the zoom and the frame as they were', async ({ page }) => {
+    const frame = page.locator('.sv-frame')
+    expect(await pinch(page, 100, 160, { end: 'pointercancel' })).toContain('scale')
+    expect(await frame.evaluate((el) => el.style.transform)).toBe('')
+    await expect(frame).toHaveAttribute('data-zoom', 'comfortable')
   })
 
   test('a small pinch changes nothing, and the toolbar buttons still work', async ({ page }) => {

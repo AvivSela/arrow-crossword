@@ -22,7 +22,7 @@ export function usePinchZoom(frame, scroller, { enabled, zoom, onSteps }) {
   useEffect(() => {
     if (!frame) return
     const pointers = new Map()
-    let start = null // { d, scale } once two fingers are down
+    let start = null // { d, ratio, centre } once two fingers are down
     let pinching = false
 
     const reset = () => {
@@ -33,7 +33,7 @@ export function usePinchZoom(frame, scroller, { enabled, zoom, onSteps }) {
       const [a, b] = [...pointers.values()]
       return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
     }
-    const finish = () => {
+    const finish = (cancelled) => {
       if (!start) return
       const ratio = start.ratio
       const c = start.centre
@@ -42,6 +42,7 @@ export function usePinchZoom(frame, scroller, { enabled, zoom, onSteps }) {
       if (!pinching) return
       pinching = false
       reset()
+      if (cancelled) return // the browser took the gesture over: the zoom stays as it was
       const grid = frame.querySelector('.sv-grid')
       const box = grid?.getBoundingClientRect()
       if (box && latest.current.enabled) {
@@ -82,7 +83,7 @@ export function usePinchZoom(frame, scroller, { enabled, zoom, onSteps }) {
     }
     const onEnd = (e) => {
       if (!pointers.has(e.pointerId)) return
-      finish()
+      finish(e.type === 'pointercancel')
       pointers.delete(e.pointerId)
     }
     frame.addEventListener('pointerdown', onDown)
