@@ -4,7 +4,7 @@ export const TEST_USER = { id: 'test-user-1', email: 'test@example.com' }
 // What Google also puts in a session; the public pages must show none of it.
 export const TEST_PROFILE = { full_name: 'Testy McSecret', avatar_url: 'https://avatars.example.com/secret-face.png' }
 
-const storageKey = `sb-${new URL(SUPABASE_URL).hostname.split('.')[0]}-auth-token`
+export const storageKey = `sb-${new URL(SUPABASE_URL).hostname.split('.')[0]}-auth-token`
 
 export const fakeSession = ({ anonymous = false, expired = false } = {}) => ({
   access_token: 'fake',

@@ -9,6 +9,24 @@ const en = {
   nav: { label: 'Main navigation', how: 'How to play', faq: 'FAQ', cta: 'Play now' },
   logo: { alt: GAME_NAME_EN },
   account: { label: 'Account', signIn: 'Sign in with Google', mine: 'My page', signOut: 'Sign out' },
+  me: {
+    title: 'My page',
+    prompt: 'Sign in to see your page.',
+    loading: 'Loading…',
+    published: {
+      title: 'Published',
+      loadError: "We couldn't load your boards.",
+      empty:
+        "You haven't published a board yet. Build a puzzle in the author area and publish it; anyone with the link can solve it.",
+      create: 'Go to the author area',
+      listed: 'Listed',
+      unlisted: 'Unlisted',
+      removed: 'Taken down',
+      edit: 'Open in editor',
+      editLabel: (title) => `Open in editor: ${title}`,
+      untitled: '(untitled)',
+    },
+  },
   hero: {
     eyebrow: 'Hebrew arrow crosswords',
     title: 'Solve a crossword. Together.',

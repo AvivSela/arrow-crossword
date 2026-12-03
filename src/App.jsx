@@ -9,6 +9,8 @@ import BuildTag from './components/BuildTag'
 
 // Authoring area (auth-guarded); lazy so public and solver visitors never load it.
 const AuthorRoutes = lazy(() => import('./pages/author/AuthorRoutes'))
+// The personal page; lazy so only its visitors load it.
+const MePage = lazy(() => import('./pages/me/MePage'))
 // Solver (grid, realtime, solver.css); lazy so the landing page and board list never load it.
 const SessionPage = lazy(() => import('./SessionPage'))
 
@@ -49,6 +51,14 @@ export default function App() {
           <Route path="/" element={<LandingPage />} />
           <Route path="/play" element={<HomePage />} />
           <Route path="/b/:boardId" element={<BoardLandingPage />} />
+          <Route
+            path="/me"
+            element={
+              <Suspense fallback={null}>
+                <MePage />
+              </Suspense>
+            }
+          />
           <Route
             path="/author/*"
             element={
