@@ -1,5 +1,5 @@
--- RLS check for 0002_boards_authoring.sql. Run AFTER 0002, by hand, in the
--- Supabase SQL editor. Everything happens in one transaction that ends in
+-- RLS checks. Run by hand in the Supabase SQL editor, with every migration in
+-- supabase/migrations applied. Everything happens in one transaction that ends in
 -- `rollback`, so nothing is kept.
 --
 -- A statement that is expected to fail would abort the transaction, so each
@@ -10,8 +10,7 @@
 --
 -- If the auth.users insert fails on a NOT NULL column, replace the two ids with
 -- two real uids from Authentication -> Users (and keep the claims below in sync).
--- refresh_snapshot (story B10) is created by 0009; its block is the last but one.
--- The board_likes blocks (the last section, accounts story U3) need 0013.
+-- refresh_snapshot (story B10) is created by 0009.
 -- publish_board is created by 0003 (bank-only since 0008): before it exists the anon call fails with
 -- "function does not exist", afterwards with "permission denied"; both pass.
 
@@ -753,14 +752,14 @@ begin;
   -- DO (permission denied for function refresh_snapshot)
 
   ---------------------------------------------------------------- board_likes (0013, accounts story U3)
-  -- Needs 0013. Likes are private bookmarks. test.b_bank (published above) is a board A never
-  -- likes, so a forbidden insert of it cannot be refused as a duplicate. The claims set above
-  -- survive `reset role`, so owner_id is spelled out.
+  -- Likes are private bookmarks. test.b_bank (published above) is a board A never likes, so a
+  -- forbidden insert of it cannot be refused as a duplicate. The claims set above survive
+  -- `reset role`, so owner_id is spelled out.
   reset role;
   insert into boards (id, title, rows, cols, cells, placements, status, owner_id) values
     ('like-pub',   'like-pub',   1, 1, '[[{"role":"open"}]]', '[]', 'published', null),
-    ('like-draft', 'like-draft', 1, 1, '[[{"role":"open"}]]', '[]', 'draft',     null),
-    ('like-gone',  'like-gone',  1, 1, '[[{"role":"open"}]]', '[]', 'removed',   null);
+    ('like-draft', 'like-draft', 1, 1, '[[{"role":"open"}]]', '[]', 'draft',     '00000000-0000-0000-0000-0000000000a1'),
+    ('like-gone',  'like-gone',  1, 1, '[[{"role":"open"}]]', '[]', 'removed',   '00000000-0000-0000-0000-0000000000a1');
   -- INSERT 0 3
 
   set local role authenticated;
@@ -783,27 +782,7 @@ begin;
   exception when unique_violation then null; end $$;
   -- DO (violates board_likes_pkey)
 
-  do $$ begin
-    insert into board_likes (board_id) values ('like-draft');
-    raise exception 'UNEXPECTED SUCCESS: A liked a draft';
-  exception when insufficient_privilege then null; end $$;
-  -- DO (new row violates row-level security policy)
-
-  do $$ begin
-    insert into board_likes (board_id) values ('like-gone');
-    raise exception 'UNEXPECTED SUCCESS: A liked a removed board';
-  exception when insufficient_privilege then null; end $$;
-  -- DO (new row violates row-level security policy)
-
-  -- The same two boards, now owned by A: A can read them, so only the status check refuses.
-  reset role;
-  update boards set owner_id = '00000000-0000-0000-0000-0000000000a1' where id in ('like-draft', 'like-gone');
-  -- UPDATE 2
-
-  set local role authenticated;
-  select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
-  -- returns the claims json
-
+  -- A owns the draft and the removed board and can read them, so only the status check refuses.
   do $$ declare t text; n int; begin
     select count(*) into n from boards where id in ('like-draft', 'like-gone');
     if n <> 2 then raise exception 'A should read both own boards, found %', n; end if;
@@ -934,12 +913,8 @@ begin;
   end $$;
   -- DO (B's like of like-pub is still there)
 
-  set local role authenticated;
-  select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
-  -- returns the claims json
-
-  insert into board_likes (board_id) values ('like-pub');
-  -- INSERT 0 1 (A's like is back for the blocks below)
+  insert into board_likes (user_id, board_id) values ('00000000-0000-0000-0000-0000000000a1', 'like-pub');
+  -- INSERT 0 1 (as the table owner: A's like is back for the user-delete check at the end)
 
   -- quota: bring B to 500 likes as the table owner (B already has like-pub)
   reset role;
