@@ -1,6 +1,6 @@
 # Solver zoom: stories
 
-> **Status:** built, Z1–Z7 done. Intent and rules: [`docs/specs/solver-zoom.md`](../../specs/solver-zoom.md) (wins on conflict). Written 2026-12-02.
+> **Status:** completed (Z1–Z7 done). Intent and rules: [`docs/specs/solver-zoom.md`](../../specs/solver-zoom.md) (wins on conflict). Written 2026-12-02.
 
 Each story is one commit-sized unit an agent can do alone. Do them in order; a story may start only when its dependencies are `done`. Z7 (pinch) is deliberately last.
 

@@ -38,7 +38,6 @@ export function usePinchZoom(frame, scroller, { enabled, zoom, onSteps }) {
       const ratio = start.ratio
       const c = start.centre
       start = null
-      window.removeEventListener('pointermove', onMove)
       if (!pinching) return
       pinching = false
       reset()
@@ -57,9 +56,11 @@ export function usePinchZoom(frame, scroller, { enabled, zoom, onSteps }) {
     }
     const onMove = (e) => {
       const p = pointers.get(e.pointerId)
-      if (!p || !start) return
+      if (!p) return
+      // Tracked even for a lone finger, so a pinch never starts from where a finger used to be.
       p.x = e.clientX
       p.y = e.clientY
+      if (!start) return
       const [a, b] = [...pointers.values()]
       const ratio = dist(a, b) / start.d
       if (!pinching && Math.abs(dist(a, b) - start.d) < THRESHOLD) return
@@ -78,7 +79,6 @@ export function usePinchZoom(frame, scroller, { enabled, zoom, onSteps }) {
         // The scale grows from the point between the fingers, in the frame's own (still untransformed) box.
         const box = frame.getBoundingClientRect()
         frame.style.transformOrigin = `${start.centre.x - box.left}px ${start.centre.y - box.top}px`
-        window.addEventListener('pointermove', onMove)
       }
     }
     const onEnd = (e) => {
@@ -87,6 +87,7 @@ export function usePinchZoom(frame, scroller, { enabled, zoom, onSteps }) {
       pointers.delete(e.pointerId)
     }
     frame.addEventListener('pointerdown', onDown)
+    window.addEventListener('pointermove', onMove)
     window.addEventListener('pointerup', onEnd)
     window.addEventListener('pointercancel', onEnd)
     return () => {

@@ -1,4 +1,4 @@
-import { memo, useMemo } from 'react'
+import { memo, useMemo, useRef } from 'react'
 import { getCellInfo } from '../boardRender'
 
 // Column 0 at the right, like the grid.
@@ -6,6 +6,7 @@ const cellPath = (r, c, cols) => `M${cols - 1 - c} ${r}h1v1h-1z`
 
 const MAX_W = 96
 const MAX_H = 48
+const DRAG_MIN = 4 // px a finger must travel before a press becomes a drag
 
 // The cells of the map as three SVG paths (one per tone), mirrored like the grid (column 0 at the right).
 // Memoised on the board and the filled letters, so scrolling only moves the viewport rectangle.
@@ -44,8 +45,10 @@ const Cells = memo(function Cells({ board, analysis, filled }) {
 export const OverviewMap = memo(function OverviewMap({ board, analysis, filled, viewport, onJump, keepFocus }) {
   const { rows, cols } = board
   const scale = Math.min(MAX_W / cols, MAX_H / rows)
+  // The map's rect as it was on press: a jump scrolls the page, which can move the map under the finger.
+  const press = useRef(null) // { box, x, y, dragging }
   const at = (e, smooth) => {
-    const box = e.currentTarget.getBoundingClientRect()
+    const { box } = press.current
     onJump((e.clientX - box.left) / box.width, (e.clientY - box.top) / box.height, smooth)
   }
   return (
@@ -54,13 +57,19 @@ export const OverviewMap = memo(function OverviewMap({ board, analysis, filled, 
       aria-hidden="true"
       data-testid="overview-map"
       viewBox={`0 0 ${cols} ${rows}`}
-      style={{ width: cols * scale, height: rows * scale }}
+      style={{ '--map-w': `${cols * scale}px`, '--map-h': `${rows * scale}px` }}
       onMouseDown={keepFocus}
       onPointerDown={(e) => {
         e.currentTarget.setPointerCapture?.(e.pointerId)
+        press.current = { box: e.currentTarget.getBoundingClientRect(), x: e.clientX, y: e.clientY, dragging: false }
         at(e, true)
       }}
-      onPointerMove={(e) => e.currentTarget.hasPointerCapture?.(e.pointerId) && at(e, false)}
+      onPointerMove={(e) => {
+        const p = press.current
+        if (!p || !e.currentTarget.hasPointerCapture?.(e.pointerId)) return
+        p.dragging ||= Math.hypot(e.clientX - p.x, e.clientY - p.y) >= DRAG_MIN
+        if (p.dragging) at(e, false)
+      }}
     >
       <Cells board={board} analysis={analysis} filled={filled} />
       {viewport && (

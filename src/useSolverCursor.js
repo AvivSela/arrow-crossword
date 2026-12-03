@@ -54,10 +54,16 @@ export function useSolverCursor({ board, analysis, byId, filled, pencil, solved,
     focusInput()
   }
 
-  const selectPlacement = (p) => {
+  const moveToPlacement = (p) => {
     if (solved) return
     const firstEmpty = p.path.findIndex((_, i) => !filled[keyAt(p, i)])
     moveAndFocus({ pid: p.id, i: Math.max(firstEmpty, 0) })
+  }
+
+  // A tapped clue: its first empty square may be off screen or under the keyboard.
+  const selectPlacement = (p) => {
+    moveToPlacement(p)
+    follow({ ifHidden: true })
   }
 
   // Re-tapping the selected cell flips to the other word through it (crossings).
@@ -96,7 +102,7 @@ export function useSolverCursor({ board, analysis, byId, filled, pencil, solved,
     const list = board.placements
     const at = active ? list.findIndex((p) => p.id === active.pid) : -1
     follow()
-    selectPlacement(list[(at + delta + list.length) % list.length])
+    moveToPlacement(list[(at + delta + list.length) % list.length])
   }
 
   const typeLetters = (letters) => {

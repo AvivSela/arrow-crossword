@@ -31,6 +31,10 @@ export function useGridViewport(scroller) {
     vv?.addEventListener('scroll', schedule)
     const observer = new ResizeObserver(schedule)
     observer.observe(grid)
+    // The clue bar bounds the visible top; a page that changes height may have moved the grid.
+    for (const el of [scroller.closest('.sv-page'), document.querySelector('.sv-cluebar')]) {
+      if (el) observer.observe(el)
+    }
     return () => {
       cancelAnimationFrame(frame)
       scroller.removeEventListener('scroll', schedule)

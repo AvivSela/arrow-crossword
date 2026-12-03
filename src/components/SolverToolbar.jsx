@@ -62,8 +62,9 @@ export function SolverToolbar({
               <button
                 type="button"
                 onMouseDown={keepFocus}
-                onClick={run}
-                disabled={off}
+                // aria-disabled, not disabled: a button that reaches its limit must not drop keyboard focus.
+                onClick={off ? undefined : run}
+                aria-disabled={off}
                 aria-label={label}
                 title={label}
                 className="sv-btn"

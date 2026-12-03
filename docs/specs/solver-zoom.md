@@ -1,6 +1,6 @@
 # Solver zoom and section view
 
-> **Status:** target (not built). **Authority:** wins over `docs/stories/solver-zoom/`. Written 2026-12-02.
+> **Status:** current (built, Z1–Z7). **Authority:** wins over `docs/stories/solver-zoom/`. Written 2026-12-02.
 
 Research behind it: the 2026-12-02 UI/UX survey of large dense grids (zoom/pan, focus + context, touch-target and reflow guidance). Sources are listed at the end.
 

@@ -3,15 +3,16 @@
 // Rects and scrollBy deltas only, so it is the same in RTL.
 
 // { left, right, top, bottom } in viewport coordinates: `scroller` clipped to the window, below the sticky
-// clue bar, above an overlaid on-screen keyboard (the visual viewport is shorter than the window on iOS).
+// clue bar, above an overlaid on-screen keyboard (the visual viewport is shorter than the window on iOS),
+// and inside the visual viewport sideways (it is narrower than the window under page zoom).
 export function visibleArea(scroller) {
   const box = scroller.getBoundingClientRect()
   const bar = document.querySelector('.sv-cluebar')?.getBoundingClientRect()
   const vv = window.visualViewport
   return {
-    left: Math.max(box.left, 0),
-    right: Math.min(box.right, window.innerWidth),
-    // offsetTop is added because rects are relative to the layout viewport.
+    // The visual viewport's offsets are added because rects are relative to the layout viewport.
+    left: Math.max(box.left, vv ? vv.offsetLeft : 0, 0),
+    right: Math.min(box.right, vv ? vv.offsetLeft + vv.width : window.innerWidth),
     top: Math.max(bar ? bar.bottom : 0, vv ? vv.offsetTop : 0, 0),
     bottom: vv ? vv.offsetTop + vv.height : window.innerHeight,
   }
