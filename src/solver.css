@@ -103,6 +103,9 @@
   aspect-ratio: 1;
   min-width: 0;
   line-height: 1;
+  /* Fills the same 1px as the grid gap. Needed zoomed out (e.g. 80%): a gap under one device
+     pixel can round away, an outline is always drawn at least one pixel wide. */
+  outline: 1px solid var(--ink);
 }
 
 .sv-cell--block {
