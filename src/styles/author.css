@@ -141,8 +141,7 @@
 }
 
 /* ---------- board editor ---------- */
-/* A work tool: the header scrolls away and the footer starts below the first screen (116px is the header with
-   the account row on phones, 62px from 640px). */
+/* A work tool: the header scrolls away and the footer starts below the first screen. */
 .lp-page:has(.au-editor) .lp-header {
   position: static;
 }
@@ -162,16 +161,11 @@
   align-items: flex-start;
   gap: 16px 24px;
   max-width: 1240px;
-  min-height: calc(100dvh - 116px);
+  min-height: calc(100dvh - var(--lp-header-h));
   margin-inline: auto;
   padding: 16px var(--lp-gutter) 0;
   font-size: 15px;
   line-height: 1.4;
-}
-@media (min-width: 640px) {
-  .au-editor {
-    min-height: calc(100dvh - 62px);
-  }
 }
 /* title and way back on one line; the save state and warnings each take their own */
 .au-editor__head {

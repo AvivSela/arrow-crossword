@@ -14,8 +14,16 @@ const TEXT = {
   en: { signIn: 'Sign in with Google', mine: 'My page', signOut: 'Sign out', switchTo: 'עברית' },
 }
 
-const stubBoards = (page) =>
-  stubSupabase(page, { list: () => ({ body: [{ id: 'b1', title: 'לוח', rows: 4, cols: 4 }] }) })
+const stubBoards = (page, count = 1) => {
+  const body = Array.from({ length: count }, (_, i) => ({ id: `b${i + 1}`, title: 'לוח', rows: 4, cols: 4 }))
+  return stubSupabase(page, { list: () => ({ body }) })
+}
+
+const fontsReady = (page) => page.evaluate(() => document.fonts.ready.then(() => {})) // eslint-disable-line no-undef
+
+// The board data is on screen too.
+const expectBoardShown = (page) =>
+  expect(page.getByRole('main').getByText('לוח', { exact: true }).first()).toBeVisible()
 
 function controls(page, lang = 'en') {
   const banner = page.getByRole('banner')
@@ -41,6 +49,15 @@ async function expectSignedIn(page, lang) {
   await expect(c.mine).toHaveAttribute('href', '/me')
   await expect(c.signOut).toBeVisible()
   await expect(c.signIn).toHaveCount(0)
+}
+
+// A page with the board list stubbed, in this language and sign-in state, once the header shows that state.
+async function openAs(page, path, lang, signedIn) {
+  await setLang(page, lang)
+  if (signedIn) await fakeSignIn(page)
+  await stubBoards(page)
+  await page.goto(path)
+  await (signedIn ? expectSignedIn(page, lang) : expectSignedOut(page, lang))
 }
 
 // What is wrong with the header row(s) right now: items outside the viewport or the header's padding, or on top
@@ -82,6 +99,9 @@ async function authorizeUrl(page, button) {
   await button.click()
   return new URL((await request).url())
 }
+
+// Every test sets up its own page, so the many cases here need not run one after another.
+test.describe.configure({ mode: 'parallel' })
 
 test.beforeEach(({ page }) => setLang(page, 'en'))
 
@@ -182,8 +202,7 @@ for (const lang of ['he', 'en']) {
         await expect(c.mine).toHaveCount(0)
         await expect(c.signOut).toHaveCount(0)
         const measure = async () => {
-          // eslint-disable-next-line no-undef -- the callback runs in the browser
-          await page.evaluate(() => document.fonts.ready.then(() => {}))
+          await fontsReady(page)
           return { banner: await c.banner.boundingBox(), toggle: await c.toggle.boundingBox() }
         }
         const before = await measure()
@@ -201,13 +220,8 @@ for (const lang of ['he', 'en']) {
   for (const signedIn of [false, true]) {
     for (const path of PAGES) {
       test(`320px and axe: ${path} (${lang}, signed ${signedIn ? 'in' : 'out'})`, async ({ page }) => {
-        await setLang(page, lang)
-        if (signedIn) await fakeSignIn(page)
-        await stubBoards(page)
-        await page.goto(path)
-        await (signedIn ? expectSignedIn(page, lang) : expectSignedOut(page, lang))
-        // The board data is on screen too.
-        await expect(page.getByRole('main').getByText('לוח', { exact: true }).first()).toBeVisible()
+        await openAs(page, path, lang, signedIn)
+        await expectBoardShown(page)
         await expectAccessible(page)
       })
     }
@@ -219,16 +233,11 @@ for (const lang of ['he', 'en']) {
   for (const signedIn of [false, true]) {
     for (const path of [...PAGES, '/author']) {
       test(`header items fit: ${path} (${lang}, signed ${signedIn ? 'in' : 'out'})`, async ({ page }) => {
-        await setLang(page, lang)
-        if (signedIn) await fakeSignIn(page)
-        await stubBoards(page)
-        await page.goto(path)
-        await (signedIn ? expectSignedIn(page, lang) : expectSignedOut(page, lang))
+        await openAs(page, path, lang, signedIn)
         const c = controls(page, lang)
         for (const width of [320, 639, 640, 879, 880]) {
           await page.setViewportSize({ width, height: 800 })
-          // eslint-disable-next-line no-undef -- the callback runs in the browser
-          await page.evaluate(() => document.fonts.ready.then(() => {}))
+          await fontsReady(page)
           expect(await headerProblems(page), `${width}px`).toEqual([])
           const toggle = await c.toggle.boundingBox()
           const control = await (signedIn ? c.signOut : c.signIn).boundingBox()
@@ -277,11 +286,6 @@ async function expectBelowHeader(page, target) {
   }).toPass({ timeout: 3000 })
 }
 
-const stubManyBoards = (page) =>
-  stubSupabase(page, {
-    list: () => ({ body: Array.from({ length: 12 }, (_, i) => ({ id: `b${i}`, title: 'לוח', rows: 4, cols: 4 })) }),
-  })
-
 test.describe('the sticky header does not cover what the page jumps to', () => {
   // No smooth scrolling to wait for.
   test.beforeEach(({ page }) => page.emulateMedia({ reducedMotion: 'reduce' }))
@@ -294,7 +298,7 @@ test.describe('the sticky header does not cover what the page jumps to', () => {
         await stubBoards(page)
         await page.goto(path)
         await expectSignedOut(page, lang)
-        await expect(page.getByRole('main').getByText('לוח', { exact: true }).first()).toBeVisible()
+        await expectBoardShown(page)
         await page.keyboard.press('Tab')
         await page.keyboard.press('Enter')
         await expect(page).toHaveURL(/#main$/)
@@ -309,8 +313,8 @@ test.describe('the sticky header does not cover what the page jumps to', () => {
         await stubBoards(page)
         await page.goto('/')
         await expectSignedOut(page, lang)
-        await expect(page.getByRole('main').getByText('לוח', { exact: true }).first()).toBeVisible()
-        await page.evaluate(() => document.fonts.ready.then(() => {})) // eslint-disable-line no-undef
+        await expectBoardShown(page)
+        await fontsReady(page)
         for (const id of ['how', 'faq']) {
           // eslint-disable-next-line no-undef -- the callback runs in the browser
           await page.evaluate((hash) => (location.hash = hash), id)
@@ -322,7 +326,7 @@ test.describe('the sticky header does not cover what the page jumps to', () => {
 
   test('Shift+Tab never puts the focused element under the header (320px)', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 })
-    await stubManyBoards(page)
+    await stubBoards(page, 12)
     await page.goto('/play')
     await expectSignedOut(page)
     await page.getByRole('contentinfo').getByRole('link').last().focus()
@@ -352,7 +356,7 @@ test.describe('the sticky header does not cover what the page jumps to', () => {
 
   test('focusing the header controls does not scroll the page (320px)', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 })
-    await stubManyBoards(page)
+    await stubBoards(page, 12)
     await page.goto('/play')
     await expectSignedOut(page)
     await expect(page.getByRole('main').getByText('לוח', { exact: true })).toHaveCount(12)

@@ -145,16 +145,20 @@
   min-height: 44px;
   color: var(--ink) !important;
 }
-.lp-lang {
-  flex: none;
+.lp-lang,
+.lp-account__btn,
+.lp-account .lp-account__link {
   min-height: 44px;
-  min-width: 44px;
   padding: 0 12px;
   font: 600 16px var(--font-ui);
   color: var(--ink);
   background: transparent;
   border: var(--lp-border);
   cursor: pointer;
+}
+.lp-lang {
+  flex: none;
+  min-width: 44px;
 }
 @media (min-width: 640px) {
   .lp-nav {
@@ -174,7 +178,7 @@
 /* ---------- account control ---------- */
 /* On phones it has a row of fixed height under the others, held while the session loads. It is taken out of
    the flex row instead of wrapping it, so the logo, language button and CTA lay out as without it. */
-.lp-header__inner--account {
+.lp-page--account .lp-header__inner {
   position: relative;
   padding-bottom: 62px; /* 8px padding + the 44px row + 10px gap */
 }
@@ -192,18 +196,11 @@
 .lp-account .lp-account__link {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
-  padding: 0 12px;
-  font: 600 16px var(--font-ui);
   white-space: nowrap;
-  color: var(--ink);
-  background: transparent;
-  border: var(--lp-border);
   text-decoration: none;
-  cursor: pointer;
 }
 @media (min-width: 640px) {
-  .lp-header__inner--account {
+  .lp-page--account .lp-header__inner {
     padding-bottom: 8px;
   }
   .lp-account {
@@ -214,19 +211,23 @@
 }
 /* The landing page also has the section links: one line does not fit them too until 880px. */
 @media (min-width: 640px) and (max-width: 879.98px) {
-  .lp-header__inner--account.lp-header__inner--home {
+  .lp-page--account.lp-page--home {
+    --lp-header-h: 130px; /* the section links on two lines */
+  }
+  .lp-page--account.lp-page--home .lp-header__inner {
     padding-bottom: 62px;
   }
-  .lp-header__inner--home .lp-account {
+  .lp-page--home .lp-account {
     position: absolute;
     min-width: 0;
   }
 }
-/* Jumps (skip link, section anchors) and keyboard focus must land below this taller sticky header: each value is
-   the header's height at that width (on the landing page with its links on two lines) plus 8px. A scroll margin on
-   what is under the header, not root scroll padding, which also scrolls the page when the header takes focus. */
+/* The height of this taller header, stated once: the jump margins below and the editor's first screen (author.css)
+   use it. Jumps (skip link, section anchors) and keyboard focus must land below the sticky header: a scroll margin
+   on what is under it, not root scroll padding, which also scrolls the page when the header takes focus. */
 .lp-page--account {
-  --lp-header-clear: 124px;
+  --lp-header-h: 116px;
+  --lp-header-clear: calc(var(--lp-header-h) + 8px);
 }
 .lp-page--account main,
 .lp-page--account main *,
@@ -235,17 +236,12 @@
 }
 @media (min-width: 640px) {
   .lp-page--account {
-    --lp-header-clear: 70px;
-  }
-}
-@media (min-width: 640px) and (max-width: 879.98px) {
-  .lp-page--account.lp-page--home {
-    --lp-header-clear: 138px;
+    --lp-header-h: 62px;
   }
 }
 @media (min-width: 880px) {
   .lp-page--account.lp-page--home {
-    --lp-header-clear: 84px;
+    --lp-header-h: 76px;
   }
 }
 
@@ -310,7 +306,6 @@
   max-width: var(--lp-max);
   margin-inline: auto;
   padding: var(--lp-section-gap) var(--lp-gutter) 0;
-  scroll-margin-top: 64px;
 }
 .lp-h2,
 .lp-title {

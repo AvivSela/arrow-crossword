@@ -1,14 +1,13 @@
 import { Link, useMatch } from 'react-router-dom'
 import Placeholder from './Placeholder'
 import AccountControl from './AccountControl'
-import { cx } from '../cx'
 
 export default function Header({ t, home, cta, account, onToggleLang }) {
   // No "Play now" button on the page it leads to, during a game or while authoring (cta is false).
   const onPlay = useMatch('/play')
   return (
     <header className="lp-header">
-      <div className={cx('lp-header__inner', account && 'lp-header__inner--account', home && 'lp-header__inner--home')}>
+      <div className="lp-header__inner">
         {/* assets: src/assets/brand/logo-mark.svg (64x64) and logo-wordmark-light.svg (240x64) */}
         <Link className="lp-logo" to="/">
           <Placeholder name="logo-mark.svg" width={64} height={64} className="lp-logo__mark" />
