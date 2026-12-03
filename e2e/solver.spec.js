@@ -129,3 +129,464 @@ test('an unknown session says so and offers a new game', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('המשחק לא נמצא.')
   await expect(page.getByRole('link', { name: 'התחל משחק חדש בלוח הזה' })).toHaveAttribute('href', '/b/b1')
 })
+
+test('the zoom level only changes the cell width, with no horizontal page scroll at 320px', async ({ page }) => {
+  await stubSolver(page, { size: { rows: 20, cols: 20 } })
+  await page.setViewportSize({ width: 360, height: 640 })
+  await page.goto(URL)
+  const frame = page.locator('.sv-frame')
+  await expect(frame).toHaveAttribute('data-zoom', 'comfortable')
+  const widthAt = async (level) => {
+    await frame.evaluate((el, l) => el.setAttribute('data-zoom', l), level)
+    return (await frame.boundingBox()).width
+  }
+  const fit = await widthAt('fit')
+  const comfortable = await widthAt('comfortable')
+  const large = await widthAt('large')
+  expect(large).toBeGreaterThan(comfortable)
+  expect(comfortable).toBeGreaterThanOrEqual(fit)
+  await page.setViewportSize({ width: 320, height: 640 })
+  // eslint-disable-next-line no-undef -- the callback runs in the browser
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+  expect(overflow).toBeLessThanOrEqual(0)
+})
+
+for (const lang of ['he', 'en']) {
+  test(`the zoom buttons step the level, stop at the ends and keep the keyboard open (${lang})`, async ({ page }) => {
+    await page.addInitScript((l) => localStorage.setItem('landing:lang', l), lang)
+    await stubSolver(page, { size: { rows: 20, cols: 20 } })
+    await page.setViewportSize({ width: 320, height: 700 })
+    await page.goto(URL)
+    const name = (he, en) => (lang === 'he' ? he : en)
+    const out = page.getByRole('button', { name: name('הקטנה', 'Zoom out') })
+    const inn = page.getByRole('button', { name: name('הגדלה', 'Zoom in') })
+    const reset = page.getByRole('button', { name: name('איפוס הגודל', 'Reset zoom') })
+    const frame = page.locator('.sv-frame')
+    await page.getByRole('button', { name: 'שורה 1', exact: true }).click()
+    await expect(reset).toHaveAttribute('aria-disabled', 'true')
+    await inn.click()
+    await expect(frame).toHaveAttribute('data-zoom', 'large')
+    await expect(inn).toHaveAttribute('aria-disabled', 'true')
+    // The click must not take focus from the hidden input, or the phone keyboard closes.
+    await expect(page.locator('.sv-input')).toBeFocused()
+    await reset.click()
+    await expect(frame).toHaveAttribute('data-zoom', 'comfortable')
+    await out.click()
+    await expect(frame).toHaveAttribute('data-zoom', 'fit')
+    await expect(out).toHaveAttribute('aria-disabled', 'true')
+    await expect(page.locator('.sv-input')).toBeFocused()
+    const results = await new AxeBuilder({ page }).analyze()
+    expect(results.violations).toEqual([])
+    // eslint-disable-next-line no-undef -- the callback runs in the browser
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    expect(overflow).toBeLessThanOrEqual(0)
+  })
+}
+
+test('a zoom button that reaches its limit keeps keyboard focus', async ({ page }) => {
+  await stubSolver(page, { size: { rows: 20, cols: 20 } })
+  await page.goto(URL)
+  const inn = page.getByRole('button', { name: 'הגדלה' })
+  await inn.focus()
+  await page.keyboard.press('Enter')
+  await expect(inn).toHaveAttribute('aria-disabled', 'true')
+  await page.keyboard.press('Enter')
+  await expect(inn).toBeFocused()
+  await expect(page.locator('.sv-frame')).toHaveAttribute('data-zoom', 'large')
+})
+
+test('the zoom level survives a reload, applies on any board, and a corrupt value gives comfortable', async ({
+  page,
+}) => {
+  await stubSolver(page, { size: { rows: 20, cols: 20 } })
+  await page.goto(URL)
+  const frame = page.locator('.sv-frame')
+  await page.getByRole('button', { name: 'הגדלה' }).click()
+  await expect(frame).toHaveAttribute('data-zoom', 'large')
+  await page.reload()
+  await expect(frame).toHaveAttribute('data-zoom', 'large')
+  await page.evaluate(() => localStorage.setItem('solver:zoom:v1', 'banana'))
+  await page.reload()
+  await expect(frame).toHaveAttribute('data-zoom', 'comfortable')
+})
+
+test('the solver still works when localStorage throws', async ({ page }) => {
+  await page.addInitScript(() => {
+    const boom = () => {
+      throw new Error('blocked')
+    }
+    Storage.prototype.getItem = boom
+    Storage.prototype.setItem = boom
+  })
+  await stubSolver(page, { size: { rows: 20, cols: 20 } })
+  await page.goto(URL)
+  const frame = page.locator('.sv-frame')
+  await expect(frame).toHaveAttribute('data-zoom', 'comfortable')
+  await page.getByRole('button', { name: 'הגדלה' }).click()
+  await expect(frame).toHaveAttribute('data-zoom', 'large')
+})
+
+// The cursor cell must be inside the viewport and not under the sticky clue bar.
+async function cursorVisible(page) {
+  return page.evaluate(() => {
+    /* eslint-disable no-undef -- runs in the browser */
+    const c = document.querySelector('.is-cursor').getBoundingClientRect()
+    const bar = document.querySelector('.sv-cluebar').getBoundingClientRect()
+    return c.left >= 0 && c.right <= window.innerWidth && c.top >= bar.bottom - 1 && c.bottom <= window.innerHeight
+    /* eslint-enable no-undef */
+  })
+}
+
+test('a short viewport (keyboard open) keeps the cursor cell and the clue bar visible', async ({ page }) => {
+  await stubSolver(page, { size: { rows: 20, cols: 15 } })
+  await page.setViewportSize({ width: 360, height: 320 })
+  await page.goto(URL)
+  await page.getByRole('button', { name: 'שורה 1', exact: true }).click()
+  await page.getByRole('button', { name: 'החידה הקודמת' }).click()
+  for (let i = 0; i < 6; i++) {
+    await page.keyboard.type('א')
+    await expect.poll(() => cursorVisible(page)).toBe(true)
+  }
+  const bar = await page.locator('.sv-cluebar').boundingBox()
+  expect(bar.y).toBeGreaterThanOrEqual(0)
+  expect(bar.y + bar.height).toBeLessThanOrEqual(320)
+})
+
+test.describe('the view follows the cursor', () => {
+  test.beforeEach(async ({ page }) => {
+    await stubSolver(page, { size: { rows: 20, cols: 15 } })
+    await page.setViewportSize({ width: 360, height: 640 })
+    await page.goto(URL)
+    await page.getByRole('button', { name: 'שורה 1', exact: true }).click()
+  })
+
+  test('typing through a word', async ({ page }) => {
+    for (let i = 0; i < 14; i++) {
+      await page.keyboard.type('א')
+      await expect.poll(() => cursorVisible(page)).toBe(true)
+    }
+  })
+
+  test('arrow keys, down and sideways', async ({ page }) => {
+    for (let i = 0; i < 19; i++) {
+      await page.keyboard.press('ArrowDown')
+      await expect.poll(() => cursorVisible(page)).toBe(true)
+    }
+    for (let i = 0; i < 13; i++) {
+      await page.keyboard.press('ArrowLeft') // screen-left is the next column
+      await expect.poll(() => cursorVisible(page)).toBe(true)
+    }
+    for (let i = 0; i < 13; i++) {
+      await page.keyboard.press('ArrowRight')
+      await expect.poll(() => cursorVisible(page)).toBe(true)
+    }
+  })
+
+  test('previous and next clue to a far word', async ({ page }) => {
+    await page.getByRole('button', { name: 'החידה הקודמת' }).click() // wraps to the last row
+    await expect.poll(() => cursorVisible(page)).toBe(true)
+    await page.getByRole('button', { name: 'החידה הבאה' }).click()
+    await expect.poll(() => cursorVisible(page)).toBe(true)
+  })
+
+  test('a tap after typing on the last square of a word does not move the view', async ({ page }) => {
+    // 15 columns: the extra letters stay on the word's last square, so the position does not change.
+    for (let i = 0; i < 16; i++) await page.keyboard.type('א')
+    await page.waitForTimeout(500) // let the smooth scrolling settle
+    // Scroll away by hand, then tap a square that sits at the edge of the view.
+    // eslint-disable-next-line no-undef -- runs in the browser
+    await page.evaluate(() => window.scrollTo({ top: 300, behavior: 'instant' }))
+    const spot = () => page.evaluate(() => [window.scrollY, document.querySelector('.sv-scroll').scrollLeft]) // eslint-disable-line no-undef -- browser
+    const before = await spot()
+    const edge = await page.evaluate(() => {
+      /* eslint-disable no-undef -- runs in the browser */
+      const area = document.querySelector('.sv-scroll').getBoundingClientRect()
+      const cells = [...document.querySelectorAll('.sv-grid > div')]
+      return cells.findIndex((el) => {
+        const r = el.getBoundingClientRect()
+        const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
+        return r.left >= area.left && r.left < area.left + r.width && r.top > 200 && el.contains(hit)
+      })
+      /* eslint-enable no-undef */
+    })
+    expect(edge).toBeGreaterThanOrEqual(0)
+    const box = await page.locator('.sv-grid > div').nth(edge).boundingBox()
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+    await page.waitForTimeout(500)
+    expect(await spot()).toEqual(before)
+  })
+
+  test('with reduced motion the move is immediate', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.getByRole('button', { name: 'החידה הקודמת' }).click()
+    await expect(page.locator('.sv-cluebar-text')).toContainText('שורה 20')
+    expect(await cursorVisible(page)).toBe(true)
+  })
+
+  test('tapping a clue whose first empty square is off screen brings it into view', async ({ page }) => {
+    // Scroll to the far (left) side of the grid, then tap a clue through the DOM: it sits out of view.
+    // eslint-disable-next-line no-undef -- runs in the browser
+    await page.evaluate(() => document.querySelector('.sv-scroll').scrollBy({ left: -2000, behavior: 'instant' }))
+    await page.getByRole('button', { name: 'שורה 3', exact: true }).dispatchEvent('click')
+    await expect.poll(() => cursorVisible(page)).toBe(true)
+  })
+
+  test('only a keyboard opening brings the cursor back; the URL bar and page zoom leave the view alone', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.getByRole('button', { name: 'שורה 1', exact: true }).click()
+    // eslint-disable-next-line no-undef -- runs in the browser
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+    const resize = (scale, shrink) =>
+      page.evaluate(
+        ([s, d]) => {
+          /* eslint-disable no-undef -- runs in the browser */
+          const vv = window.visualViewport
+          const height = vv.height - d
+          Object.defineProperty(vv, 'scale', { configurable: true, get: () => s })
+          Object.defineProperty(vv, 'height', { configurable: true, get: () => height })
+          vv.dispatchEvent(new Event('resize'))
+          /* eslint-enable no-undef */
+        },
+        [scale, shrink]
+      )
+    expect(await cursorVisible(page)).toBe(false)
+    await resize(2, 200) // a new scale: a page zoom
+    expect(await cursorVisible(page)).toBe(false)
+    await resize(2, 60) // a URL bar
+    await resize(2, -60)
+    await resize(2, -100) // the keyboard closing
+    expect(await cursorVisible(page)).toBe(false)
+    await resize(2, 200)
+    await expect.poll(() => cursorVisible(page)).toBe(true)
+  })
+
+  test('a remote update does not move the view', async ({ page }) => {
+    // Stand in for the realtime server: accept the join, then push one session UPDATE on request.
+    let push
+    await page.routeWebSocket(/realtime/, (ws) => {
+      const reply = (join, ref, topic, event, payload) => ws.send(JSON.stringify([join, ref, topic, event, payload]))
+      push = (record) =>
+        ws.send(
+          JSON.stringify([
+            null,
+            null,
+            'realtime:session-' + SID,
+            'postgres_changes',
+            {
+              ids: [1],
+              data: {
+                schema: 'public',
+                table: 'solver_sessions',
+                commit_timestamp: new Date().toISOString(),
+                type: 'UPDATE',
+                record,
+                old_record: {},
+                columns: [],
+                errors: null,
+              },
+            },
+          ])
+        )
+      ws.onMessage((raw) => {
+        const [join, ref, topic, event] = JSON.parse(raw)
+        if (event === 'phx_join') {
+          const pc = [{ id: 1, event: 'UPDATE', schema: 'public', table: 'solver_sessions', filter: `id=eq.${SID}` }]
+          reply(join, ref, topic, 'phx_reply', { status: 'ok', response: { postgres_changes: pc } })
+        } else if (event === 'heartbeat') reply(null, ref, 'phoenix', 'phx_reply', { status: 'ok', response: {} })
+      })
+    })
+    await page.reload()
+    await page.getByRole('button', { name: 'שורה 1', exact: true }).click()
+    await page.keyboard.press('ArrowDown')
+    await page.waitForTimeout(500)
+    const spot = () => page.evaluate(() => [window.scrollY, document.querySelector('.sv-scroll').scrollLeft]) // eslint-disable-line no-undef -- browser
+    const before = await spot()
+    await expect.poll(() => !!push).toBe(true)
+    push({
+      id: SID,
+      board_id: 'b1',
+      filled_cells: { '19,14': 'א' },
+      pencil_cells: {},
+      checked_cells: {},
+      completed_at: null,
+    })
+    await expect(page.locator('.sv-grid > div').nth(20 * 15 - 1)).toContainText('א')
+    await page.waitForTimeout(500)
+    expect(await spot()).toEqual(before)
+  })
+})
+
+test('the overview map shows only when the board overflows, follows the view and jumps on a tap', async ({ page }) => {
+  await stubSolver(page, { size: { rows: 20, cols: 15 } })
+  await page.setViewportSize({ width: 360, height: 640 })
+  await page.goto(URL)
+  const map = page.getByTestId('overview-map')
+  const view = map.locator('.sv-map-view')
+  await expect(map).toBeVisible()
+  await expect(map).toHaveAttribute('aria-hidden', 'true')
+  // Relative to the map: its sticky bar moves when the page scrolls.
+  const offset = async () => {
+    const [v, m] = await Promise.all([view.boundingBox(), map.boundingBox()])
+    return { x: v.x - m.x, y: v.y - m.y }
+  }
+  const before = await offset()
+  // A tap near the bottom-left corner (the far corner of the right-to-left grid) brings the last cell into view.
+  const box = await map.boundingBox()
+  await page.mouse.click(box.x + 2, box.y + box.height - 2)
+  const last = page.locator('.sv-grid > *').nth(20 * 15 - 1)
+  await expect
+    .poll(async () => {
+      const r = await last.boundingBox()
+      return r.x >= 0 && r.x + r.width <= 360 && r.y >= 0 && r.y + r.height <= 640
+    })
+    .toBe(true)
+  const after = await offset()
+  expect(after.y).toBeGreaterThan(before.y + 1)
+  expect(after.x).toBeLessThan(before.x - 1)
+  await page.setViewportSize({ width: 320, height: 640 })
+  const results = await new AxeBuilder({ page }).analyze()
+  expect(results.violations).toEqual([])
+  // eslint-disable-next-line no-undef -- the callback runs in the browser
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+  expect(overflow).toBeLessThanOrEqual(0)
+})
+
+test('on a narrow phone the map sits under the clue text, and a jitter after a press does not move on', async ({
+  page,
+}) => {
+  await stubSolver(page, { size: { rows: 10, cols: 20 } })
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto(URL)
+  const map = page.getByTestId('overview-map')
+  const text = await page.locator('.sv-cluebar-text').boundingBox()
+  const box = await map.boundingBox()
+  expect(text.width).toBeGreaterThan(150)
+  expect(box.y).toBeGreaterThanOrEqual(text.y + text.height)
+  const spot = () => page.evaluate(() => [window.scrollY, document.querySelector('.sv-scroll').scrollLeft]) // eslint-disable-line no-undef -- browser
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height - 3)
+  await page.mouse.down()
+  const pressed = await spot()
+  await page.mouse.move(box.x + box.width / 2 + 1, box.y + box.height - 3)
+  await page.waitForTimeout(200)
+  expect(await spot()).toEqual(pressed)
+  await page.mouse.up()
+})
+
+test('the overview map is hidden on a board that fits the screen', async ({ page }) => {
+  await stubSolver(page, { size: { rows: 3, cols: 8 } })
+  await page.setViewportSize({ width: 1200, height: 1000 })
+  await page.goto(URL)
+  await expect(page.locator('.sv-grid')).toBeVisible()
+  await expect(page.getByTestId('overview-map')).toHaveCount(0)
+})
+
+// Playwright's touchscreen is single-touch, so two fingers are synthetic PointerEvents on the frame.
+test.describe('pinch to zoom', () => {
+  test.use({ hasTouch: true })
+  test.beforeEach(async ({ page }) => {
+    await stubSolver(page, { size: { rows: 20, cols: 15 } })
+    await page.setViewportSize({ width: 360, height: 640 })
+    await page.goto(URL)
+    await expect(page.locator('.sv-frame')).toBeVisible()
+  })
+
+  // Two touches centred on the frame's visible middle, moving from `from` px apart to `to` px apart.
+  /* eslint-disable no-undef -- the callbacks below run in the browser */
+  const pinch = (page, from, to, { release = true, end = 'pointerup' } = {}) =>
+    page.evaluate(
+      ([f, t, rel, end]) => {
+        const frame = document.querySelector('.sv-frame')
+        const cx = 180
+        const cy = 400
+        const fire = (type, id, x, target = frame) =>
+          target.dispatchEvent(
+            new PointerEvent(type, {
+              pointerId: id,
+              pointerType: 'touch',
+              clientX: x,
+              clientY: cy,
+              bubbles: true,
+              isPrimary: id === 1,
+            })
+          )
+        fire('pointerdown', 1, cx - f / 2)
+        fire('pointerdown', 2, cx + f / 2)
+        for (let i = 1; i <= 5; i++) {
+          const d = f + ((t - f) * i) / 5
+          fire('pointermove', 1, cx - d / 2, window)
+          fire('pointermove', 2, cx + d / 2, window)
+        }
+        const during = frame.style.transform
+        if (rel) {
+          fire(end, 1, cx - t / 2, window)
+          fire(end, 2, cx + t / 2, window)
+        }
+        return during
+      },
+      [from, to, release, end]
+    )
+
+  /* eslint-enable no-undef */
+  test('pinching out raises the level, in lowers it, and no transform is left behind', async ({ page }) => {
+    const frame = page.locator('.sv-frame')
+    await expect(frame).toHaveAttribute('data-zoom', 'comfortable')
+    expect(await pinch(page, 100, 160)).toContain('scale')
+    await expect(frame).toHaveAttribute('data-zoom', 'large')
+    expect(await frame.evaluate((el) => el.style.transform)).toBe('')
+    await pinch(page, 160, 100)
+    await expect(frame).toHaveAttribute('data-zoom', 'comfortable')
+    await pinch(page, 160, 100)
+    await expect(frame).toHaveAttribute('data-zoom', 'fit')
+  })
+
+  test('a pinch starts from where a finger is now, not where it landed', async ({ page }) => {
+    /* eslint-disable no-undef -- runs in the browser */
+    await page.evaluate(() => {
+      const frame = document.querySelector('.sv-frame')
+      const fire = (type, id, x, target = window) =>
+        target.dispatchEvent(
+          new PointerEvent(type, { pointerId: id, pointerType: 'touch', clientX: x, clientY: 400, bubbles: true })
+        )
+      fire('pointerdown', 1, 100, frame)
+      fire('pointermove', 1, 20) // alone, before the second finger lands
+      fire('pointerdown', 2, 220, frame)
+      fire('pointermove', 2, 222) // 200px apart then, 202 now: no pinch
+      fire('pointerup', 1, 20)
+      fire('pointerup', 2, 222)
+    })
+    /* eslint-enable no-undef */
+    await expect(page.locator('.sv-frame')).toHaveAttribute('data-zoom', 'comfortable')
+  })
+
+  test('a gesture the browser cancels leaves the zoom and the frame as they were', async ({ page }) => {
+    const frame = page.locator('.sv-frame')
+    expect(await pinch(page, 100, 160, { end: 'pointercancel' })).toContain('scale')
+    expect(await frame.evaluate((el) => el.style.transform)).toBe('')
+    await expect(frame).toHaveAttribute('data-zoom', 'comfortable')
+  })
+
+  test('a small pinch changes nothing, and the toolbar buttons still work', async ({ page }) => {
+    const frame = page.locator('.sv-frame')
+    await pinch(page, 100, 108)
+    await expect(frame).toHaveAttribute('data-zoom', 'comfortable')
+    await page.getByRole('button', { name: 'הגדלה' }).click()
+    await expect(frame).toHaveAttribute('data-zoom', 'large')
+  })
+
+  // Headless Chromium does not scroll from synthetic touch input (even with the old touch-action), so
+  // native one-finger scrolling is checked by hand; here only that the frame leaves panning to the browser.
+  test('the frame leaves one-finger panning to the browser', async ({ page }) => {
+    const frame = page.locator('.sv-frame')
+    // eslint-disable-next-line no-undef -- runs in the browser
+    expect(await frame.evaluate((el) => getComputedStyle(el).touchAction)).toBe('pan-x pan-y')
+  })
+})
+
+test('a solved board leaves pinching to the browser', async ({ page }) => {
+  await stubSolver(page, { completedAt: '2026-01-01T00:00:00Z' })
+  await page.goto(URL)
+  await expect(page.locator('.sv-frame')).toHaveCSS('touch-action', 'manipulation')
+})

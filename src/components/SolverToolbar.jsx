@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
+import { DEFAULT_ZOOM, ZOOM_LEVELS } from '../zoomLevels'
 
 // Pencil toggle and the Check / Reveal menus. Props in, no Supabase calls: the page owns the
 // handlers that act on the cursor cell or active word. `top` renders above the button row
@@ -13,6 +14,9 @@ export function SolverToolbar({
   onTogglePencil,
   onCheck,
   onReveal,
+  zoom,
+  onZoomStep,
+  onZoomReset,
   keepFocus,
 }) {
   // Open menu: null | 'check' | 'reveal' | { reveal: 'cell' | 'word' } (awaiting confirm)
@@ -47,6 +51,29 @@ export function SolverToolbar({
             {s[name]}
           </button>
         ))}
+        <div role="group" aria-label={s.zoom} className="sv-zoom">
+          {[
+            { key: 'out', glyph: '−', label: s.zoomOut, run: () => onZoomStep(-1), off: zoom === ZOOM_LEVELS[0] },
+            { key: 'in', glyph: '+', label: s.zoomIn, run: () => onZoomStep(1), off: zoom === ZOOM_LEVELS.at(-1) },
+            { key: 'reset', glyph: '↺', label: s.zoomReset, run: onZoomReset, off: zoom === DEFAULT_ZOOM },
+          ].map(({ key, glyph, label, run, off }, i) => (
+            <Fragment key={key}>
+              {i === 1 && <span className="sv-zoom-level">{s.zoomLevels[zoom]}</span>}
+              <button
+                type="button"
+                onMouseDown={keepFocus}
+                // aria-disabled, not disabled: a button that reaches its limit must not drop keyboard focus.
+                onClick={off ? undefined : run}
+                aria-disabled={off}
+                aria-label={label}
+                title={label}
+                className="sv-btn"
+              >
+                {glyph}
+              </button>
+            </Fragment>
+          ))}
+        </div>
         {children}
       </div>
       {menu && !solved && hasActive && (

@@ -52,9 +52,10 @@
   position: relative;
   /* Cells never shrink below 44px: wide boards scroll sideways in .sv-scroll,
      like the print, where each clue gets room for 4-5 lines. */
-  width: max(min(100%, 960px), calc(var(--cols) * 44px));
   container-type: inline-size;
-  touch-action: manipulation;
+  /* One finger pans the grid natively; two fingers are handled by usePinchZoom. Only here, so the
+     page's own pinch-zoom outside the grid is untouched. */
+  touch-action: pan-x pan-y;
   user-select: none;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
@@ -62,6 +63,24 @@
   outline: 2px solid var(--ink);
   outline-offset: 3px;
   box-shadow: var(--shadow);
+}
+
+/* A solved board has no custom pinch, so the browser gets the gesture back. */
+.sv-page--solved .sv-frame {
+  touch-action: manipulation;
+}
+
+/* One width rule per zoom level (data-zoom, src/zoomLevels.js); --cell derives from it. */
+.sv-frame[data-zoom='fit'] {
+  width: min(100%, 960px);
+}
+
+.sv-frame[data-zoom='comfortable'] {
+  width: max(min(100%, 960px), calc(var(--cols) * 44px));
+}
+
+.sv-frame[data-zoom='large'] {
+  width: max(min(100%, 960px), calc(var(--cols) * 64px));
 }
 
 /* The real cell width: the 1px gaps come out of the frame's width. */
@@ -271,6 +290,18 @@
   gap: 12px;
 }
 
+.sv-zoom {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sv-zoom-level {
+  min-width: 3.5em;
+  text-align: center;
+  font-size: 0.9rem;
+}
+
 .sv-toolbar-row {
   display: flex;
   flex-wrap: wrap;
@@ -328,6 +359,67 @@
   box-shadow: none;
 }
 
+.sv-map {
+  flex: none;
+  width: calc(var(--map-w) * var(--map-scale, 1));
+  height: calc(var(--map-h) * var(--map-scale, 1));
+  align-self: center;
+  touch-action: none;
+  cursor: pointer;
+  background: var(--paper);
+  border: 1px solid var(--ink);
+}
+
+/* On a phone the map gets its own row, so the clue text keeps the width. The ::after forces the break. */
+@media (max-width: 480px) {
+  .sv-cluebar {
+    flex-wrap: wrap;
+    row-gap: 3px;
+  }
+
+  .sv-cluebar:has(.sv-map)::after {
+    content: '';
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  .sv-map {
+    order: 2;
+    margin-inline: auto;
+  }
+}
+
+/* A short screen (the keyboard is open) has little room under a sticky bar. */
+@media (max-width: 480px) and (max-height: 560px) {
+  .sv-map {
+    --map-scale: 0.67;
+  }
+}
+
+.sv-map-answer {
+  fill: var(--paper-light);
+}
+
+.sv-map-clue {
+  fill: var(--clue-tint);
+}
+
+.sv-map-block {
+  fill: var(--ink);
+}
+
+.sv-map-filled {
+  fill: var(--section);
+}
+
+.sv-map-view {
+  fill: none;
+  stroke: var(--tomato);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
 .sv-btn {
   box-sizing: border-box;
   display: flex;
@@ -367,12 +459,13 @@
   box-shadow: 0 0 0 var(--ink);
 }
 
-.sv-btn:active:not(:disabled) {
+.sv-btn:active:not(:disabled, [aria-disabled='true']) {
   transform: translate(4px, 4px);
   box-shadow: none;
 }
 
-.sv-btn:disabled {
+.sv-btn:disabled,
+.sv-btn[aria-disabled='true'] {
   background: var(--paper);
   color: var(--ink-soft);
   box-shadow: none;

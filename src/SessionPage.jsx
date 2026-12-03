@@ -11,9 +11,13 @@ import { useStartSession } from './sessions'
 import { useSessionState } from './useSessionState'
 import { keepFocus, useSolverCursor } from './useSolverCursor'
 import { Grid } from './components/Grid'
+import { OverviewMapHost } from './components/OverviewMapHost'
 import { SolverToolbar } from './components/SolverToolbar'
 import { cx } from './cx'
 import { sectionFor } from './sectionColor'
+import { DEFAULT_ZOOM, stepZoom } from './zoomLevels'
+import { usePinchZoom } from './usePinchZoom'
+import { useZoomLevel } from './useZoomLevel'
 import './solver.css'
 
 // Keyed on the URL ids so navigating to another session remounts with fresh state.
@@ -27,10 +31,19 @@ function Solver({ boardId, sessionId }) {
   const { status, board, filled, solved, syncError, checkKeys, revealKeys } = session
   const [pencilMode, setPencilMode] = useState(false)
   const [dismissed, setDismissed] = useState(false)
+  const [zoom, setZoom] = useZoomLevel()
+  const [scroller, setScroller] = useState(null)
+  const [frame, setFrame] = useState(null)
   const { start: playAgain, starting: playingAgain, failed: playAgainFailed } = useStartSession(boardId)
   const { name: myName, clientId, others, rename, notice } = usePlayers(sessionId)
   const cursor = useSolverCursor({ ...session, pencilMode })
   const { active, activePlacement, activeCell, activePathKeys, keyAt, focusInput, jumpWord } = cursor
+
+  usePinchZoom(frame, scroller, {
+    enabled: !solved,
+    zoom,
+    onSteps: (n) => n && setZoom((z) => stepZoom(z, n)),
+  })
 
   // Window-level so Alt+P works before any cell has focus.
   useEffect(() => {
@@ -126,6 +139,9 @@ function Solver({ boardId, sessionId }) {
             revealKeys(cursor.scopeKeys(scope))
             focusInput()
           }}
+          zoom={zoom}
+          onZoomStep={(step) => setZoom((z) => stepZoom(z, step))}
+          onZoomReset={() => setZoom(DEFAULT_ZOOM)}
           keepFocus={keepFocus}
         >
           <SessionMenu t={t} boardId={boardId} solved={solved} />
@@ -177,10 +193,19 @@ function Solver({ boardId, sessionId }) {
           >
             ←
           </button>
+          {scroller && (
+            <OverviewMapHost
+              scroller={scroller}
+              board={board}
+              analysis={session.analysis}
+              filled={filled}
+              keepFocus={keepFocus}
+            />
+          )}
         </div>
         {/* The puzzle is Hebrew whatever the page language: a wide grid starts scrolled to column 0. */}
-        <div className="sv-scroll" dir="rtl" lang="he">
-          <div className="sv-frame" style={{ '--cols': cols }}>
+        <div className="sv-scroll" dir="rtl" lang="he" ref={setScroller}>
+          <div className="sv-frame" ref={setFrame} data-zoom={zoom} style={{ '--cols': cols }}>
             <Grid
               board={board}
               analysis={session.analysis}
