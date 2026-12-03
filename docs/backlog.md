@@ -51,3 +51,13 @@ Future features, consolidated from the design docs. Not in build order unless no
 - Auto-fill and generator assistance: suggest bank entries that fit a gap by length (spec)
 - Multi-language support: per-language bank or a `locale` field (spec)
 - Reverse index of which boards use a clue, or a denormalized `usedInBoardIds` (spec)
+
+## Solver zoom follow-ups
+
+Deferred from [`docs/specs/solver-zoom.md`](specs/solver-zoom.md) (section 5):
+
+- Clue list or side panel on large screens (on the inline-end side, the left in RTL)
+- Landscape phone layout (clue bar moves to the side)
+- "Zoom to the active word" level
+- Other players' cursors on the overview map (needs the shared-focus feature above)
+- Double-tap to toggle zoom: blocked by re-tap flipping the word direction in `selectCell`; needs a different gesture

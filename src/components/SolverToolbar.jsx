@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { DEFAULT_ZOOM, ZOOM_LEVELS } from '../zoomLevels'
 
 // Pencil toggle and the Check / Reveal menus. Props in, no Supabase calls: the page owns the
@@ -15,7 +15,8 @@ export function SolverToolbar({
   onCheck,
   onReveal,
   zoom,
-  onZoom,
+  onZoomStep,
+  onZoomReset,
   keepFocus,
 }) {
   // Open menu: null | 'check' | 'reveal' | { reveal: 'cell' | 'word' } (awaiting confirm)
@@ -51,40 +52,26 @@ export function SolverToolbar({
           </button>
         ))}
         <div role="group" aria-label={s.zoom} className="sv-zoom">
-          <button
-            type="button"
-            onMouseDown={keepFocus}
-            onClick={() => onZoom(-1)}
-            disabled={zoom === ZOOM_LEVELS[0]}
-            aria-label={s.zoomOut}
-            title={s.zoomOut}
-            className="sv-btn"
-          >
-            −
-          </button>
-          <span className="sv-zoom-level">{s.zoomLevels[zoom]}</span>
-          <button
-            type="button"
-            onMouseDown={keepFocus}
-            onClick={() => onZoom(1)}
-            disabled={zoom === ZOOM_LEVELS[ZOOM_LEVELS.length - 1]}
-            aria-label={s.zoomIn}
-            title={s.zoomIn}
-            className="sv-btn"
-          >
-            +
-          </button>
-          <button
-            type="button"
-            onMouseDown={keepFocus}
-            onClick={() => onZoom(0)}
-            disabled={zoom === DEFAULT_ZOOM}
-            aria-label={s.zoomReset}
-            title={s.zoomReset}
-            className="sv-btn"
-          >
-            ↺
-          </button>
+          {[
+            { key: 'out', glyph: '−', label: s.zoomOut, run: () => onZoomStep(-1), off: zoom === ZOOM_LEVELS[0] },
+            { key: 'in', glyph: '+', label: s.zoomIn, run: () => onZoomStep(1), off: zoom === ZOOM_LEVELS.at(-1) },
+            { key: 'reset', glyph: '↺', label: s.zoomReset, run: onZoomReset, off: zoom === DEFAULT_ZOOM },
+          ].map(({ key, glyph, label, run, off }, i) => (
+            <Fragment key={key}>
+              {i === 1 && <span className="sv-zoom-level">{s.zoomLevels[zoom]}</span>}
+              <button
+                type="button"
+                onMouseDown={keepFocus}
+                onClick={run}
+                disabled={off}
+                aria-label={label}
+                title={label}
+                className="sv-btn"
+              >
+                {glyph}
+              </button>
+            </Fragment>
+          ))}
         </div>
         {children}
       </div>

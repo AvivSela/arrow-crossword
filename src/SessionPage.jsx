@@ -140,7 +140,8 @@ function Solver({ boardId, sessionId }) {
             focusInput()
           }}
           zoom={zoom}
-          onZoom={(step) => setZoom((z) => (step === 0 ? DEFAULT_ZOOM : stepZoom(z, step)))}
+          onZoomStep={(step) => setZoom((z) => stepZoom(z, step))}
+          onZoomReset={() => setZoom(DEFAULT_ZOOM)}
           keepFocus={keepFocus}
         >
           <SessionMenu t={t} boardId={boardId} solved={solved} />
