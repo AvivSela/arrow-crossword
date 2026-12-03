@@ -110,4 +110,4 @@ On 2026-12-03 the user accepted every recommendation below. These are decisions;
 | Q11 | none | `DraftEditorPage` shows another author's published board read-only at `/author/:id` (RLS only). Public data, not new. | Leave it; out of scope. |
 | Q12 | U5 | Related text gaps: the accessibility statement doesn't mention `/me`; `robots.txt` doesn't disallow `/me`; `/storage` already omits `solver:zoom:v1`. | Add `solver:zoom:v1` and name `/me` among the not-covered pages in U5; skip `robots.txt` unless asked. |
 | Q13 | U4 | "Board cards": do Published tab rows get a heart? | No: hearts on `BoardList` cards, `/b/:boardId` and Liked tab cards only. |
-| Q14 | U1 | At 320px the header cannot fit logo, language, sign-in and "Play now" on one line. | Below 640px the account control gets its own fixed-height row (taller sticky header on phones). |
+| Q14 | U1 | At 320px the header cannot fit logo, language, sign-in and "Play now" on one line. | Below 640px the account control gets its own fixed-height row (taller sticky header on phones). Addendum 2026-12-03 (user): on `/` only, which also has the section links, it keeps that row up to 879px and is inline from 880px. |

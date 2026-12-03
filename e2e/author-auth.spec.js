@@ -19,7 +19,7 @@ test('signed out: shows the sign-in prompt and reads no boards', async ({ page }
   const seen = await stubSupabase(page)
   await page.goto('/author')
   await expect(page.getByText('Sign in to author boards.')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeVisible()
+  await expect(page.getByRole('main').getByRole('button', { name: 'Sign in with Google' })).toBeVisible()
   expect(seen).toHaveLength(0)
 })
 
@@ -123,6 +123,6 @@ test('sign out returns to the sign-in prompt', async ({ page }) => {
   await fakeSignIn(page)
   await stubSupabase(page, { list: () => ({ body: [] }) })
   await page.goto('/author')
-  await page.getByRole('button', { name: 'Sign out' }).click()
+  await page.getByRole('main').getByRole('button', { name: 'Sign out' }).click()
   await expect(page.getByText('Sign in to author boards.')).toBeVisible()
 })

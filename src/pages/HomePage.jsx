@@ -4,7 +4,7 @@ import BoardList from '../landing/BoardList'
 // The board list (/play), in the same frame and style as the marketing page.
 export default function HomePage() {
   return (
-    <SiteShell>
+    <SiteShell account>
       {({ t }) => (
         <section className="lp-intro lp-section" aria-labelledby="play-title">
           <p className="lp-eyebrow">{t.hero.eyebrow}</p>

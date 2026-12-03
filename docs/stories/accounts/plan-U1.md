@@ -82,7 +82,11 @@ Verify: `grep -rn "SiteShell.*account" src` lists those four files.
 - From 640px: `flex-basis: auto; order: 0; min-width:` wide enough for the widest state in both languages (measure; about 16rem), contents aligned to the inline end.
 - Use logical properties (RTL). Headers without `account` must look unchanged.
 
-Verify: the layout-shift and 320px tests pass; look at `/`, `/play` in both languages at 320, 640 and 1280px (`npm run dev`).
+Decided 2026-12-03 (user, option A): on `/` only, which also has the section links, the control keeps its own row up to 879px and is inline from 880px; the other pages switch at 640px (Q14). Measured: inline on `/`, items collide up to 698px (Hebrew), and the links stop wrapping at 872px (Hebrew) and 792px (English) with a short game name. With the `{{GAME_NAME}}` placeholders they still wrap, without clipping, up to 993px and 932px.
+
+As built, the CSS differs from the bullets above: wrapping the header made the logo take its full width and gave three rows at 320px, so the row is positioned inside extra bottom padding of `.lp-header__inner--account` (`--home` for the `/` rule). The widest state measured 198px, so `min-width` is `13rem`. Because the header is taller, `.lp-page--account` gives `main` and the footer a `scroll-margin-top` per breakpoint (root `scroll-padding` also scrolled the page when the header took focus), and `.au-editor` subtracts 116px below 640px.
+
+Verify: the layout-shift, header-fit and 320px tests pass; look at `/`, `/play` in both languages at 320, 640 and 1280px (`npm run dev`).
 
 ### T7. Update existing specs (Q3)
 
@@ -103,16 +107,22 @@ Verify: links resolve (`ls docs/decisions/0009-auth-on-public-pages.md`). `CLAUD
 | Case | Assertions |
 | --- | --- |
 | signed out, for `/`, `/play`, `/b/b1` | banner has button "Sign in with Google"; no link "My page" |
-| signed in (`fakeSignIn`) | banner link "My page" has `href="/me"`; button "Sign out"; no sign-in button; `TEST_USER.email` is not on the page |
+| signed in (`fakeSignIn`) | banner link "My page" has `href="/me"`; button "Sign out"; no sign-in button; the test user's email, name and avatar URL are not on the page |
 | `fakeSignIn({ anonymous: true })` | counts as signed out |
 | sign out on `/play` | set `window.__marker = 1`; click; sign-in button appears; marker still there (no reload); URL still `/play` |
-| redirect, from `/play` and `/b/b1` | route `**/auth/v1/authorize*` (after `stubSupabase`) to a 200 HTML page; click; the request's `redirect_to` is `http://localhost:5199/play` (`/b/b1`) and `provider=google` |
-| redirect from the `/author` prompt (click the button inside `main`) | `redirect_to` is `http://localhost:5199/author` |
+| redirect, from `/`, `/play` and `/b/b1` | route `**/auth/v1/authorize*` (after `stubSupabase`) to a 200 HTML page; click; the request's `redirect_to` is `http://localhost:5199/play` (`/b/b1`) and `provider=google` |
+| redirect from the `/author` and `/author/clues` prompts (click the button inside `main`) | `redirect_to` is that page |
 | redirect from `/play?error=x#boards` | `redirect_to` has no query or hash |
-| loading, no layout shift (widths 320 and 1280, both languages) | `fakeSignIn({ expired: true })`, hold `**/auth/v1/token*`; the banner has no account buttons; record banner height and the language button's box; fulfil with a valid session JSON (fresh `expires_at`); "My page" appears; both boxes unchanged (±1px) |
+| loading, no layout shift (`/` and `/play`; widths 320, 640 and 1280; both languages) | `fakeSignIn({ expired: true })`, hold `**/auth/v1/token*`; the banner has no account buttons; record banner height and the language button's box; fulfil with a valid session JSON (fresh `expires_at`) or refuse the refresh; "My page" or the sign-in button appears; both boxes unchanged (±1px) |
+| header items fit (320, 639, 640, 879, 880px; `/`, `/play`, `/b/b1`, `/author`; both languages, signed out and in) | logo, links, buttons stay inside the header padding and do not overlap; the control has its own row below 640px, and on `/` below 880px |
+| without `:has()` rules, `/` and `/play` | the header items still fit |
+| skip link (320px), section anchors on `/`, Shift+Tab on `/play` | the target is not under the sticky header; focusing header controls does not scroll |
+| pages without the control, and the editor | no scroll margin |
+| editor height (320 and 1280px) | `.au-editor` ends at the bottom of the first screen |
+| focus | sign-out from the header focuses the sign-in button; a signed-out load and a session ending in another tab take no focus |
 | 320px and axe | `expectAccessible(page)` on `/`, `/play`, `/b/b1`, in `he` and `en`, signed out and signed in |
 | game page, signed out and signed in | `stubSolver(page)`; on `/b/b1/s/${SID}`: no sign-in button, "Sign out" or `a[href="/me"]` (set language `en`) |
-| signed in can type | on the game page, click the clue, type a letter; the `rpc/set_cell` request is sent and `.sv-letter` shows it |
+| signed in can type | on the game page, click the clue, type a letter; the `rpc/set_cell` request is sent with the session's token and `.sv-letter` shows it |
 | no author code on `/` | covered by the existing `landing.spec.js` test; keep it passing |
 
 ## Acceptance map

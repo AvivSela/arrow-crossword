@@ -1,12 +1,13 @@
 import { lazy, Suspense } from 'react'
-import { Route, Routes } from 'react-router-dom'
+import { Outlet, Route, Routes } from 'react-router-dom'
+import { AuthProvider } from './auth/AuthProvider'
 import LandingPage from './pages/LandingPage'
 import HomePage from './pages/HomePage'
 import BoardLandingPage from './pages/BoardLandingPage'
 import NotFoundPage from './pages/NotFoundPage'
 import BuildTag from './components/BuildTag'
 
-// Authoring area (auth-guarded); lazy so solver visitors never load it or the auth provider.
+// Authoring area (auth-guarded); lazy so public and solver visitors never load it.
 const AuthorRoutes = lazy(() => import('./pages/author/AuthorRoutes'))
 // Solver (grid, realtime, solver.css); lazy so the landing page and board list never load it.
 const SessionPage = lazy(() => import('./SessionPage'))
@@ -25,7 +26,6 @@ export default function App() {
     <>
       <BuildTag />
       <Routes>
-        <Route path="/" element={<LandingPage />} />
         <Route path="/privacy" element={legal('privacy')} />
         <Route path="/terms" element={legal('terms')} />
         <Route path="/storage" element={legal('storage')} />
@@ -38,21 +38,31 @@ export default function App() {
             </Suspense>
           }
         />
-        <Route path="/play" element={<HomePage />} />
-        <Route path="/b/:boardId" element={<BoardLandingPage />} />
+        {/* The pages with optional sign-in share one auth provider (ADR 0009). */}
+        <Route
+          element={
+            <AuthProvider>
+              <Outlet />
+            </AuthProvider>
+          }
+        >
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/play" element={<HomePage />} />
+          <Route path="/b/:boardId" element={<BoardLandingPage />} />
+          <Route
+            path="/author/*"
+            element={
+              <Suspense fallback={null}>
+                <AuthorRoutes />
+              </Suspense>
+            }
+          />
+        </Route>
         <Route
           path="/b/:boardId/s/:sessionId"
           element={
             <Suspense fallback={null}>
               <SessionPage />
-            </Suspense>
-          }
-        />
-        <Route
-          path="/author/*"
-          element={
-            <Suspense fallback={null}>
-              <AuthorRoutes />
             </Suspense>
           }
         />

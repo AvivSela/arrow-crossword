@@ -8,6 +8,7 @@ const en = {
   skip: 'Skip to content',
   nav: { label: 'Main navigation', how: 'How to play', faq: 'FAQ', cta: 'Play now' },
   logo: { alt: GAME_NAME_EN },
+  account: { label: 'Account', signIn: 'Sign in with Google', mine: 'My page', signOut: 'Sign out' },
   hero: {
     eyebrow: 'Hebrew arrow crosswords',
     title: 'Solve a crossword. Together.',

@@ -1,23 +1,34 @@
 import { SUPABASE_URL } from '../env.js'
 
 export const TEST_USER = { id: 'test-user-1', email: 'test@example.com' }
+// What Google also puts in a session; the public pages must show none of it.
+export const TEST_PROFILE = { full_name: 'Testy McSecret', avatar_url: 'https://avatars.example.com/secret-face.png' }
 
 const storageKey = `sb-${new URL(SUPABASE_URL).hostname.split('.')[0]}-auth-token`
 
+export const fakeSession = ({ anonymous = false, expired = false } = {}) => ({
+  access_token: 'fake',
+  refresh_token: 'fake',
+  token_type: 'bearer',
+  expires_in: 3600,
+  expires_at: Math.floor(Date.now() / 1000) + (expired ? -3600 : 10 * 365 * 86400),
+  user: {
+    ...TEST_USER,
+    user_metadata: TEST_PROFILE,
+    is_anonymous: anonymous,
+    aud: 'authenticated',
+    role: 'authenticated',
+  },
+})
+
 // Writes a session supabase-js accepts as-is; the far-future expiry avoids a token refresh call.
-export async function fakeSignIn(page, { anonymous = false } = {}) {
-  const session = {
-    access_token: 'fake',
-    refresh_token: 'fake',
-    token_type: 'bearer',
-    expires_in: 3600,
-    expires_at: Math.floor(Date.now() / 1000) + 10 * 365 * 86400,
-    user: { ...TEST_USER, is_anonymous: anonymous, aud: 'authenticated', role: 'authenticated' },
-  }
+// With `expired`, supabase-js calls auth/v1/token before getSession resolves.
+export async function fakeSignIn(page, options) {
+  const session = fakeSession(options)
   await page.addInitScript(([key, value]) => localStorage.setItem(key, value), [storageKey, JSON.stringify(session)])
 }
 
-const CORS = {
+export const CORS = {
   'access-control-allow-origin': '*',
   'access-control-allow-headers': '*',
   'access-control-allow-methods': '*',

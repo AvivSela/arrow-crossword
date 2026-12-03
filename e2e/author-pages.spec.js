@@ -29,7 +29,9 @@ for (const lang of ['he', 'en']) {
       await stubSupabase(page)
       await page.goto('/author')
       await expectFrame(page, text('כדי לערוך לוחות צריך להתחבר.', 'Sign in to author boards.'))
-      await expect(page.getByRole('button', { name: text('התחברות עם Google', 'Sign in with Google') })).toBeVisible()
+      await expect(
+        page.getByRole('main').getByRole('button', { name: text('התחברות עם Google', 'Sign in with Google') })
+      ).toBeVisible()
     })
 
     // Signed in, with the given stubs, on the given page.
@@ -168,5 +170,5 @@ test('the language toggle translates an author page', async ({ page }) => {
   await stubSupabase(page)
   await page.goto('/author')
   await page.getByRole('button', { name: 'English' }).click()
-  await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeVisible()
+  await expect(page.getByRole('main').getByRole('button', { name: 'Sign in with Google' })).toBeVisible()
 })

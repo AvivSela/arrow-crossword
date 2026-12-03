@@ -1,6 +1,5 @@
 import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router-dom'
-import { AuthProvider } from '../../auth/AuthProvider'
 import SiteShell from '../../landing/SiteShell'
 import { AUTHOR_COPY, AuthorCopyContext } from './authorCopy'
 import RequireAuth from './RequireAuth'
@@ -15,18 +14,16 @@ const AuthorPage = import.meta.env.DEV ? lazy(() => import('../AuthorPage')) : n
 
 export default function AuthorRoutes() {
   return (
-    <AuthProvider>
-      {/* One frame for every author page, so switching language never remounts a page (or the editor's state). */}
-      <SiteShell cta={false}>
-        {({ lang }) => (
-          <AuthorCopyContext.Provider value={AUTHOR_COPY[lang]}>
-            <RequireAuth>
-              <AuthorPages />
-            </RequireAuth>
-          </AuthorCopyContext.Provider>
-        )}
-      </SiteShell>
-    </AuthProvider>
+    // One frame for every author page, so switching language never remounts a page (or the editor's state).
+    <SiteShell cta={false} account>
+      {({ lang }) => (
+        <AuthorCopyContext.Provider value={AUTHOR_COPY[lang]}>
+          <RequireAuth>
+            <AuthorPages />
+          </RequireAuth>
+        </AuthorCopyContext.Provider>
+      )}
+    </SiteShell>
   )
 }
 

@@ -53,7 +53,7 @@ function Landing({ boardId }) {
   }, [boardId])
 
   return (
-    <SiteShell>
+    <SiteShell account>
       {({ t }) => {
         const p = t.board
         const back = (

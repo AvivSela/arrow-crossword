@@ -171,6 +171,84 @@
   }
 }
 
+/* ---------- account control ---------- */
+/* On phones it has a row of fixed height under the others, held while the session loads. It is taken out of
+   the flex row instead of wrapping it, so the logo, language button and CTA lay out as without it. */
+.lp-header__inner--account {
+  position: relative;
+  padding-bottom: 62px; /* 8px padding + the 44px row + 10px gap */
+}
+.lp-account {
+  position: absolute;
+  inset-inline: var(--lp-gutter);
+  bottom: 8px;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+.lp-account__btn,
+.lp-account .lp-account__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  font: 600 16px var(--font-ui);
+  white-space: nowrap;
+  color: var(--ink);
+  background: transparent;
+  border: var(--lp-border);
+  text-decoration: none;
+  cursor: pointer;
+}
+@media (min-width: 640px) {
+  .lp-header__inner--account {
+    padding-bottom: 8px;
+  }
+  .lp-account {
+    position: static;
+    flex: none;
+    min-width: 13rem; /* the widest state: Hebrew, signed in */
+  }
+}
+/* The landing page also has the section links: one line does not fit them too until 880px. */
+@media (min-width: 640px) and (max-width: 879.98px) {
+  .lp-header__inner--account.lp-header__inner--home {
+    padding-bottom: 62px;
+  }
+  .lp-header__inner--home .lp-account {
+    position: absolute;
+    min-width: 0;
+  }
+}
+/* Jumps (skip link, section anchors) and keyboard focus must land below this taller sticky header: each value is
+   the header's height at that width (on the landing page with its links on two lines) plus 8px. A scroll margin on
+   what is under the header, not root scroll padding, which also scrolls the page when the header takes focus. */
+.lp-page--account {
+  --lp-header-clear: 124px;
+}
+.lp-page--account main,
+.lp-page--account main *,
+.lp-page--account footer * {
+  scroll-margin-top: var(--lp-header-clear);
+}
+@media (min-width: 640px) {
+  .lp-page--account {
+    --lp-header-clear: 70px;
+  }
+}
+@media (min-width: 640px) and (max-width: 879.98px) {
+  .lp-page--account.lp-page--home {
+    --lp-header-clear: 138px;
+  }
+}
+@media (min-width: 880px) {
+  .lp-page--account.lp-page--home {
+    --lp-header-clear: 84px;
+  }
+}
+
 /* ---------- buttons ---------- */
 .lp-page .lp-cta {
   display: inline-flex;

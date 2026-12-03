@@ -11,7 +11,7 @@ import FinalCta from '../landing/FinalCta'
 // Marketing page (docs/homepage/README.md). Hebrew by default with an English toggle.
 export default function LandingPage() {
   return (
-    <SiteShell home>
+    <SiteShell home account>
       {({ t }) => (
         <>
           <Hero t={t} />
