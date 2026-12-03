@@ -240,7 +240,6 @@
   color: var(--pencil-text);
   font-family: 'Frank Ruhl Libre', serif;
   font-weight: 400;
-  transform: rotate(-8deg);
 }
 
 .sv-input {
