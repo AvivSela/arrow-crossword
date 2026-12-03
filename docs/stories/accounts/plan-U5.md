@@ -2,10 +2,6 @@
 
 > **Status:** target (execution plan). Intent: [README.md](README.md#u5-legal-pages-account-deletion-docs). Read [plan.md](plan.md) first; story status lives in the README table.
 
-## Goal
-
-Public texts match what the site stores, the operator can delete an account on request, and the docs describe the code.
-
 ## Preconditions
 
 | Condition | Proof |
@@ -13,15 +9,11 @@ Public texts match what the site stores, the operator can delete an account on r
 | U4 code present | `ls src/likes.js src/pages/me/LikedTab.jsx` |
 | U1-U4 recorded in the README table | done, or blocked only on commits or user checks |
 | Baseline green | `npm run quality && npm run test:e2e` |
-| Decisions read | [plan.md](plan.md#decisions-on-open-questions): Q8, Q9, Q12 (all accepted) |
+| Decisions read | [Q8, Q9, Q12](plan.md#decisions-on-open-questions) |
 
 ## Files to read
 
-- `src/copy/legal.he.js`, `legal.en.js`, `src/pages/LegalPage.jsx`, `ContactPage.jsx`
-- [legal outline](../../homepage/legal.md), [copy deck](../../homepage/copy-deck.md)
-- `supabase/migrations/0000`, `0002`, `0005`, `0007`, `0013`
-- `CLAUDE.md`, [docs index](../../README.md), [implementation notes](../../architecture/implementation-notes.md), [authoring area](../../architecture/authoring-area.md)
-- Behaviour to describe: `src/auth/AuthProvider.jsx`, `src/likes.js`, `src/usePlayers.js`, `src/useZoomLevel.js`
+`src/copy/legal.he.js`, `legal.en.js`, [legal outline](../../homepage/legal.md), [copy deck](../../homepage/copy-deck.md). For behaviour to describe: `src/auth/AuthProvider.jsx`, `src/likes.js`, `src/usePlayers.js`, `src/useZoomLevel.js`, and migrations `0000`, `0002`, `0005`, `0007`, `0013`.
 
 ## Facts the texts must match (re-check in code)
 
@@ -73,51 +65,42 @@ Verify: `grep -niE "authors only|only on .?/author|no accounts|no solver account
 
 ### T5. Operator guide
 
-New `docs/guides/account-deletion.md` (starts with `# …` and `> **Status:** current how-to.`), and add it to the `guides/` row of `docs/README.md`. Content:
+New `docs/guides/account-deletion.md` (with a `> **Status:** current how-to.` line), added to the `guides/` row of `docs/README.md`. Steps, with the SQL for each:
 
 1. Verify the request comes from the account's email; reply deadline per the privacy policy.
-2. SQL editor, find the user: `select id, email, created_at from auth.users where lower(email) = lower('<email>');` Exactly one row, or stop.
-3. Inventory: `select id, title, status, listed from boards where owner_id = '<uid>';` plus counts from `board_likes` and `clue_bank` where `user_id` / `owner_id` is the uid.
-4. **Before deleting the user** (afterwards `owner_id` is null and they cannot be found): delete drafts, `delete from boards where owner_id = '<uid>' and status = 'draft';`.
-5. Decide on each published or removed board: keep (stays playable, ownerless, locked) or take down (`update boards set status = 'removed', listed = false where id = '<id>';`). Hard delete works only for a board with no `solver_sessions` rows (foreign key without cascade).
-6. If `boards_backup_0007` still exists (`select to_regclass('public.boards_backup_0007');`), delete its rows for the deleted drafts, or drop the table if it is no longer wanted.
+2. Find the user in `auth.users` by email, case-insensitively. Exactly one row, or stop.
+3. Inventory: their boards (with status and listed), likes and clue bank entries. Save the uid and board ids.
+4. **Before deleting the user** (afterwards `owner_id` is null and their boards cannot be found): delete their draft boards.
+5. Decide on each published or removed board: keep (stays playable, ownerless, locked) or take down (`status = 'removed', listed = false`). Hard delete works only for a board with no `solver_sessions` rows (foreign key without cascade).
+6. If `boards_backup_0007` still exists, delete its rows for the deleted drafts, or drop the table if it is no longer wanted.
 7. Authentication → Users → delete the user. `board_likes` and `clue_bank` rows cascade; kept boards get `owner_id` null.
-8. Verify: the queries of steps 2-3, run with the saved uid and board ids, return no user, likes, clues or owned boards.
+8. Verify with the saved uid and board ids: no user, likes, clues or owned boards remain.
 9. Note: browser storage is on the user's device; provider logs follow the providers' retention; session rows are not linked to accounts.
 
 Verify: every table and column matches the migrations. Do not run the SQL.
 
 ### T6. Architecture docs and CLAUDE.md
 
-- New `docs/architecture/accounts.md` (status `current`): provider layout route and pages with the account control, redirect behaviour, `/me` tabs and their queries, `src/likes.js` / `useLikes`, `board_likes` summary, the `boards` filters signed-in users need, links to ADR 0009 and the deletion guide.
-- `implementation-notes.md`: "Tables and RLS" (now includes `board_likes`; remove "no auth yet"), "Sessions" ("there are no accounts" → accounts are optional and never attached to a session), "Routing" (`/me`).
+- New `docs/architecture/accounts.md` (status `current`): the auth provider and which pages have the account control, redirect behaviour, `/me` tabs and their queries, `src/likes.js` / `useLikes`, `board_likes` in brief, the `boards` filters signed-in users need, links to ADR 0009 and the deletion guide.
+- `implementation-notes.md`: tables and RLS (add `board_likes`; drop "no auth yet"), sessions (accounts are optional and never attached to a session), routing (`/me`).
 - `authoring-area.md`: `AuthProvider` now comes from `App.jsx`.
 - `docs/README.md`: add `accounts` to the architecture row.
 - `docs/backlog.md` (Q9): add an item: show a message when Google sign-in returns with `?error=` (sign-up off or cancelled).
-- `CLAUDE.md`, short: routes (`/me`), the `/author` bullet's "`AuthProvider` wraps only these routes, never the solver", list query filters `status` and `listed`, `src/likes.js` as the only querier, migrations `0000`-`0013`, pointer to `accounts.md`.
-- When every story is done and user steps passed: set the [epic README](README.md) status line to completed (only then).
+- `CLAUDE.md`, short: routes (`/me`), where `AuthProvider` now applies, list queries filter `status` and `listed`, `src/likes.js` as the only querier, pointer to `accounts.md`.
+- Only when every story is done and the user steps passed: set the [epic README](README.md) status line to completed.
 
-Verify: `grep -rnE "wraps only|no accounts|no auth yet" CLAUDE.md docs/architecture docs/guides` has no stale hit, no migration range still ends at `0012`, and new relative links resolve.
+Verify: `grep -rnE "wraps only|wraps these|no accounts|no auth yet" CLAUDE.md docs/architecture docs/guides` has no stale hit, and new relative links resolve.
 
-## Tests
+## Acceptance
 
-| File | Cases |
+| README criterion | Proof |
 | --- | --- |
-| `e2e/landing.spec.js` | T1; existing legal, footer, FAQ, axe and width cases keep passing |
-
-## Acceptance map
-
-| README criterion | Task | Proof |
-| --- | --- | --- |
-| No legal text still says only authors sign in | T2, T4 | greps, T1 test, user review |
-| `/privacy`, `/terms`, `/storage`, legal.md updated (Do 1) | T2, T4 | T1 test, diff |
-| Deletion by request and operator steps (Do 2) | T2, T5 | guide, privacy text |
-| `CLAUDE.md` and architecture updated (Do 3) | T6 | grep |
-| Needs user: review Hebrew and English texts | - | user steps |
+| No legal text still says only authors sign in | T1 case in `e2e/landing.spec.js` (its existing legal, footer, FAQ, axe and width cases keep passing), the T2 and T4 greps, user review |
+| Needs user: review Hebrew and English legal texts | user step 1 |
 
 ## Final gate
 
-`npm run format`, `npm run quality`, `npm run test:e2e`.
+[plan.md](plan.md#final-gate-every-story).
 
 ## User-only steps
 

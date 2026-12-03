@@ -28,20 +28,19 @@ U1-U5 ship together. **A push to `main` deploys** (`.github/workflows/deploy-doc
 1. Read this file, then the README status table. Take the first story in the order above whose status is not `done <commit>`.
 2. Run `git branch --show-current`, `git status` and `git log --oneline -10`. Uncommitted work may belong to the story in progress.
 3. Run the preconditions of that story's plan. Within a plan, check each task's "Verify" in order; continue at the first one that fails.
-4. A `blocked: <reason>` status: check whether the reason still holds before doing anything else.
+4. A `blocked: <reason>` status: check whether the reason still holds before doing anything else. A story blocked only on commits or user checks does not stop a later story whose preconditions allow that.
 
 ## Rules for every task
 
-- Before a story, read `CLAUDE.md`, [testing guide](../../guides/testing.md), [authoring area](../../architecture/authoring-area.md), [decisions](../../decisions/README.md) and the plan's "Files to read". For SQL, also [database changes](../../guides/database-changes.md).
-- The epic rules in [README.md](README.md#rules-hold-in-every-story) hold in every task.
+- Before a story, read the docs named in [README.md](README.md#rules-for-every-story), the [decisions](../../decisions/README.md) and the plan's "Files to read". The [epic rules](README.md#rules-hold-in-every-story) hold in every task.
 - Never apply SQL, deploy, push, merge, or change a Supabase or Google dashboard. Never commit unless the user asks.
 - Never mark a story `done` on a failing check or with an unmet "needs user" criterion. Use `blocked: <reason>` (Q2).
 - Do not add scope. If the code differs from the plan, or a choice is not covered, check the decisions below; if still unclear, stop and ask.
 - Write the failing test first where the plan says so, and see it fail for the expected reason.
-- All visible strings in Hebrew and English; Hebrew is the source. Public pages use `src/copy/he.js` / `en.js`.
+- Signed-in users can also read their own draft and removed boards (RLS `boards_read_own`), so a public query on `boards` must filter `status` itself.
 - Public pages must not import from `src/pages/author/` or `src/copy/author.*` (it would pull author code into the main bundle).
-- `npm run lint` must report 0 errors **and 0 warnings**. Watch `react-hooks/set-state-in-effect`: set state in promise callbacks or derive it, not synchronously in an effect body.
-- New files are marked "new" in the plans. Everything else named there existed on 2026-12-03.
+- `react-hooks/set-state-in-effect`: set state in promise callbacks or derive it, not synchronously in an effect body.
+- Files marked "new" in the plans do not exist yet.
 
 ## Final gate (every story)
 
@@ -51,45 +50,17 @@ npm run quality
 npm run test:e2e
 ```
 
-All three must pass. Port 5199 must be free; `npx playwright install chromium` once per machine. Check `git diff --stat` after `format` for unrelated files.
-
-## What the code looks like today (checked 2026-12-03)
-
-**Redirect.** `src/auth/AuthProvider.jsx` fixes `redirectTo` to `origin + '/author'`. U1 changes it. `src/supabaseClient.js` uses PKCE and supabase-js picks up `?code=` on any page, since the client is in the main bundle. auth-js 2.118 only appends to `redirect_to` under an experimental flag that is off.
-
-**Signed-in solving (`authenticated` role).** In the repo SQL, nothing blocks it:
-- `solver_sessions` policies ("Anon can read solver sessions", "Anon can create solver sessions") have no `TO` clause, so they apply to every role. There is no revoke on the table, so Supabase's default grants stand.
-- `set_cell`, `set_pencil_cell`, `set_checked_cells`, `mark_completed` are granted to `anon, authenticated` (`supabase/migrations/0000_base_schema.sql`).
-- `boards` grants `select` to both roles (`0002`).
-- Caveat: `0000` was never compared with the live database. U1 has a read-only user query for that, plus the two-browser check.
-
-**Bundle.** `npm run build` baseline: main JS 432.60 kB (127.41 kB gzip), CSS 23.78 kB, `AuthorRoutes` 51.33 kB. supabase-js (with auth) is already in the main bundle, so moving `AuthProvider` and a header control there should add only a few kB. `/me` stays a lazy chunk.
-
-**Queries on `boards`.** Signed-in users also read their own drafts and removed boards (`boards_read_own`).
-
-| Query | Filter today | Relies on RLS alone? |
-| --- | --- | --- |
-| `src/useListedBoards.js` list | `listed = true` | **Yes**: add `status = 'published'` (U2) |
-| `src/pages/BoardLandingPage.jsx` | `id`, `status = 'published'` | No |
-| `src/useSessionState.js` | `id`, `status = 'published'` | No |
-| `src/pages/author/MyBoardsPage.jsx` list | `owner_id` | No (all own statuses wanted) |
-| `MyBoardsPage.jsx` insert / delete | delete by `id` | Yes, intended: writes are enforced by RLS |
-| `src/pages/author/DraftEditorPage.jsx` load, re-read, autosave | `id` | Yes: another author's published board opens read-only (Q11) |
-| `src/pages/author/boardActions.js` `forkBoard` | `id` | Yes, intended: public rows are forkable |
-| `scripts/*.mjs`, `supabase-keepalive.yml` | anon key | Anon only sees published |
-
-Non-browser writes go through `publish_board` and `refresh_snapshot`, which check the owner themselves.
+All three must pass. Port 5199 must be free ([testing guide](../../guides/testing.md)). Check `git diff --stat` after `format` for unrelated files.
 
 ## User-only steps, in order
 
 | When | Step | Details |
 | --- | --- | --- |
-| Before U1 | Create a working branch (Q1) | `git switch -c accounts` |
-| Before U1 live check | Supabase "Allow new users to sign up" on; redirect URLs cover production and `localhost` with `/**` | [H1](../authoring/H1-oauth-setup.md), Q9 |
+| Before U1 live check | Redirect URLs cover production and `localhost` with `/**` | [H1](../authoring/H1-oauth-setup.md) |
 | After U1 | SQL check of live grants; real Google round trip; two browsers | [plan-U1](plan-U1.md#user-only-steps) |
 | After U3 | Run `0013`, then `rls-check.sql` | [plan-U3](plan-U3.md#user-only-steps) |
 | After U4 | Live like / unlike check | [plan-U4](plan-U4.md#user-only-steps) |
-| After U5 | Legal review (Hebrew and English), then merge and deploy | [plan-U5](plan-U5.md#user-only-steps) |
+| After U5 | Legal review (Hebrew and English), sign-up setting (Q9), then merge and deploy | [plan-U5](plan-U5.md#user-only-steps) |
 
 ## Decisions on open questions
 
