@@ -32,7 +32,7 @@ Update this table in the same commit as the story it describes. Values: `todo`, 
 | P2 | agent | Merged "My boards" | P1 | done 67b4d74 |
 | P3 | agent | Clue bank moves in | P2 | done 6f2e379 |
 | P4 | agent | Wording | P3 | done 0e34002 |
-| P5 | agent | Legal text, docs, robots | P4 | todo |
+| P5 | agent | Legal text, docs, robots | P4 | done a408231 |
 | H1 | human | Live checks and legal review | P5 | todo |
 
 P1-P3 can be committed one at a time but deploy together: in between, navigation is half old, half new.
