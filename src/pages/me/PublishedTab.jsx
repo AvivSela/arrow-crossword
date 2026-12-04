@@ -43,6 +43,10 @@ export default function PublishedTab({ t, userId }) {
 
   useEffect(() => {
     let active = true
+    const fail = (error) => {
+      console.error('Loading published boards failed', error)
+      if (active) setFailed(true)
+    }
     // RLS also returns other authors' public rows, so the query filters by owner.
     supabase
       .from('boards')
@@ -51,11 +55,9 @@ export default function PublishedTab({ t, userId }) {
       .in('status', ['published', 'removed'])
       .order('published_at', { ascending: false })
       .then(({ data, error }) => {
-        if (!active) return
-        if (error) setFailed(true)
-        else setBoards(data)
-      })
-      .catch(() => active && setFailed(true))
+        if (error) fail(error)
+        else if (active) setBoards(data)
+      }, fail)
     return () => {
       active = false
     }

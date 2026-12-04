@@ -9,7 +9,13 @@ const he = {
   skip: 'דלגו לתוכן',
   nav: { label: 'ניווט ראשי', how: 'איך משחקים', faq: 'שאלות נפוצות', cta: 'שחקו עכשיו' },
   logo: { alt: GAME_NAME },
-  account: { label: 'חשבון', signIn: 'התחברות עם Google', mine: 'האזור שלי', signOut: 'התנתקות' },
+  account: {
+    label: 'חשבון',
+    signIn: 'התחברות עם Google',
+    mine: 'האזור שלי',
+    signOut: 'התנתקות',
+    signOutFailed: 'לא הצלחנו להתנתק. נסו שוב.',
+  },
   me: {
     title: 'האזור שלי',
     prompt: 'כדי לראות את האזור האישי צריך להתחבר.',

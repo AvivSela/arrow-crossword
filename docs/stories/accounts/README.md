@@ -1,6 +1,6 @@
 # Optional accounts: stories
 
-> **Status:** target (nothing built). Written 2026-12-03.
+> **Status:** target (U1-U5 built on branch `accounts`; user checks and legal review pending, see the table below). Written 2026-12-03.
 > **Authority:** this file is the intent for optional sign-in, likes and `/me` until it is split into a spec.
 
 ## Goal

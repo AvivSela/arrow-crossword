@@ -1,7 +1,16 @@
 // The optional sign-in control in the header of the public and author pages. The game page has none.
 
 import { test, expect } from '@playwright/test'
-import { CORS, fakeSession, fakeSignIn, stubSupabase, TEST_PROFILE, TEST_USER, authorizeUrl } from './helpers/auth.js'
+import {
+  CORS,
+  fakeSession,
+  fakeSignIn,
+  stubSupabase,
+  TEST_PROFILE,
+  TEST_USER,
+  authorizeUrl,
+  storageKey,
+} from './helpers/auth.js'
 import { expectAccessible, setLang } from './helpers/a11y.js'
 import { SID, stubSolver } from './helpers/solver.js'
 import { PORT } from './env.js'
@@ -446,4 +455,23 @@ test('a signed-in player can type', async ({ page }) => {
   const headers = await (await write).allHeaders()
   expect(headers.authorization).toBe(`Bearer ${fakeSession().access_token}`)
   await expect(page.locator('.sv-letter')).toHaveText('ש')
+})
+
+test('a sign-out that fails keeps the session and says so', async ({ page }) => {
+  test.slow() // supabase-js retries the refresh for about half a minute before giving up
+  await fakeSignIn(page)
+  await stubBoards(page)
+  await page.goto('/play')
+  await expectSignedIn(page)
+  // The token has expired since the page loaded, and the network is gone.
+  await page.route('**/auth/v1/token*', (route) => route.abort())
+  await page.evaluate(
+    ([key, value]) => localStorage.setItem(key, value),
+    [storageKey, JSON.stringify(fakeSession({ expired: true }))]
+  )
+  await controls(page).signOut.click()
+  await expect(page.getByRole('banner').getByRole('alert')).toHaveText("We couldn't sign you out. Try again.", {
+    timeout: 60_000,
+  })
+  await expectSignedIn(page)
 })

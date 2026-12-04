@@ -10,7 +10,7 @@
 --
 -- If the auth.users insert fails on a NOT NULL column, replace the two ids with
 -- two real uids from Authentication -> Users (and keep the claims below in sync).
--- refresh_snapshot (story B10) is created by 0009.
+-- refresh_snapshot (story B10) is created by 0009. The trigger that drops likes is created by 0014.
 -- publish_board is created by 0003 (bank-only since 0008): before it exists the anon call fails with
 -- "function does not exist", afterwards with "permission denied"; both pass.
 
@@ -970,4 +970,30 @@ begin;
     if n <> 1 then raise exception 'expected A''s like to remain, found %', n; end if;
   end $$;
   -- DO (deleting a user removes that user's likes only)
+
+  ---------------------------------------------------------------- likes follow publication (0014)
+  reset role;
+  insert into auth.users (id) values ('00000000-0000-0000-0000-0000000000c3');
+  -- INSERT 0 1
+  insert into boards (id, title, rows, cols, cells, placements, status, owner_id) values
+    ('like-down', 'like-down', 1, 1, '[[{"role":"open"}]]', '[]', 'published', null);
+  insert into board_likes (user_id, board_id) values
+    ('00000000-0000-0000-0000-0000000000a1', 'like-down'),
+    ('00000000-0000-0000-0000-0000000000c3', 'like-down');
+  -- INSERT 0 1, INSERT 0 2
+
+  update boards set status = 'published', title = 'like-down 2' where id = 'like-down';
+  do $$ declare n int; begin
+    select count(*) into n from board_likes where board_id = 'like-down';
+    if n <> 2 then raise exception 'likes of a board that stayed published: expected 2, found %', n; end if;
+  end $$;
+  -- DO (both likes kept)
+
+  update boards set status = 'removed', listed = false where id = 'like-down';
+  do $$ declare n int; begin
+    select count(*) into n from board_likes where board_id = 'like-down';
+    if n <> 0 then raise exception 'likes of a taken-down board: expected 0, found %', n; end if;
+  end $$;
+  -- DO (both likes deleted)
+
 rollback;

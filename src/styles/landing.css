@@ -209,6 +209,24 @@
     min-width: 13rem; /* the widest state: Hebrew, signed in */
   }
 }
+/* A failed sign-out is reported under the button, over the page, so the header keeps its height. */
+.lp-account__out {
+  position: relative;
+  display: flex;
+}
+.lp-account__error {
+  position: absolute;
+  top: calc(100% + 4px);
+  inset-inline-end: 0;
+  z-index: 1;
+  width: max-content;
+  max-width: min(16rem, 80vw);
+  padding: 6px 10px;
+  font: 600 14px var(--font-ui);
+  color: var(--ink);
+  background: var(--paper);
+  border: var(--lp-border);
+}
 /* The landing page also has the section links: one line does not fit them too until 880px. */
 @media (min-width: 640px) and (max-width: 879.98px) {
   .lp-page--account.lp-page--home {

@@ -90,7 +90,7 @@ Verify: `grep -rnE "wraps only|wraps these|no accounts|no auth yet" CLAUDE.md do
 
 1. **Legal review:** `npm run dev`, open `/privacy`, `/terms`, `/storage`, `/contact` in Hebrew and English. Check each new claim and `[REVIEW]` tag, including that published boards stay after account deletion. Expected: approval or corrections.
 2. **Deletion rehearsal (recommended):** with a throwaway account that has a like and a draft, follow the new guide. Expected: the verify block returns nothing.
-3. **Release (all of U1-U5):** U1, U3 and U4 live checks passed; `0013` is applied to the production project; sign-up setting per Q9; redirect URLs include the production origin `/**`. Then merge to `main` yourself, which deploys. Check sign-in on production returns to the starting page.
+3. **Release (all of U1-U5):** U1, U3 and U4 live checks passed; `0013` and `0014` are applied to the production project; sign-up setting per Q9; redirect URLs include the production origin `/**`. Then merge to `main` yourself, which deploys. Check sign-in on production returns to the starting page.
 
 ## Stop conditions
 

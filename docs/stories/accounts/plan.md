@@ -59,6 +59,7 @@ All three must pass. Port 5199 must be free ([testing guide](../../guides/testin
 | Before U1 live check | Redirect URLs cover production and `localhost` with `/**` | [H1](../authoring/H1-oauth-setup.md) |
 | After U1 | SQL check of live grants; real Google round trip; two browsers | [plan-U1](plan-U1.md#user-only-steps) |
 | After U3 | Run `0013`, then `rls-check.sql` | [plan-U3](plan-U3.md#user-only-steps) |
+| After the PR #9 review | Run `0014`, then `rls-check.sql` | [database changes](../../guides/database-changes.md) |
 | After U4 | Live like / unlike check | [plan-U4](plan-U4.md#user-only-steps) |
 | After U5 | Legal review (Hebrew and English), sign-up setting (Q9), then merge and deploy | [plan-U5](plan-U5.md#user-only-steps) |
 

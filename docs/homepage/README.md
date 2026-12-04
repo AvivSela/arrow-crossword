@@ -39,12 +39,12 @@ The full pre-launch list (config values, legal review, hosting checks) is in [de
 - Hebrew, RTL. Fonts: Heebo (UI), Frank Ruhl Libre (grid/clues), Suez One (display).
 - `/` is the marketing page; `/play` is the board list (`src/pages/HomePage.jsx`); `/b/:boardId` landing; `/b/:boardId/s/:sessionId` shared session.
 - Real features: real-time shared solving, invite link, named player chips (random per-session name, no account), pencil mode, Check, Reveal, solved celebration overlay, works on touch.
-- Solvers need no account. Google sign-in exists only for the author area (`/author`).
+- Solving, sharing and joining need no account. Google sign-in is optional on the public pages (it adds liked boards and a personal page, `/me`) and required for the author area (`/author`). The game page has no sign-in UI.
 - Visual language: cream paper, ink outlines, hard offset shadows, tomato/teal/sunshine/navy accents, slightly tilted title blocks.
 
 ## Not present, so not promised
 
-No leaderboard, accounts for solvers, daily puzzle, streaks, ratings, native apps, voice/video chat, or testimonials. The "leaderboard/community" and "social proof" sections are therefore dropped or deferred (see below). Add them only after the feature or real quotes exist.
+No leaderboard, saved solving progress on an account, public like counts or profiles, daily puzzle, streaks, ratings, native apps, voice/video chat, or testimonials. The "leaderboard/community" and "social proof" sections are therefore dropped or deferred (see below). Add them only after the feature or real quotes exist.
 
 ## Assumptions and open decisions
 

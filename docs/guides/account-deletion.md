@@ -34,10 +34,12 @@ First check whether the backup made by migration `0007` still exists (it holds c
 select to_regclass('public.boards_backup_0007');
 ```
 
-If the result is not null and the backup is no longer wanted by anyone, `drop table boards_backup_0007;` (this also removes copies of drafts the user deleted earlier). Otherwise delete this user's rows from it:
+If the result is not null and the backup is no longer wanted by anyone, `drop table boards_backup_0007;` (this also removes copies of drafts the user deleted earlier). Otherwise delete this user's rows from it, together with every row whose board no longer exists (the backup has no owner column, so drafts this user deleted earlier cannot be told apart from other deleted ones):
 
 ```sql
-delete from boards_backup_0007 where id in (select id from boards where owner_id = '<uid>');
+delete from boards_backup_0007
+ where id in (select id from boards where owner_id = '<uid>')
+    or id not in (select id from boards);
 ```
 
 Then delete the drafts. A session row blocks deleting its board (the foreign key has no cascade), so any sessions on a draft go first:
@@ -70,5 +72,11 @@ select (select count(*) from auth.users  where id = '<uid>')       as users,
 ```
 
 All five should be 0. An ownerless draft means one was missed (for example, created between steps 2 and 3): compare its id and content with the request before deleting it.
+
+If you kept the backup table, also check that it holds no copy of a deleted draft (should be 0):
+
+```sql
+select count(*) from boards_backup_0007 where id not in (select id from boards);
+```
 
 Not covered here: browser storage is on the user's device, provider logs follow the providers' retention, and session rows are not linked to accounts.
