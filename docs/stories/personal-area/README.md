@@ -1,13 +1,13 @@
 # One personal area: stories
 
-> **Status:** target (planned, nothing built). Written 2026-12-04.
+> **Status:** target (P1-P5 built on branch `personal-area`, not merged or deployed; H1, the user checks and legal review, is pending). Written 2026-12-04.
 > **Authority:** this file and [ADR 0011](../../decisions/0011-one-personal-area.md). They change the `/me` page described in [accounts](../accounts/README.md) and the routes in [authoring-design](../../specs/authoring-design.md) §1 and §5.
 
 ## Goal
 
 A signed-in user finds everything of theirs in one place: liked boards, own boards and clue bank.
 
-| URL | Shows | Today |
+| URL | Shows | Before this plan |
 | --- | --- | --- |
 | `/me` | Liked (default) | Liked tab |
 | `/me/boards` | Own boards: draft, published, taken down | Published tab and `/author` |
@@ -36,6 +36,14 @@ Update this table in the same commit as the story it describes. Values: `todo`, 
 | H1 | human | Live checks and legal review | P5 | todo |
 
 P1-P3 can be committed one at a time but deploy together: in between, navigation is half old, half new.
+
+## Built differently or in addition
+
+- The "My boards" section got its name in P2, when it started listing drafts, rather than in P4.
+- The keyboard and forced-colour tests of the ARIA tabs moved from `likes.spec.js` to `admin.spec.js`, where the tabs still are.
+- `author-auth.spec.js` became `me-boards.spec.js`. Its two tests of the in-page sign-out button went with the button; header sign-out, and its failure, are tested in `account.spec.js` and `me.spec.js`.
+- Added after review: a page or section whose code cannot be loaded says so, with a retry; a board liked elsewhere shows in Liked; leaving the editor during Publish or "Edit a copy" no longer pulls the user back; a board list reopened while a write is on its way waits for it.
+- Legal and Hebrew text changes for H1: [text-review.md](text-review.md).
 
 ## Rules for every story
 
