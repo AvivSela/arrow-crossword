@@ -33,6 +33,7 @@ const en = {
     fork: 'Fork',
     localEditor: 'Local editor',
     signOut: site.account.signOut,
+    signOutFailed: site.account.signOutFailed,
   },
   clues: {
     loadError: "Couldn't load your clues.",

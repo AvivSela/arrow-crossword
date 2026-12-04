@@ -15,6 +15,7 @@ import Msg from './Msg'
 import { useReturnFocus } from './useReturnFocus'
 import { BTN, BTN_GHOST } from './ui'
 import { cx } from '../../cx'
+import { watchWrite } from '../../supabaseErrors'
 
 const clampSize = (n) => Math.min(MAX_SIZE, Math.max(1, Math.round(n) || 1))
 
@@ -212,6 +213,7 @@ export default function MyBoardsPage({ localEditor }) {
   const [boards, setBoards] = useState(null)
   const [error, setError] = useState(null)
   const [creating, setCreating] = useState(false)
+  const [signOutFailed, setSignOutFailed] = useState(false)
   const newButton = useReturnFocus(creating)
 
   useEffect(() => {
@@ -231,6 +233,12 @@ export default function MyBoardsPage({ localEditor }) {
       active = false
     }
   }, [user.id])
+
+  function leave() {
+    setSignOutFailed(false)
+    // Success needs nothing here: the sign-in prompt replaces this page.
+    watchWrite('signOut', signOut(), () => setSignOutFailed(true))
+  }
 
   if (error) return <LoadError title={a.boards.loadError} detail={error.detail} />
   if (!boards) return <Loading />
@@ -264,10 +272,15 @@ export default function MyBoardsPage({ localEditor }) {
         )}
         <div className="au-bar">
           {localEditor && <Link to="/author/local">{a.boards.localEditor}</Link>}
-          <button type="button" onClick={signOut} className="lp-link-btn">
+          <button type="button" onClick={leave} className="lp-link-btn">
             {a.boards.signOut}
           </button>
         </div>
+        {signOutFailed && (
+          <p role="alert" className="au-error">
+            {a.boards.signOutFailed}
+          </p>
+        )}
       </div>
     </section>
   )

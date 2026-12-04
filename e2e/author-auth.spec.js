@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { fakeSignIn, stubSupabase, TEST_USER } from './helpers/auth.js'
+import { fakeSession, fakeSignIn, storageKey, stubSupabase, TEST_USER } from './helpers/auth.js'
 import { setLang } from './helpers/a11y.js'
 
 const board = (over) => ({
@@ -125,4 +125,24 @@ test('sign out returns to the sign-in prompt', async ({ page }) => {
   await page.goto('/author')
   await page.getByRole('main').getByRole('button', { name: 'Sign out' }).click()
   await expect(page.getByText('Sign in to author boards.')).toBeVisible()
+})
+
+test('a sign-out that fails on the boards page keeps the session and says so', async ({ page }) => {
+  test.slow() // supabase-js retries the refresh for about half a minute before giving up
+  await fakeSignIn(page)
+  await stubSupabase(page, { list: () => ({ body: [] }) })
+  await page.goto('/author')
+  const signOut = page.getByRole('main').getByRole('button', { name: 'Sign out' })
+  await expect(signOut).toBeVisible()
+  // The token has expired since the page loaded, and the network is gone.
+  await page.route('**/auth/v1/token*', (route) => route.abort())
+  await page.evaluate(
+    ([key, value]) => localStorage.setItem(key, value),
+    [storageKey, JSON.stringify(fakeSession({ expired: true }))]
+  )
+  await signOut.click()
+  await expect(page.getByRole('main').getByRole('alert')).toHaveText("We couldn't sign you out. Try again.", {
+    timeout: 60_000,
+  })
+  await expect(signOut).toBeVisible()
 })

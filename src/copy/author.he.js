@@ -33,6 +33,7 @@ const he = {
     fork: 'שכפול לטיוטה',
     localEditor: 'עורך מקומי',
     signOut: site.account.signOut,
+    signOutFailed: site.account.signOutFailed,
   },
   clues: {
     loadError: 'לא הצלחנו לטעון את ההגדרות.',
