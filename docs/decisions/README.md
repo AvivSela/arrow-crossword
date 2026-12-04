@@ -11,10 +11,11 @@ Format: Status, Context, Decision, Consequences. Keep each under a page.
 | [0003](0003-immutable-clue-answers.md) | Clue answers are immutable; clues are archived, not deleted | accepted |
 | [0004](0004-sql-applied-by-hand.md) | Schema and board SQL is applied by hand in the Supabase editor | accepted |
 | [0005](0005-logical-coordinates-rtl.md) | Store logical coordinates; mirror for RTL at render time | accepted |
-| [0006](0006-homepage-route-and-fonts.md) | Marketing page at `/`, list at `/play`; self-hosted fonts | accepted |
+| [0006](0006-homepage-route-and-fonts.md) | Marketing page at `/`, list at `/play`; self-hosted fonts | accepted; font files superseded by 0013 |
 | [0007](0007-author-area-frame-and-editor.md) | Author area in the site frame; 32px editor cells and keyboard grid | accepted |
 | [0008](0008-answers-keep-spaces.md) | Answers keep their spaces; only letters fill cells | accepted |
 | [0009](0009-auth-on-public-pages.md) | Optional sign-in on the public pages; one auth provider, none on the game page | accepted |
 | [0010](0010-admin-moderation-page.md) | Admin page for catalog moderation | accepted |
 | [0011](0011-one-personal-area.md) | One personal area at `/me`; the editor stays under `/author` | accepted |
 | [0012](0012-published-board-text-editable.md) | A published board's title and description stay editable; a change is reviewed again | accepted |
+| [0013](0013-fonts-woff2-hebrew-latin.md) | Self-hosted fonts ship as `woff2`, Hebrew and Latin only | accepted |

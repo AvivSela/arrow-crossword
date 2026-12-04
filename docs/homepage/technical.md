@@ -49,7 +49,7 @@ Run `npm run format` before committing (Prettier ignores `*.md`). New components
 
 ## Starter `index.html`
 
-Replaces the current file. The head tags come from [seo.md](seo.md); only the structural parts are shown here. Fonts are already self-hosted through `@fontsource` imports in `src/main.jsx` (ADR 0006), so skip the `@font-face` blocks and font preloads below and the `public/fonts/` folder; they are kept only as an alternative.
+Replaces the current file. The head tags come from [seo.md](seo.md); only the structural parts are shown here. Fonts are already self-hosted through `@font-face` rules in `src/styles/fonts.css` (ADR 0006, 0013), so skip the `@font-face` blocks and font preloads below and the `public/fonts/` folder; they are kept only as an alternative.
 
 ```html
 <!doctype html>
