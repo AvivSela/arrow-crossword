@@ -6,7 +6,7 @@ Start here. Each folder answers one question; every doc opens with a `Status:` l
 
 | Folder | Question it answers | Contents |
 | --- | --- | --- |
-| [`specs/`](specs/) | What should be true? | [board-design-spec](specs/board-design-spec.md) (data model, validation), [authoring-design](specs/authoring-design.md), [shared-session-flow](specs/shared-session-flow.md), [crossword-rules](specs/crossword-rules.md), [solver-zoom](specs/solver-zoom.md), [admin-design](specs/admin-design.md) |
+| [`specs/`](specs/) | What should be true? | [board-design-spec](specs/board-design-spec.md) (data model, validation), [authoring-design](specs/authoring-design.md) ([schema](specs/authoring-schema.md)), [shared-session-flow](specs/shared-session-flow.md), [crossword-rules](specs/crossword-rules.md), [solver-zoom](specs/solver-zoom.md), [admin-design](specs/admin-design.md) |
 | [`architecture/`](architecture/) | What is true now? | [implementation-notes](architecture/implementation-notes.md) (data flow), [authoring-area](architecture/authoring-area.md), [rtl-rendering](architecture/rtl-rendering.md), [validation](architecture/validation.md) |
 | [`decisions/`](decisions/) | Why was it done this way? | ADRs, see its [README](decisions/README.md) |
 | [`stories/`](stories/) | What work is planned or done? | one folder per epic: [authoring](stories/authoring/README.md), [clue-bank](stories/clue-bank/README.md), [solver-restyle](stories/solver-restyle/README.md), [solver-zoom](stories/solver-zoom/README.md), [quality](stories/quality/README.md), [accounts](stories/accounts/README.md), [admin](stories/admin/README.md), [personal-area](stories/personal-area/README.md) |
