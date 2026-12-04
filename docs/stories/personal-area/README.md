@@ -29,7 +29,7 @@ Update this table in the same commit as the story it describes. Values: `todo`, 
 | Story | Type | Title | Depends on | Status |
 | --- | --- | --- | --- | --- |
 | P1 | agent | Sections with URLs | none | done 36c20e5 |
-| P2 | agent | Merged "My boards" | P1 | todo |
+| P2 | agent | Merged "My boards" | P1 | done 67b4d74 |
 | P3 | agent | Clue bank moves in | P2 | todo |
 | P4 | agent | Wording | P3 | todo |
 | P5 | agent | Legal text, docs, robots | P4 | todo |
