@@ -16,6 +16,7 @@ import { boardToSql, toBoardRow } from '../../boardSql'
 import { LoadError, Loading, NotFound } from '../Message'
 import { useAuthorCopy } from './authorCopy'
 import BoardEditor from './BoardEditor'
+import PublishedTextForm from './PublishedTextForm'
 import { forkBoard } from './boardActions'
 import { toMessage } from './messages'
 import Msg from './Msg'
@@ -169,7 +170,10 @@ function Editor({ row, initialBank, onReload }) {
   const [restorable, setRestorable] = useState(() => {
     if (readOnly) return null
     const local = readLocal(id)
-    return local?.dirty && !sameContent(local.draft, serverDraft) ? local : null
+    if (!local?.dirty) return null
+    // A copy saved before boards had a description takes the server's.
+    const copy = { ...local, draft: { description: serverDraft.description, ...local.draft } }
+    return sameContent(copy.draft, serverDraft) ? null : copy
   })
   const [draft, setDraft] = useState(serverDraft)
   const [status, setStatus] = useState('saved') // saved | saving | retrying | error | conflict
@@ -402,6 +406,7 @@ function Editor({ row, initialBank, onReload }) {
       value={draft}
       onChange={onChange}
       readOnly={readOnly}
+      textFields={canFork ? <PublishedTextForm row={row} onSaved={onReload} /> : undefined}
       bank={bank}
       onCommitClue={commitClue}
       requireClueId={!readOnly}

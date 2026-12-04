@@ -115,4 +115,16 @@ for (const [name, args] of [
   }
 }
 
+// 6. set_board_text must be denied to anon once 0016 is deployed; SKIP while it is missing.
+const text = await supabase.rpc('set_board_text', { p_board_id: 'rls-smoke-probe', p_title: 'x', p_description: '' })
+if (text.error?.code === 'PGRST202') {
+  console.log('SKIP set_board_text (not deployed)')
+} else {
+  report(
+    text.error?.code === '42501',
+    'set_board_text rejected for anon',
+    text.error ? `${text.error.code}: ${text.error.message}` : 'call succeeded'
+  )
+}
+
 process.exit(failed ? 1 : 0)

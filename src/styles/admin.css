@@ -17,6 +17,9 @@
 .ad-body {
   padding-top: 16px;
 }
+.ad-desc {
+  overflow-wrap: anywhere;
+}
 .ad-clues {
   padding-inline-start: 24px;
   overflow-wrap: anywhere;

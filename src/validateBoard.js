@@ -11,6 +11,8 @@
 
 import { answerLetters, cellKey, isAdjacent, normalizeLetter, MAX_CLUES_PER_CELL, MAX_SIZE } from './boardRender.js'
 
+export const MAX_TITLE_LENGTH = 80
+export const MAX_DESCRIPTION_LENGTH = 300
 const MAX_PLACEMENTS = 150
 const MAX_CLUE_LENGTH = 200
 const MAX_ANSWER_LENGTH = 30
@@ -18,7 +20,7 @@ const MAX_ANSWER_LENGTH = 30
 /** @param {any} p */
 const isCoord = (p) => p != null && Number.isInteger(p.r) && Number.isInteger(p.c)
 
-// Control characters and bidi overrides/isolates (U+202A-202E, U+2066-2069).
+// Control characters and bidi overrides/isolates (U+202A-202E, U+2066-2069); for clues and descriptions.
 // eslint-disable-next-line no-control-regex -- rejecting control characters is the point
 const BAD_CLUE_CHARS = /[\u0001-\u001F‪-‮⁦-⁩]/
 const ANSWER_RE = /^[א-ת]+( [א-ת]+)*$/ // words separated by single spaces
@@ -38,7 +40,15 @@ export function validateBoard(board, { requireClueId = false } = {}) {
   const seenClueIds = new Set()
   const warnedClueIds = new Set()
 
-  const { rows, cols, cells, placements } = board ?? {}
+  const { rows, cols, cells, placements, description } = board ?? {}
+
+  if (description != null) {
+    if (typeof description !== 'string' || description.length > MAX_DESCRIPTION_LENGTH) {
+      err('description', undefined, `description must be a string of at most ${MAX_DESCRIPTION_LENGTH} characters`)
+    } else if (BAD_CLUE_CHARS.test(description)) {
+      err('description', undefined, 'description contains control or bidi-override characters')
+    }
+  }
 
   if (!Number.isInteger(rows) || !Number.isInteger(cols) || rows < 1 || cols < 1) {
     err('structure', undefined, `rows/cols must be positive integers, got ${rows} x ${cols}`)

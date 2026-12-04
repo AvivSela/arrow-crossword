@@ -43,6 +43,7 @@
  * @typedef {{
  *   id: string,
  *   title: string,
+ *   description?: string,
  *   rows: number,
  *   cols: number,
  *   cells: Cell[][],
@@ -55,7 +56,7 @@
 /**
  * The editor's working copy (fromRow output / toRow input): a Board without
  * server-only columns.
- * @typedef {Pick<Board, 'id' | 'title' | 'rows' | 'cols' | 'cells' | 'placements'>} Draft
+ * @typedef {Pick<Board, 'id' | 'title' | 'description' | 'rows' | 'cols' | 'cells' | 'placements'>} Draft
  */
 
 /** @typedef {'up' | 'down' | 'left' | 'right'} Direction */

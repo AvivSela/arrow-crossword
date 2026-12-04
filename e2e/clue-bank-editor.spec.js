@@ -189,7 +189,7 @@ test("fork writes the source clues into the forker's bank and inserts clueIds", 
   expect(requests(seen, 'clue_bank', 'POST')[0].body).toEqual([{ clue: 'כוכב יום', answer: 'שמש' }])
   const insert = seen.find((r) => r.method === 'POST' && !r.table)
   expect(insert.body.placements).toEqual([{ clueCellPos: { r: 0, c: 0 }, path, clueId: 'c9' }])
-  expect(Object.keys(insert.body).sort()).toEqual(['cells', 'cols', 'placements', 'rows', 'title'])
+  expect(Object.keys(insert.body).sort()).toEqual(['cells', 'cols', 'description', 'placements', 'rows', 'title'])
 })
 
 test('an answer with a space is saved with it; the board shows only the letters', async ({ page }) => {

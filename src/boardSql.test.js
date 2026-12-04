@@ -59,3 +59,13 @@ describe('author golden', () => {
     expect(actual).toBe(expected)
   })
 })
+
+describe('boardToSql description', () => {
+  it('writes the column only when there is a description, escaping quotes', () => {
+    expect(boardToSql(draft)).not.toContain('description')
+    const sql = boardToSql({ ...draft, description: "על ה'" })
+    expect(sql).toContain('(id, title, description, status,')
+    expect(sql).toContain("'על ה'''")
+    expect(sql).toContain('description = excluded.description')
+  })
+})

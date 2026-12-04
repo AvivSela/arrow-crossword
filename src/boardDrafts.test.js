@@ -10,6 +10,7 @@ const open = { role: 'open' }
 const draft = {
   id: 'b-0123456789',
   title: 'לוח בדיקה',
+  description: 'תיאור קצר',
   rows: 3,
   cols: 4,
   cells: [
@@ -72,7 +73,7 @@ const linkedRow = toRow(linked)
 
 describe('toRow / fromRow', () => {
   it('B8 AC1: a pending placement is written as exactly { clueCellPos, path }, no text', () => {
-    assert.deepEqual(Object.keys(row).sort(), ['cells', 'cols', 'placements', 'rows', 'title'])
+    assert.deepEqual(Object.keys(row).sort(), ['cells', 'cols', 'description', 'placements', 'rows', 'title'])
     for (const p of row.placements) assert.deepEqual(Object.keys(p).sort(), ['clueCellPos', 'path'])
   })
 
@@ -123,6 +124,13 @@ describe('toRow / fromRow', () => {
   })
 })
 
+describe('description', () => {
+  it('a row without the column reads as an empty description', () => {
+    const { description: _, ...old } = row
+    assert.equal(fromRow({ id: 'b-old', ...old }).description, '')
+  })
+})
+
 describe('forkRow (B5)', () => {
   // A published row becomes a draft row whose placements are { clueCellPos, path, clueId }, with ids from the
   // forker's bank (pair -> id); no ids, snapshot or inline text carry over.
@@ -134,13 +142,14 @@ describe('forkRow (B5)', () => {
   const fork = forkRow(published, idByPair)
 
   it('writes only the grant-allowed columns and { clueCellPos, path, clueId } placements', () => {
-    assert.deepEqual(Object.keys(fork).sort(), ['cells', 'cols', 'placements', 'rows', 'title'])
+    assert.deepEqual(Object.keys(fork).sort(), ['cells', 'cols', 'description', 'placements', 'rows', 'title'])
     for (const p of fork.placements) assert.deepEqual(Object.keys(p).sort(), ['clueCellPos', 'clueId', 'path'])
     assert.deepEqual(
       fork.placements.map((p) => p.clueId),
       ['f-1', 'f-2', 'f-3']
     )
     assert.equal(fork.title, published.title)
+    assert.equal(fork.description, published.description)
   })
 
   it('opens in the editor with the same clues and answers once the bank holds those ids', () => {

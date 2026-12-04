@@ -153,6 +153,11 @@ export default function BoardRow({ a, board, onChanged }) {
           {isWaiting(board) && <span className="lp-badge">{a.state.waiting}</span>}
         </summary>
         <div className="au-stack ad-body">
+          {board.description && (
+            <p className="ad-desc">
+              {a.description} <bdi>{board.description}</bdi>
+            </p>
+          )}
           <Clues a={a} placements={board.placements} />
           {!removed && <Actions a={a} board={board} onChanged={onChanged} />}
         </div>

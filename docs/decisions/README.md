@@ -17,3 +17,4 @@ Format: Status, Context, Decision, Consequences. Keep each under a page.
 | [0009](0009-auth-on-public-pages.md) | Optional sign-in on the public pages; one auth provider, none on the game page | accepted |
 | [0010](0010-admin-moderation-page.md) | Admin page for catalog moderation | accepted |
 | [0011](0011-one-personal-area.md) | One personal area at `/me`; the editor stays under `/author` | accepted |
+| [0012](0012-published-board-text-editable.md) | A published board's title and description stay editable; a change is reviewed again | accepted |

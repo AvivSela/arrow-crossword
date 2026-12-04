@@ -22,6 +22,7 @@ export function fromRow(row, bank) {
   return {
     id: row.id,
     title: row.title,
+    description: row.description ?? '',
     rows: row.rows,
     cols: row.cols,
     cells: row.cells,
@@ -48,6 +49,7 @@ export function fromRow(row, bank) {
 export function toRow(draft) {
   return {
     title: draft.title,
+    description: draft.description,
     rows: draft.rows,
     cols: draft.cols,
     cells: draft.cells,
@@ -69,6 +71,7 @@ export function toRow(draft) {
 export function forkRow(publishedRow, idByPair) {
   return {
     title: publishedRow.title,
+    description: publishedRow.description ?? '',
     rows: publishedRow.rows,
     cols: publishedRow.cols,
     cells: publishedRow.cells,
