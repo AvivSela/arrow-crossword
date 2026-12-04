@@ -23,8 +23,8 @@ const he = {
     untitled: '(בלי כותרת)',
     status: {
       draft: 'טיוטה',
-      publishedListed: 'פורסם, מופיע ברשימה',
-      publishedUnlisted: 'פורסם, לא מופיע ברשימה',
+      publishedListed: 'פורסם, בקטלוג',
+      publishedUnlisted: 'פורסם, לא בקטלוג',
       removed: 'הוסר',
     },
     justNow: 'הרגע',
@@ -74,13 +74,13 @@ const he = {
     conflict: 'הלוח השתנה ממקום אחר. השינויים שלך נשמרים כאן, אבל לא בשרת.',
     reload: 'טעינה מחדש',
     overwrite: 'דריסה',
-    publishedReadOnly: (listed) => `הלוח פורסם, ${listed ? 'מופיע ברשימה' : 'לא מופיע ברשימה'}: לקריאה בלבד.`,
+    publishedReadOnly: (listed) => `הלוח פורסם, ${listed ? 'בקטלוג' : 'לא בקטלוג'}: לקריאה בלבד.`,
     otherReadOnly: (status) => `מצב הלוח: ${status}. לקריאה בלבד.`,
     staleClue: (n) => `הגדרה ${n}:`,
     staleDiffers: 'שונה מהנוסח במאגר שלך',
     refresh: 'רענון נוסח ההגדרה',
     publishWarning:
-      'פרסום נועל את הלוח; כדי לשנות אותו בהמשך משכפלים אותו לטיוטה. הלוח לא יופיע ברשימה: רק מי שיש לו קישור יוכל לשחק.',
+      'פרסום נועל את הלוח; כדי לשנות אותו בהמשך משכפלים אותו לטיוטה. הלוח לא יהיה בקטלוג: רק מי שיש לו קישור יוכל לשחק.',
     publish: 'פרסום',
     publishing: 'מפרסם…',
     fixErrors: (n) =>
