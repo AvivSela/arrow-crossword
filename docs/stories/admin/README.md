@@ -11,7 +11,7 @@ Update this table in the same commit as the story it describes. Values: `todo`, 
 | --- | --- | --- | --- | --- |
 | M1 | agent | `0015_admin.sql` and tests | none | done 8136dbf |
 | H1 | human | Run `0015`, add moderators | M1 | done 2026-12-04 (`rls-check.sql` passed) |
-| M2 | agent + human | `/admin` page and docs | M1 (H1 for the live check) | blocked: awaiting live check and legal wording (code uncommitted) |
+| M2 | agent + human | `/admin` page and docs | M1 (H1 for the live check) | blocked: awaiting live check and legal wording (code in a30a222) |
 
 ## Rules for every story
 
