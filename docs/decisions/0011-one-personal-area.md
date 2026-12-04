@@ -1,6 +1,6 @@
 # 0011: One personal area at `/me`
 
-> **Status:** proposed (plan in [`stories/personal-area`](../stories/personal-area/README.md)).
+> **Status:** accepted (implemented; plan in [`stories/personal-area`](../stories/personal-area/README.md)).
 
 **Context.** `/me` (liked and published boards) and `/author` (all own boards) both list published boards, with different links, actions, order and wording. The header links only to `/me`, so an author with drafts only reaches the board list through the empty Published tab.
 

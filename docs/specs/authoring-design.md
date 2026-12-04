@@ -26,7 +26,7 @@ Playing stays anonymous and untouched: `solver_sessions` and its RPCs are not mo
 - **SPA:** `src/supabaseClient.js` stays the only client, with `auth: { flowType: 'pkce' }`. New `src/auth/AuthProvider.jsx` (`getSession`, `onAuthStateChange`, `signIn` = `signInWithOAuth({ provider: 'google', options: { redirectTo: origin + '/author' } })`, `signOut`). It wraps **only the author routes**, so solver pages never touch auth state.
 - Superseded for the wrapped routes and the redirect target by [ADR 0009](../decisions/0009-auth-on-public-pages.md): the public pages offer optional sign-in too, and the game page still has none.
 - A signed-in author who plays a board sends an `authenticated` JWT. That works because `add_session_sharing.sql` grants the RPCs to `anon, authenticated` and the session policies have no `TO` clause. Checked in slice 1.
-- **Route:** replace the `import.meta.env.DEV` gate in `App.jsx` with a lazy `AuthorRoutes` chunk at `/author/*`: `/author` (my boards), `/author/:boardId` (editor). `RequireAuth` shows a sign-in screen when signed out. The guard is UX only; RLS is the security boundary.
+- **Route:** replace the `import.meta.env.DEV` gate in `App.jsx` with a lazy `AuthorRoutes` chunk at `/author/*`: `/author` (my boards), `/author/:boardId` (editor). `RequireAuth` shows a sign-in screen when signed out. The guard is UX only; RLS is the security boundary. (**Superseded by [ADR 0011](../decisions/0011-one-personal-area.md)** for `/author` as the board list: it is now `/me/boards`, `/author` redirects there, and only the editor stays under `/author`.)
 
 ## 2. Schema: one migration, `supabase/migrations/0002_boards_authoring.sql`
 
@@ -208,8 +208,8 @@ Reuse the existing editor UI and `validateBoard.js`; change persistence and iden
 
 1. **Extract** `BoardEditor({ value, onChange, readOnly })` from `AuthorPage.jsx` (everything from `renderGrid` down, no `localStorage` or routing). Behavior-neutral.
 2. **`validateBoard.js` gets the rules the server no longer enforces but a published board needs:** `answer-charset` (1-30 Hebrew letters `א-ת`; otherwise a Latin answer publishes but is unsolvable, because `isSolved` compares against `normalizeLetter` output, which is `null` for non-Hebrew), `clue-text` (1-200 chars, no control or bidi characters), and rows/cols ≤ 15 via a `MAX_SIZE` exported from `boardRender.js`. `board-1` (English "APPLE") would fail `answer-charset`, so give `validate-board.mjs` a `--legacy` flag that skips it.
-3. **Routes:** `/author` lists the author's boards (title, status, updated, listed badge; New, Fork, Delete draft). `/author/:boardId` is the editor; a published board opens read-only with a Fork button.
-4. **New:** `insert({ title, rows, cols, cells, placements })` (id, owner, status from defaults), then navigate to `/author/:id`.
+3. **Routes:** `/author` lists the author's boards (title, status, updated, listed badge; New, Fork, Delete draft; **superseded by [ADR 0011](../decisions/0011-one-personal-area.md):** the list is `/me/boards`, and Fork reads "Edit a copy"). `/author/:boardId` is the editor; a published board opens read-only with that button.
+4. **New:** `insert({ title, rows, cols, cells, placements })` (id, owner, status from defaults), then navigate to the editor, `/author/:id`.
 5. **Autosave:** debounce about 1.5 s, `update({...}).eq('id', id).eq('updated_at', loadedAt).select('updated_at')`. Zero rows means it changed elsewhere: show "reload / overwrite", never clobber silently. Also keep `author:draft:${id}` in `localStorage` as a safety net.
 6. **Publish button:** enabled when `validateBoard` has no errors; calls `publish_board`, then goes to `/b/:id` with "published, unlisted: share the link".
 7. **Export SQL stays** behind a disclosure: the only way to create a *listed*, specific-id board, and a lifeboat if the app is down. `boardSql.js` must emit `listed = true` (insert and `on conflict`) and leave `owner_id` null, or an exported board never reaches the home page. JSON import creates a new draft.
@@ -248,6 +248,8 @@ select owner_id, count(*) boards, sum(octet_length(placements::text) + octet_len
 ```
 
 ## 6. Slices (each deployable and testable alone)
+
+> History, as built then. **Superseded by [ADR 0011](../decisions/0011-one-personal-area.md)** where `/author` means the board list: that is now `/me/boards`.
 
 **Slice 0, dashboard setup (no code):** Google Cloud OAuth client; Supabase Google on, Email off, anonymous off, URLs.
 
@@ -306,7 +308,7 @@ Also check that a JWT with `"is_anonymous": true` is refused by every write poli
 ## 7. Deliberately left out
 
 - **Server-side `validate_board` and the parity test.** Reinstate if listed-by-default or untrusted clients ever matter.
-- **Clue bank ownership and `clueId`** (orphan handling, bank manager UI). Done: see `docs/stories/clue-bank/README.md` and migrations `0005`-`0008`. The bank is per-author private (`owner_id`, owner-only RLS), the answer is immutable, entries are archived rather than deleted, and drafts relink on edit; the manager UI is `/author/clues` and `src/clueBank.js` is the only code that queries the table. (History: originally nothing referenced the bank and `0001` made it read-only.)
+- **Clue bank ownership and `clueId`** (orphan handling, bank manager UI). Done: see `docs/stories/clue-bank/README.md` and migrations `0005`-`0008`. The bank is per-author private (`owner_id`, owner-only RLS), the answer is immutable, entries are archived rather than deleted, and drafts relink on edit; the manager UI is `/me/clues` (`/author/clues` until [ADR 0011](../decisions/0011-one-personal-area.md)) and `src/clueBank.js` is the only code that queries the table. (History: originally nothing referenced the bank and `0001` made it read-only.)
 - `unpublish_board`, `archive_board` and `fork_board` RPCs, the `archived` status and the `forked_from` column. Retire by taking a board down; fork on the client.
 - Publish rate limits, draft/published count quotas, bank quotas.
 - Allowlists, profiles, bylines, in-app reports, an admin UI, co-authoring, draft playtest, version history, hiding `owner_id`, closing session enumeration, a migration runner.

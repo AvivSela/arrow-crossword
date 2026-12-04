@@ -1,4 +1,5 @@
-// Hebrew copy for the author area (/author/*). Gender-neutral: nouns and infinitives rather than imperatives.
+// Hebrew copy for the author pages (the editor under /author, and My boards and My clues on /me).
+// Gender-neutral: nouns and infinitives rather than imperatives.
 import site from './he'
 import { MAX_ANSWER_LENGTH, MAX_CLUE_LENGTH } from '../clueBankRules'
 

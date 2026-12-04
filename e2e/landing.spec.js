@@ -234,6 +234,7 @@ test('static meta: real title, description and Open Graph tags are in index.html
   }
   const robots = await (await request.get('/robots.txt')).text()
   expect(robots).toContain('Disallow: /author')
+  expect(robots).toContain('Disallow: /me\n')
   const sitemap = await (await request.get('/sitemap.xml')).text()
   for (const path of ['/privacy', '/accessibility', '/contact']) expect(sitemap).toContain(path)
 })
@@ -264,4 +265,18 @@ for (const path of PAGES) {
       expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([])
     })
   }
+}
+
+// In right-to-left text a bare path shows its slashes on the wrong side; the code style isolates it.
+for (const [path, addresses] of [
+  ['/privacy', ['/me/boards', '/me/clues', '/author', '/me/boards']],
+  ['/accessibility', ['/play', '/author', '/me', '/me/boards', '/me/clues']],
+]) {
+  test(`${path} in Hebrew sets the personal-area addresses apart from the text`, async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('landing:lang', 'he'))
+    await page.goto(path)
+    const code = page.locator('main code').filter({ hasText: /^\/(me|author|play)/ })
+    await expect(code).toHaveText(addresses)
+    await expect(code.first()).toHaveCSS('unicode-bidi', 'isolate')
+  })
 }

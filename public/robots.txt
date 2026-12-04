@@ -1,6 +1,7 @@
 User-agent: *
 Allow: /
 Disallow: /author
+Disallow: /me
 Disallow: /b/*/s/
 
 Sitemap: https://{{DOMAIN}}/sitemap.xml

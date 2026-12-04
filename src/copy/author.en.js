@@ -1,4 +1,5 @@
-// English copy for the author area (/author/*); same shape as author.he.js.
+// English copy for the author pages (the editor under /author, and My boards and My clues on /me); same shape as
+// author.he.js.
 import site from './en'
 import { MAX_ANSWER_LENGTH, MAX_CLUE_LENGTH } from '../clueBankRules'
 

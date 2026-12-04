@@ -108,7 +108,8 @@ Both files already exist in `public/` with `{{DOMAIN}}` still in them. What they
 | `/privacy`, `/terms`, `/storage`, `/accessibility`, `/contact` | yes | trust pages, listed in the sitemap |
 | `/b/:boardId` | allowed, not in the sitemap | individual boards are dynamic (the SPA would need prerendering to be useful); revisit when SEO per board matters |
 | `/b/:boardId/s/:sessionId` | **disallowed** | private-ish shared sessions; must not be indexed |
-| `/author` | **disallowed** | auth-guarded area |
+| `/me`, `/me/boards`, `/me/clues` | **disallowed** | the signed-in visitor's own area |
+| `/author/:boardId` (and the `/author` redirects) | **disallowed** | auth-guarded editor |
 
 Notes: `Disallow` hides URLs from crawlers but is not access control; sessions rely on unguessable ids, which is the app's existing design. The sitemap lists `lastmod` dates; update them when the page changes. Vite copies `public/` unchanged to `dist/`, and the host must serve `robots.txt` and `sitemap.xml` with HTTP 200 (check the SPA fallback does not return `index.html` for them).
 

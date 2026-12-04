@@ -5,7 +5,7 @@
 The app is a static Vite build (`npm run build` writes `dist/`). Two things must hold on any host:
 
 1. `robots.txt`, `sitemap.xml` and `manifest.webmanifest` are served as **real files** with HTTP 200. The build renders them from the templates in `public/` (tokens filled from `src/siteConfig.js`), so the files in `dist/` are the final ones.
-2. Every other path that is not a file (`/play`, `/b/...`, `/author`, `/privacy`, ...) falls back to `index.html`, so the client router can handle it.
+2. Every other path that is not a file (`/play`, `/b/...`, `/me/...`, `/author/...`, `/privacy`, ...) falls back to `index.html`, so the client router can handle it.
 
 Real files always win over the fallback on all three hosts below, so no per-file rule is needed.
 
@@ -45,7 +45,7 @@ Known trade-off **[ASSUMPTION]**: unknown URLs also return `index.html` with sta
 - Every page shows the first 8 characters of `VITE_COMMIT_SHA` in the bottom-left corner (full value on hover), or `dev` when it is unset. The docker-host workflow passes it and also stores it in the image label `org.opencontainers.image.revision`. With Compose, run `VITE_COMMIT_SHA=$(git rev-parse HEAD) docker compose up --build`; don't save it in `.env`, where it would go stale. Other hosts show `dev` unless you set it.
 - Without Compose: `docker build --build-arg VITE_SUPABASE_URL=... --build-arg VITE_SUPABASE_ANON_KEY=... -t crosswords .`
 - `nginx.conf` sets the SPA fallback and cache headers. It listens on plain HTTP, so put TLS in front of it for a public deployment.
-- Google sign-in on `/author` returns to the page's own origin, so add that origin's `/author` URL to the allowed redirect URLs in Supabase (Authentication, URL Configuration).
+- Google sign-in returns to the page it started from (`/play`, `/me/boards`, an editor address and so on), so add the origin with `/**` (for example `https://example.com/**`) to the allowed redirect URLs in Supabase (Authentication, URL Configuration).
 
 ## Any other static host
 

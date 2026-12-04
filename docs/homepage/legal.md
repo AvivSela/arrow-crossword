@@ -13,7 +13,7 @@ Routes: `/privacy`, `/terms`, `/contact`, plus a short "browser storage" notice 
 | Random player name per session | browser `localStorage` key `player:${sessionId}`; shared with other players in the session via Supabase Realtime Presence; not stored in a table | Pseudonymous; no link to a real person unless the user types one (they cannot choose a name today **[ASSUMPTION: no rename UI; confirm]**) |
 | Session state: `filled_cells`, pencil cells, checked cells, completion | Supabase table `solver_sessions`, readable by anyone with the session id; never linked to an account | Not personal in itself |
 | Draft editor copy | `localStorage` key `author:draft:${id}` (authors only) | Authors only |
-| Optional sign-in (anyone) | Google OAuth via Supabase, from the header on `/`, `/play`, `/b/:id`, `/me` and `/author`; account in `auth.users`; token and PKCE verifier keys in `localStorage` (`sb-…`) | Email and basic Google profile |
+| Optional sign-in (anyone) | Google OAuth via Supabase, from the header on `/`, `/play`, `/b/:id`, `/me/*` and the editor (`/author/*`); account in `auth.users`; token and PKCE verifier keys in `localStorage` (`sb-…`) | Email and basic Google profile |
 | Likes | Supabase table `board_likes` (account, board, time), private to the account | Yes, linked to the account |
 | Authors' boards and clue bank | Supabase `boards` and `clue_bank`; published rows expose an opaque `owner_id` | Linked to the account |
 | Page fonts | `fonts.googleapis.com` / `fonts.gstatic.com` loaded from `index.html` | The visitor's IP address and user agent go to Google |

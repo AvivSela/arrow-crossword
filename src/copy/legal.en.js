@@ -25,7 +25,7 @@ const legalEn = {
           'Language choice: key `landing:lang` in your browser `localStorage` only.',
           'Request logs: when your browser loads the site, the board list or a session, it contacts our web host and database provider, who may log your IP address, browser type and request time. [ASSUMPTION: we keep no logs of our own beyond what providers record] [REVIEW]',
           'If you choose to sign in with Google (optional): Supabase stores your email address and basic Google profile details (which may include your name and a picture address), a sign-in token is kept in your browser, and we store which boards you liked and when. [REVIEW]',
-          'Puzzle authors (the `/author` area), in addition: your board drafts, published boards and clue bank are saved on the server, and a local copy of drafts is kept in the browser. A published board carries an opaque account id that anyone can read: it holds no name or email, but it links boards by the same author. [REVIEW]',
+          'Puzzle authors (the board list at `/me/boards`, the clue bank at `/me/clues` and the board editor under `/author`), in addition: your board drafts, published boards and clue bank are saved on the server, and a local copy of drafts is kept in the browser. A published board carries an opaque account id that anyone can read: it holds no name or email, but it links boards by the same author. [REVIEW]',
           'Moderation: moderators appointed by the operator can review published boards with their clues and answers and a shortened account id, and list, unlist or take them down. We keep a record of each decision: the board, its title, the action, the time and the moderator’s account id. [REVIEW: retention, and whether an author must be told the reason for a take-down]',
         ],
       },
@@ -59,7 +59,7 @@ const legalEn = {
         h: 'How long data is kept',
         p: [
           'For session rows, the code currently has no automatic deletion and no user-initiated deletion: they are kept until the operator removes them. [REVIEW: set a retention period we can actually honor and state it here]',
-          'Account data (account details, liked boards, drafts and clue bank) is kept until you ask us to delete your account. You can remove a like by unliking, and delete a draft in the author area. [REVIEW]',
+          'Account data (account details, liked boards, drafts and clue bank) is kept until you ask us to delete your account. You can remove a like by unliking, and delete a draft under “My boards” (/me/boards). [REVIEW]',
         ],
       },
       {
@@ -202,7 +202,7 @@ const legalEn = {
         h: 'What this statement covers',
         p: [
           'The home page, this page, the contact page, and the privacy, terms and browser-storage pages, in Hebrew and English.',
-          'It does not yet cover the board list (/play), the board pages, the puzzle grid itself (the solver), the author area (/author) or the personal page (/me). They have not been through the checks below. [VERIFY]',
+          'It does not yet cover the board list (/play), the board pages, the puzzle grid itself (the solver), the board editor (under /author) or the personal page (/me, including “My boards” at /me/boards and “My clues” at /me/clues). They have not been through the checks below. [VERIFY]',
         ],
       },
       {
