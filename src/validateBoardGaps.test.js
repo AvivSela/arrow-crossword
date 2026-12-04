@@ -174,3 +174,32 @@ describe('validateBoard clue-in-path', () => {
     expect(rules(board)).toContain('clue-in-path')
   })
 })
+
+describe('validateBoard placement ids and blocks', () => {
+  it('names a placement without an id by its index', () => {
+    const [error] = validateBoard(b({ placements: [p({ id: undefined, path: [] })] })).errors
+    expect(error.placementId).toBe('#0')
+  })
+
+  it('structure: duplicate placement id', () => {
+    const errs = validateBoard(b({ placements: [p(), p()] })).errors
+    expect(errs.some((e) => e.rule === 'structure' && /duplicate placement id/.test(e.message))).toBe(true)
+  })
+
+  it('warns once for a clue used three times', () => {
+    const placements = ['a', 'b', 'c'].map((id) => p({ id, clueId: 'k' }))
+    const { warnings } = validateBoard(b({ placements }))
+    expect(warnings.map((w) => [w.rule, w.placementId])).toEqual([['clue-duplicate', 'b']])
+  })
+
+  it.each([
+    ['clue cell', 0, /clueCellPos/],
+    ['path cell', 2, /path\[1\]/],
+  ])('blocked-cell: %s on a block', (_, c, message) => {
+    const cells = open(1, 4)
+    cells[0][c] = { role: 'block' }
+    const errs = validateBoard(b({ cells })).errors
+    expect(errs.map((e) => e.rule)).toEqual(['blocked-cell'])
+    expect(errs[0].message).toMatch(message)
+  })
+})

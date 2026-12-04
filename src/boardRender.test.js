@@ -203,6 +203,11 @@ describe('layoutClues', () => {
     expect(out.orientation).toBe('side')
     expect(out.clues).toEqual([straight, bendsLeft])
   })
+  it('puts a right-bending clue on the left', () => {
+    const straight = clue('up')
+    const bendsRight = clue('up', 'right')
+    expect(layoutClues([straight, bendsRight]).clues).toEqual([bendsRight, straight])
+  })
   it('stacks otherwise: up on top, down at the bottom', () => {
     const down = clue('down')
     const up = clue('up')

@@ -18,17 +18,15 @@
 - The audit findings are dev-only (lint toolchain), none ship in the bundle.
 - The main bundle is 435 kB, mostly React and supabase-js; the author chunk is already split off.
 
-## Audit triage (2026-10-31, Q3)
+## Audit triage (2026-12-05)
 
-`npm audit fix` (no `--force`) changed nothing in `package.json`; every remaining fix is a major bump or unavailable. 10 findings remain (9 moderate, 1 high), none reach the shipped bundle: all are dev-time tooling.
+`npm audit` reports 0 vulnerabilities. It had reached 10 (3 critical, 1 high, 6 moderate), all dev dependencies. Moving to vite 8, @vitejs/plugin-react 6, vitest 5 and @vitest/coverage-v8 5, then running `npm audit fix` (for `cross-spawn`), cleared them. This replaces the 2026-10-31 (Q3) triage.
 
-| Package | Severity | Note |
-|---|---|---|
-| `vite` (direct) | high | Path traversal in optimized-deps `.map` handling (plus a `launch-editor` NTLM issue). Dev server only; the fix is vite 6+ (a major). Accepted: the dev server is bound to localhost and `dist/` has no such path. Revisit when moving off vite 5. |
-| `esbuild` (via vite) | moderate | Dev server accepts cross-origin requests. Dev-only, goes away with the vite major. Accepted. |
-| `minimatch` | moderate | DoS via globparts amplification; no fixed release yet. Used by ESLint's file globbing on our own source. Accepted. |
-| `@eslint/config-array`, `@eslint/eslintrc`, `eslint-plugin-react` | moderate | Depend on vulnerable `minimatch`. Accepted, same reason. |
-| `eslint`, `@eslint-community/eslint-utils`, `eslint-plugin-react-refresh`, `eslint-config-prettier` | moderate | Pulled in transitively by the above. The only offered fix is ESLint 10, which CLAUDE.md rules out until `eslint-plugin-react` supports it. Accepted. |
+When accepting a dev-server finding in future: the dev server is not limited to localhost (`vite.config.js` sets `server.host: true`).
+
+Side effects of the upgrade:
+- `build.target` is not set, so the production build follows Vite 8's default browser target, which is newer than Vite 5's. Older browsers were not tested.
+- Vitest 5 counted coverage differently on the same source and tests (statements 98.93, branches 95.63, under the floor). Tests were added; the eight covered modules are now at 100 / 100 / 100 / 100. Floors are unchanged.
 
 ## Coverage floor (2026-10-31, Q9)
 
