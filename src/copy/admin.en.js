@@ -27,6 +27,8 @@ const en = {
     'Take this board down? Its page and session links will show not-found from the next load (open tabs keep playing until reloaded), its likes are deleted for good, and it can only be restored in the database.',
   stale: 'The board changed since this list was loaded.',
   reload: 'Reload the list',
+  reloadError: "Couldn't reload the list, so it may be out of date. Saved decisions are kept.",
+  truncated: (shown, total) => `Only ${shown} of ${total} boards were loaded. The counts and lists are incomplete.`,
   actionFailed: "The action didn't go through:",
 }
 

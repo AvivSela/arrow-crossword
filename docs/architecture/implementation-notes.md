@@ -21,7 +21,7 @@ The solver renders the full grid derived from `board.cells` + all of `board.plac
 
 ### Accounts and likes
 
-Signing in with Google is optional and is never attached to a session: `solver_sessions` has no user column, and solving, sharing and joining need no account. One `AuthProvider` (in `App.jsx`) covers `/`, `/play`, `/b/:boardId`, `/me` and `/author/*`; the game page has no sign-in UI ([ADR 0009](../decisions/0009-auth-on-public-pages.md)). `/me` (`src/pages/me/MePage.jsx`, lazy) has a Liked tab (default, newest like first) and a Published tab (own boards with status `published` or `removed`). `src/likes.js` is the only querier of `board_likes`. Signed-in users can also read their own draft and removed boards (RLS `boards_read_own`), so a public query on `boards` must filter `status` itself. Account deletion is manual: [account-deletion](../guides/account-deletion.md).
+Signing in with Google is optional and is never attached to a session: `solver_sessions` has no user column, and solving, sharing and joining need no account. One `AuthProvider` (in `App.jsx`) covers `/`, `/play`, `/b/:boardId`, `/me`, `/admin` and `/author/*`; the game page has no sign-in UI ([ADR 0009](../decisions/0009-auth-on-public-pages.md)). `/me` (`src/pages/me/MePage.jsx`, lazy) has a Liked tab (default, newest like first) and a Published tab (own boards with status `published` or `removed`). `src/likes.js` is the only querier of `board_likes`. Signed-in users can also read their own draft and removed boards (RLS `boards_read_own`), so a public query on `boards` must filter `status` itself. Account deletion is manual: [account-deletion](../guides/account-deletion.md).
 
 ### Catalog moderation
 

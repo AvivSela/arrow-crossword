@@ -1111,6 +1111,14 @@ begin;
     if n <> 5 or drafts <> 0 then raise exception 'expected 5 test boards and no draft, got % and %', n, drafts; end if;
     if (select owner_short from admin_boards() where id = 'adm-list') <> '00000000' then
       raise exception 'owner id is not shortened'; end if;
+    if exists (
+      with listed_rows as (
+        select row_number() over () as pos, (status = 'published' and reviewed_at is null) as waiting, published_at
+          from admin_boards()
+      )
+      select 1 from listed_rows a join listed_rows b on a.pos < b.pos
+       where (b.waiting and not a.waiting) or (a.waiting and b.waiting and a.published_at > b.published_at)
+    ) then raise exception 'the queue is not returned first, oldest first'; end if;
   end $$;
   -- DO (published and removed boards, never drafts; short owner id)
 

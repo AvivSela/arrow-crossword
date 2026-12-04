@@ -45,10 +45,17 @@ async function stubAdmin(page, { list = () => ({ body: BOARDS }), moderate = () 
   const rpc = (name, handler) =>
     page.route(`**/rest/v1/rpc/${name}`, async (route) => {
       if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS })
-      const { status = 200, body } = handler(route.request())
+      const { status = 200, body, total } = handler(route.request())
       await route.fulfill({
         status,
-        headers: { ...CORS, 'content-type': 'application/json' },
+        headers: {
+          ...CORS,
+          'content-type': 'application/json',
+          ...(total && {
+            'content-range': `0-${body.length - 1}/${total}`,
+            'access-control-expose-headers': 'content-range',
+          }),
+        },
         body: JSON.stringify(body),
       })
     })
@@ -190,7 +197,84 @@ test('a stale board says so and offers to reload the list', async ({ page }) => 
   boards = [{ ...NEWER, listed: true }]
   await page.getByRole('button', { name: 'Reload the list' }).click()
   await expect(page.getByRole('alert')).toHaveCount(0)
+  await expect(panel(page)).toBeFocused()
   await expect(buttons(page, NEWER.title)).toHaveText(['Keep listed', 'Unlist', 'Take down'])
+})
+
+test('a failed reload keeps the list, and the decision is not reported as lost', async ({ page }) => {
+  let failing = false
+  await open(page, {
+    list: () => (failing ? { status: 500, body: { message: 'stubbed failure' } } : { body: BOARDS }),
+    moderate: () => ((failing = true), { body: null }),
+  })
+  await expand(page, NEWER.title)
+  await row(page, NEWER.title).getByRole('button', { name: 'List', exact: true }).click()
+  await expect(page.getByRole('alert')).toContainText("Couldn't reload the list")
+  await expect(rows(page)).toHaveCount(2)
+  const reload = page.getByRole('button', { name: 'Reload the list' })
+  await reload.click()
+  await expect(reload).toBeFocused()
+  failing = false
+  await reload.click()
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await expect(panel(page)).toBeFocused()
+})
+
+test('an older reload that arrives last is ignored', async ({ page }) => {
+  await fakeSignIn(page)
+  await stubAdmin(page)
+  let calls = 0
+  let release
+  const held = new Promise((resolve) => (release = resolve))
+  let decided = 0
+  await page.route('**/rest/v1/rpc/admin_boards', async (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS })
+    // the load after the first decision still holds the second board, and is answered last
+    const first = decided === 1 && !calls++
+    const body = decided === 0 ? BOARDS : first ? [OLDER] : []
+    if (first) await held
+    await route.fulfill({ headers: { ...CORS, 'content-type': 'application/json' }, body: JSON.stringify(body) })
+  })
+  page.on('request', (r) => r.method() === 'POST' && r.url().endsWith('/admin_moderate') && decided++)
+  await page.goto('/admin')
+  await expand(page, NEWER.title)
+  await expand(page, OLDER.title)
+  await row(page, NEWER.title).getByRole('button', { name: 'List', exact: true }).click()
+  await expect.poll(() => calls).toBe(1)
+  await row(page, OLDER.title).getByRole('button', { name: 'Unlist' }).click()
+  await expect(rows(page)).toHaveCount(0)
+  const late = page.waitForResponse('**/rest/v1/rpc/admin_boards')
+  release()
+  await late
+  await page.waitForLoadState('networkidle')
+  await expect(rows(page)).toHaveCount(0)
+})
+
+test('a cut-off list says how much was loaded', async ({ page }) => {
+  await open(page, { list: () => ({ body: BOARDS, total: 1200 }) })
+  await expect(page.getByRole('status').filter({ hasText: 'Only 4 of 1200 boards' })).toBeVisible()
+})
+
+test('a stale error goes once another tab has reloaded the board', async ({ page }) => {
+  let boards = BOARDS
+  let stale = true
+  await open(page, {
+    list: () => ({ body: boards }),
+    moderate: () => {
+      if (stale) return ((stale = false), { status: 400, body: { message: 'the board changed; reload' } })
+      boards = [{ ...NEWER, updated_at: '2026-12-02T00:00:00+00:00' }]
+      return { body: null }
+    },
+  })
+  await expand(page, NEWER.title)
+  await row(page, NEWER.title).getByRole('button', { name: 'List', exact: true }).click()
+  await expect(page.getByRole('alert')).toBeVisible()
+  await page.getByRole('tab', { name: 'All boards' }).click()
+  await expand(page, NEWER.title)
+  await row(page, NEWER.title).getByRole('button', { name: 'List', exact: true }).click()
+  await page.getByRole('tab', { name: /Queue/ }).click()
+  await expect(rows(page)).toHaveCount(1)
+  await expect(page.getByRole('alert')).toHaveCount(0)
 })
 
 test('a failed action shows the server message and can be tried again', async ({ page }) => {
@@ -200,6 +284,7 @@ test('a failed action shows the server message and can be tried again', async ({
   await list.click()
   await expect(page.getByRole('alert')).toContainText('stubbed failure')
   await expect(list).toBeEnabled()
+  await expect(list).toBeFocused()
 })
 
 test('a broken board still expands and can be taken down', async ({ page }) => {

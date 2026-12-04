@@ -6,7 +6,8 @@ import { supabase } from './supabaseClient'
 // admin_boards() raises this for anyone who is not a moderator.
 export const NOT_MODERATOR = '42501'
 
-export const listAdminBoards = () => supabase.rpc('admin_boards')
+// The exact count shows when the API row limit has cut the list.
+export const listAdminBoards = () => supabase.rpc('admin_boards', {}, { count: 'exact' })
 
 // updated_at goes back exactly as received: the database refuses the decision if the board changed since.
 export const moderateBoard = (board, action) =>

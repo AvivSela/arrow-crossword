@@ -1,7 +1,7 @@
 // One board in a moderation list: a summary line that expands to the clues, the link and the actions. No grid is
 // drawn: nothing checks geometry on the server, and a broken board must not block its own take-down.
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { isStale, isWaiting, moderateBoard } from '../../admin'
 import { cx } from '../../cx'
@@ -30,19 +30,30 @@ function Clues({ a, placements }) {
 function Actions({ a, board, onChanged }) {
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState(null)
+  const [failed, setFailed] = useState(null)
+  // An error belongs to the version of the board it was about: once the list brings another, it is gone.
+  const error = failed?.seen === board.updated_at ? failed.error : null
+  // The button to give focus back to once it is enabled again.
+  const refocus = useRef(null)
   const removeButton = useReturnFocus(confirming)
   const waiting = isWaiting(board)
 
+  useEffect(() => {
+    if (busy) return
+    if (document.activeElement === document.body) refocus.current?.focus()
+    refocus.current = null
+  }, [busy])
+
   async function decide(action, element) {
     setBusy(true)
-    setError(null)
+    setFailed(null)
     // Taken now: the row may be gone from this list once it is fetched again.
     const panel = element.closest('[role="tabpanel"]')
     const { error: e } = await moderateBoard(board, action)
     if (e) {
       console.error('admin_moderate failed', e)
-      setError(e)
+      setFailed({ error: e, seen: board.updated_at })
+      refocus.current = element
     } else {
       panel?.focus()
       await onChanged()
@@ -51,10 +62,15 @@ function Actions({ a, board, onChanged }) {
     setBusy(false)
   }
 
-  async function reload() {
+  async function reload(element) {
+    const panel = element.closest('[role="tabpanel"]')
     setBusy(true)
-    await onChanged()
-    setError(null)
+    if (await onChanged()) {
+      panel?.focus()
+      setFailed(null)
+    } else {
+      refocus.current = element
+    }
     setBusy(false)
   }
 
@@ -101,7 +117,7 @@ function Actions({ a, board, onChanged }) {
         (isStale(error) ? (
           <p role="alert" className="au-error">
             {a.stale}{' '}
-            <button type="button" onClick={reload} disabled={busy} className="lp-link-btn">
+            <button type="button" onClick={(e) => reload(e.currentTarget)} disabled={busy} className="lp-link-btn">
               {a.reload}
             </button>
           </p>

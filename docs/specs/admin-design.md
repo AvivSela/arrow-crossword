@@ -29,7 +29,7 @@ All are `security definer` with `search_path = public, pg_temp` and revoked from
 | Function | Does |
 | --- | --- |
 | `is_admin()` | `is_author()` and a row in `admins` |
-| `admin_boards()` | raises `42501` unless `is_admin()`; returns every non-draft board: id, title, rows, cols, status, listed, published_at, reviewed_at, placements, updated_at, a short owner id |
+| `admin_boards()` | raises `42501` unless `is_admin()`; returns every non-draft board, the queue first (oldest first), then the rest newest first: id, title, rows, cols, status, listed, published_at, reviewed_at, placements, updated_at, a short owner id |
 | `admin_moderate(p_board_id, p_action, p_seen_updated_at)` | raises `42501` unless `is_admin()`; locks the row, refuses if `updated_at` differs from the value seen, applies the action and writes the log row in one transaction |
 
 **Drafts are never returned.** No emails or Google names are returned.
@@ -77,7 +77,7 @@ Each needs a published board; anything else, including an unknown action, is ref
 
 - A refreshed listed board stays public until reviewed, and nothing notifies moderators.
 - SQL-editor changes are not logged and, apart from new listings, do not return a board to the queue.
-- No paging: suits hundreds of boards.
+- No paging: suits hundreds of boards. Past the API row limit the page says how many were loaded; the queue is returned first, so reviewed boards are cut before waiting ones.
 - A removed board's author can still read it and publish a copy, which enters the queue unlisted. Sessions on a removed board can still be written through the API.
 - Moderators should have 2-step verification on their Google accounts; the app cannot enforce it.
 - Authors see "removed" without a reason.

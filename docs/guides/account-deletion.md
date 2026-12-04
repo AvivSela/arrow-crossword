@@ -59,14 +59,16 @@ update boards set status = 'removed', listed = false
  where owner_id = '<uid>' and status = 'published';
 ```
 
-If the requester was a moderator, deleting the user (step 3) also removes their `admins` row. Their rows in `moderation_log` stay with `admin_id` null; the log also keeps the titles of moderated boards, so check it if the request covers those:
+`moderation_log` keeps the titles of moderated boards. For every requester who owns boards, if the request covers titles, check it now, while `owner_id` still identifies them:
 
 ```sql
 select board_id, board_title, action, created_at from moderation_log
  where board_id in (select id from boards where owner_id = '<uid>') order by created_at;
 ```
 
-Run this before deleting the user. A board taken down here in SQL cannot be restored from `/admin`.
+A board taken down here in SQL cannot be restored from `/admin`.
+
+If the requester was a moderator, deleting the user (step 3) also removes their `admins` row. Their rows in `moderation_log` stay with `admin_id` null.
 
 ## 3. Delete the user, then verify
 

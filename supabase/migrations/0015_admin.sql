@@ -68,7 +68,8 @@ as $$
   select is_author() and exists (select 1 from admins where user_id = auth.uid())
 $$;
 
--- Every board except drafts. Filtering and ordering are the page's job.
+-- Every board except drafts. The review queue comes first, oldest first, so the API row limit
+-- cuts reviewed boards before waiting ones; the rest follow newest first.
 create or replace function admin_boards()
 returns table (
   id text, title text, rows int, cols int, status text, listed boolean,
@@ -86,7 +87,11 @@ begin
            b.published_at, b.reviewed_at, b.updated_at,
            b.placements, left(b.owner_id::text, 8)
       from boards b
-     where b.status <> 'draft';
+     where b.status <> 'draft'
+     order by (b.status = 'published' and b.reviewed_at is null) desc,
+              case when b.status = 'published' and b.reviewed_at is null then b.published_at end,
+              b.published_at desc nulls last,
+              b.id;
 end $$;
 
 -- p_seen_updated_at is the board's updated_at as the moderator saw it. Every decision and
