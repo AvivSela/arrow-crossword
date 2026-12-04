@@ -46,20 +46,24 @@ const FILTERS = {
   published: (board) => board.status !== 'draft',
 }
 
-// A ref that is false once the section is gone: a write that resolves after that must not pull the user to the editor.
-function useStillHere() {
-  const here = useRef(false)
+// navigate(), doing nothing once the caller is gone: a write that resolves after the user left the section must not
+// pull them to the editor.
+function useNavigateWhileMounted() {
+  const navigate = useNavigate()
+  const mounted = useRef(false)
   useEffect(() => {
-    here.current = true
+    mounted.current = true
     return () => {
-      here.current = false
+      mounted.current = false
     }
   }, [])
-  return here
+  return (to) => {
+    if (mounted.current) navigate(to)
+  }
 }
 
-function NewBoardForm({ here, onCancel }) {
-  const navigate = useNavigate()
+function NewBoardForm({ onCancel }) {
+  const navigate = useNavigateWhileMounted()
   const a = useAuthorCopy()
   const [title, setTitle] = useState('')
   const [rows, setRows] = useState(5)
@@ -86,7 +90,7 @@ function NewBoardForm({ here, onCancel }) {
     if (err) {
       setError(insertMessage(err))
       setBusy(false)
-    } else if (here.current) {
+    } else {
       navigate(`/author/${data.id}`)
     }
   }
@@ -147,8 +151,8 @@ function Badge({ board }) {
   return <span className={cx('lp-badge', published && 'lp-badge--on')}>{a.boards.status[key] ?? key}</span>
 }
 
-function BoardRow({ board, hidden, here, onDeleted }) {
-  const navigate = useNavigate()
+function BoardRow({ board, hidden, onDeleted }) {
+  const navigate = useNavigateWhileMounted()
   const a = useAuthorCopy()
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -176,14 +180,14 @@ function BoardRow({ board, hidden, here, onDeleted }) {
     if (result.error) {
       setError(result.error)
       setBusy(false)
-    } else if (here.current) navigate(`/author/${result.id}`)
+    } else navigate(`/author/${result.id}`)
   }
 
   const published = board.status === 'published'
   const title = board.title || a.boards.untitled
 
   return (
-    <li className="lp-card lp-row au-board" hidden={hidden}>
+    <li className="lp-card lp-row" hidden={hidden}>
       {/* A published board's title leads to its public page; the others have only the editor. */}
       <Link to={published ? `/b/${board.id}` : `/author/${board.id}`} className="lp-row__title">
         <bdi>{title}</bdi>
@@ -235,7 +239,7 @@ function BoardRow({ board, hidden, here, onDeleted }) {
   )
 }
 
-export default function MyBoardsPage({ localEditor }) {
+export default function MyBoardsPage() {
   const { user } = useAuth()
   const a = useAuthorCopy()
   const [boards, setBoards] = useState(null)
@@ -243,7 +247,6 @@ export default function MyBoardsPage({ localEditor }) {
   const [creating, setCreating] = useState(false)
   const [filter, setFilter] = useState('all')
   const newButton = useReturnFocus(creating)
-  const here = useStillHere()
 
   useEffect(() => {
     let active = true
@@ -280,7 +283,7 @@ export default function MyBoardsPage({ localEditor }) {
           </button>
         </div>
       )}
-      {creating && <NewBoardForm here={here} onCancel={() => setCreating(false)} />}
+      {creating && <NewBoardForm onCancel={() => setCreating(false)} />}
       {boards.length === 0 ? (
         <p>{a.boards.empty}</p>
       ) : (
@@ -306,14 +309,14 @@ export default function MyBoardsPage({ localEditor }) {
                 key={b.id}
                 board={b}
                 hidden={!matches(b)}
-                here={here}
                 onDeleted={(id) => setBoards((bs) => bs.filter((x) => x.id !== id))}
               />
             ))}
           </ul>
         </>
       )}
-      {localEditor && (
+      {/* The local (unsaved) editor is registered only under `vite dev` (AuthorRoutes). */}
+      {import.meta.env.DEV && (
         <div className="au-bar">
           <Link to="/author/local">{a.boards.localEditor}</Link>
         </div>

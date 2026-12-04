@@ -3,9 +3,7 @@
 import { test, expect } from '@playwright/test'
 import { authorizeUrl, fakeSession, fakeSignIn, gate, signInElsewhere, stubSupabase } from './helpers/auth.js'
 import { expectAccessible, setLang } from './helpers/a11y.js'
-import { PORT } from './env.js'
-
-const ORIGIN = `http://localhost:${PORT}`
+import { ORIGIN } from './env.js'
 
 const TEXT = {
   he: {
@@ -328,9 +326,8 @@ test('Liked section: loading, then empty with a way to the puzzles', async ({ pa
   await open(page, '/me', { likes: { GET: loading.handler } })
   await expect(section(page).getByRole('status')).toHaveText('Loading…')
   loading.release()
-  const panel = section(page)
-  await expect(panel.getByText(TEXT.en.empty)).toBeVisible()
-  await expect(panel.getByRole('link', { name: TEXT.en.browse })).toHaveAttribute('href', '/play')
+  await expect(section(page).getByText(TEXT.en.empty)).toBeVisible()
+  await expect(section(page).getByRole('link', { name: TEXT.en.browse })).toHaveAttribute('href', '/play')
   await expect(cards(page)).toHaveCount(0)
 })
 
@@ -437,11 +434,11 @@ test('forced colours: the current section is still marked', async ({ page }) => 
   await page.emulateMedia({ forcedColors: 'active' })
   await open(page, '/me')
   const liked = link(page, TEXT.en.liked)
-  const published = link(page, TEXT.en.boards)
+  const boards = link(page, TEXT.en.boards)
   await expect(liked).toHaveCSS('text-decoration-line', 'underline')
-  await expect(published).toHaveCSS('text-decoration-line', 'none')
-  await published.click()
-  await expect(published).toHaveCSS('text-decoration-line', 'underline')
+  await expect(boards).toHaveCSS('text-decoration-line', 'none')
+  await boards.click()
+  await expect(boards).toHaveCSS('text-decoration-line', 'underline')
   await expect(liked).toHaveCSS('text-decoration-line', 'none')
 })
 
@@ -499,19 +496,19 @@ for (const lang of ['he', 'en']) {
     await setLang(page, lang)
     await open(page, '/me')
     const liked = link(page, t.liked)
-    const published = link(page, t.boards)
+    const boards = link(page, t.boards)
     await expect(page.getByRole('navigation', { name: t.sections })).toBeVisible()
     // The first link is at the start of the line: the right in Hebrew.
-    const [first, second] = [await liked.boundingBox(), await published.boundingBox()]
+    const [first, second] = [await liked.boundingBox(), await boards.boundingBox()]
     expect(first.x > second.x).toBe(lang === 'he')
 
     await liked.focus()
     await page.keyboard.press('Tab')
-    await expect(published).toBeFocused()
+    await expect(boards).toBeFocused()
     await page.keyboard.press('Enter')
     await expect(page).toHaveURL(`${ORIGIN}/me/boards`)
-    await expect(published).toHaveAttribute('aria-current', 'page')
-    await expect(published).toBeFocused()
+    await expect(boards).toHaveAttribute('aria-current', 'page')
+    await expect(boards).toBeFocused()
     await page.keyboard.press('Shift+Tab')
     await page.keyboard.press('Enter')
     await expect(page).toHaveURL(`${ORIGIN}/me`)

@@ -92,7 +92,7 @@ function Loader({ boardId }) {
 
   if (state.phase === 'loading') return <Loading />
   if (state.phase === 'missing') return <NotFound board />
-  if (state.phase === 'error') return <LoadError title={a.editor.loadError} toBoards />
+  if (state.phase === 'error') return <LoadError title={a.editor.loadError} />
   return (
     <Editor
       key={`${boardId}:${loadKey}`}
@@ -113,9 +113,7 @@ function DraftNotice(props) {
   const e = a.editor
   return (
     <>
-      <Link to="/me/boards" className="au-back">
-        {a.backToBoards}
-      </Link>
+      <Link to="/me/boards">{a.backToBoards}</Link>
       {!readOnly && restorable && (
         <div role="alert" className="au-banner">
           <span>{e.restorable}</span>

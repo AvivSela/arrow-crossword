@@ -13,10 +13,9 @@ import {
 } from './helpers/auth.js'
 import { expectAccessible, setLang } from './helpers/a11y.js'
 import { SID, stubSolver } from './helpers/solver.js'
-import { PORT } from './env.js'
+import { ORIGIN } from './env.js'
 
 const PAGES = ['/', '/play', '/b/b1']
-const ORIGIN = `http://localhost:${PORT}`
 const GAME = `/b/b1/s/${SID}`
 const TEXT = {
   he: { signIn: 'התחברות עם Google', mine: 'האזור שלי', signOut: 'התנתקות', switchTo: 'English' },

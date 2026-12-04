@@ -1,9 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { authorizeUrl, fakeSignIn, stubSupabase } from './helpers/auth.js'
 import { expectAccessible, setLang } from './helpers/a11y.js'
-import { PORT } from './env.js'
-
-const ORIGIN = `http://localhost:${PORT}`
+import { ORIGIN } from './env.js'
 
 const clue = (over) => ({
   id: 'c1',

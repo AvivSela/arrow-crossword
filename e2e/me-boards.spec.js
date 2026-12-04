@@ -4,9 +4,7 @@
 import { test, expect } from '@playwright/test'
 import { authorizeUrl, fakeSignIn, gate, stubSupabase, TEST_USER } from './helpers/auth.js'
 import { expectAccessible, setLang } from './helpers/a11y.js'
-import { PORT } from './env.js'
-
-const ORIGIN = `http://localhost:${PORT}`
+import { ORIGIN } from './env.js'
 
 const board = (over) => ({
   id: 'b1',
@@ -155,12 +153,10 @@ test('a copy under way is still shown as such after its row was filtered out and
 })
 
 test('new board: posts blank board and opens the editor', async ({ page }) => {
-  await fakeSignIn(page)
-  const seen = await stubSupabase(page, {
+  const seen = await open(page, {
     list: () => ({ body: [] }),
     insert: () => ({ status: 201, body: { id: 'new-id' } }),
   })
-  await page.goto('/me/boards')
   await page.getByRole('button', { name: 'New board' }).click()
   await page.getByLabel('Title').fill('Fresh')
   await page.getByRole('button', { name: 'Create' }).click()
@@ -171,12 +167,10 @@ test('new board: posts blank board and opens the editor', async ({ page }) => {
 })
 
 test('new board: quota error is readable', async ({ page }) => {
-  await fakeSignIn(page)
-  await stubSupabase(page, {
+  await open(page, {
     list: () => ({ body: [] }),
     insert: () => ({ status: 400, body: { code: '54000', message: 'board limit reached' } }),
   })
-  await page.goto('/me/boards')
   await page.getByRole('button', { name: 'New board' }).click()
   await page.getByLabel('Title').fill('Too many')
   await page.getByRole('button', { name: 'Create' }).click()
@@ -184,12 +178,10 @@ test('new board: quota error is readable', async ({ page }) => {
 })
 
 test('delete draft: confirm removes the row', async ({ page }) => {
-  await fakeSignIn(page)
-  await stubSupabase(page, {
+  await open(page, {
     list: () => ({ body: [board({ id: 'd', title: 'Doomed' })] }),
     remove: () => ({ body: [{ id: 'd' }] }),
   })
-  await page.goto('/me/boards')
   await page.getByRole('button', { name: 'Delete' }).click()
   await page.getByRole('button', { name: 'Delete' }).click()
   await expect(page.getByText('Doomed')).toHaveCount(0)
@@ -197,12 +189,10 @@ test('delete draft: confirm removes the row', async ({ page }) => {
 })
 
 test('delete draft: refused delete (zero rows) shows an error', async ({ page }) => {
-  await fakeSignIn(page)
-  await stubSupabase(page, {
+  await open(page, {
     list: () => ({ body: [board({ id: 'd', title: 'Sticky' })] }),
     remove: () => ({ body: [] }),
   })
-  await page.goto('/me/boards')
   await page.getByRole('button', { name: 'Delete' }).click()
   await page.getByRole('button', { name: 'Delete' }).click()
   await expect(page.getByRole('alert')).toHaveText('Could not delete this board.')
@@ -301,27 +291,31 @@ test('the dev-only local editor is linked from the list', async ({ page }) => {
 
 const AUTHOR_CODE = /pages\/author|copy\/author|styles\/author\.css|AuthorSection/
 
-for (const path of ['/me', '/author']) {
-  test(`author code, copy and styles: ${path === '/me' ? 'none on /me' : 'loaded once a section needs it'}`, async ({
-    page,
-  }) => {
-    const urls = []
-    page.on('request', (r) => urls.push(r.url()))
-    const loaded = () => urls.filter((u) => AUTHOR_CODE.test(u))
-    await fakeSignIn(page)
-    await stubSupabase(page, { list: () => ({ body: [] }), likes: { GET: () => ({ body: [] }) } })
-    await page.goto('/me')
-    await expect(page.getByText('No liked boards yet')).toBeVisible()
-    await page.waitForLoadState('networkidle')
-    expect(loaded()).toEqual([])
-    if (path === '/me') return
-    await navLink(page, 'My boards').click()
-    await expect(page.getByText('No boards yet')).toBeVisible()
-    expect(loaded().some((u) => /pages\/author\/MyBoardsPage/.test(u))).toBe(true)
-    // The editor stays out until a board is opened.
-    expect(urls.filter((u) => /DraftEditorPage/.test(u))).toEqual([])
-  })
+// Opens /me signed in and returns the URLs requested, once the page has gone quiet.
+async function openLiked(page) {
+  const urls = []
+  page.on('request', (r) => urls.push(r.url()))
+  await fakeSignIn(page)
+  await stubSupabase(page, { list: () => ({ body: [] }), likes: { GET: () => ({ body: [] }) } })
+  await page.goto('/me')
+  await expect(page.getByText('No liked boards yet')).toBeVisible()
+  await page.waitForLoadState('networkidle')
+  return urls
 }
+
+test('author code, copy and styles: none on /me', async ({ page }) => {
+  const urls = await openLiked(page)
+  expect(urls.filter((u) => AUTHOR_CODE.test(u))).toEqual([])
+})
+
+test('author code, copy and styles: loaded once a section needs it', async ({ page }) => {
+  const urls = await openLiked(page)
+  await navLink(page, 'My boards').click()
+  await expect(page.getByText('No boards yet')).toBeVisible()
+  expect(urls.some((u) => /pages\/author\/MyBoardsPage/.test(u))).toBe(true)
+  // The editor stays out until a board is opened.
+  expect(urls.filter((u) => /DraftEditorPage/.test(u))).toEqual([])
+})
 
 test('the old /author address loads no editor code', async ({ page }) => {
   const urls = []
@@ -335,21 +329,17 @@ test('the old /author address loads no editor code', async ({ page }) => {
 
 // While the section's code is on its way, focus stays on the pressed link.
 test('a section loads under the links without taking focus from them', async ({ page }) => {
-  let release
-  const released = new Promise((resolve) => (release = resolve))
+  const code = gate((route) => route.continue())
   await fakeSignIn(page)
   await stubSupabase(page, { list: () => ({ body: [] }), likes: { GET: () => ({ body: [] }) } })
-  await page.route('**/pages/me/AuthorSection.jsx*', async (route) => {
-    await released
-    await route.continue()
-  })
+  await page.route('**/pages/me/AuthorSection.jsx*', code.handler)
   await page.goto('/me')
   const boards = navLink(page, 'My boards')
   await boards.focus()
   await page.keyboard.press('Enter')
   await expect(section(page).getByRole('status')).toHaveText('Loading…')
   await expect(boards).toBeFocused()
-  release()
+  code.release()
   await expect(page.getByText('No boards yet')).toBeVisible()
   await expect(boards).toBeFocused()
 })
@@ -359,7 +349,7 @@ const TEXT = {
     copy: 'עריכת עותק',
     view: 'צפייה בעורך',
     all: 'הכול',
-    filter: 'טיוטות',
+    drafts: 'טיוטות',
     published: 'פורסמו',
     none: 'אין טיוטות.',
     empty: 'עדיין אין לוחות. אפשר ליצור את הראשון.',
@@ -369,7 +359,7 @@ const TEXT = {
     copy: 'Edit a copy',
     view: 'View in editor',
     all: 'All',
-    filter: 'Drafts',
+    drafts: 'Drafts',
     published: 'Published',
     none: 'No drafts.',
     empty: 'No boards yet. Create your first one.',
@@ -395,7 +385,7 @@ for (const lang of ['he', 'en']) {
   test(`320px and axe: /me/boards an empty filter result (${lang})`, async ({ page }) => {
     await setLang(page, lang)
     await open(page, { list: () => ({ body: MIXED.slice(1) }) })
-    await filter(page, t.filter).click()
+    await filter(page, t.drafts).click()
     await expect(page.getByText(t.none)).toBeVisible()
     await expectAccessible(page)
   })
@@ -406,7 +396,7 @@ for (const lang of ['he', 'en']) {
     await open(page, { list: () => ({ body: MIXED }) })
     await filter(page, t.published).click()
     await expect(filter(page, t.published)).toHaveCSS('text-decoration-line', 'underline')
-    await expect(filter(page, t.filter)).toHaveCSS('text-decoration-line', 'none')
+    await expect(filter(page, t.drafts)).toHaveCSS('text-decoration-line', 'none')
   })
 }
 
@@ -415,7 +405,7 @@ for (const lang of ['he', 'en']) {
     const t = TEXT[lang]
     await setLang(page, lang)
     await open(page, { list: () => ({ body: [MIXED[1]] }) })
-    for (const name of [t.all, t.filter, t.published]) await expect(filter(page, name)).toBeVisible()
+    for (const name of [t.all, t.drafts, t.published]) await expect(filter(page, name)).toBeVisible()
     await expect(page.getByRole('button', { name: t.copy, exact: true })).toBeVisible()
     await expect(page.getByRole('link', { name: `${t.view}: Public A` })).toHaveText(t.view)
   })

@@ -1,4 +1,4 @@
-// The caller's likes, for the hearts and the Liked tab. Signed out it asks the database nothing: a press only
+// The caller's likes, for the hearts and the Liked section. Signed out it asks the database nothing: a press only
 // opens the sign-in prompt for that board.
 
 import { useEffect, useState } from 'react'

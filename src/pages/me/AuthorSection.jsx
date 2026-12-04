@@ -6,11 +6,7 @@ import MyBoardsPage from '../author/MyBoardsPage'
 import MyCluesPage from '../author/MyCluesPage'
 import '../../styles/author.css'
 
-const SECTIONS = {
-  // The local (unsaved) editor it links to is registered only under `vite dev`.
-  boards: () => <MyBoardsPage localEditor={import.meta.env.DEV} />,
-  clues: MyCluesPage,
-}
+const SECTIONS = { boards: MyBoardsPage, clues: MyCluesPage }
 
 // lang is the frame's language.
 export default function AuthorSection({ lang, section }) {

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { setLang } from './helpers/a11y.js'
 import AxeBuilder from '@axe-core/playwright'
 import { stubSupabase } from './helpers/auth.js'
 
@@ -273,7 +274,7 @@ for (const [path, addresses] of [
   ['/accessibility', ['/play', '/author', '/me', '/me/boards', '/me/clues']],
 ]) {
   test(`${path} in Hebrew sets the personal-area addresses apart from the text`, async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem('landing:lang', 'he'))
+    await setLang(page, 'he')
     await page.goto(path)
     const code = page.locator('main code').filter({ hasText: /^\/(me|author|play)/ })
     await expect(code).toHaveText(addresses)

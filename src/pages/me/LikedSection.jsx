@@ -6,9 +6,9 @@ import BoardCard from '../../landing/BoardCard'
 import LoadFailed from '../../landing/LoadFailed'
 import { listLikedBoards } from '../../likes'
 
-// t is the site copy, likes is what useLikes() returns. The caller keys this on the user, so another user starts from
-// the loading state.
-export default function LikedTab({ t, likes }) {
+// t is the site copy, likes is what useLikes() returns, and focusSection() gives focus to the section around this. The
+// caller keys this on the user, so another user starts from the loading state.
+export default function LikedSection({ t, likes, focusSection }) {
   const p = t.me.liked
   const [boards, setBoards] = useState(null)
   const [failed, setFailed] = useState(false)
@@ -49,7 +49,7 @@ export default function LikedTab({ t, likes }) {
   function toggle(boardId) {
     // The heart is about to take its card away; focus must not go with it.
     const focused = document.activeElement
-    if (focused?.closest('li')?.dataset.board === boardId) focused.closest('.me-section').focus()
+    if (focused?.closest('li')?.dataset.board === boardId) focusSection()
     likes.toggle(boardId)
   }
 

@@ -3,7 +3,7 @@
 // It must not import author code or copy (src/pages/author/, Message.jsx), except through the lazy AuthorSection:
 // a visitor of the Liked section loads none of it.
 
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useRef } from 'react'
 import { Link, Outlet, Route, Routes, useOutletContext } from 'react-router-dom'
 import { useAuth } from '../../auth/useAuth'
 import PageLoading from '../../landing/PageLoading'
@@ -11,7 +11,7 @@ import PageMessage from '../../landing/PageMessage'
 import SiteShell from '../../landing/SiteShell'
 import { useLikes } from '../../useLikes'
 import NotFoundPage from '../NotFoundPage'
-import LikedTab from './LikedTab'
+import LikedSection from './LikedSection'
 import MeNav from './MeNav'
 import '../../styles/me.css'
 
@@ -59,9 +59,9 @@ function Me({ lang, t }) {
 }
 
 // One section's content. It takes focus when what had it goes away.
-function Section({ t, name, children }) {
+function Section({ t, name, sectionRef, children }) {
   return (
-    <section className="me-section" aria-label={name} tabIndex={-1}>
+    <section ref={sectionRef} aria-label={name} tabIndex={-1}>
       {/* Here, under the links, so focus stays on the pressed one while a section's code loads. */}
       <Suspense fallback={<p role="status">{t.me.loading}</p>}>{children}</Suspense>
     </section>
@@ -71,9 +71,10 @@ function Section({ t, name, children }) {
 // Both are keyed on the user, so another user starts from the loading state.
 function Liked() {
   const { t, user, likes } = useOutletContext()
+  const section = useRef(null)
   return (
-    <Section t={t} name={t.me.nav.liked}>
-      <LikedTab key={user.id} t={t} likes={likes} />
+    <Section t={t} name={t.me.nav.liked} sectionRef={section}>
+      <LikedSection key={user.id} t={t} likes={likes} focusSection={() => section.current.focus()} />
     </Section>
   )
 }

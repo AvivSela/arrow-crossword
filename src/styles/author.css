@@ -1,5 +1,5 @@
-/* Author area (/author/*), on top of the site frame (landing.css). Loaded with the lazy author chunk and
-   kept afterwards, so every selector starts from an .au- class. */
+/* The author pages (the editor, My boards, My clues), on top of the site frame (landing.css). Loaded with their lazy
+   chunks (and by /admin) and kept afterwards, so every selector starts from an .au- class. */
 
 .au-stack {
   display: flex;
@@ -82,15 +82,8 @@
 }
 
 /* ---------- lists: boards and clues (list, row and badge are in landing.css) ---------- */
-.lp-page p.au-back {
-  margin-bottom: 24px;
-}
 .au-search {
   max-width: 360px;
-}
-/* a row the filter leaves out */
-.au-board[hidden] {
-  display: none;
 }
 /* the filter in use */
 .lp-page .au-filter[aria-pressed='true'] {

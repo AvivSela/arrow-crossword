@@ -4,9 +4,7 @@
 import { test, expect } from '@playwright/test'
 import { authorizeUrl, fakeSession, fakeSignIn, gate, signInElsewhere, stubSupabase } from './helpers/auth.js'
 import { expectAccessible, setLang } from './helpers/a11y.js'
-import { PORT } from './env.js'
-
-const ORIGIN = `http://localhost:${PORT}`
+import { ORIGIN } from './env.js'
 
 const TEXT = {
   he: {
@@ -210,22 +208,14 @@ for (const path of ['/play', '/']) {
   })
 }
 
-const STATES = {
-  'signed out': async (page, lang) => {
+for (const lang of ['he', 'en']) {
+  test(`320px and axe: /me signed out (${lang})`, async ({ page }) => {
+    await setLang(page, lang)
     await stubSupabase(page)
     await page.goto('/me')
     await expect(heading(page)).toHaveText(TEXT[lang].prompt)
-  },
-}
-
-for (const lang of ['he', 'en']) {
-  for (const [state, open] of Object.entries(STATES)) {
-    test(`320px and axe: /me ${state} (${lang})`, async ({ page }) => {
-      await setLang(page, lang)
-      await open(page, lang)
-      await expectAccessible(page)
-    })
-  }
+    await expectAccessible(page)
+  })
 }
 
 test('the /me code loads only on /me', async ({ page }) => {
