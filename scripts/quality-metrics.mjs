@@ -1,5 +1,6 @@
 // Appends one row of code-quality numbers to docs/stories/quality/log.csv:
-// date, lint warnings, statement coverage %, largest src file (lines), bundle size (bytes).
+// date, lint warnings, statement coverage %, largest src file (lines), bundle size (bytes),
+// then the JS, CSS and font (woff, woff2) bytes within it.
 // Run: node scripts/quality-metrics.mjs   (runs eslint, vitest coverage and a vite build)
 import { execSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
@@ -7,7 +8,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 const LOG = 'docs/stories/quality/log.csv'
-const HEADER = 'date,lint_warnings,coverage_statements_pct,largest_file,largest_file_lines,bundle_bytes'
+const HEADER =
+  'date,lint_warnings,coverage_statements_pct,largest_file,largest_file_lines,bundle_bytes,js_bytes,css_bytes,font_bytes'
 
 // Runs a command and returns stdout; `allowFail` keeps the output of a non-zero exit
 // (eslint exits 1 on errors but still prints its JSON).
@@ -42,13 +44,27 @@ for (const file of walk('src').filter((f) => /\.(js|jsx)$/.test(f))) {
   if (lines > largest.lines) largest = { file: file.replaceAll('\\', '/'), lines }
 }
 
-// 4. Bundle size: total bytes of dist/assets after a production build.
+// 4. Bundle size: total bytes of dist/assets after a production build, plus a split by
+// file type so font files don't hide code growth. Other asset types count only in the total.
 run('npx vite build')
-const bundle = walk('dist/assets').reduce((n, f) => n + statSync(f).size, 0)
+const assets = walk('dist/assets')
+const bytes = (pattern) => assets.filter((f) => pattern.test(f)).reduce((n, f) => n + statSync(f).size, 0)
+const bundle = bytes(/./)
+const js = bytes(/\.js$/)
+const css = bytes(/\.css$/)
+const fonts = bytes(/\.woff2?$/)
 
-const row = [new Date().toISOString().slice(0, 10), lintWarnings, coverage, largest.file, largest.lines, bundle].join(
-  ','
-)
+const row = [
+  new Date().toISOString().slice(0, 10),
+  lintWarnings,
+  coverage,
+  largest.file,
+  largest.lines,
+  bundle,
+  js,
+  css,
+  fonts,
+].join(',')
 if (!existsSync(LOG)) writeFileSync(LOG, HEADER + '\n')
 appendFileSync(LOG, row + '\n')
 console.log(HEADER + '\n' + row)
