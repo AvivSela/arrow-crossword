@@ -158,7 +158,7 @@ for (const [from, expected] of [
   })
 }
 
-for (const path of ['/author', '/author/clues']) {
+for (const path of ['/author/b1', '/author/clues']) {
   test(`sign-in from the ${path} prompt still returns to ${path}`, async ({ page }) => {
     await stubBoards(page)
     await page.goto(path)
@@ -230,7 +230,7 @@ for (const lang of ['he', 'en']) {
 // The control has its own row on phones, and on the landing page (which also has the section links) up to 880px.
 for (const lang of ['he', 'en']) {
   for (const signedIn of [false, true]) {
-    for (const path of [...PAGES, '/author']) {
+    for (const path of [...PAGES, '/author/b1']) {
       test(`header items fit: ${path} (${lang}, signed ${signedIn ? 'in' : 'out'})`, async ({ page }) => {
         await openAs(page, path, lang, signedIn)
         const c = controls(page, lang)

@@ -113,7 +113,7 @@ function DraftNotice(props) {
   const e = a.editor
   return (
     <>
-      <Link to="/author" className="au-back">
+      <Link to="/me/boards" className="au-back">
         {a.backToBoards}
       </Link>
       {!readOnly && restorable && (

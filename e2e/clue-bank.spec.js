@@ -41,7 +41,7 @@ test('lists active clues newest first; empty state', async ({ page }) => {
 test('My boards links to My clues', async ({ page }) => {
   await fakeSignIn(page)
   await stubSupabase(page, { list: () => ({ body: [] }), clues: { GET: () => ({ body: [] }) } })
-  await page.goto('/author')
+  await page.goto('/me/boards')
   await page.getByRole('link', { name: 'My clues' }).click()
   await expect(page.getByRole('heading', { name: 'My clues' })).toBeVisible()
 })

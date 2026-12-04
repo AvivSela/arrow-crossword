@@ -27,7 +27,7 @@ for (const lang of ['he', 'en']) {
 
     test('sign-in screen', async ({ page }) => {
       await stubSupabase(page)
-      await page.goto('/author')
+      await page.goto('/author/b1')
       await expectFrame(page, text('כדי לערוך לוחות צריך להתחבר.', 'Sign in to author boards.'))
       await expect(
         page.getByRole('main').getByRole('button', { name: text('התחברות עם Google', 'Sign in with Google') })
@@ -44,11 +44,13 @@ for (const lang of ['he', 'en']) {
     test('my boards: empty, then the list, the new-board form and a delete confirmation', async ({ page }) => {
       const row = (over) => ({ title: 'לוח', rows: 5, cols: 5, updated_at: '2026-01-01T00:00:00Z', ...over })
       let boards = []
-      await open(page, '/author', { list: () => ({ body: boards }) })
-      await expectFrame(page, text('הלוחות שלי', 'My boards'))
+      await open(page, '/me/boards', { list: () => ({ body: boards }), likes: { GET: () => ({ body: [] }) } })
+      await expect(page.getByRole('region', { name: text('הלוחות שלי', 'My boards') })).toBeVisible()
+      await expect(page.locator('html')).toHaveAttribute('dir', DIR[lang])
       await expect(
         page.getByText(text('עדיין אין לוחות. אפשר ליצור את הראשון.', 'No boards yet. Create your first one.'))
       ).toBeVisible()
+      await expectAccessible(page)
 
       boards = [
         row({ id: 'd', status: 'draft', title: 'טיוטה עם כותרת ארוכה מאוד מאוד מאוד מאוד' }),
@@ -114,25 +116,24 @@ for (const lang of ['he', 'en']) {
       await fakeSignIn(page)
       await stubSupabase(page)
       await page.route('**/rest/v1/boards*', () => {}) // never answers
-      await page.goto('/author')
+      await page.goto('/me/boards')
       await expect(page.getByRole('status')).toHaveText(text('טוען…', 'Loading…'))
     })
 
     for (const [name, path, stubs, heading, wayOut] of [
-      ['boards', '/author', { list: failure }, ['לא הצלחנו לטעון את הלוחות.', "Couldn't load your boards."], '/play'],
       [
         'clues',
         '/author/clues',
         { clues: { GET: failure } },
         ['לא הצלחנו לטעון את ההגדרות.', "Couldn't load your clues."],
-        '/author',
+        '/me/boards',
       ],
       [
         'board',
         '/author/b1',
         { list: failure, clues: noClues },
         ['לא הצלחנו לטעון את הלוח.', "Couldn't load the board."],
-        '/author',
+        '/me/boards',
       ],
     ]) {
       test(`failed load: ${name}`, async ({ page }) => {
@@ -146,7 +147,10 @@ for (const lang of ['he', 'en']) {
     test('board not found', async ({ page }) => {
       await open(page, '/author/nope', { list: noRows, clues: noClues })
       await expectFrame(page, text('הלוח לא נמצא.', 'Board not found.'))
-      await expect(page.getByRole('main').getByRole('link', { name: text('הלוחות שלי', 'My boards') })).toBeVisible()
+      await expect(page.getByRole('main').getByRole('link', { name: text('הלוחות שלי', 'My boards') })).toHaveAttribute(
+        'href',
+        '/me/boards'
+      )
     })
 
     test('unknown author page', async ({ page }) => {
@@ -162,13 +166,13 @@ test('a board from two days ago is not called "yesterday"', async ({ page }) => 
   await fakeSignIn(page)
   const row = { id: 'd', title: 'לוח', status: 'draft', rows: 5, cols: 5, updated_at: '2026-03-02T23:30:00' }
   await stubSupabase(page, { list: () => ({ body: [row] }) })
-  await page.goto('/author')
+  await page.goto('/me/boards')
   await expect(page.getByText('2 days ago')).toBeVisible()
 })
 
 test('the language toggle translates an author page', async ({ page }) => {
   await stubSupabase(page)
-  await page.goto('/author')
+  await page.goto('/author/b1')
   await page.getByRole('button', { name: 'English' }).click()
   await expect(page.getByRole('main').getByRole('button', { name: 'Sign in with Google' })).toBeVisible()
 })

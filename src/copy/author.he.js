@@ -14,12 +14,18 @@ const he = {
   boardMissing: 'הלוח לא נמצא.',
   boards: {
     loadError: 'לא הצלחנו לטעון את הלוחות.',
-    title: 'הלוחות שלי',
     signedInAs: 'מחוברים בחשבון',
     cluesLink: 'ההגדרות שלי',
     newBoard: 'לוח חדש',
     form: { title: 'כותרת', rows: 'שורות', cols: 'עמודות', create: 'יצירה' },
     empty: 'עדיין אין לוחות. אפשר ליצור את הראשון.',
+    filter: {
+      label: 'סינון',
+      all: 'הכול',
+      drafts: 'טיוטות',
+      published: 'פורסמו',
+      none: { drafts: 'אין טיוטות.', published: 'אין לוחות שפורסמו.' },
+    },
     untitled: '(בלי כותרת)',
     status: {
       draft: 'טיוטה',
@@ -30,10 +36,10 @@ const he = {
     justNow: 'הרגע',
     delete: 'מחיקה',
     confirmDelete: 'למחוק את הטיוטה?',
+    view: 'צפייה בעורך',
+    viewLabel: (title) => `צפייה בעורך: ${title}`,
     fork: 'שכפול לטיוטה',
     localEditor: 'עורך מקומי',
-    signOut: site.account.signOut,
-    signOutFailed: site.account.signOutFailed,
   },
   clues: {
     loadError: 'לא הצלחנו לטעון את ההגדרות.',

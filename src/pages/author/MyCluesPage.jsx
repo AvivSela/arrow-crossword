@@ -220,7 +220,7 @@ export default function MyCluesPage() {
   return (
     <section className="lp-intro lp-section">
       <p className="au-back">
-        <Link to="/author">{a.backToBoards}</Link>
+        <Link to="/me/boards">{a.backToBoards}</Link>
       </p>
       <h1 className="lp-title lp-title--block">{a.clues.title}</h1>
       <div className="au-stack">

@@ -88,6 +88,22 @@
 .au-search {
   max-width: 360px;
 }
+/* a row the filter leaves out */
+.au-board[hidden] {
+  display: none;
+}
+/* the filter in use */
+.lp-page .au-filter[aria-pressed='true'] {
+  color: var(--paper-light);
+  background: var(--navy);
+}
+@media (forced-colors: active) {
+  .lp-page .au-filter[aria-pressed='true'] {
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 6px;
+  }
+}
 .au-row__edit {
   flex: 2 1 220px;
   width: auto;

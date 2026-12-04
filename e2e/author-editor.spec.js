@@ -229,7 +229,7 @@ test.describe('saving, restoring and publishing', () => {
   const myBoards = (page) => page.getByRole('link', { name: '← My boards' })
   const restoreButton = (page) => page.getByRole('button', { name: 'Restore them' })
   // The URL changes before the editor is gone, so going back is safe only once the next page shows.
-  const boardsHeading = (page) => page.getByRole('heading', { name: 'My boards' })
+  const boardsSection = (page) => page.getByRole('region', { name: 'My boards' })
   const linked = [{ clueCellPos: { r: 0, c: 0 }, path: run(0, 1, 3), clueId: 'c9' }]
 
   test('leaving before the autosave delay sends the edit at once', async ({ page }) => {
@@ -250,7 +250,7 @@ test.describe('saving, restoring and publishing', () => {
       await page.getByPlaceholder('clue', { exact: true }).fill('כוכב יום')
       if (when === 'after') await expect(page.getByRole('status').first()).toHaveText('Saved')
       await myBoards(page).click()
-      await expect(boardsHeading(page)).toBeVisible()
+      await expect(boardsSection(page)).toBeVisible()
       await page.goBack()
       await restoreButton(page).click()
       await page.getByRole('button', { name: /^Clue 1 of 1: כוכב יום/ }).click()
@@ -276,7 +276,7 @@ test.describe('saving, restoring and publishing', () => {
     })
     await title(page).fill('ראשון')
     await myBoards(page).click()
-    await expect(boardsHeading(page)).toBeVisible()
+    await expect(boardsSection(page)).toBeVisible()
     await page.goBack()
     await expect(title(page)).toHaveValue('ראשון')
     await expect(restoreButton(page)).toHaveCount(0)
@@ -311,7 +311,7 @@ test.describe('saving, restoring and publishing', () => {
     await expect(page.getByRole('status').first()).toHaveText('Saved')
     const sentBefore = patches().length
     await myBoards(page).click() // leaving the field sends the pair to the bank
-    await expect(boardsHeading(page)).toBeVisible()
+    await expect(boardsSection(page)).toBeVisible()
     // The next load reads the row at once but answers only after the bank has.
     await page.route('**/rest/v1/boards*', async (route) => {
       const req = route.request()

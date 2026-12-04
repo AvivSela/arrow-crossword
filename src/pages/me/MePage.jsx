@@ -1,7 +1,9 @@
 // Routes /me/*: the visitor's personal area, in the site frame, one URL per section. Signed out (or anonymous) every
 // section only offers sign-in.
-// It must not import author code or copy (src/pages/author/, Message.jsx): that would pull them in here.
+// It must not import author code or copy (src/pages/author/, Message.jsx), except through the lazy AuthorSection:
+// a visitor of the Liked section loads none of it.
 
+import { lazy, Suspense } from 'react'
 import { Link, Outlet, Route, Routes, useOutletContext } from 'react-router-dom'
 import { useAuth } from '../../auth/useAuth'
 import PageLoading from '../../landing/PageLoading'
@@ -11,23 +13,24 @@ import { useLikes } from '../../useLikes'
 import NotFoundPage from '../NotFoundPage'
 import LikedTab from './LikedTab'
 import MeNav from './MeNav'
-import PublishedTab from './PublishedTab'
 import '../../styles/me.css'
+
+const AuthorSection = lazy(() => import('./AuthorSection'))
 
 export default function MePage() {
   return (
     <Routes>
       {/* One frame for every section, so switching never remounts it or what it holds. */}
-      <Route element={<SiteShell account>{({ t }) => <Me t={t} />}</SiteShell>}>
+      <Route element={<SiteShell account>{({ lang, t }) => <Me lang={lang} t={t} />}</SiteShell>}>
         <Route index element={<Liked />} />
-        <Route path="boards" element={<Published />} />
+        <Route path="boards" element={<Boards />} />
       </Route>
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   )
 }
 
-function Me({ t }) {
+function Me({ lang, t }) {
   const { user, loading, signIn } = useAuth()
   // Above the sections: a like write still on its way when the section changes is accounted for on return.
   const likes = useLikes()
@@ -49,16 +52,17 @@ function Me({ t }) {
     <section className="lp-intro lp-section">
       <h1 className="lp-title lp-title--block">{t.me.title}</h1>
       <MeNav t={t} />
-      <Outlet context={{ t, user, likes }} />
+      <Outlet context={{ lang, t, user, likes }} />
     </section>
   )
 }
 
 // One section's content. It takes focus when what had it goes away.
-function Section({ name, children }) {
+function Section({ t, name, children }) {
   return (
     <section className="me-section" aria-label={name} tabIndex={-1}>
-      {children}
+      {/* Here, under the links, so focus stays on the pressed one while a section's code loads. */}
+      <Suspense fallback={<p role="status">{t.me.loading}</p>}>{children}</Suspense>
     </section>
   )
 }
@@ -67,17 +71,17 @@ function Section({ name, children }) {
 function Liked() {
   const { t, user, likes } = useOutletContext()
   return (
-    <Section name={t.me.nav.liked}>
+    <Section t={t} name={t.me.nav.liked}>
       <LikedTab key={user.id} t={t} likes={likes} />
     </Section>
   )
 }
 
-function Published() {
-  const { t, user } = useOutletContext()
+function Boards() {
+  const { lang, t, user } = useOutletContext()
   return (
-    <Section name={t.me.published.title}>
-      <PublishedTab key={user.id} t={t} userId={user.id} />
+    <Section t={t} name={t.me.nav.boards}>
+      <AuthorSection key={user.id} lang={lang} section="boards" />
     </Section>
   )
 }

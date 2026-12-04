@@ -1,16 +1,8 @@
-// The personal area (/me): its sections and their URLs, the sign-in prompt, the published boards (the Liked section is in
-// likes.spec.js), and the public board list it relies on.
+// The personal area (/me): its sections and their URLs, the sign-in prompt, a change of user, and the public board list
+// it relies on. The sections themselves are in likes.spec.js and me-boards.spec.js.
 
 import { test, expect } from '@playwright/test'
-import {
-  authorizeUrl,
-  fakeSession,
-  fakeSignIn,
-  gate,
-  signInElsewhere,
-  stubSupabase,
-  TEST_USER,
-} from './helpers/auth.js'
+import { authorizeUrl, fakeSession, fakeSignIn, gate, signInElsewhere, stubSupabase } from './helpers/auth.js'
 import { expectAccessible, setLang } from './helpers/a11y.js'
 import { PORT } from './env.js'
 
@@ -19,19 +11,23 @@ const ORIGIN = `http://localhost:${PORT}`
 const TEXT = {
   he: {
     prompt: 'כדי לראות את האזור האישי צריך להתחבר.',
-    published: 'לוחות שפרסמתי',
-    empty: 'עוד לא פרסמתם לוחות. אפשר לבנות תשבץ באזור המחברים ולפרסם אותו, וכל מי שיקבל את הקישור יוכל לפתור.',
   },
   en: {
     title: 'My page',
     prompt: 'Sign in to see your page.',
-    published: 'Published',
-    empty:
-      "You haven't published a board yet. Build a puzzle in the author area and publish it; anyone with the link can solve it.",
+    boards: 'My boards',
   },
 }
 
-const board = (id, title, status, listed) => ({ id, title, status, listed, rows: 5, cols: 7 })
+const board = (id, title, status, listed) => ({
+  id,
+  title,
+  status,
+  listed,
+  rows: 5,
+  cols: 7,
+  updated_at: new Date().toISOString(),
+})
 const BOARDS = [
   board('p1', 'Listed puzzle', 'published', true),
   board('p2', 'Unlisted puzzle with a very long title that has to wrap on a phone', 'published', false),
@@ -82,7 +78,7 @@ for (const path of ['/me', '/me/boards']) {
 
 const SECTIONS = [
   ['/me', 'Liked'],
-  ['/me/boards', TEXT.en.published],
+  ['/me/boards', TEXT.en.boards],
 ]
 
 for (const [path, name] of SECTIONS) {
@@ -107,9 +103,9 @@ test('the section links change the URL, and Back and Forward move between sectio
   await fakeSignIn(page)
   await stubSupabase(page, { list: () => ({ body: BOARDS }), likes: { GET: () => ({ body: [] }) } })
   await page.goto('/me')
-  await link(page, TEXT.en.published).click()
+  await link(page, TEXT.en.boards).click()
   await expect(page).toHaveURL(`${ORIGIN}/me/boards`)
-  await expect(current(page)).toHaveText(TEXT.en.published)
+  await expect(current(page)).toHaveText(TEXT.en.boards)
   await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(3)
   await page.goBack()
   await expect(page).toHaveURL(`${ORIGIN}/me`)
@@ -117,9 +113,9 @@ test('the section links change the URL, and Back and Forward move between sectio
   await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(0)
   await page.goForward()
   await expect(page).toHaveURL(`${ORIGIN}/me/boards`)
-  await expect(current(page)).toHaveText(TEXT.en.published)
+  await expect(current(page)).toHaveText(TEXT.en.boards)
   // Pressing the current section's link adds no history step.
-  await link(page, TEXT.en.published).click()
+  await link(page, TEXT.en.boards).click()
   await page.goBack()
   await expect(page).toHaveURL(`${ORIGIN}/me`)
 })
@@ -142,59 +138,6 @@ test('an anonymous session gets the signed-out view', async ({ page }) => {
   await expectSignedOutView(page)
   await page.waitForLoadState('networkidle')
   expect(seen).toEqual([])
-})
-
-test('signed in: own published and removed boards, each with its mark and links', async ({ page }) => {
-  const seen = await openSignedIn(page)
-  const main = page.getByRole('main')
-  await expect(heading(page)).toHaveText(TEXT.en.title)
-  await expect(current(page)).toHaveText(TEXT.en.published)
-  const rows = main.getByRole('listitem')
-  await expect(rows).toHaveCount(3)
-
-  const params = new URL(seen.find((r) => r.method === 'GET' && !r.table).url).searchParams
-  expect(params.get('owner_id')).toBe(`eq.${TEST_USER.id}`)
-  expect(params.get('status')).toBe('in.(published,removed)')
-  expect(params.get('order')).toBe('published_at.desc')
-  // The stub returns whole rows whatever is asked for, so check that what the rows read is requested.
-  expect(params.get('select').split(',')).toEqual(
-    expect.arrayContaining(['id', 'title', 'status', 'listed', 'rows', 'cols'])
-  )
-
-  const marks = ['Listed', 'Unlisted', 'Taken down']
-  for (const [i, mark] of marks.entries()) {
-    const row = rows.nth(i)
-    await expect(row).toContainText(BOARDS[i].title)
-    await expect(row).toContainText('5×7')
-    for (const other of marks) {
-      await expect(row.getByText(other, { exact: true })).toHaveCount(other === mark ? 1 : 0)
-    }
-  }
-
-  const p1 = rows.first()
-  const r1 = rows.last()
-  await expect(p1.getByRole('link', { name: 'Listed puzzle', exact: true })).toHaveAttribute('href', '/b/p1')
-  await expect(p1.getByRole('link', { name: 'Open in editor: Listed puzzle' })).toHaveAttribute('href', '/author/p1')
-  await expect(r1.getByRole('link')).toHaveCount(0)
-})
-
-test('signed in with nothing published: explains publishing and links to the author area', async ({ page }) => {
-  await openSignedIn(page, () => ({ body: [] }))
-  const main = page.getByRole('main')
-  await expect(main.getByText(TEXT.en.empty)).toBeVisible()
-  await expect(main.getByRole('link', { name: 'Go to the author area' })).toHaveAttribute('href', '/author')
-  await expect(main.getByRole('listitem')).toHaveCount(0)
-})
-
-test('a load error is announced and offers a retry', async ({ page }) => {
-  let failing = true
-  await openSignedIn(page, () => (failing ? { status: 500, body: { message: 'stubbed failure' } } : { body: BOARDS }))
-  await expect(page.getByRole('alert')).toContainText("We couldn't load your boards.")
-  failing = false
-  await page.getByRole('button', { name: 'Try again' }).click()
-  // Retrying reloads the page, which stays on the section.
-  await expect(page).toHaveURL(`${ORIGIN}/me/boards`)
-  await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(3)
 })
 
 test('signing out from the header on /me replaces the boards with the prompt', async ({ page }) => {
@@ -250,14 +193,6 @@ const STATES = {
     await stubSupabase(page)
     await page.goto('/me')
     await expect(heading(page)).toHaveText(TEXT[lang].prompt)
-  },
-  list: async (page) => {
-    await openSignedIn(page)
-    await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(3)
-  },
-  empty: async (page, lang) => {
-    await openSignedIn(page, () => ({ body: [] }))
-    await expect(page.getByText(TEXT[lang].empty)).toBeVisible()
   },
 }
 

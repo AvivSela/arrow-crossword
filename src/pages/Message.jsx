@@ -24,7 +24,7 @@ export function LoadError({ title, detail, toBoards = false }) {
       <button type="button" className="lp-cta" onClick={() => window.location.reload()}>
         {a.retry}
       </button>
-      <Link to={toBoards ? '/author' : '/play'} className="lp-cta lp-cta--ghost">
+      <Link to={toBoards ? '/me/boards' : '/play'} className="lp-cta lp-cta--ghost">
         {toBoards ? a.myBoards : a.backToPuzzles}
       </Link>
     </PageMessage>
@@ -36,7 +36,7 @@ export function NotFound({ board = false }) {
   return (
     <PageMessage title={board ? a.boardMissing : a.pageMissing}>
       {board && (
-        <Link to="/author" className="lp-cta">
+        <Link to="/me/boards" className="lp-cta">
           {a.myBoards}
         </Link>
       )}

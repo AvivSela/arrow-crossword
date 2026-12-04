@@ -14,7 +14,7 @@ const TEXT = {
     signIn: 'התחברות עם Google',
     sections: 'אזורים',
     liked: 'אהבתי',
-    published: 'לוחות שפרסמתי',
+    boards: 'הלוחות שלי',
     empty: 'עוד לא סימנתם לוחות. לחצו על הלב ליד לוח כדי לשמור אותו כאן.',
     browse: 'לרשימת הלוחות',
   },
@@ -28,13 +28,13 @@ const TEXT = {
     signIn: 'Sign in with Google',
     sections: 'Sections',
     liked: 'Liked',
-    published: 'Published',
+    boards: 'My boards',
     empty: 'No liked boards yet. Press the heart next to a board to keep it here.',
     browse: 'Browse puzzles',
   },
 }
 
-const board = (id, title) => ({ id, title, rows: 5, cols: 7 })
+const board = (id, title) => ({ id, title, rows: 5, cols: 7, updated_at: '2026-12-01T00:00:00Z' })
 const BOARDS = [
   board('b1', 'Alpha puzzle'),
   board('b2', 'Beta puzzle'),
@@ -295,9 +295,9 @@ test('Liked: the first and default section, published boards in reply order, eac
 }) => {
   const seen = await open(page, '/me', { likes: { GET: likesOf(['b1', 'b2'], [BOARDS[1], BOARDS[0]]) } })
   const links = page.getByRole('navigation', { name: TEXT.en.sections }).getByRole('link')
-  await expect(links).toHaveText([TEXT.en.liked, TEXT.en.published])
+  await expect(links).toHaveText([TEXT.en.liked, TEXT.en.boards])
   await expect(link(page, TEXT.en.liked)).toHaveAttribute('aria-current', 'page')
-  await expect(link(page, TEXT.en.published)).not.toHaveAttribute('aria-current')
+  await expect(link(page, TEXT.en.boards)).not.toHaveAttribute('aria-current')
   await expect(page.getByRole('region', { name: TEXT.en.liked })).toBeVisible()
   await expect(cards(page)).toHaveCount(2)
   for (const [i, b] of [BOARDS[1], BOARDS[0]].entries()) {
@@ -387,7 +387,7 @@ for (const [outcome, reply] of [
       await heart(page).click()
       await expect(cards(page)).toHaveCount(0)
       await expect.poll(() => writes(seen).length).toBe(1)
-      await link(page, TEXT.en.published).click()
+      await link(page, TEXT.en.boards).click()
       await expect(cards(page)).toHaveCount(3)
       const settle = async () => {
         const answered = replyTo(page, 'DELETE')
@@ -435,7 +435,7 @@ test('forced colours: the current section is still marked', async ({ page }) => 
   await page.emulateMedia({ forcedColors: 'active' })
   await open(page, '/me')
   const liked = link(page, TEXT.en.liked)
-  const published = link(page, TEXT.en.published)
+  const published = link(page, TEXT.en.boards)
   await expect(liked).toHaveCSS('text-decoration-line', 'underline')
   await expect(published).toHaveCSS('text-decoration-line', 'none')
   await published.click()
@@ -497,7 +497,7 @@ for (const lang of ['he', 'en']) {
     await setLang(page, lang)
     await open(page, '/me')
     const liked = link(page, t.liked)
-    const published = link(page, t.published)
+    const published = link(page, t.boards)
     await expect(page.getByRole('navigation', { name: t.sections })).toBeVisible()
     // The first link is at the start of the line: the right in Hebrew.
     const [first, second] = [await liked.boundingBox(), await published.boundingBox()]
@@ -542,7 +542,7 @@ for (const lang of ['he', 'en']) {
     await open(page, '/me', { likes: { GET: likesOf(['b1', 'b3']) } })
     await expect(cards(page)).toHaveCount(2)
     await expectAccessible(page)
-    await link(page, t.published).click()
+    await link(page, t.boards).click()
     await expect(cards(page)).toHaveCount(3)
     await expectAccessible(page)
   })

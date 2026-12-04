@@ -4,7 +4,6 @@ import SiteShell from '../../landing/SiteShell'
 import { AUTHOR_COPY, AuthorCopyContext } from './authorCopy'
 import RequireAuth from './RequireAuth'
 import DraftEditorPage from './DraftEditorPage'
-import MyBoardsPage from './MyBoardsPage'
 import MyCluesPage from './MyCluesPage'
 import { NotFound } from '../Message'
 import '../../styles/author.css'
@@ -30,7 +29,6 @@ export default function AuthorRoutes() {
 function AuthorPages() {
   return (
     <Routes>
-      <Route index element={<MyBoardsPage localEditor={!!AuthorPage} />} />
       {AuthorPage && (
         <Route
           path="local"

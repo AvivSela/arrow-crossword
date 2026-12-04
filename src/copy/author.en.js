@@ -14,12 +14,18 @@ const en = {
   boardMissing: 'Board not found.',
   boards: {
     loadError: "Couldn't load your boards.",
-    title: 'My boards',
     signedInAs: 'Signed in as',
     cluesLink: 'My clues',
     newBoard: 'New board',
     form: { title: 'Title', rows: 'Rows', cols: 'Cols', create: 'Create' },
     empty: 'No boards yet. Create your first one.',
+    filter: {
+      label: 'Show',
+      all: 'All',
+      drafts: 'Drafts',
+      published: 'Published',
+      none: { drafts: 'No drafts.', published: 'No published boards.' },
+    },
     untitled: '(untitled)',
     status: {
       draft: 'draft',
@@ -30,10 +36,10 @@ const en = {
     justNow: 'just now',
     delete: 'Delete',
     confirmDelete: 'Delete this draft?',
+    view: 'View in editor',
+    viewLabel: (title) => `View in editor: ${title}`,
     fork: 'Fork',
     localEditor: 'Local editor',
-    signOut: site.account.signOut,
-    signOutFailed: site.account.signOutFailed,
   },
   clues: {
     loadError: "Couldn't load your clues.",

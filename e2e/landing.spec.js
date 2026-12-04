@@ -83,8 +83,8 @@ test('<html> follows the language through to the game and the author area', asyn
     dispatchEvent(new PopStateEvent('popstate'))
     /* eslint-enable no-undef */
   })
-  await expect(page).toHaveURL(/\/author$/)
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sign in to author boards.')
+  await expect(page).toHaveURL(/\/me\/boards$/)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sign in to see your page.')
   await expect(html(page)).toHaveAttribute('lang', 'en')
   await expect(html(page)).toHaveAttribute('dir', 'ltr')
 })

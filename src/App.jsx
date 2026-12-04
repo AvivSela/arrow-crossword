@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { Outlet, Route, Routes } from 'react-router-dom'
+import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import { AuthProvider } from './auth/AuthProvider'
 import LandingPage from './pages/LandingPage'
 import HomePage from './pages/HomePage'
@@ -24,6 +24,12 @@ const legal = (doc) => (
     <LegalPage doc={doc} />
   </Suspense>
 )
+
+// An old address of a page that moved. Declared here, so following it loads no editor code.
+function Moved({ to }) {
+  const { search, hash } = useLocation()
+  return <Navigate to={{ pathname: to, search, hash }} replace />
+}
 
 export default function App() {
   return (
@@ -69,6 +75,7 @@ export default function App() {
               </Suspense>
             }
           />
+          <Route path="/author" element={<Moved to="/me/boards" />} />
           <Route
             path="/author/*"
             element={

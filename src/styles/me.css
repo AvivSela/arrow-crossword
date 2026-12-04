@@ -45,8 +45,3 @@
   gap: 20px;
   max-width: 800px;
 }
-.me-row__edit {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-}
