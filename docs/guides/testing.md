@@ -73,7 +73,7 @@ $env:VITE_SUPABASE_ANON_KEY = '...'
 
 ## 4. SQL policy checks
 
-`supabase/tests/rls-check.sql` exercises the `boards` policies as author A, author B, an anonymous JWT and `anon` inside one transaction that ends in `rollback`, so it leaves nothing behind. Paste it into the Supabase SQL editor and run it after `0002_boards_authoring.sql`, after any policy change, and (for the last block) after `0003_publish_board.sql`.
+`supabase/tests/rls-check.sql` exercises the `boards` policies as author A, author B, an anonymous JWT and `anon` inside one transaction that ends in `rollback`, so it leaves nothing behind. Paste it into the Supabase SQL editor and run it after any policy change; it needs every migration in `supabase/migrations/` applied.
 
 ## Run everything that works offline
 

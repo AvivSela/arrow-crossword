@@ -1,5 +1,5 @@
--- RLS check for 0002_boards_authoring.sql. Run AFTER 0002, by hand, in the
--- Supabase SQL editor. Everything happens in one transaction that ends in
+-- RLS checks. Run by hand in the Supabase SQL editor, with every migration in
+-- supabase/migrations applied. Everything happens in one transaction that ends in
 -- `rollback`, so nothing is kept.
 --
 -- A statement that is expected to fail would abort the transaction, so each
@@ -10,7 +10,7 @@
 --
 -- If the auth.users insert fails on a NOT NULL column, replace the two ids with
 -- two real uids from Authentication -> Users (and keep the claims below in sync).
--- refresh_snapshot (story B10) is created by 0009; its block is the last one.
+-- refresh_snapshot (story B10) is created by 0009. The trigger that drops likes is created by 0014.
 -- publish_board is created by 0003 (bank-only since 0008): before it exists the anon call fails with
 -- "function does not exist", afterwards with "permission denied"; both pass.
 
@@ -750,4 +750,250 @@ begin;
     raise exception 'UNEXPECTED SUCCESS: anon called refresh_snapshot';
   exception when insufficient_privilege then null; end $$;
   -- DO (permission denied for function refresh_snapshot)
+
+  ---------------------------------------------------------------- board_likes (0013, accounts story U3)
+  -- Likes are private bookmarks. test.b_bank (published above) is a board A never likes, so a
+  -- forbidden insert of it cannot be refused as a duplicate. The claims set above survive
+  -- `reset role`, so owner_id is spelled out.
+  reset role;
+  insert into boards (id, title, rows, cols, cells, placements, status, owner_id) values
+    ('like-pub',   'like-pub',   1, 1, '[[{"role":"open"}]]', '[]', 'published', null),
+    ('like-draft', 'like-draft', 1, 1, '[[{"role":"open"}]]', '[]', 'draft',     '00000000-0000-0000-0000-0000000000a1'),
+    ('like-gone',  'like-gone',  1, 1, '[[{"role":"open"}]]', '[]', 'removed',   '00000000-0000-0000-0000-0000000000a1');
+  -- INSERT 0 3
+
+  set local role authenticated;
+  select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
+  -- returns the claims json
+
+  insert into board_likes (board_id) values ('like-pub');
+  -- INSERT 0 1
+
+  do $$ declare n int; begin
+    select count(*) into n from board_likes
+     where board_id = 'like-pub' and user_id = '00000000-0000-0000-0000-0000000000a1';
+    if n <> 1 then raise exception 'expected A''s like with user_id a1, found % row(s)', n; end if;
+  end $$;
+  -- DO (1 row, user_id filled from auth.uid())
+
+  do $$ begin
+    insert into board_likes (board_id) values ('like-pub');
+    raise exception 'UNEXPECTED SUCCESS: duplicate like inserted';
+  exception when unique_violation then null; end $$;
+  -- DO (violates board_likes_pkey)
+
+  -- A owns the draft and the removed board and can read them, so only the status check refuses.
+  do $$ declare t text; n int; begin
+    select count(*) into n from boards where id in ('like-draft', 'like-gone');
+    if n <> 2 then raise exception 'A should read both own boards, found %', n; end if;
+    foreach t in array array['like-draft', 'like-gone'] loop
+      begin
+        insert into board_likes (board_id) values (t);
+        raise exception 'UNEXPECTED SUCCESS: A liked own unpublished board %', t;
+      exception when insufficient_privilege then null;
+      end;
+    end loop;
+  end $$;
+  -- DO (new row violates row-level security policy, twice)
+
+  do $$ begin
+    insert into board_likes (user_id, board_id)
+      values ('00000000-0000-0000-0000-0000000000a1', current_setting('test.b_bank'));
+    raise exception 'UNEXPECTED SUCCESS: A wrote user_id';
+  exception when insufficient_privilege then null; end $$;
+  -- DO (permission denied for table board_likes: no insert grant on user_id)
+
+  do $$ begin
+    update board_likes set created_at = now();
+    raise exception 'UNEXPECTED SUCCESS: A updated a like';
+  exception when insufficient_privilege then null; end $$;
+  -- DO (permission denied for table board_likes)
+
+  -- author B sees and deletes nothing of A's
+  select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000b2","role":"authenticated"}', true);
+  -- returns the claims json
+
+  do $$ declare n int; begin
+    select count(*) into n from board_likes;
+    if n <> 0 then raise exception 'UNEXPECTED SUCCESS: B read % like(s)', n; end if;
+  end $$;
+  -- DO (0 rows)
+
+  do $$ declare n int; begin
+    delete from board_likes where board_id = 'like-pub';
+    get diagnostics n = row_count;
+    if n <> 0 then raise exception 'UNEXPECTED SUCCESS: B deleted % like(s)', n; end if;
+    -- no where clause: the delete policy alone has to hold, without help from the select policy
+    delete from board_likes;
+    get diagnostics n = row_count;
+    if n <> 0 then raise exception 'UNEXPECTED SUCCESS: B deleted % like(s) without a filter', n; end if;
+  end $$;
+  -- DO (0 rows deleted)
+
+  insert into board_likes (board_id) values ('like-pub');
+  -- INSERT 0 1
+
+  do $$ declare n int; begin
+    select count(*) into n from board_likes
+     where board_id = 'like-pub' and user_id = '00000000-0000-0000-0000-0000000000b2';
+    if n <> 1 then raise exception 'expected B''s own like, found % row(s)', n; end if;
+  end $$;
+  -- DO (1 row, B's own)
+
+  -- an anonymous JWT with A's uid is not an author
+  select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated","is_anonymous":true}', true);
+  -- returns the claims json
+
+  do $$ declare n int; begin
+    select count(*) into n from board_likes;
+    if n <> 0 then raise exception 'UNEXPECTED SUCCESS: anonymous user read % like(s)', n; end if;
+  end $$;
+  -- DO (0 rows)
+
+  do $$ declare n int; begin
+    delete from board_likes;
+    get diagnostics n = row_count;
+    if n <> 0 then raise exception 'UNEXPECTED SUCCESS: anonymous user deleted % like(s)', n; end if;
+  end $$;
+  -- DO (0 rows deleted)
+
+  do $$ begin
+    insert into board_likes (board_id) values (current_setting('test.b_bank'));
+    raise exception 'UNEXPECTED SUCCESS: anonymous user liked a board';
+  exception when insufficient_privilege then null; end $$;
+  -- DO (new row violates row-level security policy)
+
+  reset role;
+  set local role anon;
+  select set_config('request.jwt.claims', '{"role":"anon"}', true);
+  -- returns the claims json
+
+  do $$ begin
+    perform count(*) from board_likes;
+    raise exception 'UNEXPECTED SUCCESS: anon read likes';
+  exception when insufficient_privilege then null; end $$;
+  -- DO (permission denied for table board_likes)
+
+  do $$ begin
+    insert into board_likes (board_id) values ('like-pub');
+    raise exception 'UNEXPECTED SUCCESS: anon liked a board';
+  exception when insufficient_privilege then null; end $$;
+  -- DO (permission denied for table board_likes)
+
+  do $$ begin
+    delete from board_likes;
+    raise exception 'UNEXPECTED SUCCESS: anon deleted likes';
+  exception when insufficient_privilege then null; end $$;
+  -- DO (permission denied for table board_likes)
+
+  reset role;
+  set local role authenticated;
+  select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
+  -- returns the claims json
+
+  do $$ declare n int; begin
+    select count(*) into n from board_likes;
+    if n <> 1 then raise exception 'expected A to see exactly 1 like, found %', n; end if;
+  end $$;
+  -- DO (A's like survived; B's like of the same board is not visible to A)
+
+  -- A deletes its own like; with no where clause it still takes nothing of B's
+  do $$ declare n int; begin
+    delete from board_likes;
+    get diagnostics n = row_count;
+    if n <> 1 then raise exception 'expected A to delete exactly its own like, deleted % row(s)', n; end if;
+  end $$;
+  -- DO (1 row deleted)
+
+  reset role;
+  do $$ declare n int; begin
+    select count(*) into n from board_likes
+     where board_id = 'like-pub' and user_id = '00000000-0000-0000-0000-0000000000b2';
+    if n <> 1 then raise exception 'expected B''s like to survive A''s delete, found % row(s)', n; end if;
+  end $$;
+  -- DO (B's like of like-pub is still there)
+
+  insert into board_likes (user_id, board_id) values ('00000000-0000-0000-0000-0000000000a1', 'like-pub');
+  -- INSERT 0 1 (as the table owner: A's like is back for the user-delete check at the end)
+
+  -- quota: bring B to 500 likes as the table owner (B already has like-pub)
+  insert into boards (id, title, rows, cols, cells, placements, status, owner_id)
+    select 'like-q-' || g, 'like-q', 1, 1, '[[{"role":"open"}]]'::jsonb, '[]'::jsonb, 'published', null
+      from generate_series(1, 500) g;
+  -- INSERT 0 500
+
+  insert into board_likes (user_id, board_id)
+    select '00000000-0000-0000-0000-0000000000b2'::uuid, 'like-q-' || g
+      from generate_series(1, 499) g;
+  -- INSERT 0 499
+
+  do $$ declare n int; begin
+    select count(*) into n from board_likes where user_id = '00000000-0000-0000-0000-0000000000b2';
+    if n <> 500 then raise exception 'expected B to have 500 likes, found %', n; end if;
+  end $$;
+  -- DO (500)
+
+  set local role authenticated;
+  select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000b2","role":"authenticated"}', true);
+  -- returns the claims json
+
+  do $$ begin
+    insert into board_likes (board_id) values ('like-q-500');
+    raise exception 'UNEXPECTED SUCCESS: like number 501 inserted';
+  exception when program_limit_exceeded then null; end $$;
+  -- DO (like limit reached (500))
+
+  do $$ begin
+    insert into board_likes (board_id) values ('like-pub');
+    raise exception 'UNEXPECTED SUCCESS: duplicate like inserted at the limit';
+  exception when unique_violation then null; end $$;
+  -- DO (violates board_likes_pkey, not the limit)
+
+  -- cascades, as the table owner. The user delete is last: earlier blocks use B.
+  reset role;
+  do $$ declare n int; begin
+    select count(*) into n from board_likes where board_id = 'like-q-1';
+    if n <> 1 then raise exception 'expected B''s like of like-q-1 before the delete, found %', n; end if;
+    delete from boards where id = 'like-q-1';
+    select count(*) into n from board_likes where board_id = 'like-q-1';
+    if n <> 0 then raise exception 'like of a deleted board is still there'; end if;
+    select count(*) into n from board_likes where user_id = '00000000-0000-0000-0000-0000000000b2';
+    if n <> 499 then raise exception 'expected 499 likes left for B, found %', n; end if;
+  end $$;
+  -- DO (deleting a board removes its likes only)
+
+  do $$ declare n int; begin
+    delete from auth.users where id = '00000000-0000-0000-0000-0000000000b2';
+    select count(*) into n from board_likes where user_id = '00000000-0000-0000-0000-0000000000b2';
+    if n <> 0 then raise exception 'deleted user still has % like(s)', n; end if;
+    select count(*) into n from board_likes where user_id = '00000000-0000-0000-0000-0000000000a1';
+    if n <> 1 then raise exception 'expected A''s like to remain, found %', n; end if;
+  end $$;
+  -- DO (deleting a user removes that user's likes only)
+
+  ---------------------------------------------------------------- likes follow publication (0014)
+  reset role;
+  insert into auth.users (id) values ('00000000-0000-0000-0000-0000000000c3');
+  -- INSERT 0 1
+  insert into boards (id, title, rows, cols, cells, placements, status, owner_id) values
+    ('like-down', 'like-down', 1, 1, '[[{"role":"open"}]]', '[]', 'published', null);
+  insert into board_likes (user_id, board_id) values
+    ('00000000-0000-0000-0000-0000000000a1', 'like-down'),
+    ('00000000-0000-0000-0000-0000000000c3', 'like-down');
+  -- INSERT 0 1, INSERT 0 2
+
+  update boards set status = 'published', title = 'like-down 2' where id = 'like-down';
+  do $$ declare n int; begin
+    select count(*) into n from board_likes where board_id = 'like-down';
+    if n <> 2 then raise exception 'likes of a board that stayed published: expected 2, found %', n; end if;
+  end $$;
+  -- DO (both likes kept)
+
+  update boards set status = 'removed', listed = false where id = 'like-down';
+  do $$ declare n int; begin
+    select count(*) into n from board_likes where board_id = 'like-down';
+    if n <> 0 then raise exception 'likes of a taken-down board: expected 0, found %', n; end if;
+  end $$;
+  -- DO (both likes deleted)
+
 rollback;

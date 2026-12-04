@@ -15,6 +15,7 @@ import Msg from './Msg'
 import { useReturnFocus } from './useReturnFocus'
 import { BTN, BTN_GHOST } from './ui'
 import { cx } from '../../cx'
+import { watchWrite } from '../../supabaseErrors'
 
 const clampSize = (n) => Math.min(MAX_SIZE, Math.max(1, Math.round(n) || 1))
 
@@ -124,7 +125,7 @@ function Badge({ board }) {
   const a = useAuthorCopy()
   const published = board.status === 'published'
   const key = published ? (board.listed ? 'publishedListed' : 'publishedUnlisted') : board.status
-  return <span className={cx('au-badge', published && 'au-badge--published')}>{a.boards.status[key] ?? key}</span>
+  return <span className={cx('lp-badge', published && 'lp-badge--on')}>{a.boards.status[key] ?? key}</span>
 }
 
 function BoardRow({ board, onDeleted }) {
@@ -160,8 +161,8 @@ function BoardRow({ board, onDeleted }) {
   }
 
   return (
-    <li className="lp-card au-row">
-      <Link to={`/author/${board.id}`} className="au-row__title">
+    <li className="lp-card lp-row">
+      <Link to={`/author/${board.id}`} className="lp-row__title">
         <bdi>{board.title || a.boards.untitled}</bdi>
       </Link>
       <bdi className="au-meta">
@@ -212,6 +213,7 @@ export default function MyBoardsPage({ localEditor }) {
   const [boards, setBoards] = useState(null)
   const [error, setError] = useState(null)
   const [creating, setCreating] = useState(false)
+  const [signOutFailed, setSignOutFailed] = useState(false)
   const newButton = useReturnFocus(creating)
 
   useEffect(() => {
@@ -231,6 +233,12 @@ export default function MyBoardsPage({ localEditor }) {
       active = false
     }
   }, [user.id])
+
+  function leave() {
+    setSignOutFailed(false)
+    // Success needs nothing here: the sign-in prompt replaces this page.
+    watchWrite('signOut', signOut(), () => setSignOutFailed(true))
+  }
 
   if (error) return <LoadError title={a.boards.loadError} detail={error.detail} />
   if (!boards) return <Loading />
@@ -256,7 +264,7 @@ export default function MyBoardsPage({ localEditor }) {
         {boards.length === 0 ? (
           <p>{a.boards.empty}</p>
         ) : (
-          <ul className="au-list">
+          <ul className="lp-list">
             {boards.map((b) => (
               <BoardRow key={b.id} board={b} onDeleted={(id) => setBoards((bs) => bs.filter((x) => x.id !== id))} />
             ))}
@@ -264,10 +272,15 @@ export default function MyBoardsPage({ localEditor }) {
         )}
         <div className="au-bar">
           {localEditor && <Link to="/author/local">{a.boards.localEditor}</Link>}
-          <button type="button" onClick={signOut} className="lp-link-btn">
+          <button type="button" onClick={leave} className="lp-link-btn">
             {a.boards.signOut}
           </button>
         </div>
+        {signOutFailed && (
+          <p role="alert" className="au-error">
+            {a.boards.signOutFailed}
+          </p>
+        )}
       </div>
     </section>
   )

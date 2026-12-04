@@ -3,7 +3,23 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../supabaseClient'
 import SiteShell from '../landing/SiteShell'
 import PageMessage from '../landing/PageMessage'
+import LikeButton from '../components/LikeButton'
 import { useStartSession } from '../sessions'
+import { useLikes } from '../useLikes'
+
+// The heart among the board's actions. Rendered only once the board is shown.
+function BoardHeart({ t, likes, board }) {
+  return (
+    <>
+      <LikeButton t={t} likes={likes} boardId={board.id} title={board.title} />
+      {likes.loadFailed && (
+        <p role="alert" className="lp-like__note">
+          {t.likes.loadFailed}
+        </p>
+      )}
+    </>
+  )
+}
 
 // Keyed on boardId so a different board remounts in the loading state.
 export default function BoardLandingPage() {
@@ -20,6 +36,8 @@ function Landing({ boardId }) {
   const [justPublished] = useState(() => !!location.state?.published)
   const [copied, setCopied] = useState(false)
   const { start, starting, failed: startFailed } = useStartSession(boardId)
+  // Here rather than in the heart, so the likes load alongside the board.
+  const likes = useLikes()
 
   useEffect(() => {
     if (justPublished) navigate(location.pathname, { replace: true, state: null })
@@ -53,7 +71,7 @@ function Landing({ boardId }) {
   }, [boardId])
 
   return (
-    <SiteShell>
+    <SiteShell account>
       {({ t }) => {
         const p = t.board
         const back = (
@@ -105,6 +123,7 @@ function Landing({ boardId }) {
                   {starting ? p.starting : p.start}
                 </button>
                 {back}
+                <BoardHeart t={t} likes={likes} board={board} />
               </div>
               {startFailed && (
                 <p role="alert" className="lp-note">

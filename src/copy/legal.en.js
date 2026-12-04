@@ -4,7 +4,7 @@ import { CONTACT_EMAIL, GAME_NAME_EN, OPERATOR_ADDRESS, OPERATOR_NAME } from '..
 // [REVIEW] = needs a lawyer; [ASSUMPTION] = not verified in the code.
 const legalEn = {
   updatedLabel: 'Last updated',
-  updated: '2026-11-02 [REVIEW: real effective date]',
+  updated: '2026-12-04 [REVIEW: real effective date]',
   draftNote:
     'Draft: this text has not been reviewed by a professional. Clauses marked [REVIEW] need legal review before launch.',
   privacy: {
@@ -24,14 +24,15 @@ const legalEn = {
           'Session progress: ink and pencil letters, check marks, completion time, and creation and last-activity timestamps. Stored in the database (Supabase) against the session id and the board, not against an account or a person.',
           'Language choice: key `landing:lang` in your browser `localStorage` only.',
           'Request logs: when your browser loads the site, the board list or a session, it contacts our web host and database provider, who may log your IP address, browser type and request time. [ASSUMPTION: we keep no logs of our own beyond what providers record] [REVIEW]',
-          'Puzzle authors only (the `/author` area): Google sign-in through Supabase (email and basic profile), a sign-in token in the browser, and board drafts saved on the server and as a local copy in the browser.',
+          'If you choose to sign in with Google (optional): Supabase stores your email address and basic Google profile details (which may include your name and a picture address), a sign-in token is kept in your browser, and we store which boards you liked and when. [REVIEW]',
+          'Puzzle authors (the `/author` area), in addition: your board drafts, published boards and clue bank are saved on the server, and a local copy of drafts is kept in the browser. A published board carries an opaque account id that anyone can read: it holds no name or email, but it links boards by the same author. [REVIEW]',
         ],
       },
       {
         id: 'not-collect',
         h: 'What we do not collect',
         ul: [
-          'No accounts for people who solve puzzles, and no request for a real name or email.',
+          'You need no account to solve, share or join a puzzle, and solving asks for no name or email. Signing in with Google is optional. Your account is not recorded in a session, and other players do not see its details. [REVIEW]',
           'We found no ads, analytics or cross-site tracking in the site code, and the site sets no cookies. [ASSUMPTION: true at launch; the hosting provider may behave differently] [REVIEW]',
           'Fonts are hosted by us and not loaded from Google, so visiting a page sends nothing to Google because of fonts.',
         ],
@@ -40,23 +41,24 @@ const legalEn = {
         id: 'basis',
         h: 'Purposes and legal basis',
         p: [
-          'We use data to run the service (syncing the session between participants and saving progress) and for security and abuse prevention. We will not add a non-essential tracker without updating this policy and asking for consent where required. [REVIEW: GDPR art. 6 basis and Israeli Privacy Protection Law]',
+          'We use data to run the service (syncing the session between participants and saving progress) and for security and abuse prevention. If you sign in, we also use your account details to keep the boards you liked and your own boards on your account. [REVIEW] We will not add a non-essential tracker without updating this policy and asking for consent where required. [REVIEW: GDPR art. 6 basis and Israeli Privacy Protection Law]',
         ],
       },
       {
         id: 'recipients',
         h: 'Who receives data',
         ul: [
-          'Supabase: the database and realtime service. Server region: [ASSUMPTION: unknown, to be filled in] [REVIEW: international transfer and contractual clauses]',
+          'Supabase: the database, realtime and sign-in service. Server region: [ASSUMPTION: unknown, to be filled in] [REVIEW: international transfer and contractual clauses]',
           'Web hosting provider: [ASSUMPTION: not chosen yet, fill in name and region] [REVIEW]',
-          'Google: only for puzzle authors who sign in to the authoring area.',
+          'Google: only if you choose to sign in with Google. [REVIEW]',
         ],
       },
       {
         id: 'retention',
         h: 'How long data is kept',
         p: [
-          'The code currently has no automatic deletion and no user-initiated deletion: session rows are kept until the operator removes them. [REVIEW: set a retention period we can actually honor and state it here]',
+          'For session rows, the code currently has no automatic deletion and no user-initiated deletion: they are kept until the operator removes them. [REVIEW: set a retention period we can actually honor and state it here]',
+          'Account data (account details, liked boards, drafts and clue bank) is kept until you ask us to delete your account. You can remove a like by unliking, and delete a draft in the author area. [REVIEW]',
         ],
       },
       {
@@ -71,13 +73,14 @@ const legalEn = {
         h: 'Your rights',
         p: [
           `You can ask to access, correct or delete data, or object to its processing, and complain to the supervisory authority. Write to ${CONTACT_EMAIL} and we will reply within one month. Because sessions are not linked to a person, please include the link to the session. [REVIEW: rights under the Israeli Protection of Privacy Law, 1981 (Amendment 13) and GDPR; whether a database registration or privacy officer is needed]`,
+          `To delete your account, write to ${CONTACT_EMAIL} from the account’s email address. We will delete the account, your likes, your clue bank and your drafts. Published boards stay playable without an owner, or are taken down if you ask; a taken-down board is no longer shown but may remain in our database. [REVIEW]`,
         ],
       },
       {
         id: 'security',
         h: 'Security',
         p: [
-          'Data is stored in a database with row-level security, and connections to the services are encrypted [ASSUMPTION: HTTPS at the hosting provider]. No system is 100% secure. Anyone who holds a session link can view and edit that session.',
+          'Data is stored in a database with row-level security, and connections to the services are encrypted [ASSUMPTION: HTTPS at the hosting provider]. No system is 100% secure. Likes are private to your account: other users cannot see them, and there is no public count. [REVIEW] Anyone who holds a session link can view and edit that session.',
         ],
       },
       {
@@ -115,6 +118,7 @@ const legalEn = {
         h: 'Shared sessions',
         p: [
           'Anyone with a session link can join it and edit it. Do not share a link with anyone you do not want in. We cannot recover a lost link.',
+          'An account is optional, is for people aged 13 and over, and can be deleted on request: your likes, clue bank and drafts are then deleted, and published boards stay playable without an owner, or are taken down if you ask. A newly published board does not appear in the board list until the operator lists it. [REVIEW]',
         ],
       },
       {
@@ -173,14 +177,16 @@ const legalEn = {
         ul: [
           '`player:<session id>`: your random name in a session and a random browser id, so you keep the same name each time you visit a board. Needed for the service to work.',
           '`landing:lang`: the page language you chose (Hebrew or English).',
-          'Puzzle authors only: the Supabase sign-in token (`sb-…-auth-token`) and draft copies (`author:draft` and `author:draft:<board id>`).',
+          '`solver:zoom:v1`: the board zoom level on this device.',
+          'If you sign in: the Supabase sign-in token (`sb-…-auth-token`) and, during sign-in, temporary keys that start the same way and end in `code-verifier`. They may remain in the browser if sign-in is not completed. [REVIEW]',
+          'Puzzle authors: draft copies (`author:draft` and `author:draft:<board id>`).',
         ],
       },
       {
         id: 'consent',
         h: 'Consent',
         p: [
-          'This storage is needed for the site to work, so there is no consent banner. If we ever add analytics, ads or a non-essential third-party script, we will update this page and ask for consent. [REVIEW: whether storing the language choice counts as essential]',
+          'This storage is needed for the site to work, so there is no consent banner. If we ever add analytics, ads or a non-essential third-party script, we will update this page and ask for consent. [REVIEW: whether storing the language choice and zoom level counts as essential]',
         ],
       },
     ],
@@ -195,7 +201,7 @@ const legalEn = {
         h: 'What this statement covers',
         p: [
           'The home page, this page, the contact page, and the privacy, terms and browser-storage pages, in Hebrew and English.',
-          'It does not yet cover the board list (/play), the board pages, the puzzle grid itself (the solver) or the author area (/author). They have not been through the checks below. [VERIFY]',
+          'It does not yet cover the board list (/play), the board pages, the puzzle grid itself (the solver), the author area (/author) or the personal page (/me). They have not been through the checks below. [VERIFY]',
         ],
       },
       {
@@ -253,7 +259,7 @@ const legalEn = {
         id: 'about',
         h: 'What to include',
         p: [
-          'For a clue mistake, include the puzzle title and the clue. For a privacy request, include the link to the session, because sessions are not tied to a person. See the privacy policy.',
+          'For a clue mistake, include the puzzle title and the clue. For a privacy request, include the link to the session, because sessions are not tied to a person. To delete an account, write from the account’s email address. See the privacy policy.',
         ],
       },
     ],

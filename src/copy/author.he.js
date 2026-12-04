@@ -1,4 +1,5 @@
 // Hebrew copy for the author area (/author/*). Gender-neutral: nouns and infinitives rather than imperatives.
+import site from './he'
 import { MAX_ANSWER_LENGTH, MAX_CLUE_LENGTH } from '../clueBankRules'
 
 const he = {
@@ -31,7 +32,8 @@ const he = {
     confirmDelete: 'למחוק את הטיוטה?',
     fork: 'שכפול לטיוטה',
     localEditor: 'עורך מקומי',
-    signOut: 'התנתקות',
+    signOut: site.account.signOut,
+    signOutFailed: site.account.signOutFailed,
   },
   clues: {
     loadError: 'לא הצלחנו לטעון את ההגדרות.',
@@ -140,7 +142,7 @@ const he = {
     sqlCopied: 'ה-SQL הועתק',
     copyBlocked: 'הדפדפן חסם את ההעתקה. אפשר לסמן את הטקסט למטה ולהעתיק.',
   },
-  signIn: { prompt: 'כדי לערוך לוחות צריך להתחבר.', button: 'התחברות עם Google' },
+  signIn: { prompt: 'כדי לערוך לוחות צריך להתחבר.', button: site.account.signIn },
 }
 
 export default he

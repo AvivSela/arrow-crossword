@@ -145,16 +145,20 @@
   min-height: 44px;
   color: var(--ink) !important;
 }
-.lp-lang {
-  flex: none;
+.lp-lang,
+.lp-account__btn,
+.lp-account .lp-account__link {
   min-height: 44px;
-  min-width: 44px;
   padding: 0 12px;
   font: 600 16px var(--font-ui);
   color: var(--ink);
   background: transparent;
   border: var(--lp-border);
   cursor: pointer;
+}
+.lp-lang {
+  flex: none;
+  min-width: 44px;
 }
 @media (min-width: 640px) {
   .lp-nav {
@@ -168,6 +172,94 @@
   }
   .lp-nav {
     margin-inline-end: auto;
+  }
+}
+
+/* ---------- account control ---------- */
+/* On phones it has a row of fixed height under the others, held while the session loads. It is taken out of
+   the flex row instead of wrapping it, so the logo, language button and CTA lay out as without it. */
+.lp-page--account .lp-header__inner {
+  position: relative;
+  padding-bottom: 62px; /* 8px padding + the 44px row + 10px gap */
+}
+.lp-account {
+  position: absolute;
+  inset-inline: var(--lp-gutter);
+  bottom: 8px;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+.lp-account__btn,
+.lp-account .lp-account__link {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  text-decoration: none;
+}
+@media (min-width: 640px) {
+  .lp-page--account .lp-header__inner {
+    padding-bottom: 8px;
+  }
+  .lp-account {
+    position: static;
+    flex: none;
+    min-width: 13rem; /* the widest state: Hebrew, signed in */
+  }
+}
+/* A failed sign-out is reported under the button, over the page, so the header keeps its height. */
+.lp-account__out {
+  position: relative;
+  display: flex;
+}
+.lp-account__error {
+  position: absolute;
+  top: calc(100% + 4px);
+  inset-inline-end: 0;
+  z-index: 1;
+  width: max-content;
+  max-width: min(16rem, 80vw);
+  padding: 6px 10px;
+  font: 600 14px var(--font-ui);
+  color: var(--ink);
+  background: var(--paper);
+  border: var(--lp-border);
+}
+/* The landing page also has the section links: one line does not fit them too until 880px. */
+@media (min-width: 640px) and (max-width: 879.98px) {
+  .lp-page--account.lp-page--home {
+    --lp-header-h: 130px; /* the section links on two lines */
+  }
+  .lp-page--account.lp-page--home .lp-header__inner {
+    padding-bottom: 62px;
+  }
+  .lp-page--home .lp-account {
+    position: absolute;
+    min-width: 0;
+  }
+}
+/* The height of this taller header, stated once: the jump margins below and the editor's first screen (author.css)
+   use it. Jumps (skip link, section anchors) and keyboard focus must land below the sticky header: a scroll margin
+   on what is under it, not root scroll padding, which also scrolls the page when the header takes focus. */
+.lp-page--account {
+  --lp-header-h: 116px;
+  --lp-header-clear: calc(var(--lp-header-h) + 8px);
+}
+.lp-page--account main,
+.lp-page--account main *,
+.lp-page--account footer * {
+  scroll-margin-top: var(--lp-header-clear);
+}
+@media (min-width: 640px) {
+  .lp-page--account {
+    --lp-header-h: 62px;
+  }
+}
+@media (min-width: 880px) {
+  .lp-page--account.lp-page--home {
+    --lp-header-h: 76px;
   }
 }
 
@@ -232,7 +324,6 @@
   max-width: var(--lp-max);
   margin-inline: auto;
   padding: var(--lp-section-gap) var(--lp-gutter) 0;
-  scroll-margin-top: 64px;
 }
 .lp-h2,
 .lp-title {
@@ -396,6 +487,16 @@
   border: var(--lp-border);
 }
 
+/* text for screen readers only: out of the layout (no flex gap), but not hidden from them */
+.lp-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* board picker */
 .lp-boards {
   display: grid;
@@ -406,7 +507,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex: 1 1 0;
   gap: 12px;
+  min-width: 0;
   min-height: 56px;
   padding: 12px 16px;
   color: var(--ink);
@@ -414,12 +517,95 @@
   background: var(--paper-light);
   border: var(--lp-border);
   box-shadow: var(--shadow-sm);
+  overflow-wrap: anywhere;
 }
 .lp-page .lp-board:hover {
   background: var(--sunshine);
 }
 .lp-board__size {
   color: var(--ink-soft);
+}
+
+/* a board card: the link and its heart side by side; the heart's prompt and messages take the line below */
+.lp-boardcard {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 8px;
+}
+.lp-boardcard .lp-board__size {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* ---------- likes ---------- */
+.lp-like {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0;
+  color: var(--ink);
+  background: var(--paper-light);
+  border: var(--lp-border);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+}
+.lp-like[aria-pressed='true'] {
+  color: var(--tomato-deep);
+}
+.lp-like:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.lp-page .lp-like__note {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 16px;
+}
+/* the sign-in label is long: let it wrap on a narrow card */
+.lp-page .lp-like__prompt .lp-cta {
+  white-space: normal;
+}
+.lp-page .lp-like__prompt .lp-link-btn {
+  color: var(--ink);
+}
+.lp-page .lp-like__failed {
+  margin-bottom: 16px;
+}
+
+/* rows of cards with a title, details and actions: the author's boards and clues, and /me */
+.lp-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.lp-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.lp-page .lp-row__title {
+  display: flex;
+  align-items: center;
+  flex: 1 1 220px;
+  min-width: 0;
+  min-height: 44px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.lp-badge {
+  padding: 2px 10px;
+  font-size: 14px;
+  font-weight: 700;
+  background: var(--paper);
+  border: var(--lp-border);
+}
+.lp-badge--on {
+  background: var(--sunshine);
 }
 
 /* board list (/play) and board (/b/:boardId) pages: same title spacing reasoning as the hero */
@@ -446,15 +632,22 @@
 .lp-intro .lp-h2 {
   margin-bottom: 24px;
 }
-.lp-published {
+/* a sunshine strip with a message and its buttons: after publishing, and the heart's sign-in prompt */
+.lp-published,
+.lp-like__prompt {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
-  margin-bottom: 32px;
   padding: 12px 16px;
   background: var(--sunshine);
   border: var(--lp-border);
+}
+.lp-published {
+  margin-bottom: 32px;
+}
+.lp-like__prompt {
+  row-gap: 8px;
 }
 
 /* faq */

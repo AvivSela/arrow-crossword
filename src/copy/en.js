@@ -8,6 +8,44 @@ const en = {
   skip: 'Skip to content',
   nav: { label: 'Main navigation', how: 'How to play', faq: 'FAQ', cta: 'Play now' },
   logo: { alt: GAME_NAME_EN },
+  account: {
+    label: 'Account',
+    signIn: 'Sign in with Google',
+    mine: 'My page',
+    signOut: 'Sign out',
+    signOutFailed: "We couldn't sign you out. Try again.",
+  },
+  me: {
+    title: 'My page',
+    prompt: 'Sign in to see your page.',
+    loading: 'Loading…',
+    published: {
+      title: 'Published',
+      loadError: "We couldn't load your boards.",
+      empty:
+        "You haven't published a board yet. Build a puzzle in the author area and publish it; anyone with the link can solve it.",
+      create: 'Go to the author area',
+      listed: 'Listed',
+      unlisted: 'Unlisted',
+      removed: 'Taken down',
+      edit: 'Open in editor',
+      editLabel: (title) => `Open in editor: ${title}`,
+      untitled: '(untitled)',
+    },
+    tabs: { label: 'Sections', liked: 'Liked' },
+    liked: {
+      empty: 'No liked boards yet. Press the heart next to a board to keep it here.',
+      browse: 'Browse puzzles',
+    },
+  },
+  likes: {
+    label: (title) => `Like ${title}`,
+    prompt: 'Sign in to keep the boards you like.',
+    close: 'Not now',
+    failed: "We couldn't save that. Try again.",
+    limit: "You've reached the limit of 500 liked boards.",
+    loadFailed: "We couldn't load your likes.",
+  },
   hero: {
     eyebrow: 'Hebrew arrow crosswords',
     title: 'Solve a crossword. Together.',
@@ -173,7 +211,7 @@ const en = {
       },
       {
         q: 'What happens to my data?',
-        a: 'Almost nothing is kept: a random name in your browser and the state of the board. Details on the {privacy} page.',
+        a: 'Almost nothing is kept: a random name in your browser and the state of the board. If you choose to sign in with Google (optional), your account details and the boards you liked are stored too. Details on the {privacy} page.',
         privacyLabel: 'privacy policy',
       },
       { q: 'I found a mistake in a clue', a: 'We would love to know: {email}.' },

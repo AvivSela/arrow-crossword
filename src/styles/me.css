@@ -1,0 +1,43 @@
+/* The personal page (/me), on top of the site frame (landing.css). Loaded with the lazy page chunk and kept
+   afterwards, so every selector starts from a .me- class. */
+
+.me-tabs__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 24px;
+  border-bottom: var(--lp-border);
+}
+.me-tabs__tab {
+  min-height: 48px;
+  padding: 8px 20px;
+  font: 700 18px var(--font-ui);
+  color: var(--ink);
+  background: var(--paper-light);
+  border: var(--lp-border);
+  border-bottom: 0;
+  cursor: pointer;
+}
+.me-tabs__tab[aria-selected='true'] {
+  color: var(--paper-light);
+  background: var(--navy);
+}
+/* the colours above are replaced there */
+@media (forced-colors: active) {
+  .me-tabs__tab[aria-selected='true'] {
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 6px;
+  }
+}
+.me-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 800px;
+}
+.me-row__edit {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}

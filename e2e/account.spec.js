@@ -1,0 +1,477 @@
+// The optional sign-in control in the header of the public and author pages. The game page has none.
+
+import { test, expect } from '@playwright/test'
+import {
+  CORS,
+  fakeSession,
+  fakeSignIn,
+  stubSupabase,
+  TEST_PROFILE,
+  TEST_USER,
+  authorizeUrl,
+  storageKey,
+} from './helpers/auth.js'
+import { expectAccessible, setLang } from './helpers/a11y.js'
+import { SID, stubSolver } from './helpers/solver.js'
+import { PORT } from './env.js'
+
+const PAGES = ['/', '/play', '/b/b1']
+const ORIGIN = `http://localhost:${PORT}`
+const GAME = `/b/b1/s/${SID}`
+const TEXT = {
+  he: { signIn: 'התחברות עם Google', mine: 'האזור שלי', signOut: 'התנתקות', switchTo: 'English' },
+  en: { signIn: 'Sign in with Google', mine: 'My page', signOut: 'Sign out', switchTo: 'עברית' },
+}
+
+const stubBoards = (page, count = 1) => {
+  const body = Array.from({ length: count }, (_, i) => ({ id: `b${i + 1}`, title: 'לוח', rows: 4, cols: 4 }))
+  return stubSupabase(page, { list: () => ({ body }) })
+}
+
+const fontsReady = (page) => page.evaluate(() => document.fonts.ready.then(() => {})) // eslint-disable-line no-undef
+
+// The board data is on screen too.
+const expectBoardShown = (page) =>
+  expect(page.getByRole('main').getByText('לוח', { exact: true }).first()).toBeVisible()
+
+function controls(page, lang = 'en') {
+  const banner = page.getByRole('banner')
+  const t = TEXT[lang]
+  return {
+    banner,
+    signIn: banner.getByRole('button', { name: t.signIn }),
+    mine: banner.getByRole('link', { name: t.mine }),
+    signOut: banner.getByRole('button', { name: t.signOut }),
+    toggle: banner.getByRole('button', { name: t.switchTo }),
+  }
+}
+
+async function expectSignedOut(page, lang) {
+  const c = controls(page, lang)
+  await expect(c.signIn).toBeVisible()
+  await expect(c.mine).toHaveCount(0)
+  await expect(c.signOut).toHaveCount(0)
+}
+
+async function expectSignedIn(page, lang) {
+  const c = controls(page, lang)
+  await expect(c.mine).toHaveAttribute('href', '/me')
+  await expect(c.signOut).toBeVisible()
+  await expect(c.signIn).toHaveCount(0)
+}
+
+// A page with the board list stubbed, in this language and sign-in state, once the header shows that state.
+async function openAs(page, path, lang, signedIn) {
+  await setLang(page, lang)
+  if (signedIn) await fakeSignIn(page)
+  await stubBoards(page)
+  await page.goto(path)
+  await (signedIn ? expectSignedIn(page, lang) : expectSignedOut(page, lang))
+}
+
+// What is wrong with the header row(s) right now: items outside the viewport or the header's padding, or on top
+// of each other. Items are measured, not their flex boxes: a squeezed logo box lets the mark stick out of it.
+const headerProblems = (page) =>
+  page.evaluate(async () => {
+    /* eslint-disable no-undef -- the callback runs in the browser */
+    // A resized viewport has been laid out once a frame has been drawn.
+    await new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn)))
+    const inner = document.querySelector('.lp-header__inner')
+    const style = getComputedStyle(inner)
+    const box = inner.getBoundingClientRect()
+    const left = Math.max(0, box.left + parseFloat(style.paddingLeft))
+    const right = Math.min(document.documentElement.clientWidth, box.right - parseFloat(style.paddingRight))
+    const items = [
+      ...inner.querySelectorAll('.lp-logo__mark, .lp-logo__name, .lp-nav__link, .lp-lang, .lp-account > *, .lp-cta'),
+    ]
+      .map((el) => ({ name: `${el.className} "${el.textContent}"`, r: el.getBoundingClientRect() }))
+      .filter(({ r }) => r.width > 0 && r.height > 0)
+    const problems = []
+    items.forEach((a, i) => {
+      if (a.r.left < left - 1 || a.r.right > right + 1) problems.push(`outside: ${a.name}`)
+      for (const b of items.slice(i + 1)) {
+        const x = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left)
+        const y = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top)
+        if (x > 1 && y > 1) problems.push(`overlap: ${a.name} / ${b.name}`)
+      }
+    })
+    return problems
+    /* eslint-enable no-undef */
+  })
+
+// Every test sets up its own page, so the many cases here need not run one after another.
+test.describe.configure({ mode: 'parallel' })
+
+test.beforeEach(({ page }) => setLang(page, 'en'))
+
+for (const path of PAGES) {
+  test(`signed out: ${path} offers sign-in in the header`, async ({ page }) => {
+    await stubBoards(page)
+    await page.goto(path)
+    await expectSignedOut(page)
+  })
+
+  test(`signed in: ${path} links to /me and offers sign-out, without the email, name or photo`, async ({ page }) => {
+    await fakeSignIn(page)
+    await stubBoards(page)
+    await page.goto(path)
+    await expectSignedIn(page)
+    const html = await page.content()
+    for (const secret of [TEST_USER.email, TEST_PROFILE.full_name, TEST_PROFILE.avatar_url]) {
+      expect(html).not.toContain(secret)
+    }
+  })
+}
+
+test('an anonymous session counts as signed out', async ({ page }) => {
+  await fakeSignIn(page, { anonymous: true })
+  await stubBoards(page)
+  await page.goto('/play')
+  await expectSignedOut(page)
+})
+
+test('sign-out updates the header without a reload', async ({ page }) => {
+  await fakeSignIn(page)
+  await stubBoards(page)
+  await page.goto('/play')
+  // eslint-disable-next-line no-undef -- the callback runs in the browser
+  await page.evaluate(() => (window.__marker = 1))
+  await controls(page).signOut.click()
+  await expectSignedOut(page)
+  // eslint-disable-next-line no-undef -- the callback runs in the browser
+  expect(await page.evaluate(() => window.__marker)).toBe(1)
+  await expect(page).toHaveURL(`${ORIGIN}/play`)
+})
+
+for (const [from, expected] of [
+  ['/', '/'],
+  ['/play', '/play'],
+  ['/b/b1', '/b/b1'],
+  ['/play?error=x#boards', '/play'],
+]) {
+  test(`sign-in from ${from} asks to return to ${expected}`, async ({ page }) => {
+    await stubBoards(page)
+    await page.goto(from)
+    const url = await authorizeUrl(page, controls(page).signIn)
+    expect(url.searchParams.get('provider')).toBe('google')
+    expect(url.searchParams.get('redirect_to')).toBe(ORIGIN + expected)
+  })
+}
+
+for (const path of ['/author', '/author/clues']) {
+  test(`sign-in from the ${path} prompt still returns to ${path}`, async ({ page }) => {
+    await stubBoards(page)
+    await page.goto(path)
+    const url = await authorizeUrl(page, page.getByRole('main').getByRole('button', { name: TEXT.en.signIn }))
+    expect(url.searchParams.get('redirect_to')).toBe(ORIGIN + path)
+  })
+}
+
+for (const lang of ['he', 'en']) {
+  for (const path of ['/', '/play']) {
+    for (const [width, outcome] of [320, 640, 1280].flatMap((w) => ['in', 'out'].map((o) => [w, o]))) {
+      test(`no layout shift while the session loads, then signed ${outcome}: ${path} (${lang}, ${width}px)`, async ({
+        page,
+      }) => {
+        await setLang(page, lang)
+        await page.setViewportSize({ width, height: 800 })
+        await fakeSignIn(page, { expired: true })
+        await stubBoards(page)
+        let release
+        const released = new Promise((resolve) => (release = resolve))
+        let held
+        const asked = new Promise((resolve) => (held = resolve))
+        await page.route('**/auth/v1/token*', async (route) => {
+          if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS })
+          held()
+          await released
+          // A refused refresh token ends the session.
+          const refused = { code: 'refresh_token_not_found', message: 'Invalid Refresh Token' }
+          await route.fulfill({
+            status: outcome === 'in' ? 200 : 400,
+            headers: { ...CORS, 'content-type': 'application/json' },
+            body: JSON.stringify(outcome === 'in' ? fakeSession() : refused),
+          })
+        })
+        await page.goto(path)
+        await asked
+        const c = controls(page, lang)
+        await expect(c.toggle).toBeVisible()
+        await expect(c.signIn).toHaveCount(0)
+        await expect(c.mine).toHaveCount(0)
+        await expect(c.signOut).toHaveCount(0)
+        const measure = async () => {
+          await fontsReady(page)
+          return { banner: await c.banner.boundingBox(), toggle: await c.toggle.boundingBox() }
+        }
+        const before = await measure()
+        release()
+        await expect(outcome === 'in' ? c.mine : c.signIn).toBeVisible()
+        const after = await measure()
+        expect(Math.abs(after.banner.height - before.banner.height)).toBeLessThanOrEqual(1)
+        for (const side of ['x', 'y', 'width', 'height']) {
+          expect(Math.abs(after.toggle[side] - before.toggle[side]), side).toBeLessThanOrEqual(1)
+        }
+      })
+    }
+  }
+
+  for (const signedIn of [false, true]) {
+    for (const path of PAGES) {
+      test(`320px and axe: ${path} (${lang}, signed ${signedIn ? 'in' : 'out'})`, async ({ page }) => {
+        await openAs(page, path, lang, signedIn)
+        await expectBoardShown(page)
+        await expectAccessible(page)
+      })
+    }
+  }
+}
+
+// The control has its own row on phones, and on the landing page (which also has the section links) up to 880px.
+for (const lang of ['he', 'en']) {
+  for (const signedIn of [false, true]) {
+    for (const path of [...PAGES, '/author']) {
+      test(`header items fit: ${path} (${lang}, signed ${signedIn ? 'in' : 'out'})`, async ({ page }) => {
+        await openAs(page, path, lang, signedIn)
+        const c = controls(page, lang)
+        for (const width of [320, 639, 640, 879, 880]) {
+          await page.setViewportSize({ width, height: 800 })
+          await fontsReady(page)
+          expect(await headerProblems(page), `${width}px`).toEqual([])
+          const toggle = await c.toggle.boundingBox()
+          const control = await (signedIn ? c.signOut : c.signIn).boundingBox()
+          const ownRow = width < 640 || (path === '/' && width < 880)
+          expect(control.y >= toggle.y + toggle.height, `own row at ${width}px`).toBe(ownRow)
+        }
+      })
+    }
+  }
+}
+
+// A browser without :has() drops those rules; the header must still lay out.
+for (const path of ['/', '/play']) {
+  test(`the header layout does not depend on :has(): ${path}`, async ({ page }) => {
+    await fakeSignIn(page)
+    await stubBoards(page)
+    await page.goto(path)
+    await expectSignedIn(page)
+    await page.evaluate(() => {
+      /* eslint-disable no-undef -- the callback runs in the browser */
+      const strip = (list) => {
+        for (let i = list.cssRules.length - 1; i >= 0; i--) {
+          const rule = list.cssRules[i]
+          if (rule.selectorText?.includes(':has(')) list.deleteRule(i)
+          else if (rule.cssRules) strip(rule)
+        }
+      }
+      for (const sheet of document.styleSheets) strip(sheet)
+      /* eslint-enable no-undef */
+    })
+    for (const width of [320, 640, 879, 880]) {
+      await page.setViewportSize({ width, height: 800 })
+      expect(await headerProblems(page), `${width}px`).toEqual([])
+    }
+  })
+}
+
+const headerBottom = (page) => page.locator('.lp-header').evaluate((el) => el.getBoundingClientRect().bottom)
+
+// The target is on screen and not under the sticky header.
+async function expectBelowHeader(page, target) {
+  await expect(async () => {
+    const box = await target.boundingBox()
+    expect(box.y).toBeGreaterThanOrEqual(await headerBottom(page))
+    expect(box.y).toBeLessThan(page.viewportSize().height / 2)
+  }).toPass({ timeout: 3000 })
+}
+
+test.describe('the sticky header does not cover what the page jumps to', () => {
+  // No smooth scrolling to wait for.
+  test.beforeEach(({ page }) => page.emulateMedia({ reducedMotion: 'reduce' }))
+
+  for (const lang of ['he', 'en']) {
+    for (const path of PAGES) {
+      test(`skip link: ${path} (${lang}, 320px)`, async ({ page }) => {
+        await setLang(page, lang)
+        await page.setViewportSize({ width: 320, height: 640 })
+        await stubBoards(page)
+        await page.goto(path)
+        await expectSignedOut(page, lang)
+        await expectBoardShown(page)
+        await page.keyboard.press('Tab')
+        await page.keyboard.press('Enter')
+        await expect(page).toHaveURL(/#main$/)
+        await expectBelowHeader(page, page.locator('main .lp-eyebrow').first())
+      })
+    }
+
+    for (const width of [320, 640, 879, 880]) {
+      test(`section anchors on / (${lang}, ${width}px)`, async ({ page }) => {
+        await setLang(page, lang)
+        await page.setViewportSize({ width, height: 700 })
+        await stubBoards(page)
+        await page.goto('/')
+        await expectSignedOut(page, lang)
+        await expectBoardShown(page)
+        await fontsReady(page)
+        for (const id of ['how', 'faq']) {
+          // eslint-disable-next-line no-undef -- the callback runs in the browser
+          await page.evaluate((hash) => (location.hash = hash), id)
+          await expectBelowHeader(page, page.locator(`#${id} h2`))
+        }
+      })
+    }
+  }
+
+  test('Shift+Tab never puts the focused element under the header (320px)', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 })
+    await stubBoards(page, 12)
+    await page.goto('/play')
+    await expectSignedOut(page)
+    await page.getByRole('contentinfo').getByRole('link').last().focus()
+    const covered = []
+    let inHeader = false
+    for (let i = 0; i < 40 && !inHeader; i++) {
+      await page.keyboard.press('Shift+Tab')
+      const at = await page.evaluate(() => {
+        /* eslint-disable no-undef -- the callback runs in the browser */
+        const el = document.activeElement
+        const header = document.querySelector('.lp-header')
+        const top = el.getBoundingClientRect().top
+        return {
+          inHeader: header.contains(el),
+          top,
+          under: header.getBoundingClientRect().bottom,
+          text: el.textContent,
+        }
+        /* eslint-enable no-undef */
+      })
+      inHeader = at.inHeader
+      if (!inHeader && at.top < at.under) covered.push(`${at.text} at ${Math.round(at.top)}`)
+    }
+    expect(inHeader).toBe(true)
+    expect(covered).toEqual([])
+  })
+
+  test('focusing the header controls does not scroll the page (320px)', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 })
+    await stubBoards(page, 12)
+    await page.goto('/play')
+    await expectSignedOut(page)
+    await expect(page.getByRole('main').getByText('לוח', { exact: true })).toHaveCount(12)
+    // eslint-disable-next-line no-undef -- the callback runs in the browser
+    const scrollY = () => page.evaluate(() => window.scrollY)
+    // eslint-disable-next-line no-undef -- the callback runs in the browser
+    await page.evaluate(() => window.scrollTo(0, 400))
+    const c = controls(page)
+    await c.toggle.focus()
+    expect(await scrollY()).toBe(400)
+    await page.keyboard.press('Tab')
+    await expect(c.signIn).toBeFocused()
+    expect(await scrollY()).toBe(400)
+    await page.keyboard.press('Shift+Tab')
+    await page.keyboard.press('Shift+Tab')
+    expect(await scrollY()).toBe(400)
+  })
+})
+
+for (const path of ['/privacy', GAME, '/author/local']) {
+  test(`no room is kept for the header where it has no account control or scrolls away: ${path}`, async ({ page }) => {
+    await fakeSignIn(page)
+    await stubSolver(page)
+    await page.goto(path)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect(page.locator('html')).toHaveCSS('scroll-padding-top', 'auto')
+    await expect(page.locator('main')).toHaveCSS('scroll-margin-top', '0px')
+  })
+}
+
+for (const [width, height] of [
+  [320, 3000],
+  [1280, 1500],
+]) {
+  test(`the editor fills exactly the first screen under its header (${width}px)`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await fakeSignIn(page)
+    await stubBoards(page)
+    await page.goto('/author/local')
+    await expectSignedIn(page)
+    await expect(page.getByRole('grid')).toBeVisible()
+    const editor = await page.locator('.au-editor').boundingBox()
+    expect(Math.abs(editor.y + editor.height - height)).toBeLessThanOrEqual(1)
+  })
+}
+
+test('sign-out from the header moves focus to the sign-in button', async ({ page }) => {
+  await fakeSignIn(page)
+  await stubBoards(page)
+  await page.goto('/play')
+  await controls(page).signOut.focus()
+  await page.keyboard.press('Enter')
+  await expect(controls(page).signIn).toBeFocused()
+})
+
+test('a signed-out load does not take focus', async ({ page }) => {
+  await stubBoards(page)
+  await page.goto('/play')
+  await expectSignedOut(page)
+  await expect(page.locator('body')).toBeFocused()
+})
+
+test('a session that ends in another tab does not take focus', async ({ page, context }) => {
+  await fakeSignIn(page)
+  await stubBoards(page)
+  await page.goto('/play')
+  // Focus is on the button that is about to disappear, but it was not pressed.
+  await controls(page).signOut.focus()
+  const other = await context.newPage()
+  await setLang(other, 'en')
+  await stubBoards(other)
+  await other.goto('/play')
+  await controls(other).signOut.click()
+  await expectSignedOut(page)
+  await expect(page.locator('body')).toBeFocused()
+})
+
+for (const signedIn of [false, true]) {
+  test(`the game page has no sign-in UI (signed ${signedIn ? 'in' : 'out'})`, async ({ page }) => {
+    if (signedIn) await fakeSignIn(page)
+    await stubSolver(page)
+    await page.goto(GAME)
+    await expect(page.getByRole('button', { name: 'כוכב יום' })).toBeVisible()
+    await expect(page.getByRole('button', { name: TEXT.en.signIn })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: TEXT.en.signOut })).toHaveCount(0)
+    await expect(page.locator('a[href="/me"]')).toHaveCount(0)
+  })
+}
+
+test('a signed-in player can type', async ({ page }) => {
+  await fakeSignIn(page)
+  await stubSolver(page)
+  await page.goto(GAME)
+  await page.getByRole('button', { name: 'כוכב יום' }).click()
+  const write = page.waitForRequest((r) => r.url().includes('/rpc/set_cell') && r.method() === 'POST')
+  await page.keyboard.type('ש')
+  const headers = await (await write).allHeaders()
+  expect(headers.authorization).toBe(`Bearer ${fakeSession().access_token}`)
+  await expect(page.locator('.sv-letter')).toHaveText('ש')
+})
+
+test('a sign-out that fails keeps the session and says so', async ({ page }) => {
+  test.slow() // supabase-js retries the refresh for about half a minute before giving up
+  await fakeSignIn(page)
+  await stubBoards(page)
+  await page.goto('/play')
+  await expectSignedIn(page)
+  // The token has expired since the page loaded, and the network is gone.
+  await page.route('**/auth/v1/token*', (route) => route.abort())
+  await page.evaluate(
+    ([key, value]) => localStorage.setItem(key, value),
+    [storageKey, JSON.stringify(fakeSession({ expired: true }))]
+  )
+  await controls(page).signOut.click()
+  await expect(page.getByRole('banner').getByRole('alert')).toHaveText("We couldn't sign you out. Try again.", {
+    timeout: 60_000,
+  })
+  await expectSignedIn(page)
+})

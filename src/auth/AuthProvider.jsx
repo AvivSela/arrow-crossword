@@ -32,7 +32,8 @@ export function AuthProvider({ children }) {
       signIn: () =>
         supabase.auth.signInWithOAuth({
           provider: 'google',
-          options: { redirectTo: window.location.origin + '/author' },
+          // Back to the page sign-in started from. Path only, so an old ?error= or ?code= is not carried along.
+          options: { redirectTo: window.location.origin + window.location.pathname },
         }),
       signOut: () => supabase.auth.signOut(),
     }),

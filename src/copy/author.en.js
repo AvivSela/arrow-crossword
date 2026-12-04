@@ -1,4 +1,5 @@
 // English copy for the author area (/author/*); same shape as author.he.js.
+import site from './en'
 import { MAX_ANSWER_LENGTH, MAX_CLUE_LENGTH } from '../clueBankRules'
 
 const en = {
@@ -31,7 +32,8 @@ const en = {
     confirmDelete: 'Delete this draft?',
     fork: 'Fork',
     localEditor: 'Local editor',
-    signOut: 'Sign out',
+    signOut: site.account.signOut,
+    signOutFailed: site.account.signOutFailed,
   },
   clues: {
     loadError: "Couldn't load your clues.",
@@ -139,7 +141,7 @@ const en = {
     sqlCopied: 'SQL copied',
     copyBlocked: 'Copy blocked by the browser: select the text below and copy it',
   },
-  signIn: { prompt: 'Sign in to author boards.', button: 'Sign in with Google' },
+  signIn: { prompt: 'Sign in to author boards.', button: site.account.signIn },
 }
 
 export default en

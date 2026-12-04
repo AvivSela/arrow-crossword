@@ -1,8 +1,5 @@
-const CORS = {
-  'access-control-allow-origin': '*',
-  'access-control-allow-headers': '*',
-  'access-control-allow-methods': '*',
-}
+import { CORS } from './auth.js'
+
 // The first cell holds the clue.
 const open = { role: 'open' }
 export const SID = '11111111-1111-4111-8111-111111111111'

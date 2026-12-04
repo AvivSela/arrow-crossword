@@ -37,6 +37,10 @@ Future features, consolidated from the design docs. Not in build order unless no
 - Session expiry: about 90 days idle, soft expiry first (session doc, Later #4)
 - Hardening: close session enumeration with a `get_session` RPC plus Realtime Broadcast (session doc, Later #5)
 
+## Accounts
+
+- Show a message when Google sign-in returns with `?error=` (sign-up turned off, or sign-in cancelled); today nothing is shown.
+
 ## Authoring and data model
 
 - Authoring UI for the clue bank (needs an auth system first; see `supabase/migrations/0001_create_clue_bank.sql`)

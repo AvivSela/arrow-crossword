@@ -1,7 +1,8 @@
 import { Link, useMatch } from 'react-router-dom'
 import Placeholder from './Placeholder'
+import AccountControl from './AccountControl'
 
-export default function Header({ t, home, cta, onToggleLang }) {
+export default function Header({ t, home, cta, account, onToggleLang }) {
   // No "Play now" button on the page it leads to, during a game or while authoring (cta is false).
   const onPlay = useMatch('/play')
   return (
@@ -28,6 +29,7 @@ export default function Header({ t, home, cta, onToggleLang }) {
         <button type="button" className="lp-lang" onClick={onToggleLang} lang={t.dir === 'rtl' ? 'en' : 'he'}>
           {t.switchTo}
         </button>
+        {account && <AccountControl t={t} />}
         {cta && !onPlay && (
           <Link to="/play" className="lp-cta lp-cta--sm">
             {t.nav.cta}

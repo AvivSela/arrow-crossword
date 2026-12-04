@@ -93,7 +93,7 @@ Tone **[ASSUMPTION]**: warm, a little wry, newspaper-supplement voice; second pe
 | אפשר לשחק בטלפון? | כן, זה אתר שעובד בדפדפן, גם בנייד. אין אפליקציה להורדה. |
 | האם ההתקדמות נשמרת? | כן, הלוח של הפגישה נשמר בשרת. חוזרים לאותו קישור וממשיכים. **[ASSUMPTION: no expiry in code; confirm]** |
 | מה זה מצב עיפרון? | אותיות באפור שאפשר לשנות בקלות. כשבטוחים, כותבים בדיו. לוח נחשב פתור רק לפי אותיות הדיו. |
-| מה קורה עם המידע שלי? | כמעט כלום נשמר: שם אקראי בדפדפן ומצב הלוח. פרטים בעמוד [מדיניות הפרטיות](/privacy). |
+| מה קורה עם המידע שלי? | כמעט כלום נשמר: שם אקראי בדפדפן ומצב הלוח. אם בוחרים להתחבר עם Google (לא חובה), נשמרים גם פרטי החשבון והלוחות שאהבתם. פרטים בעמוד [מדיניות הפרטיות](/privacy). |
 | מצאתי טעות בהגדרה | נשמח לדעת: {{CONTACT_EMAIL}}. |
 
 English FAQ: provide the same ten questions translated one-to-one (Do I need to sign up? / How much does it cost? / How do I invite friends? / How many people can solve together? / How is it different from a regular crossword? / Can I play on my phone? / Is my progress saved? / What is pencil mode? / What happens to my data? / I found a mistake in a clue). The answer text follows the Hebrew row by row.

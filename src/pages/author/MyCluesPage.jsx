@@ -168,7 +168,7 @@ function ClueRow({ row, onChanged, onArchived }) {
   }
 
   return (
-    <li className="lp-card au-row">
+    <li className="lp-card lp-row">
       {editing ? (
         <input
           value={text}
@@ -241,7 +241,7 @@ export default function MyCluesPage() {
         ) : shown.length === 0 ? (
           <p>{a.clues.noMatch}</p>
         ) : (
-          <ul className="au-list">
+          <ul className="lp-list">
             {shown.map((r) => (
               <ClueRow
                 key={r.id}
