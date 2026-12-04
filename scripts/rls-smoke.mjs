@@ -94,4 +94,25 @@ if (pub.error?.code === 'PGRST202') {
   )
 }
 
+// 5. the admin functions must be denied to anon once 0015 is deployed; SKIP while they are missing.
+// The ids match no board, so nothing changes even if a call wrongly got through.
+for (const [name, args] of [
+  ['admin_boards', {}],
+  [
+    'admin_moderate',
+    { p_board_id: 'rls-smoke-probe', p_action: 'unlist', p_seen_updated_at: new Date().toISOString() },
+  ],
+]) {
+  const res = await supabase.rpc(name, args)
+  if (res.error?.code === 'PGRST202') {
+    console.log(`SKIP ${name} (not deployed)`)
+  } else {
+    report(
+      res.error?.code === '42501',
+      `${name} rejected for anon`,
+      res.error ? `${res.error.code}: ${res.error.message}` : 'call succeeded'
+    )
+  }
+}
+
 process.exit(failed ? 1 : 0)
