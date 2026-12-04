@@ -6,7 +6,7 @@ export default function BoardPicker({ t }) {
       <h2 id="picker-title" className="lp-h2">
         {t.picker.title}
       </h2>
-      <BoardList p={t.picker} />
+      <BoardList t={t} />
     </section>
   )
 }

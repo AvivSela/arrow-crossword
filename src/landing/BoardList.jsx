@@ -1,28 +1,31 @@
-import { Link } from 'react-router-dom'
 import { useListedBoards } from '../useListedBoards'
+import { useLikes } from '../useLikes'
+import BoardCard from './BoardCard'
 import LoadFailed from './LoadFailed'
 
-// The listed boards as cards, with the loading, empty and error states. p is the `picker` copy.
+// The listed boards as cards, with the loading, empty and error states. t is the site copy.
 // Shared by the landing page picker and the /play page.
-export default function BoardList({ p }) {
+export default function BoardList({ t }) {
+  const p = t.picker
   const { boards, failed } = useListedBoards()
+  const likes = useLikes()
 
   if (failed) return <LoadFailed message={p.error} retry={p.retry} />
   if (!boards) return <p role="status">{p.loading}</p>
   if (boards.length === 0) return <p>{p.empty}</p>
 
   return (
-    <ul className="lp-boards">
-      {boards.map((b) => (
-        <li key={b.id}>
-          <Link to={`/b/${b.id}`} className="lp-board">
-            <span>{b.title}</span>
-            <bdi className="lp-board__size">
-              {b.rows}×{b.cols}
-            </bdi>
-          </Link>
-        </li>
-      ))}
-    </ul>
+    <>
+      {likes.loadFailed && (
+        <p role="alert" className="lp-like__failed">
+          {t.likes.loadFailed}
+        </p>
+      )}
+      <ul className="lp-boards">
+        {boards.map((b) => (
+          <BoardCard key={b.id} t={t} likes={likes} board={b} />
+        ))}
+      </ul>
+    </>
   )
 }

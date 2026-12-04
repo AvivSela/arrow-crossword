@@ -26,6 +26,19 @@ const en = {
       editLabel: (title) => `Open in editor: ${title}`,
       untitled: '(untitled)',
     },
+    tabs: { label: 'Sections', liked: 'Liked' },
+    liked: {
+      empty: 'No liked boards yet. Press the heart next to a board to keep it here.',
+      browse: 'Browse puzzles',
+    },
+  },
+  likes: {
+    label: (title) => `Like ${title}`,
+    prompt: 'Sign in to keep the boards you like.',
+    close: 'Not now',
+    failed: "We couldn't save that. Try again.",
+    limit: "You've reached the limit of 500 liked boards.",
+    loadFailed: "We couldn't load your likes.",
   },
   hero: {
     eyebrow: 'Hebrew arrow crosswords',

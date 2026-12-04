@@ -6,7 +6,9 @@ import { useAuth } from '../../auth/useAuth'
 import PageLoading from '../../landing/PageLoading'
 import PageMessage from '../../landing/PageMessage'
 import SiteShell from '../../landing/SiteShell'
+import LikedTab from './LikedTab'
 import PublishedTab from './PublishedTab'
+import Tabs from './Tabs'
 import '../../styles/me.css'
 
 export default function MePage() {
@@ -32,7 +34,18 @@ function Me({ t }) {
   return (
     <section className="lp-intro lp-section">
       <h1 className="lp-title lp-title--block">{t.me.title}</h1>
-      <PublishedTab key={user.id} t={t} userId={user.id} />
+      <Tabs
+        label={t.me.tabs.label}
+        dir={t.dir}
+        tabs={[
+          { id: 'liked', name: t.me.tabs.liked, render: () => <LikedTab key={user.id} t={t} /> },
+          {
+            id: 'published',
+            name: t.me.published.title,
+            render: () => <PublishedTab key={user.id} t={t} userId={user.id} />,
+          },
+        ]}
+      />
     </section>
   )
 }

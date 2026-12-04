@@ -11,7 +11,7 @@ export default function HomePage() {
           <h1 id="play-title" className="lp-title lp-title--block">
             {t.picker.title}
           </h1>
-          <BoardList p={t.picker} />
+          <BoardList t={t} />
         </section>
       )}
     </SiteShell>

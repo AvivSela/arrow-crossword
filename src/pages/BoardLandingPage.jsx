@@ -3,7 +3,24 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../supabaseClient'
 import SiteShell from '../landing/SiteShell'
 import PageMessage from '../landing/PageMessage'
+import LikeButton from '../components/LikeButton'
 import { useStartSession } from '../sessions'
+import { useLikes } from '../useLikes'
+
+// The heart among the board's actions. Mounted only once the board is shown.
+function BoardHeart({ t, board }) {
+  const likes = useLikes()
+  return (
+    <>
+      <LikeButton t={t} likes={likes} boardId={board.id} title={board.title} />
+      {likes.loadFailed && (
+        <p role="alert" className="lp-like__note">
+          {t.likes.loadFailed}
+        </p>
+      )}
+    </>
+  )
+}
 
 // Keyed on boardId so a different board remounts in the loading state.
 export default function BoardLandingPage() {
@@ -105,6 +122,7 @@ function Landing({ boardId }) {
                   {starting ? p.starting : p.start}
                 </button>
                 {back}
+                <BoardHeart t={t} board={board} />
               </div>
               {startFailed && (
                 <p role="alert" className="lp-note">

@@ -495,6 +495,78 @@
   color: var(--ink-soft);
 }
 
+/* a board card: the link and its heart side by side; the heart's prompt and messages take the line below */
+.lp-boardcard {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 8px;
+}
+.lp-page .lp-boardcard .lp-board {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lp-boardcard .lp-board__size {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* ---------- likes ---------- */
+.lp-like {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0;
+  color: var(--ink);
+  background: var(--paper-light);
+  border: var(--lp-border);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+}
+.lp-like[aria-pressed='true'] {
+  color: var(--tomato-deep);
+}
+.lp-like:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.lp-page .lp-like__note {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 16px;
+}
+/* the status region while it has nothing to say: out of the layout (no flex gap), but not hidden from readers */
+.lp-like__idle {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.lp-like__prompt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 16px;
+  background: var(--sunshine);
+  border: var(--lp-border);
+}
+/* the sign-in label is long: let it wrap on a narrow card */
+.lp-page .lp-like__prompt .lp-cta {
+  white-space: normal;
+}
+.lp-page .lp-like__prompt .lp-link-btn {
+  color: var(--ink);
+}
+.lp-page .lp-like__failed {
+  margin-bottom: 16px;
+}
+
 /* rows of cards with a title, details and actions: the author's boards and clues, and /me */
 .lp-list {
   display: flex;

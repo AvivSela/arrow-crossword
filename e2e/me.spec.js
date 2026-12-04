@@ -1,7 +1,7 @@
-// The personal page (/me): the sign-in prompt, the Published tab, and the public board list it relies on.
+// The personal page (/me): the sign-in prompt, the Published tab (the Liked tab is in likes.spec.js), and the public board list it relies on.
 
 import { test, expect } from '@playwright/test'
-import { authorizeUrl, fakeSession, fakeSignIn, storageKey, stubSupabase, TEST_USER } from './helpers/auth.js'
+import { authorizeUrl, fakeSession, fakeSignIn, signInElsewhere, stubSupabase, TEST_USER } from './helpers/auth.js'
 import { expectAccessible, setLang } from './helpers/a11y.js'
 import { PORT } from './env.js'
 
@@ -10,6 +10,7 @@ const ORIGIN = `http://localhost:${PORT}`
 const TEXT = {
   he: {
     prompt: 'כדי לראות את האזור האישי צריך להתחבר.',
+    published: 'לוחות שפרסמתי',
     empty: 'עוד לא פרסמתם לוחות. אפשר לבנות תשבץ באזור המחברים ולפרסם אותו, וכל מי שיקבל את הקישור יוכל לפתור.',
   },
   en: {
@@ -28,12 +29,15 @@ const BOARDS = [
   board('r1', 'Removed puzzle', 'removed', true),
 ]
 
-const heading = (page, level = 1) => page.getByRole('heading', { level })
+const heading = (page) => page.getByRole('heading', { level: 1 })
+// The Liked tab is selected first; these cases are about the other one.
+const openPublished = (page, lang = 'en') => page.getByRole('tab', { name: TEXT[lang].published, exact: true }).click()
 
-async function openSignedIn(page, list = () => ({ body: BOARDS })) {
+async function openSignedIn(page, list = () => ({ body: BOARDS }), lang = 'en') {
   await fakeSignIn(page)
-  const seen = await stubSupabase(page, { list })
+  const seen = await stubSupabase(page, { list, likes: { GET: () => ({ body: [] }) } })
   await page.goto('/me')
+  await openPublished(page, lang)
   return seen
 }
 
@@ -77,11 +81,11 @@ test('signed in: own published and removed boards, each with its mark and links'
   const seen = await openSignedIn(page)
   const main = page.getByRole('main')
   await expect(heading(page)).toHaveText(TEXT.en.title)
-  await expect(heading(page, 2)).toHaveText(TEXT.en.published)
+  await expect(page.getByRole('tab', { selected: true })).toHaveText(TEXT.en.published)
   const rows = main.getByRole('listitem')
   await expect(rows).toHaveCount(3)
 
-  const params = new URL(seen.find((r) => r.method === 'GET').url).searchParams
+  const params = new URL(seen.find((r) => r.method === 'GET' && !r.table).url).searchParams
   expect(params.get('owner_id')).toBe(`eq.${TEST_USER.id}`)
   expect(params.get('status')).toBe('in.(published,removed)')
   expect(params.get('order')).toBe('published_at.desc')
@@ -121,6 +125,8 @@ test('a load error is announced and offers a retry', async ({ page }) => {
   await expect(page.getByRole('alert')).toContainText("We couldn't load your boards.")
   failing = false
   await page.getByRole('button', { name: 'Try again' }).click()
+  // Retrying reloads the page, which starts on the first tab again.
+  await openPublished(page)
   await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(3)
 })
 
@@ -131,19 +137,6 @@ test('signing out from the header on /me replaces the boards with the prompt', a
   await expectSignedOutView(page)
   for (const b of BOARDS) await expect(page.getByText(b.title)).toHaveCount(0)
 })
-
-// What supabase-js does in this tab when another one signs in as someone else: the new session is in storage and
-// is broadcast on a channel named after the storage key. There is no signed-out state in between.
-const signInElsewhere = (page, session) =>
-  page.evaluate(
-    ([key, value]) => {
-      /* eslint-disable no-undef -- the callback runs in the browser */
-      localStorage.setItem(key, JSON.stringify(value))
-      new BroadcastChannel(key).postMessage({ event: 'SIGNED_IN', session: value })
-      /* eslint-enable no-undef */
-    },
-    [storageKey, session]
-  )
 
 test("switching straight to another user never shows the previous user's boards", async ({ page }) => {
   // The second user's boards are held back until released.
@@ -181,8 +174,10 @@ for (const path of ['/play', '/']) {
     await fakeSignIn(page)
     const seen = await stubSupabase(page, { list: () => ({ body: [] }) })
     await page.goto(path)
-    await expect.poll(() => seen.filter((r) => r.method === 'GET').length).toBeGreaterThan(0)
-    for (const { url } of seen) {
+    // The hearts' own requests are recorded too; this is about the boards ones.
+    const boardRequests = () => seen.filter((r) => !r.table)
+    await expect.poll(() => boardRequests().length).toBeGreaterThan(0)
+    for (const { url } of boardRequests()) {
       const params = new URL(url).searchParams
       expect(params.get('status')).toBe('eq.published')
       expect(params.get('listed')).toBe('eq.true')
@@ -196,12 +191,12 @@ const STATES = {
     await page.goto('/me')
     await expect(heading(page)).toHaveText(TEXT[lang].prompt)
   },
-  list: async (page) => {
-    await openSignedIn(page)
+  list: async (page, lang) => {
+    await openSignedIn(page, undefined, lang)
     await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(3)
   },
   empty: async (page, lang) => {
-    await openSignedIn(page, () => ({ body: [] }))
+    await openSignedIn(page, () => ({ body: [] }), lang)
     await expect(page.getByText(TEXT[lang].empty)).toBeVisible()
   },
 }

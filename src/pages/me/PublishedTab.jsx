@@ -85,10 +85,5 @@ export default function PublishedTab({ t, userId }) {
     )
   }
 
-  return (
-    <div className="me-published">
-      <h2 className="lp-h2">{p.title}</h2>
-      {body}
-    </div>
-  )
+  return <div className="me-published">{body}</div>
 }

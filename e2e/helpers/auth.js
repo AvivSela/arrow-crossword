@@ -34,41 +34,45 @@ export const CORS = {
   'access-control-allow-methods': '*',
 }
 
-// Stubs the boards table (list/insert/remove/patch) and clue_bank (clues: { GET, POST, PATCH }). Handlers get the Playwright request and return (or resolve to) { status, body }.
-// Returns the list of intercepted requests so tests can assert on them.
-export async function stubSupabase(page, { list, insert, remove, patch, clues = {} } = {}) {
+// Stubs the boards table (list/insert/remove/patch), clue_bank (clues: { GET, POST, PATCH }) and board_likes
+// (likes: { GET, POST, DELETE }). Handlers get the Playwright request and return (or resolve to) { status, body };
+// an async handler can hold a reply back.
+// Returns the list of intercepted requests so tests can assert on them; all but the boards ones carry `table`.
+export async function stubSupabase(page, { list, insert, remove, patch, clues = {}, likes = {} } = {}) {
   const seen = []
   // Registered first, so the specific routes below take priority.
   await page.route('**/*.supabase.co/**', (route) => route.abort())
   await page.route('**/auth/v1/logout*', (route) => route.fulfill({ status: 204, headers: CORS }))
-  await page.route('**/rest/v1/boards*', async (route) => {
-    const req = route.request()
-    const method = req.method()
-    if (method === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS })
-    seen.push({ method, url: req.url(), body: req.postData() ? JSON.parse(req.postData()) : null })
-    const handler = { GET: list, POST: insert, DELETE: remove, PATCH: patch }[method]
-    const { status = 200, body = [] } = handler ? await handler(req) : { status: 404, body: { message: 'unstubbed' } }
-    await route.fulfill({
-      status,
-      headers: { ...CORS, 'content-type': 'application/json' },
-      body: JSON.stringify(body),
+  const stubTable = (name, handlers, tag) =>
+    page.route(`**/rest/v1/${name}*`, async (route) => {
+      const req = route.request()
+      const method = req.method()
+      if (method === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS })
+      seen.push({ method, url: req.url(), body: req.postData() ? JSON.parse(req.postData()) : null, ...tag })
+      const handler = handlers[method]
+      const { status = 200, body = [] } = handler ? await handler(req) : { status: 404, body: { message: 'unstubbed' } }
+      await route.fulfill({
+        status,
+        headers: { ...CORS, 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      })
     })
-  })
-  await page.route('**/rest/v1/clue_bank*', async (route) => {
-    const req = route.request()
-    const method = req.method()
-    if (method === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS })
-    seen.push({ method, url: req.url(), body: req.postData() ? JSON.parse(req.postData()) : null, table: 'clue_bank' })
-    const handler = clues[method]
-    const { status = 200, body = [] } = handler ? await handler(req) : { status: 404, body: { message: 'unstubbed' } }
-    await route.fulfill({
-      status,
-      headers: { ...CORS, 'content-type': 'application/json' },
-      body: JSON.stringify(body),
-    })
-  })
+  await stubTable('boards', { GET: list, POST: insert, DELETE: remove, PATCH: patch })
+  await stubTable('clue_bank', clues, { table: 'clue_bank' })
+  await stubTable('board_likes', likes, { table: 'board_likes' })
   return seen
 }
+
+// What supabase-js does in this tab when another one signs in: the new session is in storage and is broadcast on a
+// channel named after the storage key. There is no signed-out state in between.
+export const signInElsewhere = (page, session) =>
+  page.evaluate(
+    ([key, value]) => {
+      localStorage.setItem(key, JSON.stringify(value))
+      new BroadcastChannel(key).postMessage({ event: 'SIGNED_IN', session: value })
+    },
+    [storageKey, session]
+  )
 
 // Clicks the button and returns the URL of the authorize request it makes.
 export async function authorizeUrl(page, button) {
