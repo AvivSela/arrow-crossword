@@ -205,7 +205,7 @@ const en = {
       },
       {
         q: 'What happens to my data?',
-        a: 'Almost nothing is kept: a random name in your browser and the state of the board. Details on the {privacy} page.',
+        a: 'Almost nothing is kept: a random name in your browser and the state of the board. If you choose to sign in with Google (optional), your account details and the boards you liked are stored too. Details on the {privacy} page.',
         privacyLabel: 'privacy policy',
       },
       { q: 'I found a mistake in a clue', a: 'We would love to know: {email}.' },

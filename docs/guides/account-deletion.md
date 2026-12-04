@@ -1,0 +1,74 @@
+# Deleting an account on request
+
+> **Status:** current how-to.
+
+There is no self-service deletion: the request arrives through `/contact`, and the operator runs these steps in the Supabase dashboard (SQL editor and Authentication). Reply within the time the privacy policy states (one month). Likes, clue bank and drafts are deleted; published boards stay playable without an owner, unless the requester asks to take them down.
+
+Do all three steps in one sitting.
+
+## 1. Find the user and list their data
+
+Check that the request comes from the account's email address. Then:
+
+```sql
+select id, email, created_at from auth.users where lower(email) = lower('<email>');
+```
+
+Exactly one row, or stop. Use its `id` as `<uid>`:
+
+```sql
+select id, title, status, listed from boards where owner_id = '<uid>' order by status, id;
+select (select count(*) from board_likes where user_id = '<uid>') as likes,
+       (select count(*) from clue_bank where owner_id = '<uid>') as clues;
+```
+
+The SQL editor may show only the last result, so run each query on its own. **Save the uid and the board ids.**
+
+## 2. Delete their drafts, before deleting the user
+
+Once the user is gone, `owner_id` is null and their boards can no longer be found.
+
+First check whether the backup made by migration `0007` still exists (it holds copies of draft placements):
+
+```sql
+select to_regclass('public.boards_backup_0007');
+```
+
+If the result is not null and the backup is no longer wanted by anyone, `drop table boards_backup_0007;` (this also removes copies of drafts the user deleted earlier). Otherwise delete this user's rows from it:
+
+```sql
+delete from boards_backup_0007 where id in (select id from boards where owner_id = '<uid>');
+```
+
+Then delete the drafts. A session row blocks deleting its board (the foreign key has no cascade), so any sessions on a draft go first:
+
+```sql
+begin;
+delete from solver_sessions
+ where board_id in (select id from boards where owner_id = '<uid>' and status = 'draft');
+delete from boards where owner_id = '<uid>' and status = 'draft';
+commit;
+```
+
+Published and removed boards need no step. **Only if the requester asked** to take published boards down:
+
+```sql
+update boards set status = 'removed', listed = false
+ where owner_id = '<uid>' and status = 'published';
+```
+
+## 3. Delete the user, then verify
+
+In **Authentication → Users**, delete the user. Their `board_likes` and `clue_bank` rows are deleted with them (cascade); their remaining boards get `owner_id` null.
+
+```sql
+select (select count(*) from auth.users  where id = '<uid>')       as users,
+       (select count(*) from board_likes where user_id = '<uid>')  as likes,
+       (select count(*) from clue_bank   where owner_id = '<uid>') as clues,
+       (select count(*) from boards      where owner_id = '<uid>') as owned_boards,
+       (select count(*) from boards      where owner_id is null and status = 'draft') as ownerless_drafts;
+```
+
+All five should be 0. An ownerless draft means one was missed (for example, created between steps 2 and 3): compare its id and content with the request before deleting it.
+
+Not covered here: browser storage is on the user's device, provider logs follow the providers' retention, and session rows are not linked to accounts.

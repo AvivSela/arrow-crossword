@@ -10,7 +10,7 @@ Start here. Each folder answers one question; every doc opens with a `Status:` l
 | [`architecture/`](architecture/) | What is true now? | [implementation-notes](architecture/implementation-notes.md) (data flow), [authoring-area](architecture/authoring-area.md), [rtl-rendering](architecture/rtl-rendering.md), [validation](architecture/validation.md) |
 | [`decisions/`](decisions/) | Why was it done this way? | ADRs, see its [README](decisions/README.md) |
 | [`stories/`](stories/) | What work is planned or done? | one folder per epic: [authoring](stories/authoring/README.md), [clue-bank](stories/clue-bank/README.md), [solver-restyle](stories/solver-restyle/README.md), [solver-zoom](stories/solver-zoom/README.md), [quality](stories/quality/README.md), [accounts](stories/accounts/README.md) |
-| [`guides/`](guides/) | How do I do X? | [testing](guides/testing.md), [database-changes](guides/database-changes.md) |
+| [`guides/`](guides/) | How do I do X? | [testing](guides/testing.md), [database-changes](guides/database-changes.md), [account-deletion](guides/account-deletion.md) |
 | [`reference/`](reference/) | Lookup material | [color-scheme.html](reference/color-scheme.html) |
 | [`homepage/`](homepage/README.md) | How do we present the game publicly? | homepage launch kit: assets, copy, SEO, legal, technical |
 | [`backlog.md`](backlog.md) | What might come later? | unscheduled ideas |

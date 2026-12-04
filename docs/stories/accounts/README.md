@@ -26,7 +26,7 @@ Update this table in the same commit as the story it describes. Values: `todo`, 
 | U2 | `/me` with the Published tab | U1 | done f6f5b9e |
 | U3 | `board_likes` table (SQL) | none | done 7b1a241 |
 | U4 | Like button and Liked tab | U2, U3 (run by user) | blocked: awaiting user checks (code in cf343aa) |
-| U5 | Legal pages, account deletion, docs | U4 | todo |
+| U5 | Legal pages, account deletion, docs | U4 | blocked: awaiting commit and legal review |
 
 U1-U5 ship together: do not deploy sign-in to players before U5.
 
