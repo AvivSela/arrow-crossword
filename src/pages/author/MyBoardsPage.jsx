@@ -2,8 +2,8 @@
 // status, New, Delete (drafts), and View in editor and Fork (published). RLS also returns public rows, so the query
 // filters by owner.
 
-import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../../auth/useAuth'
 import { supabase } from '../../supabaseClient'
 import { MAX_SIZE } from '../../boardRender'
@@ -13,6 +13,7 @@ import { forkBoard } from './boardActions'
 import { insertMessage, toMessage } from './messages'
 import Msg from './Msg'
 import SectionLoadFailed from './SectionLoadFailed'
+import { useNavigateWhileMounted } from './useNavigateWhileMounted'
 import { useReturnFocus } from './useReturnFocus'
 import { BTN, BTN_GHOST } from './ui'
 import { cx } from '../../cx'
@@ -46,20 +47,15 @@ const FILTERS = {
   published: (board) => board.status !== 'draft',
 }
 
-// navigate(), doing nothing once the caller is gone: a write that resolves after the user left the section must not
-// pull them to the editor.
-function useNavigateWhileMounted() {
-  const navigate = useNavigate()
-  const mounted = useRef(false)
-  useEffect(() => {
-    mounted.current = true
-    return () => {
-      mounted.current = false
-    }
-  }, [])
-  return (to) => {
-    if (mounted.current) navigate(to)
-  }
+// Board writes still on their way, kept outside the list: one opened meanwhile (the user switched section and came
+// back) waits for them, so it shows their result and cannot repeat them.
+const pendingWrites = new Set()
+function tracked(write) {
+  const promise = Promise.resolve(write)
+  const done = () => pendingWrites.delete(promise)
+  pendingWrites.add(promise)
+  promise.then(done, done)
+  return promise
 }
 
 function NewBoardForm({ onCancel }) {
@@ -82,11 +78,13 @@ function NewBoardForm({ onCancel }) {
     const c = clampSize(cols)
     setBusy(true)
     setError(null)
-    const { data, error: err } = await supabase
-      .from('boards')
-      .insert({ title: t, rows: r, cols: c, cells: blankCells(r, c), placements: [] })
-      .select('id')
-      .single()
+    const { data, error: err } = await tracked(
+      supabase
+        .from('boards')
+        .insert({ title: t, rows: r, cols: c, cells: blankCells(r, c), placements: [] })
+        .select('id')
+        .single()
+    )
     if (err) {
       setError(insertMessage(err))
       setBusy(false)
@@ -163,7 +161,7 @@ function BoardRow({ board, hidden, onDeleted }) {
     setBusy(true)
     setError(null)
     // RLS turns a refused delete into zero rows rather than an error, so ask for the row back.
-    const { data, error: e } = await supabase.from('boards').delete().eq('id', board.id).select('id')
+    const { data, error: e } = await tracked(supabase.from('boards').delete().eq('id', board.id).select('id'))
     if (e) setError(toMessage(e))
     else if (!data?.length) setError({ key: 'deleteFailed' })
     else {
@@ -176,7 +174,7 @@ function BoardRow({ board, hidden, onDeleted }) {
   async function fork() {
     setBusy(true)
     setError(null)
-    const result = await forkBoard(board.id)
+    const result = await tracked(forkBoard(board.id))
     if (result.error) {
       setError(result.error)
       setBusy(false)
@@ -250,11 +248,14 @@ export default function MyBoardsPage() {
 
   useEffect(() => {
     let active = true
-    supabase
-      .from('boards')
-      .select('id, title, status, listed, rows, cols, updated_at')
-      .eq('owner_id', user.id)
-      .order('updated_at', { ascending: false })
+    Promise.allSettled([...pendingWrites])
+      .then(() =>
+        supabase
+          .from('boards')
+          .select('id, title, status, listed, rows, cols, updated_at')
+          .eq('owner_id', user.id)
+          .order('updated_at', { ascending: false })
+      )
       .then(({ data, error: e }) => {
         if (!active) return
         if (e) setError({ detail: e.message })

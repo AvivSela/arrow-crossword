@@ -442,6 +442,19 @@ test('forced colours: the current section is still marked', async ({ page }) => 
   await expect(liked).toHaveCSS('text-decoration-line', 'none')
 })
 
+test('a board liked elsewhere after the area was opened shows in Liked, with its heart pressed', async ({ page }) => {
+  let liked = []
+  await open(page, '/me/boards', { likes: { GET: (req) => likesOf(liked)(req), DELETE: saved } })
+  await expect(section(page).getByRole('listitem')).toHaveCount(3)
+  await page.waitForLoadState('networkidle')
+  liked = ['b1']
+  await link(page, TEXT.en.liked).click()
+  await expect(cards(page)).toHaveCount(1)
+  await pressed(heart(page), true)
+  await heart(page).click()
+  await expect(cards(page)).toHaveCount(0)
+})
+
 // A live region has to be there before its text arrives, or screen readers may not announce it.
 for (const path of ['/play', '/b/b1']) {
   test(`${path}: the prompt arrives in a status region that was already there`, async ({ page }) => {

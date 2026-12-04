@@ -2,7 +2,7 @@
 // and what happens to unsaved edits on leaving, restoring and publishing.
 
 import { test, expect } from '@playwright/test'
-import { fakeSignIn, stubSupabase, TEST_USER } from './helpers/auth.js'
+import { CORS, gate, fakeSignIn, stubSupabase, TEST_USER } from './helpers/auth.js'
 import { expectAccessible, setLang } from './helpers/a11y.js'
 
 const open = { role: 'open' }
@@ -414,3 +414,48 @@ test.describe('saving, restoring and publishing', () => {
     await expect(page.getByText(/Fix the \d+ validation errors? above/)).toBeVisible()
   })
 })
+
+// The editor was left while the write was on its way: its result must not pull the user back.
+for (const [what, status, start, stubs] of [
+  [
+    'Publish',
+    'draft',
+    async (page) => {
+      await page.getByRole('button', { name: 'Publish', exact: true }).click()
+      await page.getByRole('button', { name: 'Publish', exact: true }).click()
+    },
+    '**/rest/v1/rpc/publish_board',
+  ],
+  [
+    'Edit a copy',
+    'published',
+    (page) => page.getByRole('button', { name: 'Edit a copy' }).click(),
+    '**/rest/v1/boards*',
+  ],
+]) {
+  test(`leaving the editor while ${what} is under way: the user stays where they went`, async ({ page }) => {
+    await setLang(page, 'en')
+    const snapshot = { clue: 'כוכב יום', answer: 'שמש', length: 3 }
+    // Only a published row carries its text; a draft's comes from the bank.
+    const linked = { id: 'p1', clueCellPos: { r: 0, c: 0 }, path: run(0, 1, 3), clueId: 'c9' }
+    const placed = [status === 'draft' ? linked : { ...linked, snapshot }]
+    await edit(page, board(1, 4, placed, { status, owner_id: TEST_USER.id }))
+    const write = gate((route) =>
+      route.fulfill({ status: 201, headers: CORS, contentType: 'application/json', body: '{"id":"late"}' })
+    )
+    await page.route(stubs, (route) => {
+      const method = route.request().method()
+      if (method === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS })
+      return method === 'POST' ? write.handler(route) : route.fallback()
+    })
+    await start(page)
+    await write.asked
+    await page.getByRole('link', { name: '← My boards' }).click()
+    await expect(page.getByRole('region', { name: 'My boards' })).toBeVisible()
+    const answered = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().includes('/rest/v1/'))
+    write.release()
+    await (await answered).finished()
+    await page.waitForLoadState('networkidle')
+    await expect(page).toHaveURL(/\/me\/boards$/)
+  })
+}

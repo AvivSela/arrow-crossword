@@ -6,6 +6,8 @@
 import { lazy, Suspense, useRef } from 'react'
 import { Link, Outlet, Route, Routes, useOutletContext } from 'react-router-dom'
 import { useAuth } from '../../auth/useAuth'
+import ErrorBoundary from '../../components/ErrorBoundary'
+import LoadFailed from '../../landing/LoadFailed'
 import PageLoading from '../../landing/PageLoading'
 import PageMessage from '../../landing/PageMessage'
 import SiteShell from '../../landing/SiteShell'
@@ -63,7 +65,9 @@ function Section({ t, name, sectionRef, children }) {
   return (
     <section ref={sectionRef} aria-label={name} tabIndex={-1}>
       {/* Here, under the links, so focus stays on the pressed one while a section's code loads. */}
-      <Suspense fallback={<p role="status">{t.me.loading}</p>}>{children}</Suspense>
+      <ErrorBoundary fallback={<LoadFailed message={t.pageFailed} retry={t.board.retry} />}>
+        <Suspense fallback={<p role="status">{t.me.loading}</p>}>{children}</Suspense>
+      </ErrorBoundary>
     </section>
   )
 }
@@ -82,7 +86,8 @@ function Liked() {
 function Authoring({ section }) {
   const { lang, t, user } = useOutletContext()
   return (
-    <Section t={t} name={t.me.nav[section]}>
+    // Keyed, so a failure to load one section is not carried to the other.
+    <Section key={section} t={t} name={t.me.nav[section]}>
       <AuthorSection key={user.id} lang={lang} section={section} />
     </Section>
   )

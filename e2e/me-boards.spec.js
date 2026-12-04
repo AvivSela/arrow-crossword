@@ -251,6 +251,64 @@ for (const [what, stubs, start] of [
   })
 }
 
+test('back on the section while a copy is still under way: the list waits for it and then shows it', async ({
+  page,
+}) => {
+  const write = gate(() => ({ status: 201, body: { id: 'copy' } }))
+  let made = false
+  const seen = await open(page, {
+    list: (req) => {
+      if (req.headers().accept?.includes('vnd.pgrst.object'))
+        return { body: { ...MIXED[1], cells: [], placements: [] } }
+      return { body: made ? [board({ id: 'copy', title: 'The copy' }), MIXED[1]] : [MIXED[1]] }
+    },
+    insert: async (req) => {
+      const reply = await write.handler(req)
+      made = true
+      return reply
+    },
+  })
+  await row(page, 'Public A').getByRole('button', { name: 'Edit a copy' }).click()
+  await write.asked
+  await navLink(page, 'Liked').click()
+  const lists = () => seen.filter((r) => r.method === 'GET' && !r.table && r.url.includes('owner_id'))
+  const before = lists().length
+  await navLink(page, 'My boards').click()
+  await expect(section(page).getByRole('status')).toHaveText('Loading…')
+  expect(lists()).toHaveLength(before)
+  write.release()
+  await expect(row(page, 'The copy')).toBeVisible()
+  await expect(page).toHaveURL(`${ORIGIN}/me/boards`)
+})
+
+test('a section whose code cannot be loaded says so and keeps the links', async ({ page }) => {
+  const code = '**/pages/me/AuthorSection.jsx*'
+  await fakeSignIn(page)
+  await stubSupabase(page, { list: () => ({ body: [] }), likes: { GET: () => ({ body: [] }) } })
+  await page.route(code, (route) => route.abort())
+  await page.goto('/me')
+  await navLink(page, 'My boards').click()
+  await expect(section(page).getByRole('alert')).toContainText("We couldn't load this page.")
+  await navLink(page, 'Liked').click()
+  await expect(page.getByText('No liked boards yet')).toBeVisible()
+  await navLink(page, 'My boards').click()
+  await page.unroute(code)
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(page.getByText('No boards yet')).toBeVisible()
+})
+
+test('a personal area whose code cannot be loaded says so instead of going blank', async ({ page }) => {
+  const code = '**/pages/me/MePage.jsx*'
+  await stubSupabase(page)
+  await page.route(code, (route) => route.abort())
+  await page.goto('/me/boards')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: "We couldn't load this page." })).toBeVisible()
+  await page.unroute(code)
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sign in to see your boards, clues and likes.')
+})
+
 for (const signedIn of [false, true]) {
   test(`/author lands on /me/boards, keeping query and hash, and Back does not bounce (signed ${signedIn ? 'in' : 'out'})`, async ({
     page,

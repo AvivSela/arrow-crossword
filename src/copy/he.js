@@ -116,6 +116,7 @@ const he = {
     copyPrompt: 'העתיקו את הקישור:',
   },
   notFound: 'הדף לא נמצא.',
+  pageFailed: 'לא הצלחנו לטעון את הדף.',
   solver: {
     noSession: 'המשחק לא נמצא.',
     newSession: 'התחל משחק חדש בלוח הזה',

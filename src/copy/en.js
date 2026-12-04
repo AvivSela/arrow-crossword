@@ -122,6 +122,7 @@ const en = {
     copyPrompt: 'Copy this link:',
   },
   notFound: 'Page not found.',
+  pageFailed: "We couldn't load this page.",
   solver: {
     noSession: 'Game not found.',
     newSession: 'Start a new game on this board',

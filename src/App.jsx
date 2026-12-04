@@ -5,7 +5,9 @@ import LandingPage from './pages/LandingPage'
 import HomePage from './pages/HomePage'
 import BoardLandingPage from './pages/BoardLandingPage'
 import NotFoundPage from './pages/NotFoundPage'
+import PageFailed from './pages/PageFailed'
 import BuildTag from './components/BuildTag'
+import ErrorBoundary from './components/ErrorBoundary'
 
 // Authoring area (auth-guarded); lazy so public and solver visitors never load it.
 const AuthorRoutes = lazy(() => import('./pages/author/AuthorRoutes'))
@@ -62,9 +64,11 @@ export default function App() {
           <Route
             path="/me/*"
             element={
-              <Suspense fallback={null}>
-                <MePage />
-              </Suspense>
+              <ErrorBoundary fallback={<PageFailed />}>
+                <Suspense fallback={null}>
+                  <MePage />
+                </Suspense>
+              </ErrorBoundary>
             }
           />
           <Route

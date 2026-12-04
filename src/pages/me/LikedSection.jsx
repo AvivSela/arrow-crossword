@@ -12,6 +12,8 @@ export default function LikedSection({ t, likes, focusSection }) {
   const p = t.me.liked
   const [boards, setBoards] = useState(null)
   const [failed, setFailed] = useState(false)
+  // The one from the first render: the caller keys this on the user, whom it stays good for.
+  const [include] = useState(() => likes.include)
 
   useEffect(() => {
     let active = true
@@ -21,12 +23,15 @@ export default function LikedSection({ t, likes, focusSection }) {
     }
     listLikedBoards().then(({ data, error }) => {
       if (error) fail(error)
-      else if (active) setBoards(data)
+      else if (active) {
+        setBoards(data)
+        include(data.map((b) => b.id))
+      }
     }, fail)
     return () => {
       active = false
     }
-  }, [])
+  }, [include])
 
   if (failed || likes.loadFailed) return <LoadFailed message={t.likes.loadFailed} retry={t.board.retry} />
   if (!boards || !likes.ready) return <p role="status">{t.me.loading}</p>
