@@ -65,6 +65,9 @@ for (const lang of ['he', 'en']) {
 
       const publish = page.getByRole('button', { name: text('פרסום', 'Publish'), exact: true })
       await publish.click()
+      await expect(
+        page.getByText(text('כדי לשנות אותו בהמשך עורכים עותק.', 'to change it later you edit a copy.'))
+      ).toBeVisible()
       const cancel = page.getByRole('button', { name: text('ביטול', 'Cancel') })
       await expect(cancel).toBeFocused()
       await expectAccessible(page)
@@ -96,7 +99,8 @@ for (const lang of ['he', 'en']) {
     test('published board: read-only banner with the stale clue', async ({ page }) => {
       const snapshot = { clue: 'כוכב החמה', answer: 'שמש', length: 3 }
       const placed = [{ id: 'p1', clueCellPos: { r: 0, c: 0 }, path: run(0, 1, 3), clueId: 'c9', snapshot }]
-      const patches = await edit(page, board(1, 4, placed, { status: 'published' }))
+      const patches = await edit(page, board(1, 4, placed, { status: 'published', owner_id: TEST_USER.id }))
+      await expect(page.getByRole('button', { name: text('עריכת עותק', 'Edit a copy'), exact: true })).toBeVisible()
       await expect(page.getByRole('button', { name: text('רענון נוסח ההגדרה', 'Refresh clue text') })).toBeVisible()
       await cell(page, 0, 0).focus()
       await page.keyboard.press('ArrowLeft')

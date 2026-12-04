@@ -37,7 +37,7 @@ const en = {
     confirmDelete: 'Delete this draft?',
     view: 'View in editor',
     viewLabel: (title) => `View in editor: ${title}`,
-    fork: 'Fork',
+    fork: 'Edit a copy',
     localEditor: 'Local editor',
   },
   clues: {
@@ -84,7 +84,7 @@ const en = {
     staleDiffers: 'differs from your bank',
     refresh: 'Refresh clue text',
     publishWarning:
-      'Publishing locks this board; to change it later you fork. It will be unlisted: only people with the link can play.',
+      'Publishing locks this board; to change it later you edit a copy. It will be unlisted: only people with the link can play.',
     publish: 'Publish',
     publishing: 'Publishing…',
     fixErrors: (n) => `Fix the ${n} validation error${n === 1 ? '' : 's'} above to publish.`,

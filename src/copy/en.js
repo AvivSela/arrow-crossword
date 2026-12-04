@@ -17,7 +17,7 @@ const en = {
   },
   me: {
     title: 'My page',
-    prompt: 'Sign in to see your page.',
+    prompt: 'Sign in to see your boards, clues and likes.',
     loading: 'Loading…',
     nav: { label: 'Sections', liked: 'Liked', boards: 'My boards', clues: 'My clues' },
     liked: {

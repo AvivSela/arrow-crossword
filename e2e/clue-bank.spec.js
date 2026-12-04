@@ -21,7 +21,7 @@ test.beforeEach(({ page }) => setLang(page, 'en'))
 test('signed out: /me/clues shows the sign-in prompt, reads no clues and signs in back to it', async ({ page }) => {
   const seen = await stubSupabase(page)
   await page.goto('/me/clues')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sign in to see your page.')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sign in to see your boards, clues and likes.')
   await page.waitForLoadState('networkidle')
   expect(seen).toEqual([])
   const url = await authorizeUrl(page, page.getByRole('main').getByRole('button', { name: 'Sign in with Google' }))
@@ -37,7 +37,9 @@ for (const signedIn of [false, true]) {
     await page.goto('/privacy')
     await page.goto('/author/clues?x=1#h')
     await expect(page).toHaveURL(`${ORIGIN}/me/clues?x=1#h`)
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(signedIn ? 'My page' : 'Sign in to see your page.')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      signedIn ? 'My page' : 'Sign in to see your boards, clues and likes.'
+    )
     await page.goBack()
     await expect(page).toHaveURL(`${ORIGIN}/privacy`)
   })

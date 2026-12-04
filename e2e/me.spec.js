@@ -10,11 +10,11 @@ const ORIGIN = `http://localhost:${PORT}`
 
 const TEXT = {
   he: {
-    prompt: 'כדי לראות את האזור האישי צריך להתחבר.',
+    prompt: 'כדי לראות לוחות, הגדרות ולוחות שאהבתם צריך להתחבר.',
   },
   en: {
     title: 'My page',
-    prompt: 'Sign in to see your page.',
+    prompt: 'Sign in to see your boards, clues and likes.',
     boards: 'My boards',
     clues: 'My clues',
   },

@@ -1,4 +1,4 @@
-// "My boards" (/me/boards): the signed-in author's boards with their links, actions and filter, New, Delete and Fork,
+// "My boards" (/me/boards): the signed-in author's boards with their links, actions and filter, New, Delete and Edit a copy,
 // and the old /author address.
 
 import { test, expect } from '@playwright/test'
@@ -50,7 +50,7 @@ for (const anonymous of [false, true]) {
     if (anonymous) await fakeSignIn(page, { anonymous })
     const seen = await stubSupabase(page)
     await page.goto('/me/boards')
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sign in to see your page.')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sign in to see your boards, clues and likes.')
     await page.waitForLoadState('networkidle')
     expect(seen).toEqual([])
   })
@@ -78,10 +78,10 @@ test('each status has its badge, title link and actions, in reply order', async 
   await expect(rows(page)).toHaveCount(4)
   await expect(rows(page).locator('.lp-row__title')).toHaveText(MIXED.map((b) => b.title))
   const expected = [
-    ['My draft', 'draft', '/author/d', { Delete: 1, Fork: 0, view: null }],
-    ['Public A', 'published, listed', '/b/l', { Delete: 0, Fork: 1, view: '/author/l' }],
-    ['Hidden B', 'published, unlisted', '/b/u', { Delete: 0, Fork: 1, view: '/author/u' }],
-    ['Gone C', 'removed', '/author/r', { Delete: 0, Fork: 0, view: null }],
+    ['My draft', 'draft', '/author/d', { Delete: 1, copy: 0, view: null }],
+    ['Public A', 'published, listed', '/b/l', { Delete: 0, copy: 1, view: '/author/l' }],
+    ['Hidden B', 'published, unlisted', '/b/u', { Delete: 0, copy: 1, view: '/author/u' }],
+    ['Gone C', 'removed', '/author/r', { Delete: 0, copy: 0, view: null }],
   ]
   for (const [title, badge, href, actions] of expected) {
     const r = row(page, title)
@@ -89,7 +89,7 @@ test('each status has its badge, title link and actions, in reply order', async 
     await expect(r).toContainText('5×5')
     await expect(r.locator('.lp-row__title')).toHaveAttribute('href', href)
     await expect(r.getByRole('button', { name: 'Delete' })).toHaveCount(actions.Delete)
-    await expect(r.getByRole('button', { name: 'Fork' })).toHaveCount(actions.Fork)
+    await expect(r.getByRole('button', { name: 'Edit a copy' })).toHaveCount(actions.copy)
     await expect(r.getByRole('link')).toHaveCount(actions.view ? 2 : 1)
     if (actions.view) {
       await expect(r.getByRole('link', { name: new RegExp(`^View in editor: ${title}`) })).toHaveAttribute(
@@ -139,12 +139,12 @@ for (const [name, boards, message] of [
   })
 }
 
-test('a Fork under way is still shown as such after its row was filtered out and back', async ({ page }) => {
+test('a copy under way is still shown as such after its row was filtered out and back', async ({ page }) => {
   const read = gate(() => ({ status: 500, body: { message: 'stubbed failure' } }))
   await open(page, {
     list: (req) => (req.headers().accept?.includes('vnd.pgrst.object') ? read.handler(req) : { body: MIXED }),
   })
-  const fork = row(page, 'Public A').getByRole('button', { name: 'Fork' })
+  const fork = row(page, 'Public A').getByRole('button', { name: 'Edit a copy' })
   await fork.click()
   await read.asked
   await filter(page, 'Drafts').click()
@@ -234,7 +234,7 @@ for (const [what, stubs, start] of [
     },
   ],
   [
-    'Fork',
+    'Edit a copy',
     (write) => ({
       list: (req) =>
         req.headers().accept?.includes('vnd.pgrst.object')
@@ -242,7 +242,7 @@ for (const [what, stubs, start] of [
           : { body: MIXED },
       insert: write.handler,
     }),
-    (page) => row(page, 'Public A').getByRole('button', { name: 'Fork' }).click(),
+    (page) => row(page, 'Public A').getByRole('button', { name: 'Edit a copy' }).click(),
   ],
 ]) {
   test(`leaving the section while ${what} is under way: it does not open the editor`, async ({ page }) => {
@@ -270,7 +270,9 @@ for (const signedIn of [false, true]) {
     await page.goto('/privacy')
     await page.goto('/author?x=1#h')
     await expect(page).toHaveURL(`${ORIGIN}/me/boards?x=1#h`)
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(signedIn ? 'My page' : 'Sign in to see your page.')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      signedIn ? 'My page' : 'Sign in to see your boards, clues and likes.'
+    )
     await page.goBack()
     await expect(page).toHaveURL(`${ORIGIN}/privacy`)
   })
@@ -354,6 +356,9 @@ test('a section loads under the links without taking focus from them', async ({ 
 
 const TEXT = {
   he: {
+    copy: 'עריכת עותק',
+    view: 'צפייה בעורך',
+    all: 'הכול',
     filter: 'טיוטות',
     published: 'פורסמו',
     none: 'אין טיוטות.',
@@ -361,6 +366,9 @@ const TEXT = {
     failed: 'לא הצלחנו לטעון את הלוחות.',
   },
   en: {
+    copy: 'Edit a copy',
+    view: 'View in editor',
+    all: 'All',
     filter: 'Drafts',
     published: 'Published',
     none: 'No drafts.',
@@ -399,5 +407,16 @@ for (const lang of ['he', 'en']) {
     await filter(page, t.published).click()
     await expect(filter(page, t.published)).toHaveCSS('text-decoration-line', 'underline')
     await expect(filter(page, t.filter)).toHaveCSS('text-decoration-line', 'none')
+  })
+}
+
+for (const lang of ['he', 'en']) {
+  test(`the filter and the actions on a published board are worded as planned (${lang})`, async ({ page }) => {
+    const t = TEXT[lang]
+    await setLang(page, lang)
+    await open(page, { list: () => ({ body: [MIXED[1]] }) })
+    for (const name of [t.all, t.filter, t.published]) await expect(filter(page, name)).toBeVisible()
+    await expect(page.getByRole('button', { name: t.copy, exact: true })).toBeVisible()
+    await expect(page.getByRole('link', { name: `${t.view}: Public A` })).toHaveText(t.view)
   })
 }
