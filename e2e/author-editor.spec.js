@@ -2,7 +2,7 @@
 // and what happens to unsaved edits on leaving, restoring and publishing.
 
 import { test, expect } from '@playwright/test'
-import { fakeSignIn, stubSupabase, TEST_USER } from './helpers/auth.js'
+import { CORS, gate, fakeSignIn, stubSupabase, TEST_USER } from './helpers/auth.js'
 import { expectAccessible, setLang } from './helpers/a11y.js'
 
 const open = { role: 'open' }
@@ -65,6 +65,9 @@ for (const lang of ['he', 'en']) {
 
       const publish = page.getByRole('button', { name: text('פרסום', 'Publish'), exact: true })
       await publish.click()
+      await expect(
+        page.getByText(text('כדי לשנות אותו בהמשך עורכים עותק.', 'to change it later you edit a copy.'))
+      ).toBeVisible()
       const cancel = page.getByRole('button', { name: text('ביטול', 'Cancel') })
       await expect(cancel).toBeFocused()
       await expectAccessible(page)
@@ -96,7 +99,8 @@ for (const lang of ['he', 'en']) {
     test('published board: read-only banner with the stale clue', async ({ page }) => {
       const snapshot = { clue: 'כוכב החמה', answer: 'שמש', length: 3 }
       const placed = [{ id: 'p1', clueCellPos: { r: 0, c: 0 }, path: run(0, 1, 3), clueId: 'c9', snapshot }]
-      const patches = await edit(page, board(1, 4, placed, { status: 'published' }))
+      const patches = await edit(page, board(1, 4, placed, { status: 'published', owner_id: TEST_USER.id }))
+      await expect(page.getByRole('button', { name: text('עריכת עותק', 'Edit a copy'), exact: true })).toBeVisible()
       await expect(page.getByRole('button', { name: text('רענון נוסח ההגדרה', 'Refresh clue text') })).toBeVisible()
       await cell(page, 0, 0).focus()
       await page.keyboard.press('ArrowLeft')
@@ -229,7 +233,7 @@ test.describe('saving, restoring and publishing', () => {
   const myBoards = (page) => page.getByRole('link', { name: '← My boards' })
   const restoreButton = (page) => page.getByRole('button', { name: 'Restore them' })
   // The URL changes before the editor is gone, so going back is safe only once the next page shows.
-  const boardsHeading = (page) => page.getByRole('heading', { name: 'My boards' })
+  const boardsSection = (page) => page.getByRole('region', { name: 'My boards' })
   const linked = [{ clueCellPos: { r: 0, c: 0 }, path: run(0, 1, 3), clueId: 'c9' }]
 
   test('leaving before the autosave delay sends the edit at once', async ({ page }) => {
@@ -250,7 +254,7 @@ test.describe('saving, restoring and publishing', () => {
       await page.getByPlaceholder('clue', { exact: true }).fill('כוכב יום')
       if (when === 'after') await expect(page.getByRole('status').first()).toHaveText('Saved')
       await myBoards(page).click()
-      await expect(boardsHeading(page)).toBeVisible()
+      await expect(boardsSection(page)).toBeVisible()
       await page.goBack()
       await restoreButton(page).click()
       await page.getByRole('button', { name: /^Clue 1 of 1: כוכב יום/ }).click()
@@ -276,7 +280,7 @@ test.describe('saving, restoring and publishing', () => {
     })
     await title(page).fill('ראשון')
     await myBoards(page).click()
-    await expect(boardsHeading(page)).toBeVisible()
+    await expect(boardsSection(page)).toBeVisible()
     await page.goBack()
     await expect(title(page)).toHaveValue('ראשון')
     await expect(restoreButton(page)).toHaveCount(0)
@@ -311,7 +315,7 @@ test.describe('saving, restoring and publishing', () => {
     await expect(page.getByRole('status').first()).toHaveText('Saved')
     const sentBefore = patches().length
     await myBoards(page).click() // leaving the field sends the pair to the bank
-    await expect(boardsHeading(page)).toBeVisible()
+    await expect(boardsSection(page)).toBeVisible()
     // The next load reads the row at once but answers only after the bank has.
     await page.route('**/rest/v1/boards*', async (route) => {
       const req = route.request()
@@ -410,3 +414,48 @@ test.describe('saving, restoring and publishing', () => {
     await expect(page.getByText(/Fix the \d+ validation errors? above/)).toBeVisible()
   })
 })
+
+// The editor was left while the write was on its way: its result must not pull the user back.
+for (const [what, status, start, stubs] of [
+  [
+    'Publish',
+    'draft',
+    async (page) => {
+      await page.getByRole('button', { name: 'Publish', exact: true }).click()
+      await page.getByRole('button', { name: 'Publish', exact: true }).click()
+    },
+    '**/rest/v1/rpc/publish_board',
+  ],
+  [
+    'Edit a copy',
+    'published',
+    (page) => page.getByRole('button', { name: 'Edit a copy' }).click(),
+    '**/rest/v1/boards*',
+  ],
+]) {
+  test(`leaving the editor while ${what} is under way: the user stays where they went`, async ({ page }) => {
+    await setLang(page, 'en')
+    const snapshot = { clue: 'כוכב יום', answer: 'שמש', length: 3 }
+    // Only a published row carries its text; a draft's comes from the bank.
+    const linked = { id: 'p1', clueCellPos: { r: 0, c: 0 }, path: run(0, 1, 3), clueId: 'c9' }
+    const placed = [status === 'draft' ? linked : { ...linked, snapshot }]
+    await edit(page, board(1, 4, placed, { status, owner_id: TEST_USER.id }))
+    const write = gate((route) =>
+      route.fulfill({ status: 201, headers: CORS, contentType: 'application/json', body: '{"id":"late"}' })
+    )
+    await page.route(stubs, (route) => {
+      const method = route.request().method()
+      if (method === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS })
+      return method === 'POST' ? write.handler(route) : route.fallback()
+    })
+    await start(page)
+    await write.asked
+    await page.getByRole('link', { name: '← My boards' }).click()
+    await expect(page.getByRole('region', { name: 'My boards' })).toBeVisible()
+    const answered = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().includes('/rest/v1/'))
+    write.release()
+    await (await answered).finished()
+    await page.waitForLoadState('networkidle')
+    await expect(page).toHaveURL(/\/me\/boards$/)
+  })
+}

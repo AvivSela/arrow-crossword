@@ -6,7 +6,7 @@
 // (`author:draft:${id}`) as a safety net for failed saves and closed tabs.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../../supabaseClient'
 import { useAuth } from '../../auth/useAuth'
 import { fromRow, toRow } from '../../boardDrafts'
@@ -19,6 +19,7 @@ import BoardEditor from './BoardEditor'
 import { forkBoard } from './boardActions'
 import { toMessage } from './messages'
 import Msg from './Msg'
+import { useNavigateWhileMounted } from './useNavigateWhileMounted'
 import { useReturnFocus } from './useReturnFocus'
 import { BTN, BTN_GHOST } from './ui'
 
@@ -92,7 +93,7 @@ function Loader({ boardId }) {
 
   if (state.phase === 'loading') return <Loading />
   if (state.phase === 'missing') return <NotFound board />
-  if (state.phase === 'error') return <LoadError title={a.editor.loadError} toBoards />
+  if (state.phase === 'error') return <LoadError title={a.editor.loadError} />
   return (
     <Editor
       key={`${boardId}:${loadKey}`}
@@ -113,9 +114,7 @@ function DraftNotice(props) {
   const e = a.editor
   return (
     <>
-      <Link to="/author" className="au-back">
-        {a.backToBoards}
-      </Link>
+      <Link to="/me/boards">{a.backToBoards}</Link>
       {!readOnly && restorable && (
         <div role="alert" className="au-banner">
           <span>{e.restorable}</span>
@@ -159,7 +158,7 @@ function Editor({ row, initialBank, onReload }) {
   const id = row.id
   const readOnly = row.status !== 'draft'
   const { user } = useAuth()
-  const navigate = useNavigate()
+  const navigate = useNavigateWhileMounted()
   const [forking, setForking] = useState(false)
   const canFork = row.status === 'published' && row.owner_id === user.id
   // The whole bank (archived too) resolves clueIds; `bank` grows as clues are committed here.

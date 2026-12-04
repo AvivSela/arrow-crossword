@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
-import { fakeSignIn, stubSupabase } from './helpers/auth.js'
-import { setLang } from './helpers/a11y.js'
+import { authorizeUrl, fakeSignIn, stubSupabase } from './helpers/auth.js'
+import { expectAccessible, setLang } from './helpers/a11y.js'
+import { ORIGIN } from './env.js'
 
 const clue = (over) => ({
   id: 'c1',
@@ -15,21 +16,41 @@ const bankRequests = (seen, method) => seen.filter((r) => r.table === 'clue_bank
 
 test.beforeEach(({ page }) => setLang(page, 'en'))
 
-test('signed out: /author/clues shows the sign-in prompt and reads no clues', async ({ page }) => {
+test('signed out: /me/clues shows the sign-in prompt, reads no clues and signs in back to it', async ({ page }) => {
   const seen = await stubSupabase(page)
-  await page.goto('/author/clues')
-  await expect(page.getByText('Sign in to author boards.')).toBeVisible()
-  expect(seen).toHaveLength(0)
+  await page.goto('/me/clues')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sign in to see your boards, clues and likes.')
+  await page.waitForLoadState('networkidle')
+  expect(seen).toEqual([])
+  const url = await authorizeUrl(page, page.getByRole('main').getByRole('button', { name: 'Sign in with Google' }))
+  expect(url.searchParams.get('redirect_to')).toBe(`${ORIGIN}/me/clues`)
 })
+
+for (const signedIn of [false, true]) {
+  test(`/author/clues lands on /me/clues, keeping query and hash, and Back does not bounce (signed ${signedIn ? 'in' : 'out'})`, async ({
+    page,
+  }) => {
+    if (signedIn) await fakeSignIn(page)
+    await stubSupabase(page, { clues: { GET: () => ({ body: [] }) } })
+    await page.goto('/privacy')
+    await page.goto('/author/clues?x=1#h')
+    await expect(page).toHaveURL(`${ORIGIN}/me/clues?x=1#h`)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      signedIn ? 'My page' : 'Sign in to see your boards, clues and likes.'
+    )
+    await page.goBack()
+    await expect(page).toHaveURL(`${ORIGIN}/privacy`)
+  })
+}
 
 test('lists active clues newest first; empty state', async ({ page }) => {
   await fakeSignIn(page)
   let rows = [clue(), clue({ id: 'c2', clue: 'עיר בירה', answer: 'ירושלים', length: 7 })]
   const seen = await stubSupabase(page, { clues: { GET: () => ({ body: rows }) } })
-  await page.goto('/author/clues')
+  await page.goto('/me/clues')
   await expect(page.getByRole('listitem')).toHaveCount(2)
   await expect(page.getByText('7 letters')).toBeVisible()
-  const url = new URL(seen[0].url)
+  const url = new URL(bankRequests(seen, 'GET')[0].url)
   expect(url.searchParams.get('archived_at')).toBe('is.null')
   expect(url.searchParams.get('order')).toBe('created_at.desc')
 
@@ -38,13 +59,44 @@ test('lists active clues newest first; empty state', async ({ page }) => {
   await expect(page.getByText('No clues yet')).toBeVisible()
 })
 
-test('My boards links to My clues', async ({ page }) => {
+test('the section links lead to the clue bank, which the board list no longer links to itself', async ({ page }) => {
   await fakeSignIn(page)
-  await stubSupabase(page, { list: () => ({ body: [] }), clues: { GET: () => ({ body: [] }) } })
-  await page.goto('/author')
-  await page.getByRole('link', { name: 'My clues' }).click()
-  await expect(page.getByRole('heading', { name: 'My clues' })).toBeVisible()
+  await stubSupabase(page, {
+    list: () => ({ body: [] }),
+    likes: { GET: () => ({ body: [] }) },
+    clues: { GET: () => ({ body: [] }) },
+  })
+  await page.goto('/me/boards')
+  await expect(page.getByText('No boards yet')).toBeVisible()
+  await expect(page.getByRole('main').getByRole('link', { name: 'My clues' })).toHaveCount(1)
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'My clues' }).click()
+  await expect(page).toHaveURL(`${ORIGIN}/me/clues`)
+  await expect(page.getByRole('region', { name: 'My clues' }).getByText('No clues yet')).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('My page')
+  await expect(page.getByRole('main').getByRole('link', { name: '← My boards' })).toHaveCount(0)
 })
+
+for (const [lang, failed, retry] of [
+  ['he', 'לא הצלחנו לטעון את ההגדרות.', 'ניסיון נוסף'],
+  ['en', "Couldn't load your clues.", 'Retry'],
+]) {
+  test(`a load error is announced and offers a retry on the same section (${lang})`, async ({ page }) => {
+    let failing = true
+    await setLang(page, lang)
+    await fakeSignIn(page)
+    await stubSupabase(page, {
+      likes: { GET: () => ({ body: [] }) },
+      clues: { GET: () => (failing ? { status: 500, body: { message: 'stubbed failure' } } : { body: [clue()] }) },
+    })
+    await page.goto('/me/clues')
+    await expect(page.getByRole('alert')).toContainText(`${failed} stubbed failure`)
+    await expectAccessible(page)
+    failing = false
+    await page.getByRole('button', { name: retry }).click()
+    await expect(page).toHaveURL(`${ORIGIN}/me/clues`)
+    await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(1)
+  })
+}
 
 test('add: checks first, then creates; the same pair again shows one row and inserts nothing', async ({ page }) => {
   await fakeSignIn(page)
@@ -59,7 +111,7 @@ test('add: checks first, then creates; the same pair again shows one row and ins
       },
     },
   })
-  await page.goto('/author/clues')
+  await page.goto('/me/clues')
   await expect(page.getByText('No clues yet')).toBeVisible()
   const clueBox = page.getByLabel('Clue', { exact: true })
   const answerBox = page.getByLabel('Answer')
@@ -81,7 +133,8 @@ test('add: checks first, then creates; the same pair again shows one row and ins
   await add.click()
   await expect(page.getByRole('alert')).toContainText('limited to 200')
   // Only list reads (the effect runs twice in dev StrictMode): no lookup or write for invalid input.
-  expect(seen.every((r) => r.method === 'GET' && new URL(r.url).searchParams.has('archived_at'))).toBe(true)
+  const bank = seen.filter((r) => r.table === 'clue_bank')
+  expect(bank.every((r) => r.method === 'GET' && new URL(r.url).searchParams.has('archived_at'))).toBe(true)
 
   // Valid input: the trimmed pair is inserted and listed.
   await clueBox.fill('  פרי אדום ')
@@ -108,7 +161,7 @@ test('edit: patches only the clue text; the answer has no input', async ({ page 
       PATCH: (req) => ({ body: clue({ clue: JSON.parse(req.postData()).clue }) }),
     },
   })
-  await page.goto('/author/clues')
+  await page.goto('/me/clues')
   await page.getByRole('button', { name: 'Edit' }).click()
   await expect(page.getByRole('textbox', { name: 'Edit clue' })).toBeVisible()
   await expect(page.getByRole('textbox')).toHaveCount(3) // add form (2) and the clue being edited; never the answer
@@ -126,7 +179,7 @@ test('archive: cancel keeps the row, confirm removes it', async ({ page }) => {
   const seen = await stubSupabase(page, {
     clues: { GET: () => ({ body: [clue()] }), PATCH: () => ({ body: [{ id: 'c1' }] }) },
   })
-  await page.goto('/author/clues')
+  await page.goto('/me/clues')
   const row = page.getByRole('listitem')
   await row.getByRole('button', { name: 'Archive' }).click()
   await expect(page.getByText('Archive this clue?')).toBeVisible()
@@ -148,7 +201,7 @@ test('search narrows by clue or answer', async ({ page }) => {
   await stubSupabase(page, {
     clues: { GET: () => ({ body: [clue(), clue({ id: 'c2', clue: 'עיר בירה', answer: 'ירושלים', length: 7 })] }) },
   })
-  await page.goto('/author/clues')
+  await page.goto('/me/clues')
   await page.getByLabel('Search').fill('ירושל')
   await expect(page.getByRole('listitem')).toHaveCount(1)
   await expect(page.getByText('עיר בירה')).toBeVisible()

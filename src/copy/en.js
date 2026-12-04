@@ -17,22 +17,9 @@ const en = {
   },
   me: {
     title: 'My page',
-    prompt: 'Sign in to see your page.',
+    prompt: 'Sign in to see your boards, clues and likes.',
     loading: 'Loading…',
-    published: {
-      title: 'Published',
-      loadError: "We couldn't load your boards.",
-      empty:
-        "You haven't published a board yet. Build a puzzle in the author area and publish it; anyone with the link can solve it.",
-      create: 'Go to the author area',
-      listed: 'Listed',
-      unlisted: 'Unlisted',
-      removed: 'Taken down',
-      edit: 'Open in editor',
-      editLabel: (title) => `Open in editor: ${title}`,
-      untitled: '(untitled)',
-    },
-    tabs: { label: 'Sections', liked: 'Liked' },
+    nav: { label: 'Sections', liked: 'Liked', boards: 'My boards', clues: 'My clues' },
     liked: {
       empty: 'No liked boards yet. Press the heart next to a board to keep it here.',
       browse: 'Browse puzzles',
@@ -135,6 +122,7 @@ const en = {
     copyPrompt: 'Copy this link:',
   },
   notFound: 'Page not found.',
+  pageFailed: "We couldn't load this page.",
   solver: {
     noSession: 'Game not found.',
     newSession: 'Start a new game on this board',

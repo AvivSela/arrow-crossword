@@ -1,6 +1,6 @@
 # Optional accounts: stories
 
-> **Status:** target (U1-U5 built on branch `accounts`; user checks and legal review pending, see the table below). Written 2026-12-03.
+> **Status:** target (U1-U5 built on branch `accounts`; legal review pending, see the table below). Written 2026-12-03.
 > **Authority:** this file is the intent for optional sign-in, likes and `/me` until it is split into a spec.
 
 ## Goal
@@ -22,10 +22,10 @@ Update this table in the same commit as the story it describes. Values: `todo`, 
 
 | Story | Title | Depends on | Status |
 | --- | --- | --- | --- |
-| U1 | Optional sign-in in the header | none | blocked: awaiting user checks (code in f5901eb) |
+| U1 | Optional sign-in in the header | none | done f5901eb |
 | U2 | `/me` with the Published tab | U1 | done f6f5b9e |
 | U3 | `board_likes` table (SQL) | none | done 7b1a241 |
-| U4 | Like button and Liked tab | U2, U3 (run by user) | blocked: awaiting user checks (code in cf343aa) |
+| U4 | Like button and Liked tab | U2, U3 (run by user) | done cf343aa |
 | U5 | Legal pages, account deletion, docs | U4 | blocked: awaiting legal review (code in 4d2b506) |
 
 U1-U5 ship together: do not deploy sign-in to players before U5.

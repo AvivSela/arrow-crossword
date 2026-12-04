@@ -1,11 +1,13 @@
 import { lazy, Suspense } from 'react'
-import { Outlet, Route, Routes } from 'react-router-dom'
+import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import { AuthProvider } from './auth/AuthProvider'
 import LandingPage from './pages/LandingPage'
 import HomePage from './pages/HomePage'
 import BoardLandingPage from './pages/BoardLandingPage'
 import NotFoundPage from './pages/NotFoundPage'
+import PageFailed from './pages/PageFailed'
 import BuildTag from './components/BuildTag'
+import ErrorBoundary from './components/ErrorBoundary'
 
 // Authoring area (auth-guarded); lazy so public and solver visitors never load it.
 const AuthorRoutes = lazy(() => import('./pages/author/AuthorRoutes'))
@@ -24,6 +26,12 @@ const legal = (doc) => (
     <LegalPage doc={doc} />
   </Suspense>
 )
+
+// An old address of a page that moved. Declared here, so following it loads no editor code.
+function Moved({ to }) {
+  const { search, hash } = useLocation()
+  return <Navigate to={{ pathname: to, search, hash }} replace />
+}
 
 export default function App() {
   return (
@@ -54,11 +62,13 @@ export default function App() {
           <Route path="/play" element={<HomePage />} />
           <Route path="/b/:boardId" element={<BoardLandingPage />} />
           <Route
-            path="/me"
+            path="/me/*"
             element={
-              <Suspense fallback={null}>
-                <MePage />
-              </Suspense>
+              <ErrorBoundary fallback={<PageFailed />}>
+                <Suspense fallback={null}>
+                  <MePage />
+                </Suspense>
+              </ErrorBoundary>
             }
           />
           <Route
@@ -69,6 +79,8 @@ export default function App() {
               </Suspense>
             }
           />
+          <Route path="/author" element={<Moved to="/me/boards" />} />
+          <Route path="/author/clues" element={<Moved to="/me/clues" />} />
           <Route
             path="/author/*"
             element={

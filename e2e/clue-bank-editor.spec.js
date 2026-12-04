@@ -183,8 +183,8 @@ test("fork writes the source clues into the forker's bank and inserts clueIds", 
     insert: () => ({ status: 201, body: { id: 'forked' } }),
     clues: { GET: () => ({ body: [] }), POST: () => ({ status: 201, body: [sunClue] }) },
   })
-  await page.goto('/author')
-  await page.getByRole('button', { name: 'Fork' }).click()
+  await page.goto('/me/boards')
+  await page.getByRole('button', { name: 'Edit a copy' }).click()
   await expect(page).toHaveURL(/\/author\/forked$/)
   expect(requests(seen, 'clue_bank', 'POST')[0].body).toEqual([{ clue: 'כוכב יום', answer: 'שמש' }])
   const insert = seen.find((r) => r.method === 'POST' && !r.table)

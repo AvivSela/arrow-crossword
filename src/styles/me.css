@@ -1,14 +1,16 @@
 /* The personal page (/me), on top of the site frame (landing.css). Loaded with the lazy page chunk and kept
    afterwards, so every selector starts from a .me- class. */
 
-.me-tabs__list {
+.me-tabs__list,
+.me-nav {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 24px;
   border-bottom: var(--lp-border);
 }
-.me-tabs__tab {
+.me-tabs__tab,
+.lp-page .me-nav__link {
   min-height: 48px;
   padding: 8px 20px;
   font: 700 18px var(--font-ui);
@@ -18,13 +20,23 @@
   border-bottom: 0;
   cursor: pointer;
 }
-.me-tabs__tab[aria-selected='true'] {
+/* A whole box each, lying on the line under the links: on a phone they take two lines. */
+.lp-page .me-nav__link {
+  display: inline-flex;
+  align-items: center;
+  margin-bottom: -2px;
+  border-bottom: var(--lp-border);
+  text-decoration: none;
+}
+.me-tabs__tab[aria-selected='true'],
+.lp-page .me-nav__link[aria-current='page'] {
   color: var(--paper-light);
   background: var(--navy);
 }
 /* the colours above are replaced there */
 @media (forced-colors: active) {
-  .me-tabs__tab[aria-selected='true'] {
+  .me-tabs__tab[aria-selected='true'],
+  .lp-page .me-nav__link[aria-current='page'] {
     text-decoration: underline;
     text-decoration-thickness: 3px;
     text-underline-offset: 6px;
@@ -35,9 +47,4 @@
   flex-direction: column;
   gap: 20px;
   max-width: 800px;
-}
-.me-row__edit {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
 }

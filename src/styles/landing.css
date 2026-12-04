@@ -588,6 +588,10 @@
   align-items: center;
   gap: 8px 16px;
 }
+/* `display` above would otherwise show a hidden row */
+.lp-row[hidden] {
+  display: none;
+}
 .lp-page .lp-row__title {
   display: flex;
   align-items: center;

@@ -1,4 +1,5 @@
-// English copy for the author area (/author/*); same shape as author.he.js.
+// English copy for the author pages (the editor under /author, and My boards and My clues on /me); same shape as
+// author.he.js.
 import site from './en'
 import { MAX_ANSWER_LENGTH, MAX_CLUE_LENGTH } from '../clueBankRules'
 
@@ -14,12 +15,17 @@ const en = {
   boardMissing: 'Board not found.',
   boards: {
     loadError: "Couldn't load your boards.",
-    title: 'My boards',
     signedInAs: 'Signed in as',
-    cluesLink: 'My clues',
     newBoard: 'New board',
     form: { title: 'Title', rows: 'Rows', cols: 'Cols', create: 'Create' },
     empty: 'No boards yet. Create your first one.',
+    filter: {
+      label: 'Show',
+      all: 'All',
+      drafts: 'Drafts',
+      published: 'Published',
+      none: { drafts: 'No drafts.', published: 'No published boards.' },
+    },
     untitled: '(untitled)',
     status: {
       draft: 'draft',
@@ -30,14 +36,13 @@ const en = {
     justNow: 'just now',
     delete: 'Delete',
     confirmDelete: 'Delete this draft?',
-    fork: 'Fork',
+    view: 'View in editor',
+    viewLabel: (title) => `View in editor: ${title}`,
+    fork: 'Edit a copy',
     localEditor: 'Local editor',
-    signOut: site.account.signOut,
-    signOutFailed: site.account.signOutFailed,
   },
   clues: {
     loadError: "Couldn't load your clues.",
-    title: 'My clues',
     clue: 'Clue',
     answer: 'Answer',
     add: 'Add',
@@ -80,7 +85,7 @@ const en = {
     staleDiffers: 'differs from your bank',
     refresh: 'Refresh clue text',
     publishWarning:
-      'Publishing locks this board; to change it later you fork. It will be unlisted: only people with the link can play.',
+      'Publishing locks this board; to change it later you edit a copy. It will be unlisted: only people with the link can play.',
     publish: 'Publish',
     publishing: 'Publishing…',
     fixErrors: (n) => `Fix the ${n} validation error${n === 1 ? '' : 's'} above to publish.`,

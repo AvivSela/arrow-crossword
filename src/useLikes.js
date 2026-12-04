@@ -1,4 +1,4 @@
-// The caller's likes, for the hearts and the Liked tab. Signed out it asks the database nothing: a press only
+// The caller's likes, for the hearts and the Liked section. Signed out it asks the database nothing: a press only
 // opens the sign-in prompt for that board.
 
 import { useEffect, useState } from 'react'
@@ -58,6 +58,12 @@ export function useLikes() {
   // No heart can be pressed while this is false.
   const ready = !loading && (!userId || state.ids !== null)
 
+  // Boards just read as liked: one liked elsewhere since the ids were loaded gets its heart. A board pressed here
+  // (toggle gives it a key in `errors`) keeps what is known here, as that read may be older than the press.
+  function include(boardIds) {
+    patch((s) => s.ids && { ids: new Set([...s.ids, ...boardIds.filter((id) => !(id in s.errors))]) })
+  }
+
   // Flips the heart at once and flips it back if the write fails.
   function toggle(boardId) {
     if (!ready) return
@@ -91,6 +97,7 @@ export function useLikes() {
     promptFor: (boardId) => state.prompt === boardId,
     closePrompt: () => patch(() => ({ prompt: null })),
     toggle,
+    include,
     signIn,
   }
 }

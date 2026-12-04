@@ -1,4 +1,4 @@
-// Which tab a key moves to. /me has two tabs, where both arrows land on the other one, so the direction is
+// Which tab a key moves to. /admin has two tabs, where both arrows land on the other one, so the direction is
 // checked here with three.
 
 import { describe, it, expect } from 'vitest'

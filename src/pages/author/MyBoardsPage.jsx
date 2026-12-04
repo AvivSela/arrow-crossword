@@ -1,21 +1,22 @@
-// Route /author (index): the signed-in author's boards, newest first, with New and
-// Delete (drafts only). RLS also returns public rows, so the query filters by owner.
+// The "My boards" section of /me/boards: the signed-in author's boards, most recently updated first, with a filter by
+// status, New, Delete (drafts), and View in editor and Fork (published). RLS also returns public rows, so the query
+// filters by owner.
 
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../../auth/useAuth'
 import { supabase } from '../../supabaseClient'
 import { MAX_SIZE } from '../../boardRender'
 import { blankCells } from './boardCells'
-import { LoadError, Loading } from '../Message'
 import { useAuthorCopy } from './authorCopy'
 import { forkBoard } from './boardActions'
 import { insertMessage, toMessage } from './messages'
 import Msg from './Msg'
+import SectionLoadFailed from './SectionLoadFailed'
+import { useNavigateWhileMounted } from './useNavigateWhileMounted'
 import { useReturnFocus } from './useReturnFocus'
 import { BTN, BTN_GHOST } from './ui'
 import { cx } from '../../cx'
-import { watchWrite } from '../../supabaseErrors'
 
 const clampSize = (n) => Math.min(MAX_SIZE, Math.max(1, Math.round(n) || 1))
 
@@ -39,8 +40,26 @@ function relativeTime(iso, { lang, boards }) {
   return new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }).format(-count, name)
 }
 
+const FILTERS = {
+  all: () => true,
+  drafts: (board) => board.status === 'draft',
+  // A taken-down board was published.
+  published: (board) => board.status !== 'draft',
+}
+
+// Board writes still on their way, kept outside the list: one opened meanwhile (the user switched section and came
+// back) waits for them, so it shows their result and cannot repeat them.
+const pendingWrites = new Set()
+function tracked(write) {
+  const promise = Promise.resolve(write)
+  const done = () => pendingWrites.delete(promise)
+  pendingWrites.add(promise)
+  promise.then(done, done)
+  return promise
+}
+
 function NewBoardForm({ onCancel }) {
-  const navigate = useNavigate()
+  const navigate = useNavigateWhileMounted()
   const a = useAuthorCopy()
   const [title, setTitle] = useState('')
   const [rows, setRows] = useState(5)
@@ -59,11 +78,13 @@ function NewBoardForm({ onCancel }) {
     const c = clampSize(cols)
     setBusy(true)
     setError(null)
-    const { data, error: err } = await supabase
-      .from('boards')
-      .insert({ title: t, rows: r, cols: c, cells: blankCells(r, c), placements: [] })
-      .select('id')
-      .single()
+    const { data, error: err } = await tracked(
+      supabase
+        .from('boards')
+        .insert({ title: t, rows: r, cols: c, cells: blankCells(r, c), placements: [] })
+        .select('id')
+        .single()
+    )
     if (err) {
       setError(insertMessage(err))
       setBusy(false)
@@ -128,8 +149,8 @@ function Badge({ board }) {
   return <span className={cx('lp-badge', published && 'lp-badge--on')}>{a.boards.status[key] ?? key}</span>
 }
 
-function BoardRow({ board, onDeleted }) {
-  const navigate = useNavigate()
+function BoardRow({ board, hidden, onDeleted }) {
+  const navigate = useNavigateWhileMounted()
   const a = useAuthorCopy()
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -140,7 +161,7 @@ function BoardRow({ board, onDeleted }) {
     setBusy(true)
     setError(null)
     // RLS turns a refused delete into zero rows rather than an error, so ask for the row back.
-    const { data, error: e } = await supabase.from('boards').delete().eq('id', board.id).select('id')
+    const { data, error: e } = await tracked(supabase.from('boards').delete().eq('id', board.id).select('id'))
     if (e) setError(toMessage(e))
     else if (!data?.length) setError({ key: 'deleteFailed' })
     else {
@@ -153,17 +174,21 @@ function BoardRow({ board, onDeleted }) {
   async function fork() {
     setBusy(true)
     setError(null)
-    const result = await forkBoard(board.id)
+    const result = await tracked(forkBoard(board.id))
     if (result.error) {
       setError(result.error)
       setBusy(false)
     } else navigate(`/author/${result.id}`)
   }
 
+  const published = board.status === 'published'
+  const title = board.title || a.boards.untitled
+
   return (
-    <li className="lp-card lp-row">
-      <Link to={`/author/${board.id}`} className="lp-row__title">
-        <bdi>{board.title || a.boards.untitled}</bdi>
+    <li className="lp-card lp-row" hidden={hidden}>
+      {/* A published board's title leads to its public page; the others have only the editor. */}
+      <Link to={published ? `/b/${board.id}` : `/author/${board.id}`} className="lp-row__title">
+        <bdi>{title}</bdi>
       </Link>
       <bdi className="au-meta">
         {board.rows}×{board.cols}
@@ -193,10 +218,15 @@ function BoardRow({ board, onDeleted }) {
             {a.boards.delete}
           </button>
         ))}
-      {board.status === 'published' && (
-        <button type="button" onClick={fork} disabled={busy} className={BTN_GHOST}>
-          {a.boards.fork}
-        </button>
+      {published && (
+        <>
+          <Link to={`/author/${board.id}`} className={BTN_GHOST} aria-label={a.boards.viewLabel(title)}>
+            {a.boards.view}
+          </Link>
+          <button type="button" onClick={fork} disabled={busy} className={BTN_GHOST}>
+            {a.boards.fork}
+          </button>
+        </>
       )}
       {error && (
         <p role="alert" className="au-error">
@@ -207,22 +237,25 @@ function BoardRow({ board, onDeleted }) {
   )
 }
 
-export default function MyBoardsPage({ localEditor }) {
-  const { user, signOut } = useAuth()
+export default function MyBoardsPage() {
+  const { user } = useAuth()
   const a = useAuthorCopy()
   const [boards, setBoards] = useState(null)
   const [error, setError] = useState(null)
   const [creating, setCreating] = useState(false)
-  const [signOutFailed, setSignOutFailed] = useState(false)
+  const [filter, setFilter] = useState('all')
   const newButton = useReturnFocus(creating)
 
   useEffect(() => {
     let active = true
-    supabase
-      .from('boards')
-      .select('id, title, status, listed, rows, cols, updated_at')
-      .eq('owner_id', user.id)
-      .order('updated_at', { ascending: false })
+    Promise.allSettled([...pendingWrites])
+      .then(() =>
+        supabase
+          .from('boards')
+          .select('id, title, status, listed, rows, cols, updated_at')
+          .eq('owner_id', user.id)
+          .order('updated_at', { ascending: false })
+      )
       .then(({ data, error: e }) => {
         if (!active) return
         if (e) setError({ detail: e.message })
@@ -234,54 +267,61 @@ export default function MyBoardsPage({ localEditor }) {
     }
   }, [user.id])
 
-  function leave() {
-    setSignOutFailed(false)
-    // Success needs nothing here: the sign-in prompt replaces this page.
-    watchWrite('signOut', signOut(), () => setSignOutFailed(true))
-  }
+  if (error) return <SectionLoadFailed message={a.boards.loadError} detail={error.detail} />
+  if (!boards) return <p role="status">{a.loading}</p>
 
-  if (error) return <LoadError title={a.boards.loadError} detail={error.detail} />
-  if (!boards) return <Loading />
+  const matches = FILTERS[filter]
 
   return (
-    <section className="lp-intro lp-section">
-      <h1 className="lp-title lp-title--block">{a.boards.title}</h1>
-      <div className="au-stack">
-        <p className="au-meta">
-          {a.boards.signedInAs} <bdi>{user.email}</bdi>
-        </p>
+    <div className="au-stack">
+      <p className="au-meta">
+        {a.boards.signedInAs} <bdi>{user.email}</bdi>
+      </p>
+      {!creating && (
         <div className="au-bar">
-          {!creating && (
-            <button type="button" ref={newButton} onClick={() => setCreating(true)} className={BTN}>
-              {a.boards.newBoard}
-            </button>
-          )}
-          <Link to="/author/clues" className={BTN_GHOST}>
-            {a.boards.cluesLink}
-          </Link>
-        </div>
-        {creating && <NewBoardForm onCancel={() => setCreating(false)} />}
-        {boards.length === 0 ? (
-          <p>{a.boards.empty}</p>
-        ) : (
-          <ul className="lp-list">
-            {boards.map((b) => (
-              <BoardRow key={b.id} board={b} onDeleted={(id) => setBoards((bs) => bs.filter((x) => x.id !== id))} />
-            ))}
-          </ul>
-        )}
-        <div className="au-bar">
-          {localEditor && <Link to="/author/local">{a.boards.localEditor}</Link>}
-          <button type="button" onClick={leave} className="lp-link-btn">
-            {a.boards.signOut}
+          <button type="button" ref={newButton} onClick={() => setCreating(true)} className={BTN}>
+            {a.boards.newBoard}
           </button>
         </div>
-        {signOutFailed && (
-          <p role="alert" className="au-error">
-            {a.boards.signOutFailed}
-          </p>
-        )}
-      </div>
-    </section>
+      )}
+      {creating && <NewBoardForm onCancel={() => setCreating(false)} />}
+      {boards.length === 0 ? (
+        <p>{a.boards.empty}</p>
+      ) : (
+        <>
+          <div className="au-bar" role="group" aria-label={a.boards.filter.label}>
+            {Object.keys(FILTERS).map((id) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={filter === id}
+                onClick={() => setFilter(id)}
+                className={cx(BTN_GHOST, 'au-filter')}
+              >
+                {a.boards.filter[id]}
+              </button>
+            ))}
+          </div>
+          {!boards.some(matches) && <p>{a.boards.filter.none[filter]}</p>}
+          {/* Rows the filter leaves out stay mounted, so a write under way in one is not forgotten. */}
+          <ul className="lp-list">
+            {boards.map((b) => (
+              <BoardRow
+                key={b.id}
+                board={b}
+                hidden={!matches(b)}
+                onDeleted={(id) => setBoards((bs) => bs.filter((x) => x.id !== id))}
+              />
+            ))}
+          </ul>
+        </>
+      )}
+      {/* The local (unsaved) editor is registered only under `vite dev` (AuthorRoutes). */}
+      {import.meta.env.DEV && (
+        <div className="au-bar">
+          <Link to="/author/local">{a.boards.localEditor}</Link>
+        </div>
+      )}
+    </div>
   )
 }

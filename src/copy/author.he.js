@@ -1,4 +1,5 @@
-// Hebrew copy for the author area (/author/*). Gender-neutral: nouns and infinitives rather than imperatives.
+// Hebrew copy for the author pages (the editor under /author, and My boards and My clues on /me).
+// Gender-neutral: nouns and infinitives rather than imperatives.
 import site from './he'
 import { MAX_ANSWER_LENGTH, MAX_CLUE_LENGTH } from '../clueBankRules'
 
@@ -14,12 +15,17 @@ const he = {
   boardMissing: 'הלוח לא נמצא.',
   boards: {
     loadError: 'לא הצלחנו לטעון את הלוחות.',
-    title: 'הלוחות שלי',
     signedInAs: 'מחוברים בחשבון',
-    cluesLink: 'ההגדרות שלי',
     newBoard: 'לוח חדש',
     form: { title: 'כותרת', rows: 'שורות', cols: 'עמודות', create: 'יצירה' },
     empty: 'עדיין אין לוחות. אפשר ליצור את הראשון.',
+    filter: {
+      label: 'סינון',
+      all: 'הכול',
+      drafts: 'טיוטות',
+      published: 'פורסמו',
+      none: { drafts: 'אין טיוטות.', published: 'אין לוחות שפורסמו.' },
+    },
     untitled: '(בלי כותרת)',
     status: {
       draft: 'טיוטה',
@@ -30,14 +36,13 @@ const he = {
     justNow: 'הרגע',
     delete: 'מחיקה',
     confirmDelete: 'למחוק את הטיוטה?',
-    fork: 'שכפול לטיוטה',
+    view: 'צפייה בעורך',
+    viewLabel: (title) => `צפייה בעורך: ${title}`,
+    fork: 'עריכת עותק',
     localEditor: 'עורך מקומי',
-    signOut: site.account.signOut,
-    signOutFailed: site.account.signOutFailed,
   },
   clues: {
     loadError: 'לא הצלחנו לטעון את ההגדרות.',
-    title: 'ההגדרות שלי',
     clue: 'הגדרה',
     answer: 'תשובה',
     add: 'הוספה',
@@ -80,7 +85,7 @@ const he = {
     staleDiffers: 'שונה מהנוסח במאגר שלך',
     refresh: 'רענון נוסח ההגדרה',
     publishWarning:
-      'פרסום נועל את הלוח; כדי לשנות אותו בהמשך משכפלים אותו לטיוטה. הלוח לא יהיה בקטלוג: רק מי שיש לו קישור יוכל לשחק.',
+      'פרסום נועל את הלוח; כדי לשנות אותו בהמשך עורכים עותק. הלוח לא יהיה בקטלוג: רק מי שיש לו קישור יוכל לשחק.',
     publish: 'פרסום',
     publishing: 'מפרסם…',
     fixErrors: (n) =>

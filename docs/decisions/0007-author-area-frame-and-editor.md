@@ -1,6 +1,6 @@
 # 0007: Author area in the site frame; editor grid sizing and keyboard use
 
-> **Status:** accepted (implemented).
+> **Status:** accepted (implemented). The board list and clue bank moved to `/me` with [ADR 0011](0011-one-personal-area.md), which replaces the "Play now" rule below for them.
 
 **Context.** `/author` had plain inline styles and English only, while every other page uses the homepage frame in Hebrew or English. The editor is a work tool: on a phone a 21-column board had 16px cells, and the grid could only be used with a mouse.
 
