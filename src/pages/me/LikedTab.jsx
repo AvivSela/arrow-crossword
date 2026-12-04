@@ -5,12 +5,11 @@ import { Link } from 'react-router-dom'
 import BoardCard from '../../landing/BoardCard'
 import LoadFailed from '../../landing/LoadFailed'
 import { listLikedBoards } from '../../likes'
-import { useLikes } from '../../useLikes'
 
-// t is the site copy. The caller keys this on the user, so another user starts from the loading state.
-export default function LikedTab({ t }) {
+// t is the site copy, likes is what useLikes() returns. The caller keys this on the user, so another user starts from
+// the loading state.
+export default function LikedTab({ t, likes }) {
   const p = t.me.liked
-  const likes = useLikes()
   const [boards, setBoards] = useState(null)
   const [failed, setFailed] = useState(false)
 
@@ -50,7 +49,7 @@ export default function LikedTab({ t }) {
   function toggle(boardId) {
     // The heart is about to take its card away; focus must not go with it.
     const focused = document.activeElement
-    if (focused?.closest('li')?.dataset.board === boardId) focused.closest('[role="tabpanel"]').focus()
+    if (focused?.closest('li')?.dataset.board === boardId) focused.closest('.me-section').focus()
     likes.toggle(boardId)
   }
 

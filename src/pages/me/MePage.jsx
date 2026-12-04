@@ -1,22 +1,36 @@
-// Route /me: the visitor's personal page, in the site frame. Signed out (or anonymous) it only offers sign-in.
+// Routes /me/*: the visitor's personal area, in the site frame, one URL per section. Signed out (or anonymous) every
+// section only offers sign-in.
 // It must not import author code or copy (src/pages/author/, Message.jsx): that would pull them in here.
 
-import { Link } from 'react-router-dom'
+import { Link, Outlet, Route, Routes, useOutletContext } from 'react-router-dom'
 import { useAuth } from '../../auth/useAuth'
 import PageLoading from '../../landing/PageLoading'
 import PageMessage from '../../landing/PageMessage'
 import SiteShell from '../../landing/SiteShell'
+import { useLikes } from '../../useLikes'
+import NotFoundPage from '../NotFoundPage'
 import LikedTab from './LikedTab'
+import MeNav from './MeNav'
 import PublishedTab from './PublishedTab'
-import Tabs from './Tabs'
 import '../../styles/me.css'
 
 export default function MePage() {
-  return <SiteShell account>{({ t }) => <Me t={t} />}</SiteShell>
+  return (
+    <Routes>
+      {/* One frame for every section, so switching never remounts it or what it holds. */}
+      <Route element={<SiteShell account>{({ t }) => <Me t={t} />}</SiteShell>}>
+        <Route index element={<Liked />} />
+        <Route path="boards" element={<Published />} />
+      </Route>
+      <Route path="*" element={<NotFoundPage />} />
+    </Routes>
+  )
 }
 
 function Me({ t }) {
   const { user, loading, signIn } = useAuth()
+  // Above the sections: a like write still on its way when the section changes is accounted for on return.
+  const likes = useLikes()
 
   if (loading) return <PageLoading text={t.me.loading} />
   if (!user) {
@@ -34,18 +48,36 @@ function Me({ t }) {
   return (
     <section className="lp-intro lp-section">
       <h1 className="lp-title lp-title--block">{t.me.title}</h1>
-      <Tabs
-        label={t.me.tabs.label}
-        dir={t.dir}
-        tabs={[
-          { id: 'liked', name: t.me.tabs.liked, render: () => <LikedTab key={user.id} t={t} /> },
-          {
-            id: 'published',
-            name: t.me.published.title,
-            render: () => <PublishedTab key={user.id} t={t} userId={user.id} />,
-          },
-        ]}
-      />
+      <MeNav t={t} />
+      <Outlet context={{ t, user, likes }} />
     </section>
+  )
+}
+
+// One section's content. It takes focus when what had it goes away.
+function Section({ name, children }) {
+  return (
+    <section className="me-section" aria-label={name} tabIndex={-1}>
+      {children}
+    </section>
+  )
+}
+
+// Both are keyed on the user, so another user starts from the loading state.
+function Liked() {
+  const { t, user, likes } = useOutletContext()
+  return (
+    <Section name={t.me.nav.liked}>
+      <LikedTab key={user.id} t={t} likes={likes} />
+    </Section>
+  )
+}
+
+function Published() {
+  const { t, user } = useOutletContext()
+  return (
+    <Section name={t.me.published.title}>
+      <PublishedTab key={user.id} t={t} userId={user.id} />
+    </Section>
   )
 }

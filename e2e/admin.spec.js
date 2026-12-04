@@ -313,3 +313,76 @@ for (const lang of ['he', 'en']) {
     await expectAccessible(page)
   })
 }
+
+const tab = (page, name) => page.getByRole('tab', { name, exact: true })
+
+for (const [lang, names, next, previous] of [
+  ['he', ['ממתינים (2)', 'כל הלוחות'], 'ArrowLeft', 'ArrowRight'],
+  ['en', ['Queue (2)', 'All boards'], 'ArrowRight', 'ArrowLeft'],
+]) {
+  test(`the tabs by keyboard (${lang})`, async ({ page }) => {
+    await setLang(page, lang)
+    await open(page)
+    const queue = tab(page, names[0])
+    const all = tab(page, names[1])
+    // The first tab is at the start of the line: the right in Hebrew.
+    const [first, second] = [await queue.boundingBox(), await all.boundingBox()]
+    expect(first.x > second.x).toBe(lang === 'he')
+
+    const expectSelected = async (on, off) => {
+      await expect(on).toBeFocused()
+      await expect(on).toHaveAttribute('aria-selected', 'true')
+      await expect(on).toHaveAttribute('tabindex', '0')
+      await expect(off).toHaveAttribute('aria-selected', 'false')
+      await expect(off).toHaveAttribute('tabindex', '-1')
+      await expect(panel(page)).toHaveAttribute('id', await on.getAttribute('aria-controls'))
+    }
+    await queue.focus()
+    await expectSelected(queue, all)
+    await page.keyboard.press(next)
+    await expectSelected(all, queue)
+    await page.keyboard.press(previous)
+    await expectSelected(queue, all)
+    await page.keyboard.press('End')
+    await expectSelected(all, queue)
+    await page.keyboard.press('Home')
+    await expectSelected(queue, all)
+    await page.keyboard.press('Tab')
+    await expect(panel(page)).toBeFocused()
+    await all.click()
+    await expectSelected(all, queue)
+  })
+}
+
+test('tabs leave modified keys to the browser', async ({ page }) => {
+  await open(page)
+  const queue = tab(page, 'Queue (2)')
+  await queue.focus()
+  const combos = ['Alt', 'Control', 'Meta'].flatMap((m) => ['ArrowLeft', 'ArrowRight', 'End'].map((k) => `${m}+${k}`))
+  for (const combo of combos) {
+    // Dispatched on the tab itself, so no real browser shortcut runs.
+    const [modifier, key] = combo.split('+')
+    const prevented = await queue.evaluate(
+      (el, init) => {
+        // eslint-disable-next-line no-undef -- the callback runs in the browser
+        return !el.dispatchEvent(new KeyboardEvent('keydown', { ...init, bubbles: true, cancelable: true }))
+      },
+      { key, [`${modifier === 'Control' ? 'ctrl' : modifier.toLowerCase()}Key`]: true }
+    )
+    expect(prevented, combo).toBe(false)
+    await expect(queue, combo).toHaveAttribute('aria-selected', 'true')
+    await expect(queue, combo).toBeFocused()
+  }
+})
+
+test('forced colours: the selected tab is still marked', async ({ page }) => {
+  await page.emulateMedia({ forcedColors: 'active' })
+  await open(page)
+  const queue = tab(page, 'Queue (2)')
+  const all = tab(page, 'All boards')
+  await expect(queue).toHaveCSS('text-decoration-line', 'underline')
+  await expect(all).toHaveCSS('text-decoration-line', 'none')
+  await all.click()
+  await expect(all).toHaveCSS('text-decoration-line', 'underline')
+  await expect(queue).toHaveCSS('text-decoration-line', 'none')
+})

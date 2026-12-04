@@ -32,7 +32,7 @@ const en = {
       editLabel: (title) => `Open in editor: ${title}`,
       untitled: '(untitled)',
     },
-    tabs: { label: 'Sections', liked: 'Liked' },
+    nav: { label: 'Sections', liked: 'Liked' },
     liked: {
       empty: 'No liked boards yet. Press the heart next to a board to keep it here.',
       browse: 'Browse puzzles',

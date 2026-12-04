@@ -1,4 +1,5 @@
-// The personal page (/me): the sign-in prompt, the Published tab (the Liked tab is in likes.spec.js), and the public board list it relies on.
+// The personal area (/me): its sections and their URLs, the sign-in prompt, the published boards (the Liked section is in
+// likes.spec.js), and the public board list it relies on.
 
 import { test, expect } from '@playwright/test'
 import {
@@ -38,14 +39,13 @@ const BOARDS = [
 ]
 
 const heading = (page) => page.getByRole('heading', { level: 1 })
-// The Liked tab is selected first; these cases are about the other one.
-const openPublished = (page, lang = 'en') => page.getByRole('tab', { name: TEXT[lang].published, exact: true }).click()
+const link = (page, name) => page.getByRole('main').getByRole('link', { name, exact: true })
+const current = (page) => page.getByRole('main').locator('nav [aria-current="page"]')
 
-async function openSignedIn(page, list = () => ({ body: BOARDS }), lang = 'en') {
+async function openSignedIn(page, list = () => ({ body: BOARDS })) {
   await fakeSignIn(page)
   const seen = await stubSupabase(page, { list, likes: { GET: () => ({ body: [] }) } })
-  await page.goto('/me')
-  await openPublished(page, lang)
+  await page.goto('/me/boards')
   return seen
 }
 
@@ -69,12 +69,71 @@ test('signed out: a sign-in prompt, a way back to the puzzles and no boards requ
   expect(seen).toEqual([])
 })
 
-test('signed out: signing in from the prompt asks to return to /me', async ({ page }) => {
-  await stubSupabase(page)
+for (const path of ['/me', '/me/boards']) {
+  test(`signed out on ${path}: signing in from the prompt asks to return there`, async ({ page }) => {
+    const seen = await stubSupabase(page)
+    await page.goto(path)
+    await expectSignedOutView(page)
+    expect(seen).toEqual([])
+    const url = await authorizeUrl(page, page.getByRole('main').getByRole('button', { name: 'Sign in with Google' }))
+    expect(url.searchParams.get('redirect_to')).toBe(ORIGIN + path)
+  })
+}
+
+const SECTIONS = [
+  ['/me', 'Liked'],
+  ['/me/boards', TEXT.en.published],
+]
+
+for (const [path, name] of SECTIONS) {
+  test(`${path} opens its section, marks its link and stays there on reload`, async ({ page }) => {
+    await fakeSignIn(page)
+    await stubSupabase(page, { list: () => ({ body: BOARDS }), likes: { GET: () => ({ body: [] }) } })
+    await page.goto(path)
+    const expectOpen = async () => {
+      await expect(page.getByRole('region', { name, exact: true })).toBeVisible()
+      await expect(current(page)).toHaveText(name)
+      await expect(current(page)).toHaveCount(1)
+      await expect(heading(page)).toHaveText(TEXT.en.title)
+    }
+    await expectOpen()
+    await page.reload()
+    await expectOpen()
+    await expect(page).toHaveURL(ORIGIN + path)
+  })
+}
+
+test('the section links change the URL, and Back and Forward move between sections', async ({ page }) => {
+  await fakeSignIn(page)
+  await stubSupabase(page, { list: () => ({ body: BOARDS }), likes: { GET: () => ({ body: [] }) } })
   await page.goto('/me')
-  const url = await authorizeUrl(page, page.getByRole('main').getByRole('button', { name: 'Sign in with Google' }))
-  expect(url.searchParams.get('redirect_to')).toBe(`${ORIGIN}/me`)
+  await link(page, TEXT.en.published).click()
+  await expect(page).toHaveURL(`${ORIGIN}/me/boards`)
+  await expect(current(page)).toHaveText(TEXT.en.published)
+  await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(3)
+  await page.goBack()
+  await expect(page).toHaveURL(`${ORIGIN}/me`)
+  await expect(current(page)).toHaveText('Liked')
+  await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(0)
+  await page.goForward()
+  await expect(page).toHaveURL(`${ORIGIN}/me/boards`)
+  await expect(current(page)).toHaveText(TEXT.en.published)
+  // Pressing the current section's link adds no history step.
+  await link(page, TEXT.en.published).click()
+  await page.goBack()
+  await expect(page).toHaveURL(`${ORIGIN}/me`)
 })
+
+for (const signedIn of [false, true]) {
+  test(`an unknown /me path is not found (signed ${signedIn ? 'in' : 'out'})`, async ({ page }) => {
+    if (signedIn) await fakeSignIn(page)
+    const seen = await stubSupabase(page)
+    await page.goto('/me/nope')
+    await expect(heading(page)).toHaveText('Page not found.')
+    await page.waitForLoadState('networkidle')
+    expect(seen).toEqual([])
+  })
+}
 
 test('an anonymous session gets the signed-out view', async ({ page }) => {
   await fakeSignIn(page, { anonymous: true })
@@ -89,7 +148,7 @@ test('signed in: own published and removed boards, each with its mark and links'
   const seen = await openSignedIn(page)
   const main = page.getByRole('main')
   await expect(heading(page)).toHaveText(TEXT.en.title)
-  await expect(page.getByRole('tab', { selected: true })).toHaveText(TEXT.en.published)
+  await expect(current(page)).toHaveText(TEXT.en.published)
   const rows = main.getByRole('listitem')
   await expect(rows).toHaveCount(3)
 
@@ -133,8 +192,8 @@ test('a load error is announced and offers a retry', async ({ page }) => {
   await expect(page.getByRole('alert')).toContainText("We couldn't load your boards.")
   failing = false
   await page.getByRole('button', { name: 'Try again' }).click()
-  // Retrying reloads the page, which starts on the first tab again.
-  await openPublished(page)
+  // Retrying reloads the page, which stays on the section.
+  await expect(page).toHaveURL(`${ORIGIN}/me/boards`)
   await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(3)
 })
 
@@ -192,12 +251,12 @@ const STATES = {
     await page.goto('/me')
     await expect(heading(page)).toHaveText(TEXT[lang].prompt)
   },
-  list: async (page, lang) => {
-    await openSignedIn(page, undefined, lang)
+  list: async (page) => {
+    await openSignedIn(page)
     await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(3)
   },
   empty: async (page, lang) => {
-    await openSignedIn(page, () => ({ body: [] }), lang)
+    await openSignedIn(page, () => ({ body: [] }))
     await expect(page.getByText(TEXT[lang].empty)).toBeVisible()
   },
 }

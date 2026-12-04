@@ -1,4 +1,4 @@
-// Likes: the heart on board cards and the board page, and the Liked tab on /me.
+// Likes: the heart on board cards and the board page, and the Liked section of /me.
 
 import { test, expect } from '@playwright/test'
 import { authorizeUrl, fakeSession, fakeSignIn, gate, signInElsewhere, stubSupabase } from './helpers/auth.js'
@@ -12,13 +12,11 @@ const TEXT = {
     label: (title) => `לב ללוח: ${title}`,
     prompt: 'כדי לשמור לוחות שאהבתם צריך להתחבר.',
     signIn: 'התחברות עם Google',
-    tabs: 'אזורים',
+    sections: 'אזורים',
     liked: 'אהבתי',
     published: 'לוחות שפרסמתי',
     empty: 'עוד לא סימנתם לוחות. לחצו על הלב ליד לוח כדי לשמור אותו כאן.',
     browse: 'לרשימת הלוחות',
-    next: 'ArrowLeft',
-    previous: 'ArrowRight',
   },
   en: {
     label: (title) => `Like ${title}`,
@@ -28,13 +26,11 @@ const TEXT = {
     limit: "You've reached the limit of 500 liked boards.",
     loadFailed: "We couldn't load your likes.",
     signIn: 'Sign in with Google',
-    tabs: 'Sections',
+    sections: 'Sections',
     liked: 'Liked',
     published: 'Published',
     empty: 'No liked boards yet. Press the heart next to a board to keep it here.',
     browse: 'Browse puzzles',
-    next: 'ArrowRight',
-    previous: 'ArrowLeft',
   },
 }
 
@@ -52,7 +48,7 @@ const boardsList = (req) => {
 }
 
 const asksForBoards = (req) => new URL(req.url()).searchParams.get('select').includes('boards')
-// The two reads of board_likes: the ids for the hearts, and the boards for the Liked tab.
+// The two reads of board_likes: the ids for the hearts, and the boards for the Liked section.
 const likesOf =
   (ids, boards = BOARDS.filter((b) => ids.includes(b.id))) =>
   (req) => ({
@@ -81,8 +77,9 @@ const heart = (page, title = 'Alpha puzzle', lang = 'en') =>
   page.getByRole('button', { name: TEXT[lang].label(title), exact: true })
 const pressed = (locator, value) => expect(locator).toHaveAttribute('aria-pressed', String(value))
 const prompt = (page, lang = 'en') => page.getByRole('main').getByRole('status').filter({ hasText: TEXT[lang].prompt })
-const cards = (page) => page.getByRole('tabpanel').getByRole('listitem')
-const tab = (page, name) => page.getByRole('tab', { name, exact: true })
+const section = (page) => page.getByRole('main').getByRole('region')
+const cards = (page) => section(page).getByRole('listitem')
+const link = (page, name) => page.getByRole('main').getByRole('link', { name, exact: true })
 const replyTo = (page, method) =>
   page.waitForResponse((r) => r.url().includes('/rest/v1/board_likes') && r.request().method() === method)
 
@@ -293,14 +290,15 @@ test('keyboard: Tab goes from the card link to the heart, Space and Enter toggle
   await expect(heart(page)).toBeFocused()
 })
 
-test('Liked tab: first and selected, published boards in reply order, each a link with a sibling heart', async ({
+test('Liked: the first and default section, published boards in reply order, each a link with a sibling heart', async ({
   page,
 }) => {
   const seen = await open(page, '/me', { likes: { GET: likesOf(['b1', 'b2'], [BOARDS[1], BOARDS[0]]) } })
-  const tabs = page.getByRole('tablist', { name: TEXT.en.tabs }).getByRole('tab')
-  await expect(tabs).toHaveText([TEXT.en.liked, TEXT.en.published])
-  await expect(tab(page, TEXT.en.liked)).toHaveAttribute('aria-selected', 'true')
-  await expect(page.getByRole('tabpanel', { name: TEXT.en.liked })).toBeVisible()
+  const links = page.getByRole('navigation', { name: TEXT.en.sections }).getByRole('link')
+  await expect(links).toHaveText([TEXT.en.liked, TEXT.en.published])
+  await expect(link(page, TEXT.en.liked)).toHaveAttribute('aria-current', 'page')
+  await expect(link(page, TEXT.en.published)).not.toHaveAttribute('aria-current')
+  await expect(page.getByRole('region', { name: TEXT.en.liked })).toBeVisible()
   await expect(cards(page)).toHaveCount(2)
   for (const [i, b] of [BOARDS[1], BOARDS[0]].entries()) {
     const card = cards(page).nth(i)
@@ -316,19 +314,19 @@ test('Liked tab: first and selected, published boards in reply order, each a lin
   expect(params.get('order')).toBe('created_at.desc')
 })
 
-test('Liked tab: a liked board missing from the published reply shows no card', async ({ page }) => {
+test('Liked section: a liked board missing from the published reply shows no card', async ({ page }) => {
   const seen = await open(page, '/me', { likes: { GET: likesOf(['b1', 'gone'], [BOARDS[0]]) } })
   await expect(cards(page)).toHaveCount(1)
   await expect(cards(page)).toContainText('Alpha puzzle')
   expect(boardsParams(seen).get('boards.status')).toBe('eq.published')
 })
 
-test('Liked tab: loading, then empty with a way to the puzzles', async ({ page }) => {
+test('Liked section: loading, then empty with a way to the puzzles', async ({ page }) => {
   const loading = gate(likesOf([]))
   await open(page, '/me', { likes: { GET: loading.handler } })
-  await expect(page.getByRole('tabpanel').getByRole('status')).toHaveText('Loading…')
+  await expect(section(page).getByRole('status')).toHaveText('Loading…')
   loading.release()
-  const panel = page.getByRole('tabpanel')
+  const panel = section(page)
   await expect(panel.getByText(TEXT.en.empty)).toBeVisible()
   await expect(panel.getByRole('link', { name: TEXT.en.browse })).toHaveAttribute('href', '/play')
   await expect(cards(page)).toHaveCount(0)
@@ -338,7 +336,7 @@ for (const [what, broken] of [
   ['boards', true],
   ['ids', false],
 ]) {
-  test(`Liked tab: a failed load of the ${what} is announced and offers a retry`, async ({ page }) => {
+  test(`Liked section: a failed load of the ${what} is announced and offers a retry`, async ({ page }) => {
     let failing = true
     await open(page, '/me', {
       likes: { GET: (req) => (failing && asksForBoards(req) === broken ? refused(500)() : likesOf(['b1'])(req)) },
@@ -351,21 +349,21 @@ for (const [what, broken] of [
   })
 }
 
-test('Liked tab: unliking removes the card at once and moves focus to the panel', async ({ page }) => {
+test('Liked section: unliking removes the card at once and moves focus to the section', async ({ page }) => {
   const write = gate(saved)
   const seen = await open(page, '/me', { likes: { GET: likesOf(['b1', 'b2']), DELETE: write.handler } })
   await expect(cards(page)).toHaveCount(2)
   await heart(page).focus()
   await page.keyboard.press('Enter')
   await expect(cards(page)).toHaveCount(1)
-  await expect(page.getByRole('tabpanel')).toBeFocused()
+  await expect(section(page)).toBeFocused()
   write.release()
   await expect.poll(() => writes(seen).length).toBe(1)
   expect(new URL(writes(seen)[0].url).searchParams.get('board_id')).toBe('eq.b1')
   await expect(cards(page)).toHaveCount(1)
 })
 
-test('Liked tab: a failed unlike brings the card back with a message', async ({ page }) => {
+test('Liked section: a failed unlike brings the card back with a message', async ({ page }) => {
   const write = gate(refused(500))
   await open(page, '/me', { likes: { GET: likesOf(['b1']), DELETE: write.handler } })
   await heart(page).click()
@@ -377,30 +375,30 @@ test('Liked tab: a failed unlike brings the card back with a message', async ({ 
   await expect(cards(page).getByRole('alert')).toHaveText(TEXT.en.failed)
 })
 
-// The unlike is still on its way while the user looks at the other tab and comes back.
+// The unlike is still on its way while the user looks at the other section and comes back.
 for (const [outcome, reply] of [
   ['succeeds', saved],
   ['fails', refused(500)],
 ]) {
-  for (const when of ['after coming back', 'while on the other tab']) {
-    test(`Liked tab: an unlike that ${outcome} ${when} is shown for what it is`, async ({ page }) => {
+  for (const when of ['after coming back', 'while on the other section']) {
+    test(`Liked section: an unlike that ${outcome} ${when} is shown for what it is`, async ({ page }) => {
       const write = gate(reply)
       const seen = await open(page, '/me', { likes: { GET: likesOf(['b1']), DELETE: write.handler } })
       await heart(page).click()
       await expect(cards(page)).toHaveCount(0)
       await expect.poll(() => writes(seen).length).toBe(1)
-      await tab(page, TEXT.en.published).click()
+      await link(page, TEXT.en.published).click()
       await expect(cards(page)).toHaveCount(3)
       const settle = async () => {
         const answered = replyTo(page, 'DELETE')
         write.release()
         await answered
       }
-      if (when === 'while on the other tab') await settle()
-      await tab(page, TEXT.en.liked).click()
+      if (when === 'while on the other section') await settle()
+      await link(page, TEXT.en.liked).click()
       if (when === 'after coming back') {
         // Still on its way: the card stays away.
-        await expect(page.getByRole('tabpanel').getByText(TEXT.en.empty)).toBeVisible()
+        await expect(section(page).getByText(TEXT.en.empty)).toBeVisible()
         await expect(cards(page)).toHaveCount(0)
         await settle()
       }
@@ -408,7 +406,7 @@ for (const [outcome, reply] of [
         await expect(cards(page).getByRole('alert')).toHaveText(TEXT.en.failed)
         await pressed(heart(page), true)
       } else {
-        await expect(page.getByRole('tabpanel').getByText(TEXT.en.empty)).toBeVisible()
+        await expect(section(page).getByText(TEXT.en.empty)).toBeVisible()
         await expect(cards(page)).toHaveCount(0)
         await expect(page.getByRole('alert')).toHaveCount(0)
       }
@@ -416,7 +414,7 @@ for (const [outcome, reply] of [
   }
 }
 
-test("Liked tab: switching to another user shows their liked boards, not the previous user's", async ({ page }) => {
+test("Liked section: switching to another user shows their liked boards, not the previous user's", async ({ page }) => {
   const second = gate(likesOf(['b2']))
   let switched = false
   await open(page, '/me', { likes: { GET: (req) => (switched ? second.handler(req) : likesOf(['b1'])(req)) } })
@@ -424,7 +422,7 @@ test("Liked tab: switching to another user shows their liked boards, not the pre
   await expect(cards(page)).toContainText('Alpha puzzle')
   switched = true
   await signInElsewhere(page, fakeSession({ id: 'test-user-2' }))
-  await expect(page.getByRole('tabpanel').getByRole('status')).toHaveText('Loading…')
+  await expect(section(page).getByRole('status')).toHaveText('Loading…')
   await expect(page.getByText('Alpha puzzle')).toHaveCount(0)
   second.release()
   await expect(cards(page)).toHaveCount(1)
@@ -433,32 +431,11 @@ test("Liked tab: switching to another user shows their liked boards, not the pre
   await expect(page.getByText('Alpha puzzle')).toHaveCount(0)
 })
 
-test('tabs leave modified keys to the browser', async ({ page }) => {
-  await open(page, '/me')
-  const liked = tab(page, TEXT.en.liked)
-  await liked.focus()
-  const combos = ['Alt', 'Control', 'Meta'].flatMap((m) => ['ArrowLeft', 'ArrowRight', 'End'].map((k) => `${m}+${k}`))
-  for (const combo of combos) {
-    // Dispatched on the tab itself, so no real browser shortcut runs.
-    const [modifier, key] = combo.split('+')
-    const prevented = await liked.evaluate(
-      (el, init) => {
-        // eslint-disable-next-line no-undef -- the callback runs in the browser
-        return !el.dispatchEvent(new KeyboardEvent('keydown', { ...init, bubbles: true, cancelable: true }))
-      },
-      { key, [`${modifier === 'Control' ? 'ctrl' : modifier.toLowerCase()}Key`]: true }
-    )
-    expect(prevented, combo).toBe(false)
-    await expect(liked, combo).toHaveAttribute('aria-selected', 'true')
-    await expect(liked, combo).toBeFocused()
-  }
-})
-
-test('forced colours: the selected tab is still marked', async ({ page }) => {
+test('forced colours: the current section is still marked', async ({ page }) => {
   await page.emulateMedia({ forcedColors: 'active' })
   await open(page, '/me')
-  const liked = tab(page, TEXT.en.liked)
-  const published = tab(page, TEXT.en.published)
+  const liked = link(page, TEXT.en.liked)
+  const published = link(page, TEXT.en.published)
   await expect(liked).toHaveCSS('text-decoration-line', 'underline')
   await expect(published).toHaveCSS('text-decoration-line', 'none')
   await published.click()
@@ -515,39 +492,29 @@ for (const path of ['/play', '/b/b1']) {
 }
 
 for (const lang of ['he', 'en']) {
-  test(`/me tabs by keyboard (${lang})`, async ({ page }) => {
+  test(`/me section links by keyboard, focus staying on the pressed one (${lang})`, async ({ page }) => {
     const t = TEXT[lang]
     await setLang(page, lang)
     await open(page, '/me')
-    const liked = tab(page, t.liked)
-    const published = tab(page, t.published)
-    await expect(page.getByRole('tablist', { name: t.tabs })).toBeVisible()
-    // The first tab is at the start of the line: the right in Hebrew.
+    const liked = link(page, t.liked)
+    const published = link(page, t.published)
+    await expect(page.getByRole('navigation', { name: t.sections })).toBeVisible()
+    // The first link is at the start of the line: the right in Hebrew.
     const [first, second] = [await liked.boundingBox(), await published.boundingBox()]
     expect(first.x > second.x).toBe(lang === 'he')
 
-    const expectSelected = async (on, off) => {
-      await expect(on).toBeFocused()
-      await expect(on).toHaveAttribute('aria-selected', 'true')
-      await expect(on).toHaveAttribute('tabindex', '0')
-      await expect(off).toHaveAttribute('aria-selected', 'false')
-      await expect(off).toHaveAttribute('tabindex', '-1')
-      await expect(page.getByRole('tabpanel')).toHaveAttribute('id', await on.getAttribute('aria-controls'))
-    }
     await liked.focus()
-    await expectSelected(liked, published)
-    await page.keyboard.press(t.next)
-    await expectSelected(published, liked)
-    await page.keyboard.press(t.previous)
-    await expectSelected(liked, published)
-    await page.keyboard.press('End')
-    await expectSelected(published, liked)
-    await page.keyboard.press('Home')
-    await expectSelected(liked, published)
     await page.keyboard.press('Tab')
-    await expect(page.getByRole('tabpanel')).toBeFocused()
-    await published.click()
-    await expectSelected(published, liked)
+    await expect(published).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL(`${ORIGIN}/me/boards`)
+    await expect(published).toHaveAttribute('aria-current', 'page')
+    await expect(published).toBeFocused()
+    await page.keyboard.press('Shift+Tab')
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL(`${ORIGIN}/me`)
+    await expect(liked).toHaveAttribute('aria-current', 'page')
+    await expect(liked).toBeFocused()
   })
 
   for (const path of ['/', '/play', '/b/b1']) {
@@ -569,18 +536,18 @@ for (const lang of ['he', 'en']) {
     })
   }
 
-  test(`320px and axe: /me both tabs (${lang})`, async ({ page }) => {
+  test(`320px and axe: /me both sections (${lang})`, async ({ page }) => {
     const t = TEXT[lang]
     await setLang(page, lang)
     await open(page, '/me', { likes: { GET: likesOf(['b1', 'b3']) } })
     await expect(cards(page)).toHaveCount(2)
     await expectAccessible(page)
-    await tab(page, t.published).click()
+    await link(page, t.published).click()
     await expect(cards(page)).toHaveCount(3)
     await expectAccessible(page)
   })
 
-  test(`320px and axe: /me Liked tab empty (${lang})`, async ({ page }) => {
+  test(`320px and axe: /me Liked section empty (${lang})`, async ({ page }) => {
     await setLang(page, lang)
     await open(page, '/me')
     await expect(page.getByText(TEXT[lang].empty)).toBeVisible()

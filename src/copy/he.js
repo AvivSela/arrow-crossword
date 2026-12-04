@@ -32,7 +32,7 @@ const he = {
       editLabel: (title) => `פתיחה בעורך: ${title}`,
       untitled: '(בלי כותרת)',
     },
-    tabs: { label: 'אזורים', liked: 'אהבתי' },
+    nav: { label: 'אזורים', liked: 'אהבתי' },
     liked: {
       empty: 'עוד לא סימנתם לוחות. לחצו על הלב ליד לוח כדי לשמור אותו כאן.',
       browse: 'לרשימת הלוחות',

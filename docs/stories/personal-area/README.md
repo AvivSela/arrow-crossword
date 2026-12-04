@@ -57,7 +57,7 @@ P1-P3 can be committed one at a time but deploy together: in between, navigation
 2. Add `src/pages/me/MeNav.jsx`: a `<nav>` with `NavLink`s (`end` on `/me`), so the current one has `aria-current="page"`. In `me.css`, style it like the tabs. Keep the `.me-tabs` rules and `Tabs.jsx`: `AdminPage.jsx` uses them.
 3. Keep the nav outside any `Suspense` boundary, so focus stays on the pressed link while a section loads.
 4. Call `useLikes()` once, above the routes, and pass it to `LikedTab`. Otherwise a like write that fails after the user switched section is lost without a message. The cost is one `board_likes` id request on the other sections.
-5. The signed-out prompt stays as it is, for every `/me` path.
+5. The signed-out prompt stays as it is, for every `/me` section path (an unknown path is not-found, signed in or out).
 
 **Accept.**
 - e2e: each section opens from its URL; Back and Forward move between sections; a reload stays on the section; signing in from `/me/boards` asks to return there.

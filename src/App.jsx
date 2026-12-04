@@ -54,7 +54,7 @@ export default function App() {
           <Route path="/play" element={<HomePage />} />
           <Route path="/b/:boardId" element={<BoardLandingPage />} />
           <Route
-            path="/me"
+            path="/me/*"
             element={
               <Suspense fallback={null}>
                 <MePage />
