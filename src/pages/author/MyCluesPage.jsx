@@ -1,14 +1,13 @@
-// Route /author/clues: the signed-in author's clue bank. Add a clue, fix the wording of one,
+// The "My clues" section of /me/clues: the signed-in author's clue bank. Add a clue, fix the wording of one,
 // or archive it. The answer is read-only after creation (a different answer is a new clue).
 
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { LoadError, Loading } from '../Message'
 import { archiveClue, findOrCreateClue, listClues, updateClueText } from '../../clueBank'
 import { checkAnswer, checkClue, filterClues, MAX_ANSWER_LENGTH, MAX_CLUE_LENGTH } from '../../clueBankRules'
 import { useAuthorCopy } from './authorCopy'
 import { toMessage } from './messages'
 import Msg from './Msg'
+import SectionLoadFailed from './SectionLoadFailed'
 import { useReturnFocus } from './useReturnFocus'
 import { BTN, BTN_GHOST } from './ui'
 
@@ -211,48 +210,42 @@ export default function MyCluesPage() {
 
   const shown = useMemo(() => (clues ? filterClues(clues, query) : []), [clues, query])
 
-  if (error) return <LoadError title={a.clues.loadError} detail={error} toBoards />
-  if (!clues) return <Loading />
+  if (error) return <SectionLoadFailed message={a.clues.loadError} detail={error} />
+  if (!clues) return <p role="status">{a.loading}</p>
 
   // A re-added pair is already listed (find-or-create returns the same row): replace, never duplicate.
   const added = (row) => setClues((cs) => [row, ...cs.filter((c) => c.id !== row.id)])
 
   return (
-    <section className="lp-intro lp-section">
-      <p className="au-back">
-        <Link to="/me/boards">{a.backToBoards}</Link>
-      </p>
-      <h1 className="lp-title lp-title--block">{a.clues.title}</h1>
-      <div className="au-stack">
-        <AddForm onAdded={added} />
-        <label className="au-field au-search">
-          {a.clues.search}
-          <input
-            type="search"
-            value={query}
-            placeholder={a.clues.searchHint}
-            dir="auto"
-            onChange={(e) => setQuery(e.target.value)}
-            className="au-input"
-          />
-        </label>
-        {clues.length === 0 ? (
-          <p>{a.clues.empty}</p>
-        ) : shown.length === 0 ? (
-          <p>{a.clues.noMatch}</p>
-        ) : (
-          <ul className="lp-list">
-            {shown.map((r) => (
-              <ClueRow
-                key={r.id}
-                row={r}
-                onChanged={(next) => setClues((cs) => cs.map((c) => (c.id === next.id ? next : c)))}
-                onArchived={(id) => setClues((cs) => cs.filter((c) => c.id !== id))}
-              />
-            ))}
-          </ul>
-        )}
-      </div>
-    </section>
+    <div className="au-stack">
+      <AddForm onAdded={added} />
+      <label className="au-field au-search">
+        {a.clues.search}
+        <input
+          type="search"
+          value={query}
+          placeholder={a.clues.searchHint}
+          dir="auto"
+          onChange={(e) => setQuery(e.target.value)}
+          className="au-input"
+        />
+      </label>
+      {clues.length === 0 ? (
+        <p>{a.clues.empty}</p>
+      ) : shown.length === 0 ? (
+        <p>{a.clues.noMatch}</p>
+      ) : (
+        <ul className="lp-list">
+          {shown.map((r) => (
+            <ClueRow
+              key={r.id}
+              row={r}
+              onChanged={(next) => setClues((cs) => cs.map((c) => (c.id === next.id ? next : c)))}
+              onArchived={(id) => setClues((cs) => cs.filter((c) => c.id !== id))}
+            />
+          ))}
+        </ul>
+      )}
+    </div>
   )
 }

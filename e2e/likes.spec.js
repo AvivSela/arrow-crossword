@@ -15,6 +15,7 @@ const TEXT = {
     sections: 'אזורים',
     liked: 'אהבתי',
     boards: 'הלוחות שלי',
+    clues: 'ההגדרות שלי',
     empty: 'עוד לא סימנתם לוחות. לחצו על הלב ליד לוח כדי לשמור אותו כאן.',
     browse: 'לרשימת הלוחות',
   },
@@ -29,6 +30,7 @@ const TEXT = {
     sections: 'Sections',
     liked: 'Liked',
     boards: 'My boards',
+    clues: 'My clues',
     empty: 'No liked boards yet. Press the heart next to a board to keep it here.',
     browse: 'Browse puzzles',
   },
@@ -295,7 +297,7 @@ test('Liked: the first and default section, published boards in reply order, eac
 }) => {
   const seen = await open(page, '/me', { likes: { GET: likesOf(['b1', 'b2'], [BOARDS[1], BOARDS[0]]) } })
   const links = page.getByRole('navigation', { name: TEXT.en.sections }).getByRole('link')
-  await expect(links).toHaveText([TEXT.en.liked, TEXT.en.boards])
+  await expect(links).toHaveText([TEXT.en.liked, TEXT.en.boards, TEXT.en.clues])
   await expect(link(page, TEXT.en.liked)).toHaveAttribute('aria-current', 'page')
   await expect(link(page, TEXT.en.boards)).not.toHaveAttribute('aria-current')
   await expect(page.getByRole('region', { name: TEXT.en.liked })).toBeVisible()

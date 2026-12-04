@@ -78,8 +78,9 @@ for (const lang of ['he', 'en']) {
 
     test('my clues: add form errors, search, editing and an archive confirmation', async ({ page }) => {
       const row = { id: 'c1', clue: 'עיר בירה עתיקה שיושבת בהרים', answer: 'ירושלים', length: 7, archived_at: null }
-      await open(page, '/author/clues', { clues: { GET: () => ({ body: [row] }) } })
-      await expectFrame(page, text('ההגדרות שלי', 'My clues'))
+      await open(page, '/me/clues', { clues: { GET: () => ({ body: [row] }) }, likes: { GET: () => ({ body: [] }) } })
+      await expect(page.getByRole('region', { name: text('ההגדרות שלי', 'My clues') })).toBeVisible()
+      await expect(page.locator('html')).toHaveAttribute('dir', DIR[lang])
       await expect(page.getByText(text('7 אותיות', '7 letters'))).toBeVisible()
 
       await page.getByRole('button', { name: text('הוספה', 'Add'), exact: true }).click()
@@ -120,29 +121,12 @@ for (const lang of ['he', 'en']) {
       await expect(page.getByRole('status')).toHaveText(text('טוען…', 'Loading…'))
     })
 
-    for (const [name, path, stubs, heading, wayOut] of [
-      [
-        'clues',
-        '/author/clues',
-        { clues: { GET: failure } },
-        ['לא הצלחנו לטעון את ההגדרות.', "Couldn't load your clues."],
-        '/me/boards',
-      ],
-      [
-        'board',
-        '/author/b1',
-        { list: failure, clues: noClues },
-        ['לא הצלחנו לטעון את הלוח.', "Couldn't load the board."],
-        '/me/boards',
-      ],
-    ]) {
-      test(`failed load: ${name}`, async ({ page }) => {
-        await open(page, path, stubs)
-        await expectFrame(page, text(...heading))
-        await expect(page.getByRole('button', { name: text('ניסיון נוסף', 'Retry') })).toBeVisible()
-        await expect(page.getByRole('main').getByRole('link')).toHaveAttribute('href', wayOut)
-      })
-    }
+    test('failed load: board', async ({ page }) => {
+      await open(page, '/author/b1', { list: failure, clues: noClues })
+      await expectFrame(page, text('לא הצלחנו לטעון את הלוח.', "Couldn't load the board."))
+      await expect(page.getByRole('button', { name: text('ניסיון נוסף', 'Retry') })).toBeVisible()
+      await expect(page.getByRole('main').getByRole('link')).toHaveAttribute('href', '/me/boards')
+    })
 
     test('board not found', async ({ page }) => {
       await open(page, '/author/nope', { list: noRows, clues: noClues })

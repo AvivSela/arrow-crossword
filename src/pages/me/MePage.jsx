@@ -23,7 +23,8 @@ export default function MePage() {
       {/* One frame for every section, so switching never remounts it or what it holds. */}
       <Route element={<SiteShell account>{({ lang, t }) => <Me lang={lang} t={t} />}</SiteShell>}>
         <Route index element={<Liked />} />
-        <Route path="boards" element={<Boards />} />
+        <Route path="boards" element={<Authoring section="boards" />} />
+        <Route path="clues" element={<Authoring section="clues" />} />
       </Route>
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
@@ -77,11 +78,11 @@ function Liked() {
   )
 }
 
-function Boards() {
+function Authoring({ section }) {
   const { lang, t, user } = useOutletContext()
   return (
-    <Section t={t} name={t.me.nav.boards}>
-      <AuthorSection key={user.id} lang={lang} section="boards" />
+    <Section t={t} name={t.me.nav[section]}>
+      <AuthorSection key={user.id} lang={lang} section={section} />
     </Section>
   )
 }

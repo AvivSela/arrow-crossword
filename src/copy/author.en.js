@@ -15,7 +15,6 @@ const en = {
   boards: {
     loadError: "Couldn't load your boards.",
     signedInAs: 'Signed in as',
-    cluesLink: 'My clues',
     newBoard: 'New board',
     form: { title: 'Title', rows: 'Rows', cols: 'Cols', create: 'Create' },
     empty: 'No boards yet. Create your first one.',
@@ -43,7 +42,6 @@ const en = {
   },
   clues: {
     loadError: "Couldn't load your clues.",
-    title: 'My clues',
     clue: 'Clue',
     answer: 'Answer',
     add: 'Add',

@@ -158,7 +158,7 @@ for (const [from, expected] of [
   })
 }
 
-for (const path of ['/author/b1', '/author/clues']) {
+for (const path of ['/author/b1', '/author/local']) {
   test(`sign-in from the ${path} prompt still returns to ${path}`, async ({ page }) => {
     await stubBoards(page)
     await page.goto(path)

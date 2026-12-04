@@ -76,6 +76,7 @@ export default function App() {
             }
           />
           <Route path="/author" element={<Moved to="/me/boards" />} />
+          <Route path="/author/clues" element={<Moved to="/me/clues" />} />
           <Route
             path="/author/*"
             element={

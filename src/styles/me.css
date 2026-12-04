@@ -20,9 +20,12 @@
   border-bottom: 0;
   cursor: pointer;
 }
+/* A whole box each, lying on the line under the links: on a phone they take two lines. */
 .lp-page .me-nav__link {
   display: inline-flex;
   align-items: center;
+  margin-bottom: -2px;
+  border-bottom: var(--lp-border);
   text-decoration: none;
 }
 .me-tabs__tab[aria-selected='true'],

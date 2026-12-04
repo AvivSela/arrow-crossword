@@ -15,7 +15,6 @@ const he = {
   boards: {
     loadError: 'לא הצלחנו לטעון את הלוחות.',
     signedInAs: 'מחוברים בחשבון',
-    cluesLink: 'ההגדרות שלי',
     newBoard: 'לוח חדש',
     form: { title: 'כותרת', rows: 'שורות', cols: 'עמודות', create: 'יצירה' },
     empty: 'עדיין אין לוחות. אפשר ליצור את הראשון.',
@@ -43,7 +42,6 @@ const he = {
   },
   clues: {
     loadError: 'לא הצלחנו לטעון את ההגדרות.',
-    title: 'ההגדרות שלי',
     clue: 'הגדרה',
     answer: 'תשובה',
     add: 'הוספה',

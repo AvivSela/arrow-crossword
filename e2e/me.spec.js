@@ -16,6 +16,7 @@ const TEXT = {
     title: 'My page',
     prompt: 'Sign in to see your page.',
     boards: 'My boards',
+    clues: 'My clues',
   },
 }
 
@@ -65,7 +66,7 @@ test('signed out: a sign-in prompt, a way back to the puzzles and no boards requ
   expect(seen).toEqual([])
 })
 
-for (const path of ['/me', '/me/boards']) {
+for (const path of ['/me', '/me/boards', '/me/clues']) {
   test(`signed out on ${path}: signing in from the prompt asks to return there`, async ({ page }) => {
     const seen = await stubSupabase(page)
     await page.goto(path)
@@ -79,12 +80,17 @@ for (const path of ['/me', '/me/boards']) {
 const SECTIONS = [
   ['/me', 'Liked'],
   ['/me/boards', TEXT.en.boards],
+  ['/me/clues', TEXT.en.clues],
 ]
 
 for (const [path, name] of SECTIONS) {
   test(`${path} opens its section, marks its link and stays there on reload`, async ({ page }) => {
     await fakeSignIn(page)
-    await stubSupabase(page, { list: () => ({ body: BOARDS }), likes: { GET: () => ({ body: [] }) } })
+    await stubSupabase(page, {
+      list: () => ({ body: BOARDS }),
+      likes: { GET: () => ({ body: [] }) },
+      clues: { GET: () => ({ body: [] }) },
+    })
     await page.goto(path)
     const expectOpen = async () => {
       await expect(page.getByRole('region', { name, exact: true })).toBeVisible()
@@ -118,6 +124,22 @@ test('the section links change the URL, and Back and Forward move between sectio
   await link(page, TEXT.en.boards).click()
   await page.goBack()
   await expect(page).toHaveURL(`${ORIGIN}/me`)
+})
+
+test('moving between the two author sections shows the one asked for', async ({ page }) => {
+  await fakeSignIn(page)
+  await stubSupabase(page, {
+    list: () => ({ body: BOARDS }),
+    likes: { GET: () => ({ body: [] }) },
+    clues: { GET: () => ({ body: [] }) },
+  })
+  await page.goto('/me/boards')
+  await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(3)
+  await link(page, TEXT.en.clues).click()
+  await expect(page.getByRole('region', { name: TEXT.en.clues }).getByText('No clues yet')).toBeVisible()
+  await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(0)
+  await page.goBack()
+  await expect(page.getByRole('region', { name: TEXT.en.boards }).getByRole('listitem')).toHaveCount(3)
 })
 
 for (const signedIn of [false, true]) {
@@ -217,4 +239,16 @@ test('the /me code loads only on /me', async ({ page }) => {
   // The same pattern does match once the page is visited, so the check above can fail.
   await page.getByRole('banner').getByRole('link', { name: 'My page' }).click()
   await expect.poll(() => urls.filter((u) => /pages\/me/.test(u)).length).toBeGreaterThan(0)
+})
+
+// Three links do not fit one line of a phone: each must still be a closed box.
+test('the section links that wrap on a 320px phone keep all their borders', async ({ page }) => {
+  await setLang(page, 'he')
+  await page.setViewportSize({ width: 320, height: 700 })
+  await fakeSignIn(page)
+  await stubSupabase(page, { likes: { GET: () => ({ body: [] }) } })
+  await page.goto('/me')
+  const links = page.getByRole('main').getByRole('navigation').getByRole('link')
+  await expect(links).toHaveCount(3)
+  for (const l of await links.all()) await expect(l).toHaveCSS('border-bottom-width', '2px')
 })

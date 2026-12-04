@@ -19,7 +19,7 @@ const en = {
     title: 'My page',
     prompt: 'Sign in to see your page.',
     loading: 'Loading…',
-    nav: { label: 'Sections', liked: 'Liked', boards: 'My boards' },
+    nav: { label: 'Sections', liked: 'Liked', boards: 'My boards', clues: 'My clues' },
     liked: {
       empty: 'No liked boards yet. Press the heart next to a board to keep it here.',
       browse: 'Browse puzzles',

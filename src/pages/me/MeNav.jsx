@@ -6,6 +6,7 @@ export default function MeNav({ t }) {
   const links = [
     { to: '/me', name: t.me.nav.liked },
     { to: '/me/boards', name: t.me.nav.boards },
+    { to: '/me/clues', name: t.me.nav.clues },
   ]
   return (
     <nav className="me-nav" aria-label={t.me.nav.label}>

@@ -8,11 +8,11 @@ import { useAuth } from '../../auth/useAuth'
 import { supabase } from '../../supabaseClient'
 import { MAX_SIZE } from '../../boardRender'
 import { blankCells } from './boardCells'
-import LoadFailed from '../../landing/LoadFailed'
 import { useAuthorCopy } from './authorCopy'
 import { forkBoard } from './boardActions'
 import { insertMessage, toMessage } from './messages'
 import Msg from './Msg'
+import SectionLoadFailed from './SectionLoadFailed'
 import { useReturnFocus } from './useReturnFocus'
 import { BTN, BTN_GHOST } from './ui'
 import { cx } from '../../cx'
@@ -263,21 +263,7 @@ export default function MyBoardsPage({ localEditor }) {
     }
   }, [user.id])
 
-  if (error) {
-    return (
-      <LoadFailed
-        message={
-          <>
-            {a.boards.loadError}{' '}
-            <bdi className="au-detail" dir="ltr" lang="en">
-              {error.detail}
-            </bdi>
-          </>
-        }
-        retry={a.retry}
-      />
-    )
-  }
+  if (error) return <SectionLoadFailed message={a.boards.loadError} detail={error.detail} />
   if (!boards) return <p role="status">{a.loading}</p>
 
   const matches = FILTERS[filter]
@@ -287,16 +273,13 @@ export default function MyBoardsPage({ localEditor }) {
       <p className="au-meta">
         {a.boards.signedInAs} <bdi>{user.email}</bdi>
       </p>
-      <div className="au-bar">
-        {!creating && (
+      {!creating && (
+        <div className="au-bar">
           <button type="button" ref={newButton} onClick={() => setCreating(true)} className={BTN}>
             {a.boards.newBoard}
           </button>
-        )}
-        <Link to="/author/clues" className={BTN_GHOST}>
-          {a.boards.cluesLink}
-        </Link>
-      </div>
+        </div>
+      )}
       {creating && <NewBoardForm here={here} onCancel={() => setCreating(false)} />}
       {boards.length === 0 ? (
         <p>{a.boards.empty}</p>
