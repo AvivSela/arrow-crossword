@@ -69,3 +69,12 @@ describe('boardToSql description', () => {
     expect(sql).toContain('description = excluded.description')
   })
 })
+
+describe('toBoardRow clueId', () => {
+  it('keeps the clueId of a linked placement', () => {
+    const [first, ...rest] = draft.placements
+    const row = toBoardRow({ ...draft, placements: [{ ...first, clueId: 'k' }, ...rest] })
+    expect(row.placements[0].clueId).toBe('k')
+    expect(row.placements[1]).not.toHaveProperty('clueId')
+  })
+})

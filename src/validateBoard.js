@@ -183,7 +183,7 @@ export function validateBoard(board, { requireClueId = false } = {}) {
     }
     path.forEach((/** @type {import('./types.js').Pos} */ cell, /** @type {number} */ j) => {
       if (!pathOk[j]) return
-      const letter = normalizeLetter(letters[j]) ?? letters[j]
+      const letter = normalizeLetter(letters[j]) // never null: ANSWER_RE passed
       const key = cellKey(cell.r, cell.c)
       const prior = pathLetters.get(key)
       if (!prior) pathLetters.set(key, { letter, id })

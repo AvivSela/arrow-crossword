@@ -172,3 +172,15 @@ describe('forkRow (B5)', () => {
     assert.deepEqual(forkRow({ ...published, placements: [] }, new Map()).placements, [])
   })
 })
+
+describe('missing optional columns', () => {
+  it('reads a row without placements as having none', () => {
+    const { placements: _, ...bare } = row
+    assert.deepEqual(fromRow({ id: 'b-bare', ...bare }).placements, [])
+  })
+
+  it('forks a source without a description to an empty one', () => {
+    const { description: _, ...old } = published
+    assert.equal(forkRow({ ...old, placements: [] }, new Map()).description, '')
+  })
+})
