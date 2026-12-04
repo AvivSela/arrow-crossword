@@ -24,6 +24,9 @@ const withMember = (set, id, member) => {
   return next
 }
 
+// A state updater that applies `change` unless the user has changed since `key` was made.
+const forKey = (key, change) => (s) => (s.key === key ? { ...s, ...change(s) } : s)
+
 export function useLikes() {
   const { user, loading, signIn } = useAuth()
   const userId = user?.id ?? null
@@ -36,34 +39,33 @@ export function useLikes() {
   }
   const { key } = state
 
-  // Applies a change unless the user has changed since `key` was made.
-  const patch = (of, change) => setState((s) => (s.key === of ? { ...s, ...change(s) } : s))
+  const patch = (change) => setState(forKey(key, change))
 
   useEffect(() => {
     if (!userId) return
     let active = true
-    const apply = (change) => active && setState((s) => (s.key === key ? { ...s, ...change } : s))
+    const apply = (change) => active && setState(forKey(key, () => change))
     const fail = (error) => {
       console.error('listLikedIds failed', error)
       apply({ loadFailed: true })
     }
-    listLikedIds().then(
-      ({ data, error }) => (error ? fail(error) : apply({ ids: new Set(data), loadFailed: false })),
-      fail
-    )
+    listLikedIds().then(({ data, error }) => (error ? fail(error) : apply({ ids: new Set(data) })), fail)
     return () => {
       active = false
     }
   }, [userId, key])
 
+  // No heart can be pressed while this is false.
+  const ready = !loading && (!userId || state.ids !== null)
+
   // Flips the heart at once and flips it back if the write fails.
   function toggle(boardId) {
-    if (loading) return
-    if (!userId) return patch(key, () => ({ prompt: boardId }))
-    if (!state.ids || state.pending.has(boardId)) return
+    if (!ready) return
+    if (!userId) return patch(() => ({ prompt: boardId }))
+    if (state.pending.has(boardId)) return
 
     const liked = state.ids.has(boardId)
-    patch(key, (s) => ({
+    patch((s) => ({
       ids: withMember(s.ids, boardId, !liked),
       pending: withMember(s.pending, boardId, true),
       errors: { ...s.errors, [boardId]: undefined },
@@ -72,24 +74,22 @@ export function useLikes() {
       liked ? 'unlikeBoard' : 'likeBoard',
       liked ? unlikeBoard(boardId) : likeBoard(boardId),
       (error) =>
-        patch(key, (s) => ({
+        patch((s) => ({
           ids: withMember(s.ids, boardId, liked),
           pending: withMember(s.pending, boardId, false),
           errors: { ...s.errors, [boardId]: isLikeLimit(error) ? 'limit' : 'failed' },
         })),
-      () => patch(key, (s) => ({ pending: withMember(s.pending, boardId, false) }))
+      () => patch((s) => ({ pending: withMember(s.pending, boardId, false) }))
     )
   }
 
   return {
-    loaded: state.ids !== null,
-    // No heart can be pressed while this is false.
-    ready: !loading && (!userId || state.ids !== null),
+    ready,
     loadFailed: state.loadFailed,
     isLiked: (boardId) => !!state.ids?.has(boardId),
     errorFor: (boardId) => state.errors[boardId],
     promptFor: (boardId) => state.prompt === boardId,
-    closePrompt: () => patch(key, () => ({ prompt: null })),
+    closePrompt: () => patch(() => ({ prompt: null })),
     toggle,
     signIn,
   }

@@ -30,20 +30,20 @@ export default function LikedTab({ t }) {
   }, [])
 
   if (failed || likes.loadFailed) return <LoadFailed message={t.likes.loadFailed} retry={t.board.retry} />
-  if (!boards || !likes.loaded) return <p role="status">{t.me.loading}</p>
+  if (!boards || !likes.ready) return <p role="status">{t.me.loading}</p>
 
   // An unliked card goes at once, and comes back (with its message) if the write fails.
   const shown = boards.filter((b) => likes.isLiked(b.id))
   if (shown.length === 0) {
     return (
-      <>
+      <div className="me-stack">
         <p>{p.empty}</p>
         <div className="lp-actions">
           <Link to="/play" className="lp-cta">
             {p.browse}
           </Link>
         </div>
-      </>
+      </div>
     )
   }
 

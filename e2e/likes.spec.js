@@ -1,7 +1,7 @@
 // Likes: the heart on board cards and the board page, and the Liked tab on /me.
 
 import { test, expect } from '@playwright/test'
-import { authorizeUrl, fakeSession, fakeSignIn, signInElsewhere, stubSupabase } from './helpers/auth.js'
+import { authorizeUrl, fakeSession, fakeSignIn, gate, signInElsewhere, stubSupabase } from './helpers/auth.js'
 import { expectAccessible, setLang } from './helpers/a11y.js'
 import { PORT } from './env.js'
 
@@ -63,17 +63,6 @@ const likesOf =
 const saved = () => ({ status: 201, body: [] })
 const refused = (status, code) => () => ({ status, body: { code, message: 'stubbed failure' } })
 
-// A reply that is held back until released.
-function gate(reply) {
-  let release
-  const released = new Promise((resolve) => (release = resolve))
-  const handler = async (req) => {
-    await released
-    return reply(req)
-  }
-  return { handler, release }
-}
-
 async function open(page, path, { signedIn = true, likes = { GET: likesOf([]) }, list = boardsList } = {}) {
   if (signedIn) await fakeSignIn(page)
   const seen = await stubSupabase(page, { list, likes })
@@ -82,6 +71,11 @@ async function open(page, path, { signedIn = true, likes = { GET: likesOf([]) },
 }
 
 const likeRequests = (seen) => seen.filter((r) => r.table === 'board_likes')
+// The query of the read that asks for the liked boards.
+const boardsParams = (seen) =>
+  likeRequests(seen)
+    .map((r) => new URL(r.url).searchParams)
+    .find((params) => params.get('select').includes('boards'))
 const writes = (seen) => likeRequests(seen).filter((r) => r.method !== 'GET')
 const heart = (page, title = 'Alpha puzzle', lang = 'en') =>
   page.getByRole('button', { name: TEXT[lang].label(title), exact: true })
@@ -269,9 +263,8 @@ test("switching straight to another user never shows the previous user's hearts"
   let switched = false
   await open(page, '/play', { likes: { GET: (req) => (switched ? second.handler(req) : likesOf(['b1'])(req)) } })
   await pressed(heart(page), true)
-  const session = fakeSession()
   switched = true
-  await signInElsewhere(page, { ...session, user: { ...session.user, id: 'test-user-2' } })
+  await signInElsewhere(page, fakeSession({ id: 'test-user-2' }))
   await expect(heart(page)).toBeDisabled()
   await pressed(heart(page), false)
   second.release()
@@ -317,8 +310,7 @@ test('Liked tab: first and selected, published boards in reply order, each a lin
   }
   await expect(page.locator('main a button')).toHaveCount(0)
 
-  const request = likeRequests(seen).find((r) => new URL(r.url).searchParams.get('select').includes('boards'))
-  const params = new URL(request.url).searchParams
+  const params = boardsParams(seen)
   expect(params.get('select')).toBe('created_at,boards!inner(id,title,rows,cols)')
   expect(params.get('boards.status')).toBe('eq.published')
   expect(params.get('order')).toBe('created_at.desc')
@@ -328,8 +320,7 @@ test('Liked tab: a liked board missing from the published reply shows no card', 
   const seen = await open(page, '/me', { likes: { GET: likesOf(['b1', 'gone'], [BOARDS[0]]) } })
   await expect(cards(page)).toHaveCount(1)
   await expect(cards(page)).toContainText('Alpha puzzle')
-  const request = likeRequests(seen).find((r) => new URL(r.url).searchParams.get('select').includes('boards'))
-  expect(new URL(request.url).searchParams.get('boards.status')).toBe('eq.published')
+  expect(boardsParams(seen).get('boards.status')).toBe('eq.published')
 })
 
 test('Liked tab: loading, then empty with a way to the puzzles', async ({ page }) => {
@@ -431,9 +422,8 @@ test("Liked tab: switching to another user shows their liked boards, not the pre
   await open(page, '/me', { likes: { GET: (req) => (switched ? second.handler(req) : likesOf(['b1'])(req)) } })
   await expect(cards(page)).toHaveCount(1)
   await expect(cards(page)).toContainText('Alpha puzzle')
-  const session = fakeSession()
   switched = true
-  await signInElsewhere(page, { ...session, user: { ...session.user, id: 'test-user-2' } })
+  await signInElsewhere(page, fakeSession({ id: 'test-user-2' }))
   await expect(page.getByRole('tabpanel').getByRole('status')).toHaveText('Loading…')
   await expect(page.getByText('Alpha puzzle')).toHaveCount(0)
   second.release()
@@ -511,11 +501,11 @@ for (const path of ['/play', '/b/b1']) {
           box.style.width = `${Math.ceil(button.getBoundingClientRect().right - box.getBoundingClientRect().left)}px`
         }
         const outer = box.getBoundingClientRect()
-        const lowest = Math.max(...[...box.querySelectorAll(':scope > a, :scope > button')].map(bottom))
+        const bottoms = [...box.querySelectorAll(':scope > a, :scope > button')].map(
+          (el) => el.getBoundingClientRect().bottom
+        )
+        const lowest = Math.max(...bottoms)
         const own = button.getBoundingClientRect()
-        function bottom(el) {
-          return el.getBoundingClientRect().bottom
-        }
         return { below: outer.bottom - lowest, after: box.tagName === 'LI' ? outer.right - own.right : 0 }
       })
       expect(spare.below).toBeLessThanOrEqual(1)

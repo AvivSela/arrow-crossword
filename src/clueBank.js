@@ -4,8 +4,7 @@
 
 import { supabase } from './supabaseClient'
 import { checkClue, checkClueInput, pairKey } from './clueBankRules'
-
-const UNIQUE_VIOLATION = '23505'
+import { UNIQUE_VIOLATION } from './supabaseErrors'
 
 // Active clues, newest first.
 export async function listClues() {

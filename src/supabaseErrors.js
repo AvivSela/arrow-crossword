@@ -1,7 +1,11 @@
 // Shared handling for Supabase errors, so a failed call is never silent.
 
+// Postgres error codes this app tells apart.
+export const UNIQUE_VIOLATION = '23505'
+export const QUOTA_EXCEEDED = '54000'
+
 // The database refused a new board: this author already has as many as it allows.
-export const isBoardLimit = (e) => e.code === '54000' || /board limit/i.test(e.message ?? '')
+export const isBoardLimit = (e) => e.code === QUOTA_EXCEEDED || /board limit/i.test(e.message ?? '')
 
 // Runs a Supabase write (a thenable builder or promise), logs a failure with its name, and calls
 // `onError(error)` for both a returned error and a rejection (e.g. the network went away), or

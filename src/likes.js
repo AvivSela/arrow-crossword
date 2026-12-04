@@ -3,9 +3,7 @@
 // caller), so no query names a user.
 
 import { supabase } from './supabaseClient'
-
-const UNIQUE_VIOLATION = '23505'
-const QUOTA_EXCEEDED = '54000'
+import { QUOTA_EXCEEDED, UNIQUE_VIOLATION } from './supabaseErrors'
 
 // The caller's liked board ids.
 export async function listLikedIds() {

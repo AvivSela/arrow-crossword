@@ -21,7 +21,7 @@ const idToIndex = (id) => Number(id.slice(1)) - 1
 
 // Words for screen readers only. Cells and clues are named by their contents, so the visible text stays
 // part of each name; the grid itself announces the row and column.
-const Spoken = ({ children }) => <span className="au-sr">{children}</span>
+const Spoken = ({ children }) => <span className="lp-sr">{children}</span>
 
 function ClueHalf({ pi, n, count, placement: p, isSel, editable, onSelect, setDragging }) {
   const a = useAuthorCopy().grid
@@ -301,7 +301,7 @@ export default function EditorGrid({
           </div>
         </div>
       </div>
-      <p className="au-sr" aria-live="polite">
+      <p className="lp-sr" aria-live="polite">
         {selected && copy.selected(sel + 1, inCell.indexOf(sel) + 1, inCell.length)}
       </p>
       <p id={keysId} className="au-hint">

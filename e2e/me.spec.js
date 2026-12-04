@@ -1,7 +1,15 @@
 // The personal page (/me): the sign-in prompt, the Published tab (the Liked tab is in likes.spec.js), and the public board list it relies on.
 
 import { test, expect } from '@playwright/test'
-import { authorizeUrl, fakeSession, fakeSignIn, signInElsewhere, stubSupabase, TEST_USER } from './helpers/auth.js'
+import {
+  authorizeUrl,
+  fakeSession,
+  fakeSignIn,
+  gate,
+  signInElsewhere,
+  stubSupabase,
+  TEST_USER,
+} from './helpers/auth.js'
 import { expectAccessible, setLang } from './helpers/a11y.js'
 import { PORT } from './env.js'
 
@@ -140,29 +148,22 @@ test('signing out from the header on /me replaces the boards with the prompt', a
 
 test("switching straight to another user never shows the previous user's boards", async ({ page }) => {
   // The second user's boards are held back until released.
-  let release
-  const released = new Promise((resolve) => (release = resolve))
-  let held
-  const asked = new Promise((resolve) => (held = resolve))
-  await openSignedIn(page, async (req) => {
-    if (new URL(req.url()).searchParams.get('owner_id') !== 'eq.test-user-2') return { body: BOARDS }
-    held()
-    await released
-    return { body: [board('q1', 'Second user puzzle', 'published', true)] }
-  })
+  const second = gate(() => ({ body: [board('q1', 'Second user puzzle', 'published', true)] }))
+  await openSignedIn(page, (req) =>
+    new URL(req.url()).searchParams.get('owner_id') === 'eq.test-user-2' ? second.handler(req) : { body: BOARDS }
+  )
   const main = page.getByRole('main')
   await expect(main.getByRole('listitem')).toHaveCount(3)
 
-  const session = fakeSession()
-  await signInElsewhere(page, { ...session, user: { ...session.user, id: 'test-user-2' } })
+  await signInElsewhere(page, fakeSession({ id: 'test-user-2' }))
 
   const expectNoneOfTheFirst = async () => {
     for (const b of BOARDS) await expect(page.getByText(b.title)).toHaveCount(0)
   }
-  await asked
+  await second.asked
   await expectNoneOfTheFirst()
   await expect(main.getByRole('status')).toHaveText('Loading…')
-  release()
+  second.release()
   await expect(main.getByRole('link', { name: 'Second user puzzle', exact: true })).toBeVisible()
   await expect(main.getByRole('listitem')).toHaveCount(1)
   await expectNoneOfTheFirst()

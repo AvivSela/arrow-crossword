@@ -439,15 +439,6 @@
   cursor: pointer;
 }
 
-.au-sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 /* the server's own error text, on its own line above the buttons */
 .lp-page .au-detail {
   flex-basis: 100%;

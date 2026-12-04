@@ -2,7 +2,6 @@
 // when first selected and then kept, so a write started in it is still accounted for after a visit elsewhere.
 
 import { useRef, useState } from 'react'
-import { cx } from '../../cx'
 import { tabAfterKey } from './tabKeys'
 
 // tabs: [{ id, name, render() }], the first one selected to begin with. dir is the page direction.
@@ -36,7 +35,7 @@ export default function Tabs({ label, dir, tabs }) {
             role="tab"
             id={`me-tab-${tab.id}`}
             ref={(el) => (buttons.current[i] = el)}
-            className={cx('me-tabs__tab', i === selected && 'me-tabs__tab--on')}
+            className="me-tabs__tab"
             aria-selected={i === selected}
             aria-controls={`me-panel-${tab.id}`}
             tabIndex={i === selected ? 0 : -1}

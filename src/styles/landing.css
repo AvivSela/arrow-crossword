@@ -469,6 +469,16 @@
   border: var(--lp-border);
 }
 
+/* text for screen readers only: out of the layout (no flex gap), but not hidden from them */
+.lp-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* board picker */
 .lp-boards {
   display: grid;
@@ -479,7 +489,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex: 1 1 0;
   gap: 12px;
+  min-width: 0;
   min-height: 56px;
   padding: 12px 16px;
   color: var(--ink);
@@ -487,6 +499,7 @@
   background: var(--paper-light);
   border: var(--lp-border);
   box-shadow: var(--shadow-sm);
+  overflow-wrap: anywhere;
 }
 .lp-page .lp-board:hover {
   background: var(--sunshine);
@@ -501,11 +514,6 @@
   flex-wrap: wrap;
   align-content: flex-start;
   gap: 8px;
-}
-.lp-page .lp-boardcard .lp-board {
-  flex: 1 1 0;
-  min-width: 0;
-  overflow-wrap: anywhere;
 }
 .lp-boardcard .lp-board__size {
   flex: none;
@@ -538,23 +546,6 @@
   flex-basis: 100%;
   margin: 0;
   font-size: 16px;
-}
-/* the status region while it has nothing to say: out of the layout (no flex gap), but not hidden from readers */
-.lp-like__idle {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-.lp-like__prompt {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  padding: 12px 16px;
-  background: var(--sunshine);
-  border: var(--lp-border);
 }
 /* the sign-in label is long: let it wrap on a narrow card */
 .lp-page .lp-like__prompt .lp-cta {
@@ -623,15 +614,22 @@
 .lp-intro .lp-h2 {
   margin-bottom: 24px;
 }
-.lp-published {
+/* a sunshine strip with a message and its buttons: after publishing, and the heart's sign-in prompt */
+.lp-published,
+.lp-like__prompt {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
-  margin-bottom: 32px;
   padding: 12px 16px;
   background: var(--sunshine);
   border: var(--lp-border);
+}
+.lp-published {
+  margin-bottom: 32px;
+}
+.lp-like__prompt {
+  row-gap: 8px;
 }
 
 /* faq */

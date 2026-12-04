@@ -42,7 +42,7 @@ export default function LikeButton({ t, likes, boardId, title }) {
         </svg>
       </button>
       {/* Always there, so that screen readers announce the prompt when it arrives. */}
-      <div role="status" className={prompting ? 'lp-like__note lp-like__prompt' : 'lp-like__idle'}>
+      <div role="status" className={prompting ? 'lp-like__note lp-like__prompt' : 'lp-sr'}>
         {prompting && (
           <>
             <span>{t.likes.prompt}</span>

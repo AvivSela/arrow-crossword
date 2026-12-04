@@ -6,7 +6,7 @@ export const TEST_PROFILE = { full_name: 'Testy McSecret', avatar_url: 'https://
 
 export const storageKey = `sb-${new URL(SUPABASE_URL).hostname.split('.')[0]}-auth-token`
 
-export const fakeSession = ({ anonymous = false, expired = false } = {}) => ({
+export const fakeSession = ({ anonymous = false, expired = false, id = TEST_USER.id } = {}) => ({
   access_token: 'fake',
   refresh_token: 'fake',
   token_type: 'bearer',
@@ -14,6 +14,7 @@ export const fakeSession = ({ anonymous = false, expired = false } = {}) => ({
   expires_at: Math.floor(Date.now() / 1000) + (expired ? -3600 : 10 * 365 * 86400),
   user: {
     ...TEST_USER,
+    id,
     user_metadata: TEST_PROFILE,
     is_anonymous: anonymous,
     aud: 'authenticated',
@@ -43,12 +44,17 @@ export async function stubSupabase(page, { list, insert, remove, patch, clues = 
   // Registered first, so the specific routes below take priority.
   await page.route('**/*.supabase.co/**', (route) => route.abort())
   await page.route('**/auth/v1/logout*', (route) => route.fulfill({ status: 204, headers: CORS }))
-  const stubTable = (name, handlers, tag) =>
+  const stubTable = (name, handlers) =>
     page.route(`**/rest/v1/${name}*`, async (route) => {
       const req = route.request()
       const method = req.method()
       if (method === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS })
-      seen.push({ method, url: req.url(), body: req.postData() ? JSON.parse(req.postData()) : null, ...tag })
+      seen.push({
+        method,
+        url: req.url(),
+        body: req.postData() ? JSON.parse(req.postData()) : null,
+        ...(name !== 'boards' && { table: name }),
+      })
       const handler = handlers[method]
       const { status = 200, body = [] } = handler ? await handler(req) : { status: 404, body: { message: 'unstubbed' } }
       await route.fulfill({
@@ -58,9 +64,22 @@ export async function stubSupabase(page, { list, insert, remove, patch, clues = 
       })
     })
   await stubTable('boards', { GET: list, POST: insert, DELETE: remove, PATCH: patch })
-  await stubTable('clue_bank', clues, { table: 'clue_bank' })
-  await stubTable('board_likes', likes, { table: 'board_likes' })
+  await stubTable('clue_bank', clues)
+  await stubTable('board_likes', likes)
   return seen
+}
+
+// A handler whose reply is held back until release(); `asked` resolves when the first request arrives.
+export function gate(reply) {
+  let release, arrived
+  const released = new Promise((resolve) => (release = resolve))
+  const asked = new Promise((resolve) => (arrived = resolve))
+  const handler = async (req) => {
+    arrived()
+    await released
+    return reply(req)
+  }
+  return { handler, release, asked }
 }
 
 // What supabase-js does in this tab when another one signs in: the new session is in storage and is broadcast on a
