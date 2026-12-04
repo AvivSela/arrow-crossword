@@ -1,6 +1,6 @@
 # 0010: Admin page for catalog moderation
 
-> **Status:** proposed.
+> **Status:** accepted (implemented).
 
 **Context.** The [authoring design](../specs/authoring-design.md) §5 left moderation to the SQL editor. There are now to be several moderators, who should not need database access.
 

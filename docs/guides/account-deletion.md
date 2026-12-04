@@ -59,6 +59,15 @@ update boards set status = 'removed', listed = false
  where owner_id = '<uid>' and status = 'published';
 ```
 
+If the requester was a moderator, deleting the user (step 3) also removes their `admins` row. Their rows in `moderation_log` stay with `admin_id` null; the log also keeps the titles of moderated boards, so check it if the request covers those:
+
+```sql
+select board_id, board_title, action, created_at from moderation_log
+ where board_id in (select id from boards where owner_id = '<uid>') order by created_at;
+```
+
+Run this before deleting the user. A board taken down here in SQL cannot be restored from `/admin`.
+
 ## 3. Delete the user, then verify
 
 In **Authentication → Users**, delete the user. Their `board_likes` and `clue_bank` rows are deleted with them (cascade); their remaining boards get `owner_id` null.

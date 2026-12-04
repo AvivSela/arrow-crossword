@@ -1,7 +1,7 @@
 # Admin page: catalog moderation
 
-> **Status:** target (proposed 2026-12-04, not built).
-> **Authority:** intent for `/admin`. Replaces "Moderation: SQL editor only" in [authoring-design](authoring-design.md) §5 once built.
+> **Status:** current (phase 1 built 2026-12-04); §8 is target.
+> **Authority:** intent for `/admin`. Replaces "Moderation: SQL editor only" in [authoring-design](authoring-design.md) §5.
 
 ## 1. Scope (phase 1)
 

@@ -1,0 +1,230 @@
+// Catalog moderation (/admin) with stubbed functions: UI and request shape only, not who may call them
+// (supabase/tests/rls-check.sql).
+
+import { test, expect } from '@playwright/test'
+import { CORS, fakeSignIn, stubSupabase } from './helpers/auth.js'
+import { expectAccessible, setLang } from './helpers/a11y.js'
+
+const SEEN_AT = '2026-12-01T10:00:00.123456+00:00'
+
+const board = (id, title, extra) => ({
+  id,
+  title,
+  rows: 5,
+  cols: 7,
+  status: 'published',
+  listed: false,
+  published_at: '2026-11-01T00:00:00+00:00',
+  reviewed_at: null,
+  updated_at: SEEN_AT,
+  placements: [{ id: 'p1', snapshot: { clue: `clue of ${id}`, answer: 'שמש' } }],
+  owner_short: 'abcd1234',
+  ...extra,
+})
+const NEWER = board('new', 'Newer waiting board', { published_at: '2026-11-20T00:00:00+00:00' })
+const OLDER = board('old', 'Changed listed board with a very long title that has to wrap on a phone', {
+  listed: true,
+})
+const LISTED = board('done', 'Reviewed listed board', {
+  listed: true,
+  reviewed_at: SEEN_AT,
+  published_at: '2026-10-01T00:00:00+00:00',
+})
+const REMOVED = board('gone', 'Removed board', {
+  status: 'removed',
+  reviewed_at: SEEN_AT,
+  published_at: '2026-09-01T00:00:00+00:00',
+  owner_short: null,
+})
+const BOARDS = [NEWER, REMOVED, LISTED, OLDER]
+
+// Answers the two functions. Returns the request bodies of admin_moderate.
+async function stubAdmin(page, { list = () => ({ body: BOARDS }), moderate = () => ({ body: null }) } = {}) {
+  await stubSupabase(page)
+  const decisions = []
+  const rpc = (name, handler) =>
+    page.route(`**/rest/v1/rpc/${name}`, async (route) => {
+      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS })
+      const { status = 200, body } = handler(route.request())
+      await route.fulfill({
+        status,
+        headers: { ...CORS, 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+    })
+  await rpc('admin_boards', list)
+  await rpc('admin_moderate', (req) => {
+    decisions.push(req.postDataJSON())
+    return moderate(req)
+  })
+  return decisions
+}
+
+async function open(page, handlers) {
+  await fakeSignIn(page)
+  const decisions = await stubAdmin(page, handlers)
+  await page.goto('/admin')
+  return decisions
+}
+
+const panel = (page) => page.getByRole('tabpanel')
+const rows = (page) => panel(page).locator('li.ad-row')
+const expand = (page, title) => panel(page).getByText(title, { exact: true }).click()
+const row = (page, title) => rows(page).filter({ hasText: title })
+const buttons = (page, title) => row(page, title).getByRole('button')
+
+test.describe.configure({ mode: 'parallel' })
+test.beforeEach(({ page }) => setLang(page, 'en'))
+
+test('signed out: a sign-in prompt and no request', async ({ page }) => {
+  let asked = 0
+  await stubAdmin(page, { list: () => ({ body: (asked++, []) }) })
+  await page.goto('/admin')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sign in to continue.')
+  await expect(page.getByRole('main').getByRole('button', { name: 'Sign in with Google' })).toBeVisible()
+  await page.waitForLoadState('networkidle')
+  expect(asked).toBe(0)
+})
+
+test('not a moderator: not found', async ({ page }) => {
+  await open(page, { list: () => ({ status: 403, body: { code: '42501', message: 'not a moderator' } }) })
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Page not found.')
+  await expect(page.getByRole('tab')).toHaveCount(0)
+})
+
+test('a load error offers a retry', async ({ page }) => {
+  let failing = true
+  await open(page, {
+    list: () => (failing ? { status: 500, body: { message: 'stubbed failure' } } : { body: BOARDS }),
+  })
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText("Couldn't load the boards.")
+  failing = false
+  await page.getByRole('button', { name: 'Retry' }).click()
+  await expect(rows(page)).toHaveCount(2)
+})
+
+test('empty lists say so', async ({ page }) => {
+  await open(page, { list: () => ({ body: [] }) })
+  await expect(page.getByRole('tab', { name: 'Queue (0)' })).toBeVisible()
+  await expect(panel(page)).toHaveText('Nothing is waiting for review.')
+  await page.getByRole('tab', { name: 'All boards' }).click()
+  await expect(panel(page)).toHaveText('No published boards yet.')
+})
+
+test('the queue holds the unreviewed boards, oldest first; all boards are newest first', async ({ page }) => {
+  await open(page)
+  await expect(page.getByRole('tab', { selected: true })).toHaveText('Queue (2)')
+  await expect(rows(page).locator('.ad-title')).toHaveText([OLDER.title, NEWER.title])
+  await page.getByRole('tab', { name: 'All boards' }).click()
+  await expect(rows(page).locator('.ad-title')).toHaveText([NEWER.title, OLDER.title, LISTED.title, REMOVED.title])
+  await expect(row(page, REMOVED.title)).toContainText('removed')
+  await expect(row(page, REMOVED.title)).toContainText('Author none')
+})
+
+test('a row expands to its clues, the board link and the actions its state allows', async ({ page }) => {
+  await open(page)
+  await expect(page.getByText('clue of new')).toBeHidden()
+  await expand(page, NEWER.title)
+  await expect(row(page, NEWER.title)).toContainText('clue of new')
+  await expect(row(page, NEWER.title)).toContainText('שמש')
+  await expect(row(page, NEWER.title).getByRole('link', { name: 'Open board page' })).toHaveAttribute('href', '/b/new')
+  await expect(buttons(page, NEWER.title)).toHaveText(['List', 'Keep unlisted', 'Take down'])
+  await expand(page, OLDER.title)
+  await expect(buttons(page, OLDER.title)).toHaveText(['Keep listed', 'Unlist', 'Take down'])
+
+  await page.getByRole('tab', { name: 'All boards' }).click()
+  await expand(page, LISTED.title)
+  await expect(buttons(page, LISTED.title)).toHaveText(['Unlist', 'Take down'])
+  await expand(page, REMOVED.title)
+  await expect(row(page, REMOVED.title)).toContainText('clue of gone')
+  await expect(buttons(page, REMOVED.title)).toHaveCount(0)
+  await expect(row(page, REMOVED.title).getByRole('link')).toHaveCount(0)
+})
+
+for (const [label, action] of [
+  ['List', 'list'],
+  ['Keep unlisted', 'unlist'],
+]) {
+  test(`${label} sends the board as seen, then the list is fetched again`, async ({ page }) => {
+    let boards = BOARDS
+    const decisions = await open(page, {
+      list: () => ({ body: boards }),
+      moderate: () => {
+        boards = [REMOVED, LISTED, OLDER]
+        return { body: null }
+      },
+    })
+    await expand(page, NEWER.title)
+    await row(page, NEWER.title).getByRole('button', { name: label, exact: true }).click()
+    await expect(rows(page)).toHaveCount(1)
+    await expect(page.getByRole('tab', { selected: true })).toHaveText('Queue (1)')
+    await expect(panel(page)).toBeFocused()
+    expect(decisions).toEqual([{ p_board_id: 'new', p_action: action, p_seen_updated_at: SEEN_AT }])
+  })
+}
+
+test('take-down needs the confirmation', async ({ page }) => {
+  const decisions = await open(page)
+  await expand(page, NEWER.title)
+  const takeDown = row(page, NEWER.title).getByRole('button', { name: 'Take down' })
+  await takeDown.click()
+  await expect(row(page, NEWER.title)).toContainText('its likes are deleted for good')
+  await expect(row(page, NEWER.title).getByRole('button', { name: 'Cancel' })).toBeFocused()
+  await row(page, NEWER.title).getByRole('button', { name: 'Cancel' }).click()
+  await expect(takeDown).toBeFocused()
+  expect(decisions).toEqual([])
+  await takeDown.click()
+  await takeDown.click()
+  await expect.poll(() => decisions.map((d) => d.p_action)).toEqual(['remove'])
+})
+
+test('a stale board says so and offers to reload the list', async ({ page }) => {
+  let boards = BOARDS
+  await open(page, {
+    list: () => ({ body: boards }),
+    moderate: () => ({ status: 400, body: { code: 'P0001', message: 'the board changed; reload' } }),
+  })
+  await expand(page, NEWER.title)
+  await row(page, NEWER.title).getByRole('button', { name: 'List', exact: true }).click()
+  await expect(page.getByRole('alert')).toContainText('The board changed since this list was loaded.')
+  boards = [{ ...NEWER, listed: true }]
+  await page.getByRole('button', { name: 'Reload the list' }).click()
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await expect(buttons(page, NEWER.title)).toHaveText(['Keep listed', 'Unlist', 'Take down'])
+})
+
+test('a failed action shows the server message and can be tried again', async ({ page }) => {
+  await open(page, { moderate: () => ({ status: 500, body: { message: 'stubbed failure' } }) })
+  await expand(page, NEWER.title)
+  const list = row(page, NEWER.title).getByRole('button', { name: 'List', exact: true })
+  await list.click()
+  await expect(page.getByRole('alert')).toContainText('stubbed failure')
+  await expect(list).toBeEnabled()
+})
+
+test('a broken board still expands and can be taken down', async ({ page }) => {
+  const broken = board('bad', 'Broken board', {
+    placements: [null, 7, { path: 'zzz', clueCellPos: null }, { snapshot: { clue: { nested: true } } }],
+  })
+  const decisions = await open(page, { list: () => ({ body: [broken, board('empty', 'Empty', { placements: {} })] }) })
+  await expand(page, broken.title)
+  await expect(row(page, broken.title).locator('.ad-clues li')).toHaveCount(4)
+  await row(page, broken.title).getByRole('button', { name: 'Take down' }).click()
+  await row(page, broken.title).getByRole('button', { name: 'Take down' }).click()
+  await expect.poll(() => decisions.map((d) => d.p_board_id)).toEqual(['bad'])
+  await expand(page, 'Empty')
+  await expect(row(page, 'Empty')).toContainText('This board has no clues.')
+})
+
+for (const lang of ['he', 'en']) {
+  test(`${lang}: accessible and fits a 320px phone, rows open and confirming`, async ({ page }) => {
+    await setLang(page, lang)
+    await open(page)
+    await rows(page).first().locator('summary').click()
+    await rows(page)
+      .first()
+      .getByRole('button', { name: lang === 'he' ? 'הסרת הלוח' : 'Take down' })
+      .click()
+    await expectAccessible(page)
+  })
+}

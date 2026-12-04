@@ -26,6 +26,7 @@ const legalEn = {
           'Request logs: when your browser loads the site, the board list or a session, it contacts our web host and database provider, who may log your IP address, browser type and request time. [ASSUMPTION: we keep no logs of our own beyond what providers record] [REVIEW]',
           'If you choose to sign in with Google (optional): Supabase stores your email address and basic Google profile details (which may include your name and a picture address), a sign-in token is kept in your browser, and we store which boards you liked and when. [REVIEW]',
           'Puzzle authors (the `/author` area), in addition: your board drafts, published boards and clue bank are saved on the server, and a local copy of drafts is kept in the browser. A published board carries an opaque account id that anyone can read: it holds no name or email, but it links boards by the same author. [REVIEW]',
+          'Moderation: moderators appointed by the operator can review published boards with their clues and answers and a shortened account id, and list, unlist or take them down. We keep a record of each decision: the board, its title, the action, the time and the moderator’s account id. [REVIEW: retention, and whether an author must be told the reason for a take-down]',
         ],
       },
       {
@@ -118,7 +119,7 @@ const legalEn = {
         h: 'Shared sessions',
         p: [
           'Anyone with a session link can join it and edit it. Do not share a link with anyone you do not want in. We cannot recover a lost link.',
-          'An account is optional, is for people aged 13 and over, and can be deleted on request: your likes, clue bank and drafts are then deleted, and published boards stay playable without an owner, or are taken down if you ask. A newly published board does not appear in the board list until the operator lists it. [REVIEW]',
+          'An account is optional, is for people aged 13 and over, and can be deleted on request: your likes, clue bank and drafts are then deleted, and published boards stay playable without an owner, or are taken down if you ask. A newly published board does not appear in the board list until the operator or a moderator lists it, and they may unlist or take down a published board. [REVIEW]',
         ],
       },
       {

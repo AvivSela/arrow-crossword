@@ -1,6 +1,6 @@
 # Admin page: stories (phase 1)
 
-> **Status:** target (M1 built and run on the live project; M2 not built). Written 2026-12-04.
+> **Status:** target (M1 and M2 built; live check and legal wording pending). Written 2026-12-04.
 > **Authority:** [`docs/specs/admin-design.md`](../../specs/admin-design.md) wins over any story. Later phases are listed in its §8.
 
 ## Status
@@ -9,9 +9,9 @@ Update this table in the same commit as the story it describes. Values: `todo`, 
 
 | Story | Type | Title | Depends on | Status |
 | --- | --- | --- | --- | --- |
-| M1 | agent | `0015_admin.sql` and tests | none | built, uncommitted |
+| M1 | agent | `0015_admin.sql` and tests | none | done 8136dbf |
 | H1 | human | Run `0015`, add moderators | M1 | done 2026-12-04 (`rls-check.sql` passed) |
-| M2 | agent + human | `/admin` page and docs | M1 (H1 for the live check) | todo |
+| M2 | agent + human | `/admin` page and docs | M1 (H1 for the live check) | blocked: awaiting live check and legal wording (code uncommitted) |
 
 ## Rules for every story
 
