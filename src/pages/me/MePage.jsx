@@ -3,6 +3,7 @@
 
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../auth/useAuth'
+import PageLoading from '../../landing/PageLoading'
 import PageMessage from '../../landing/PageMessage'
 import SiteShell from '../../landing/SiteShell'
 import PublishedTab from './PublishedTab'
@@ -15,13 +16,7 @@ export default function MePage() {
 function Me({ t }) {
   const { user, loading, signIn } = useAuth()
 
-  if (loading) {
-    return (
-      <section className="lp-intro lp-section">
-        <p role="status">{t.me.loading}</p>
-      </section>
-    )
-  }
+  if (loading) return <PageLoading text={t.me.loading} />
   if (!user) {
     return (
       <PageMessage title={t.me.prompt}>

@@ -1,21 +1,13 @@
 import { Link } from 'react-router-dom'
 import { useListedBoards } from '../useListedBoards'
+import LoadFailed from './LoadFailed'
 
 // The listed boards as cards, with the loading, empty and error states. p is the `picker` copy.
 // Shared by the landing page picker and the /play page.
 export default function BoardList({ p }) {
   const { boards, failed } = useListedBoards()
 
-  if (failed) {
-    return (
-      <p role="alert">
-        {p.error}{' '}
-        <button type="button" className="lp-link-btn" onClick={() => window.location.reload()}>
-          {p.retry}
-        </button>
-      </p>
-    )
-  }
+  if (failed) return <LoadFailed message={p.error} retry={p.retry} />
   if (!boards) return <p role="status">{p.loading}</p>
   if (boards.length === 0) return <p>{p.empty}</p>
 

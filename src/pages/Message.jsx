@@ -1,17 +1,14 @@
 // The author area's whole-page states, inside the site frame: loading, a failed load and not-found.
 
 import { Link } from 'react-router-dom'
+import PageLoading from '../landing/PageLoading'
 import PageMessage from '../landing/PageMessage'
 import { cx } from '../cx'
 import { useAuthorCopy } from './author/authorCopy'
 
 export function Loading() {
   const a = useAuthorCopy()
-  return (
-    <section className="lp-intro lp-section">
-      <p role="status">{a.loading}</p>
-    </section>
-  )
+  return <PageLoading text={a.loading} />
 }
 
 // What failed, the server's own words when there are any, retry and a way out (the board list, or the puzzles).

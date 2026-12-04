@@ -1,7 +1,7 @@
 // The optional sign-in control in the header of the public and author pages. The game page has none.
 
 import { test, expect } from '@playwright/test'
-import { CORS, fakeSession, fakeSignIn, stubSupabase, TEST_PROFILE, TEST_USER } from './helpers/auth.js'
+import { CORS, fakeSession, fakeSignIn, stubSupabase, TEST_PROFILE, TEST_USER, authorizeUrl } from './helpers/auth.js'
 import { expectAccessible, setLang } from './helpers/a11y.js'
 import { SID, stubSolver } from './helpers/solver.js'
 import { PORT } from './env.js'
@@ -89,16 +89,6 @@ const headerProblems = (page) =>
     return problems
     /* eslint-enable no-undef */
   })
-
-// Clicks the button and returns the URL of the authorize request it makes.
-async function authorizeUrl(page, button) {
-  await page.route('**/auth/v1/authorize*', (route) =>
-    route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>Google</title>' })
-  )
-  const request = page.waitForRequest('**/auth/v1/authorize*')
-  await button.click()
-  return new URL((await request).url())
-}
 
 // Every test sets up its own page, so the many cases here need not run one after another.
 test.describe.configure({ mode: 'parallel' })

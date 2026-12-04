@@ -24,7 +24,7 @@ const he = {
       removed: 'הוסר',
       edit: 'פתיחה בעורך',
       editLabel: (title) => `פתיחה בעורך: ${title}`,
-      untitled: '(ללא שם)',
+      untitled: '(בלי כותרת)',
     },
   },
   hero: {

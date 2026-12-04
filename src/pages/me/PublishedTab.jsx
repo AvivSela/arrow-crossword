@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../../supabaseClient'
 import { cx } from '../../cx'
+import LoadFailed from '../../landing/LoadFailed'
 
 function BoardRow({ p, board }) {
   // A taken-down board has no public page to link to.
@@ -11,20 +12,20 @@ function BoardRow({ p, board }) {
   const title = board.title || p.untitled
   const mark = removed ? 'removed' : board.listed ? 'listed' : 'unlisted'
   return (
-    <li className="lp-card me-row">
+    <li className="lp-card lp-row">
       {removed ? (
-        <span className="me-row__title">
+        <span className="lp-row__title">
           <bdi>{title}</bdi>
         </span>
       ) : (
-        <Link to={`/b/${board.id}`} className="me-row__title">
+        <Link to={`/b/${board.id}`} className="lp-row__title">
           <bdi>{title}</bdi>
         </Link>
       )}
-      <bdi className="me-row__size">
+      <bdi className="lp-board__size">
         {board.rows}×{board.cols}
       </bdi>
-      <span className={cx('me-mark', mark === 'listed' && 'me-mark--listed')}>{p[mark]}</span>
+      <span className={cx('lp-badge', mark === 'listed' && 'lp-badge--on')}>{p[mark]}</span>
       {!removed && (
         <Link to={`/author/${board.id}`} className="me-row__edit" aria-label={p.editLabel(title)}>
           {p.edit}
@@ -61,16 +62,8 @@ export default function PublishedTab({ t, userId }) {
   }, [userId])
 
   let body
-  if (failed) {
-    body = (
-      <p role="alert">
-        {p.loadError}{' '}
-        <button type="button" className="lp-link-btn" onClick={() => window.location.reload()}>
-          {t.board.retry}
-        </button>
-      </p>
-    )
-  } else if (!boards) body = <p role="status">{t.me.loading}</p>
+  if (failed) body = <LoadFailed message={p.loadError} retry={t.board.retry} />
+  else if (!boards) body = <p role="status">{t.me.loading}</p>
   else if (boards.length === 0) {
     body = (
       <>
@@ -84,7 +77,7 @@ export default function PublishedTab({ t, userId }) {
     )
   } else {
     body = (
-      <ul className="me-list">
+      <ul className="lp-list">
         {boards.map((b) => (
           <BoardRow key={b.id} p={p} board={b} />
         ))}

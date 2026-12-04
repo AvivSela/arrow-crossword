@@ -34,7 +34,7 @@ export const CORS = {
   'access-control-allow-methods': '*',
 }
 
-// Stubs the boards table (list/insert/remove/patch) and clue_bank (clues: { GET, POST, PATCH }). Handlers get the Playwright request and return { status, body }.
+// Stubs the boards table (list/insert/remove/patch) and clue_bank (clues: { GET, POST, PATCH }). Handlers get the Playwright request and return (or resolve to) { status, body }.
 // Returns the list of intercepted requests so tests can assert on them.
 export async function stubSupabase(page, { list, insert, remove, patch, clues = {} } = {}) {
   const seen = []
@@ -47,7 +47,7 @@ export async function stubSupabase(page, { list, insert, remove, patch, clues = 
     if (method === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS })
     seen.push({ method, url: req.url(), body: req.postData() ? JSON.parse(req.postData()) : null })
     const handler = { GET: list, POST: insert, DELETE: remove, PATCH: patch }[method]
-    const { status = 200, body = [] } = handler ? handler(req) : { status: 404, body: { message: 'unstubbed' } }
+    const { status = 200, body = [] } = handler ? await handler(req) : { status: 404, body: { message: 'unstubbed' } }
     await route.fulfill({
       status,
       headers: { ...CORS, 'content-type': 'application/json' },
@@ -60,7 +60,7 @@ export async function stubSupabase(page, { list, insert, remove, patch, clues = 
     if (method === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS })
     seen.push({ method, url: req.url(), body: req.postData() ? JSON.parse(req.postData()) : null, table: 'clue_bank' })
     const handler = clues[method]
-    const { status = 200, body = [] } = handler ? handler(req) : { status: 404, body: { message: 'unstubbed' } }
+    const { status = 200, body = [] } = handler ? await handler(req) : { status: 404, body: { message: 'unstubbed' } }
     await route.fulfill({
       status,
       headers: { ...CORS, 'content-type': 'application/json' },
@@ -68,4 +68,14 @@ export async function stubSupabase(page, { list, insert, remove, patch, clues = 
     })
   })
   return seen
+}
+
+// Clicks the button and returns the URL of the authorize request it makes.
+export async function authorizeUrl(page, button) {
+  await page.route('**/auth/v1/authorize*', (route) =>
+    route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>Google</title>' })
+  )
+  const request = page.waitForRequest('**/auth/v1/authorize*')
+  await button.click()
+  return new URL((await request).url())
 }

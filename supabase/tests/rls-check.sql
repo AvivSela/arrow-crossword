@@ -917,7 +917,6 @@ begin;
   -- INSERT 0 1 (as the table owner: A's like is back for the user-delete check at the end)
 
   -- quota: bring B to 500 likes as the table owner (B already has like-pub)
-  reset role;
   insert into boards (id, title, rows, cols, cells, placements, status, owner_id)
     select 'like-q-' || g, 'like-q', 1, 1, '[[{"role":"open"}]]'::jsonb, '[]'::jsonb, 'published', null
       from generate_series(1, 500) g;

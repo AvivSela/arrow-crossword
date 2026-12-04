@@ -81,38 +81,7 @@
   background: var(--paper);
 }
 
-/* ---------- lists: boards and clues ---------- */
-.au-list {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.au-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
-}
-.lp-page .au-row__title {
-  display: flex;
-  align-items: center;
-  flex: 1 1 220px;
-  min-width: 0;
-  min-height: 44px;
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-.au-badge {
-  padding: 2px 10px;
-  font-size: 14px;
-  font-weight: 700;
-  background: var(--paper);
-  border: var(--lp-border);
-}
-.au-badge--published {
-  background: var(--sunshine);
-}
-
+/* ---------- lists: boards and clues (list, row and badge are in landing.css) ---------- */
 .lp-page p.au-back {
   margin-bottom: 24px;
 }

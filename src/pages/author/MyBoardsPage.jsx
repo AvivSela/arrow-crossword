@@ -124,7 +124,7 @@ function Badge({ board }) {
   const a = useAuthorCopy()
   const published = board.status === 'published'
   const key = published ? (board.listed ? 'publishedListed' : 'publishedUnlisted') : board.status
-  return <span className={cx('au-badge', published && 'au-badge--published')}>{a.boards.status[key] ?? key}</span>
+  return <span className={cx('lp-badge', published && 'lp-badge--on')}>{a.boards.status[key] ?? key}</span>
 }
 
 function BoardRow({ board, onDeleted }) {
@@ -160,8 +160,8 @@ function BoardRow({ board, onDeleted }) {
   }
 
   return (
-    <li className="lp-card au-row">
-      <Link to={`/author/${board.id}`} className="au-row__title">
+    <li className="lp-card lp-row">
+      <Link to={`/author/${board.id}`} className="lp-row__title">
         <bdi>{board.title || a.boards.untitled}</bdi>
       </Link>
       <bdi className="au-meta">
@@ -256,7 +256,7 @@ export default function MyBoardsPage({ localEditor }) {
         {boards.length === 0 ? (
           <p>{a.boards.empty}</p>
         ) : (
-          <ul className="au-list">
+          <ul className="lp-list">
             {boards.map((b) => (
               <BoardRow key={b.id} board={b} onDeleted={(id) => setBoards((bs) => bs.filter((x) => x.id !== id))} />
             ))}

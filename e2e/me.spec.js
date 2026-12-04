@@ -1,7 +1,7 @@
 // The personal page (/me): the sign-in prompt, the Published tab, and the public board list it relies on.
 
 import { test, expect } from '@playwright/test'
-import { CORS, fakeSession, fakeSignIn, storageKey, stubSupabase, TEST_USER } from './helpers/auth.js'
+import { authorizeUrl, fakeSession, fakeSignIn, storageKey, stubSupabase, TEST_USER } from './helpers/auth.js'
 import { expectAccessible, setLang } from './helpers/a11y.js'
 import { PORT } from './env.js'
 
@@ -9,9 +9,7 @@ const ORIGIN = `http://localhost:${PORT}`
 
 const TEXT = {
   he: {
-    title: 'האזור שלי',
     prompt: 'כדי לראות את האזור האישי צריך להתחבר.',
-    published: 'לוחות שפרסמתי',
     empty: 'עוד לא פרסמתם לוחות. אפשר לבנות תשבץ באזור המחברים ולפרסם אותו, וכל מי שיקבל את הקישור יוכל לפתור.',
   },
   en: {
@@ -61,13 +59,9 @@ test('signed out: a sign-in prompt, a way back to the puzzles and no boards requ
 
 test('signed out: signing in from the prompt asks to return to /me', async ({ page }) => {
   await stubSupabase(page)
-  await page.route('**/auth/v1/authorize*', (route) =>
-    route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>Google</title>' })
-  )
   await page.goto('/me')
-  const request = page.waitForRequest('**/auth/v1/authorize*')
-  await page.getByRole('main').getByRole('button', { name: 'Sign in with Google' }).click()
-  expect(new URL((await request).url()).searchParams.get('redirect_to')).toBe(`${ORIGIN}/me`)
+  const url = await authorizeUrl(page, page.getByRole('main').getByRole('button', { name: 'Sign in with Google' }))
+  expect(url.searchParams.get('redirect_to')).toBe(`${ORIGIN}/me`)
 })
 
 test('an anonymous session gets the signed-out view', async ({ page }) => {
@@ -106,7 +100,8 @@ test('signed in: own published and removed boards, each with its mark and links'
     }
   }
 
-  const [p1, , r1] = [rows.nth(0), rows.nth(1), rows.nth(2)]
+  const p1 = rows.first()
+  const r1 = rows.last()
   await expect(p1.getByRole('link', { name: 'Listed puzzle', exact: true })).toHaveAttribute('href', '/b/p1')
   await expect(p1.getByRole('link', { name: 'Open in editor: Listed puzzle' })).toHaveAttribute('href', '/author/p1')
   await expect(r1.getByRole('link')).toHaveCount(0)
@@ -151,27 +146,20 @@ const signInElsewhere = (page, session) =>
   )
 
 test("switching straight to another user never shows the previous user's boards", async ({ page }) => {
-  await openSignedIn(page)
-  const main = page.getByRole('main')
-  await expect(main.getByRole('listitem')).toHaveCount(3)
-
   // The second user's boards are held back until released.
   let release
   const released = new Promise((resolve) => (release = resolve))
   let held
   const asked = new Promise((resolve) => (held = resolve))
-  await page.route('**/rest/v1/boards*', async (route) => {
-    const req = route.request()
-    const owner = new URL(req.url()).searchParams.get('owner_id')
-    if (req.method() !== 'GET' || owner !== 'eq.test-user-2') return route.fallback()
+  await openSignedIn(page, async (req) => {
+    if (new URL(req.url()).searchParams.get('owner_id') !== 'eq.test-user-2') return { body: BOARDS }
     held()
     await released
-    await route.fulfill({
-      status: 200,
-      headers: { ...CORS, 'content-type': 'application/json' },
-      body: JSON.stringify([board('q1', 'Second user puzzle', 'published', true)]),
-    })
+    return { body: [board('q1', 'Second user puzzle', 'published', true)] }
   })
+  const main = page.getByRole('main')
+  await expect(main.getByRole('listitem')).toHaveCount(3)
+
   const session = fakeSession()
   await signInElsewhere(page, { ...session, user: { ...session.user, id: 'test-user-2' } })
 
