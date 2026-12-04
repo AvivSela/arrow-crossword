@@ -17,6 +17,7 @@ const STORAGE_KEY = 'author:draft'
 const newDraft = () => ({
   id: 'board-new',
   title: 'לוח חדש',
+  description: '',
   rows: 4,
   cols: 4,
   cells: blankCells(4, 4),
@@ -37,6 +38,7 @@ function normalizeDraft(d) {
   return {
     id: String(d.id ?? 'board-new'),
     title: String(d.title ?? ''),
+    description: String(d.description ?? ''),
     rows: d.rows,
     cols: d.cols,
     cells: d.cells,

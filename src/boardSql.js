@@ -17,6 +17,7 @@ export function toBoardRow(draft) {
   return {
     id: draft.id,
     title: draft.title,
+    ...(draft.description && { description: draft.description }),
     status: 'published',
     rows: draft.rows,
     cols: draft.cols,
@@ -43,11 +44,11 @@ export function boardToSql(draft) {
 ${grid}
 -- Run this in the Supabase SQL editor (boards has no anon write policy).
 
-insert into boards (id, title, status, listed, rows, cols, cells, placements)
+insert into boards (id, title, ${b.description ? 'description, ' : ''}status, listed, rows, cols, cells, placements)
 values (
   ${sqlString(b.id)},
   ${sqlString(b.title)},
-  'published',
+${b.description ? `  ${sqlString(b.description)},\n` : ''}  'published',
   true,
   ${b.rows}, ${b.cols},
   ${sqlJson(b.cells, '  ')},
@@ -55,7 +56,7 @@ values (
 )
 on conflict (id) do update set
   title = excluded.title,
-  status = excluded.status,
+${b.description ? '  description = excluded.description,\n' : ''}  status = excluded.status,
   listed = excluded.listed,
   rows = excluded.rows,
   cols = excluded.cols,

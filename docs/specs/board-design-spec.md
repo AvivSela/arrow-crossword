@@ -64,6 +64,7 @@ A board holds pure geometry and cosmetics — no clue text, no letters.
 {
   "id": "board-1",
   "title": "חידת דוגמה",
+  "description": "תשבץ קצר להתחלה",
   "status": "draft",
   "rows": 4,
   "cols": 5,
@@ -80,6 +81,7 @@ A board holds pure geometry and cosmetics — no clue text, no letters.
 | --- | --- | --- |
 | `id` | string | Stable board identifier. |
 | `title` | string | Author-facing name, also used as the default save-slot label. |
+| `description` | string | Optional text for players, one line of at most 300 characters, shown on the board's page. |
 | `status` | `"draft"` \| `"published"` | Governs whether placements resolve clue content live from the bank or from their frozen `snapshot`. |
 | `rows` / `cols` | number | Grid dimensions. Resizing rebuilds the `cells` array, preserving existing cells that still fit and defaulting new ones to `block`. |
 | `cells` | 2D array | Only two roles at this layer: `"block"` (unused, rendered solid) or `"open"` (available for a placement's path or clue position). No `"clue"` role here — whether an open cell is currently a clue-display cell is *derived* from the placements that reference it (see Derived rendering). |

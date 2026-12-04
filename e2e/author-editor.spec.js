@@ -66,7 +66,7 @@ for (const lang of ['he', 'en']) {
       const publish = page.getByRole('button', { name: text('פרסום', 'Publish'), exact: true })
       await publish.click()
       await expect(
-        page.getByText(text('כדי לשנות אותו בהמשך עורכים עותק.', 'to change it later you edit a copy.'))
+        page.getByText(text('כדי לשנות אותן בהמשך עורכים עותק.', 'to change them later you edit a copy.'))
       ).toBeVisible()
       const cancel = page.getByRole('button', { name: text('ביטול', 'Cancel') })
       await expect(cancel).toBeFocused()

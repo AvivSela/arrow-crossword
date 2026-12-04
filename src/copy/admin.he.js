@@ -14,6 +14,7 @@ const he = {
   emptyAll: 'עדיין אין לוחות שפורסמו.',
   untitled: '(בלי כותרת)',
   owner: 'מחבר',
+  description: 'תיאור:',
   noOwner: 'אין',
   state: { listed: 'בקטלוג', unlisted: 'לא בקטלוג', removed: 'הוסר', waiting: 'ממתין לבדיקה' },
   noClues: 'אין הגדרות בלוח הזה.',

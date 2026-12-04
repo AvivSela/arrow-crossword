@@ -11,7 +11,7 @@
 -- If the auth.users insert fails on a NOT NULL column, replace the two ids with
 -- two real uids from Authentication -> Users (and keep the claims below in sync).
 -- refresh_snapshot (story B10) is created by 0009. The trigger that drops likes is created by 0014.
--- The admin block at the end needs 0015.
+-- The admin block needs 0015; the description block at the end needs 0016.
 -- publish_board is created by 0003 (bank-only since 0008): before it exists the anon call fails with
 -- "function does not exist", afterwards with "permission denied"; both pass.
 
@@ -1218,5 +1218,107 @@ begin;
     if n <> 4 then raise exception 'expected 4 kept log rows, found %', n; end if;
   end $$;
   -- DO (admins row gone, 4 log rows with null admin_id)
+
+  ---------------------------------------------------------------- description and set_board_text (0016)
+  -- Needs 0016. f6 owns the boards, a7 is another author.
+  reset role;
+  insert into auth.users (id) values
+    ('00000000-0000-0000-0000-0000000000f6'), ('00000000-0000-0000-0000-0000000000a7');
+  -- INSERT 0 2
+  insert into boards (id, title, rows, cols, cells, placements, status, listed, owner_id, reviewed_at)
+  select v.id, v.id, 1, 1, '[[{"role":"open"}]]'::jsonb, '[]'::jsonb, v.status, true,
+         '00000000-0000-0000-0000-0000000000f6', now()
+    from (values ('desc-pub', 'published'), ('desc-draft', 'draft'), ('desc-removed', 'removed')) v(id, status);
+  -- INSERT 0 3
+
+  set local role authenticated;
+  select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000f6","role":"authenticated"}', true);
+  -- returns the claims json
+
+  insert into boards (title, description, rows, cols, cells, placements)
+    values ('desc-new', 'about it', 1, 1, '[[{"role":"open"}]]', '[]');
+  update boards set description = 'draft text' where id = 'desc-draft';
+  -- INSERT 0 1, UPDATE 1 (a draft's description is writable)
+
+  do $$ begin
+    update boards set description = repeat('a', 301) where id = 'desc-draft';
+    raise exception 'UNEXPECTED SUCCESS: 301-character description accepted';
+  exception when check_violation then null; end $$;
+  do $$ begin
+    update boards set description = 'two' || chr(10) || 'lines' where id = 'desc-draft';
+    raise exception 'UNEXPECTED SUCCESS: newline in description accepted';
+  exception when check_violation then null; end $$;
+  do $$ begin
+    perform set_board_text('desc-pub', 'desc-pub', 'bad' || chr(8238));
+    raise exception 'UNEXPECTED SUCCESS: bidi-override description accepted';
+  exception when check_violation then null; end $$;
+  -- DO, three times (violates boards_description_check)
+
+  -- a published board takes no direct update, and set_board_text refuses these
+  do $$ declare n int; begin
+    update boards set description = 'direct' where id = 'desc-pub';
+    get diagnostics n = row_count;
+    if n <> 0 then raise exception 'UNEXPECTED SUCCESS: direct update of a published board'; end if;
+  end $$;
+  do $$ declare c record; begin
+    for c in select * from (values
+      ('desc-draft',   'x',  'only a published board can be edited this way'),
+      ('desc-removed', 'x',  'only a published board can be edited this way'),
+      ('desc-pub',     '  ', 'a board needs a title')
+    ) v(id, title, message) loop
+      begin
+        perform set_board_text(c.id, c.title, '');
+        raise exception using errcode = 'XX000', message = 'UNEXPECTED SUCCESS: set_board_text ' || c.id;
+      exception when raise_exception then
+        if sqlerrm <> c.message then raise exception 'wrong error for %: %', c.id, sqlerrm; end if;
+      end;
+    end loop;
+  end $$;
+  -- DO, DO (UPDATE 0; three refusals with their messages)
+
+  -- unchanged text does not requeue
+  select set_board_text('desc-pub', ' desc-pub ', '');
+  reset role;
+  do $$ begin
+    if (select reviewed_at from boards where id = 'desc-pub') is null then
+      raise exception 'unchanged text requeued the board'; end if;
+  end $$;
+  -- DO (still reviewed)
+
+  set local role authenticated;
+  select set_board_text('desc-pub', ' New title ', ' New description ');
+  reset role;
+  do $$ declare b boards%rowtype; begin
+    select * into b from boards where id = 'desc-pub';
+    if b.title <> 'New title' or b.description <> 'New description' then
+      raise exception 'text not saved trimmed: [%] [%]', b.title, b.description; end if;
+    if b.reviewed_at is not null then raise exception 'changed board still reviewed'; end if;
+    if not b.listed then raise exception 'changed board was unlisted'; end if;
+  end $$;
+  -- DO (saved, back in the queue, still listed)
+
+  -- another author, an anonymous JWT with the owner's uid, and anon are refused
+  set local role authenticated;
+  do $$ declare claims text; begin
+    foreach claims in array array[
+      '{"sub":"00000000-0000-0000-0000-0000000000a7","role":"authenticated"}',
+      '{"sub":"00000000-0000-0000-0000-0000000000f6","role":"authenticated","is_anonymous":true}'
+    ] loop
+      perform set_config('request.jwt.claims', claims, true);
+      begin
+        perform set_board_text('desc-pub', 'x', 'x');
+        raise exception 'UNEXPECTED SUCCESS: % ran set_board_text', claims;
+      exception when insufficient_privilege then null;
+      end;
+    end loop;
+  end $$;
+  reset role;
+  set local role anon;
+  select set_config('request.jwt.claims', '{"role":"anon"}', true);
+  do $$ begin
+    perform set_board_text('desc-pub', 'x', 'x');
+    raise exception 'UNEXPECTED SUCCESS: anon called set_board_text';
+  exception when insufficient_privilege then null; end $$;
+  -- DO, DO (permission denied)
 
 rollback;

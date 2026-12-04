@@ -1,10 +1,11 @@
-// The board editing UI: grid, mode toggle, size/id/title fields, clue form and
+// The board editing UI: grid, mode toggle, size/id/title/description fields, clue form and
 // the live validation list. Controlled: `value` is the draft object and
 // `onChange(nextDraft)` replaces it. It knows nothing about storage, routing or
 // files; the page around it owns those. `children` render under the validation
 // list (the page puts its action buttons there) and `notice` renders above the grid
 // (the page's save state and way back). `readOnly` still draws the grid and the
-// validation list but disables every editing control and click handler.
+// validation list but disables every editing control and click handler. `textFields`
+// replaces the title and description fields (a published board's owner can still edit those).
 // Optional clue bank props (the server-backed draft page passes them, /author/local does not):
 // `bank` (rows { id, clue, answer, archived_at }) enables the picker, `onCommitClue({ clue, answer })`
 // (async, resolves { data: row } or { error }) saves a typed pair to the bank, and `requireClueId`
@@ -16,6 +17,7 @@ import { validateBoard } from '../../validateBoard'
 import { toBoardRow } from '../../boardSql'
 import { checkClueInput } from '../../clueBankRules'
 import { blankCells } from './boardCells'
+import BoardTextFields from './BoardTextFields'
 import { useAuthorCopy } from './authorCopy'
 import { toMessage } from './messages'
 import { BTN_GHOST } from './ui'
@@ -35,6 +37,7 @@ export default function BoardEditor({
   onCommitClue,
   requireClueId = false,
   notice,
+  textFields,
   children,
 }) {
   const a = useAuthorCopy().editor
@@ -293,17 +296,15 @@ export default function BoardEditor({
               className="au-input au-input--short"
             />
           </label>
-          <label className="au-field au-field--grow">
-            {a.title}
-            <input
-              value={draft.title}
-              dir="rtl"
-              disabled={readOnly}
-              onChange={(e) => emit({ ...draft, title: e.target.value.replace(/[\r\n]/g, ' ') })}
-              className="au-input"
-            />
-          </label>
         </div>
+        {textFields ?? (
+          <BoardTextFields
+            title={draft.title}
+            description={draft.description ?? ''}
+            disabled={readOnly}
+            onChange={(change) => emit({ ...draft, ...change })}
+          />
+        )}
         <div className="au-bar au-bar--end">
           <SizeInput label={a.rows} value={rows} disabled={readOnly} onCommit={(n) => resize(n, cols)} />
           <SizeInput label={a.cols} value={cols} disabled={readOnly} onCommit={(n) => resize(rows, n)} />

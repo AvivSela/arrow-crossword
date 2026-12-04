@@ -75,6 +75,9 @@ alter table boards add  constraint boards_limits_check check (
   and octet_length(placements::text) <= 150000
 );
 
+-- `description` (added by 0016, with its own check and column grants) and the owner's editing of a
+-- published board's title and description: docs/decisions/0012-published-board-text-editable.md.
+
 -- Explicit privileges (Supabase grants everything by default; RLS alone is not enough).
 -- owner_id / status / listed / published_at are set only by defaults and publish_board.
 revoke all on boards from anon, authenticated;

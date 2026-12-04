@@ -70,6 +70,9 @@ $$;
 
 -- Every board except drafts. The review queue comes first, oldest first, so the API row limit
 -- cuts reviewed boards before waiting ones; the rest follow newest first.
+-- Dropped first: 0016 changes the return type (re-run 0016 after re-running this file).
+drop function if exists admin_boards();
+
 create or replace function admin_boards()
 returns table (
   id text, title text, rows int, cols int, status text, listed boolean,

@@ -57,7 +57,7 @@ function Landing({ boardId }) {
   useEffect(() => {
     supabase
       .from('boards')
-      .select('id, title, rows, cols')
+      .select('id, title, description, rows, cols')
       .eq('id', boardId)
       .eq('status', 'published')
       .maybeSingle()
@@ -112,6 +112,11 @@ function Landing({ boardId }) {
               )}
               <p className="lp-eyebrow">{t.hero.eyebrow}</p>
               <h1 className="lp-title lp-title--block">{board.title}</h1>
+              {board.description?.trim() && (
+                <p className="lp-desc" dir="auto">
+                  {board.description}
+                </p>
+              )}
               <p className="lp-size">
                 {p.size}{' '}
                 <bdi>

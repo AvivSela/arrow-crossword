@@ -20,6 +20,7 @@ One screen where several moderators review published boards and list, unlist or 
 - `moderation_log (id, board_id, board_title, admin_id, action, created_at)`: append-only, written only by `admin_moderate`. `board_id` has no foreign key; `admin_id` references `auth.users` on delete set null. Read in the SQL editor.
 - `admins` and `moderation_log`: RLS on, no policies, no grants. Supabase grants new tables and functions to `anon` and `authenticated` by default, so revoke explicitly. The linter's "RLS enabled, no policy" and "executable security definer function" notices are expected.
 - No new RLS policy on `boards`; the page uses the functions below.
+- `0016` adds `boards.description`, returns it from `admin_boards()`, and adds the owner's `set_board_text` ([ADR 0012](../decisions/0012-published-board-text-editable.md)), which sets `reviewed_at = null` when the title or description of a published board changes. Re-running `0015` restores the old `admin_boards()`, so re-run `0016` after it.
 - `refresh_snapshot` (from `0009`) is replaced by a copy that also sets `reviewed_at = null` when the clue text actually changes. `listed` is unchanged. Re-running `0009` undoes this, so re-run `0015` after it.
 
 ### Functions
@@ -29,14 +30,14 @@ All are `security definer` with `search_path = public, pg_temp` and revoked from
 | Function | Does |
 | --- | --- |
 | `is_admin()` | `is_author()` and a row in `admins` |
-| `admin_boards()` | raises `42501` unless `is_admin()`; returns every non-draft board, the queue first (oldest first), then the rest newest first: id, title, rows, cols, status, listed, published_at, reviewed_at, placements, updated_at, a short owner id |
+| `admin_boards()` | raises `42501` unless `is_admin()`; returns every non-draft board, the queue first (oldest first), then the rest newest first: id, title, rows, cols, status, listed, published_at, reviewed_at, placements, updated_at, a short owner id, and since `0016` description |
 | `admin_moderate(p_board_id, p_action, p_seen_updated_at)` | raises `42501` unless `is_admin()`; locks the row, refuses if `updated_at` differs from the value seen, applies the action and writes the log row in one transaction |
 
 **Drafts are never returned.** No emails or Google names are returned.
 
 ## 4. Queue and actions
 
-The queue is every board with `status = 'published'` and `reviewed_at is null`: newly published boards, boards whose clue text was refreshed, and boards listed in the SQL editor without a review.
+The queue is every board with `status = 'published'` and `reviewed_at is null`: newly published boards, boards whose clue text, title or description changed, and boards listed in the SQL editor without a review.
 
 | Action | Result |
 | --- | --- |
@@ -46,14 +47,14 @@ The queue is every board with `status = 'published'` and `reviewed_at is null`: 
 
 Each needs a published board; anything else, including an unknown action, is refused.
 
-**Stale check:** the page passes back the board's `updated_at` exactly as received. Every decision and every clue refresh moves it, so a moderator cannot act on a board another moderator decided, or whose clues changed, since it was loaded. The error is "the board changed; reload". Restoring a removed board is done in the SQL editor.
+**Stale check:** the page passes back the board's `updated_at` exactly as received. Every decision, clue refresh and text change moves it, so a moderator cannot act on a board another moderator decided, or whose content changed, since it was loaded. The error is "the board changed; reload". Restoring a removed board is done in the SQL editor.
 
 ## 5. UI
 
 - Route `/admin` (lazy chunk) inside the shared `AuthProvider`. Signed out: the sign-in prompt. Signed in but not a moderator: not-found. No link from public pages.
 - Author-area frame, Hebrew (source) and English (`src/copy/admin.*.js`).
 - Two tabs: **Queue** (default, oldest first, with count) and **All boards** (newest first, with status).
-- A row shows title, size, owner id and state. It expands to the clues and answers from `placements`, tolerating missing or wrong-typed fields.
+- A row shows title, size, owner id and state. It expands to the description and the clues and answers from `placements`, tolerating missing or wrong-typed fields.
 - Published rows link to `/b/:boardId` and offer the actions. In the queue, `list` or `unlist` reads "keep listed" or "keep unlisted" when it matches the current state. Removed rows have neither link nor actions.
 - On the stale error the page says so and offers a reload.
 - Take-down has an inline confirm that states: the board page and session links show not-found from the next load (open tabs keep playing until reloaded), its likes are deleted for good (migration `0014`), and it can only be restored in the SQL editor.
@@ -70,12 +71,12 @@ Each needs a published board; anything else, including an unknown action, is ref
 | Author marks their own board reviewed | no write grant on `reviewed_at` |
 | Moderator reads private drafts | `admin_boards` excludes drafts; no RLS change |
 | Hostile title or clue in the page | React text rendering, `<bdi>`; no `dangerouslySetInnerHTML` |
-| Bait and switch after listing | `refresh_snapshot` returns the board to the queue |
+| Bait and switch after listing | `refresh_snapshot` and `set_board_text` return the board to the queue |
 | Decision on content or a state the moderator did not see | stale check on `updated_at` |
 
 ## 7. Accepted limits
 
-- A refreshed listed board stays public until reviewed, and nothing notifies moderators.
+- A changed listed board stays public until reviewed, and nothing notifies moderators.
 - SQL-editor changes are not logged and, apart from new listings, do not return a board to the queue.
 - No paging: suits hundreds of boards. Past the API row limit the page says how many were loaded; the queue is returned first, so reviewed boards are cut before waiting ones.
 - A removed board's author can still read it and publish a copy, which enters the queue unlisted. Sessions on a removed board can still be written through the API.

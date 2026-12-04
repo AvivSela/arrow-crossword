@@ -14,6 +14,7 @@ const en = {
   emptyAll: 'No published boards yet.',
   untitled: '(untitled)',
   owner: 'Author',
+  description: 'Description:',
   noOwner: 'none',
   state: { listed: 'listed', unlisted: 'unlisted', removed: 'removed', waiting: 'waiting for review' },
   noClues: 'This board has no clues.',

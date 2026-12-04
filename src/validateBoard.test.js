@@ -127,3 +127,18 @@ describe('validateBoard', () => {
     )
   )
 })
+
+describe('description', () => {
+  const rules = (description) =>
+    validateBoard({ rows: 1, cols: 1, cells: [[{ role: 'open' }]], placements: [], description }).errors.map(
+      (e) => e.rule
+    )
+
+  it('is optional, limited to 300 characters and one line', () => {
+    expect(rules(undefined)).not.toContain('description')
+    expect(rules('א'.repeat(300))).not.toContain('description')
+    expect(rules('א'.repeat(301))).toContain('description')
+    expect(rules('שתי\nשורות')).toContain('description')
+    expect(rules(5)).toContain('description')
+  })
+})
