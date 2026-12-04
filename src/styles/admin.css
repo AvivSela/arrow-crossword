@@ -1,0 +1,35 @@
+/* Moderation page (/admin), on top of the site frame (landing.css) and the author area's buttons (author.css).
+   Loaded with the lazy page chunk and kept afterwards, so every selector starts from an .ad- class. */
+
+.ad-row {
+  display: block;
+}
+.ad-summary {
+  min-height: 44px;
+  line-height: 2.2;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.ad-title {
+  font-size: 18px;
+  font-weight: 700;
+}
+.ad-body {
+  padding-top: 16px;
+}
+.ad-clues {
+  padding-inline-start: 24px;
+  overflow-wrap: anywhere;
+}
+.ad-clues li {
+  margin-block: 6px;
+}
+.ad-clues strong {
+  margin-inline-start: 12px;
+}
+/* a badge or the author id moves to the next line whole */
+.ad-summary .lp-badge,
+.ad-summary .au-meta {
+  display: inline-block;
+  white-space: nowrap;
+}

@@ -11,6 +11,8 @@ import BuildTag from './components/BuildTag'
 const AuthorRoutes = lazy(() => import('./pages/author/AuthorRoutes'))
 // The personal page; lazy so only its visitors load it.
 const MePage = lazy(() => import('./pages/me/MePage'))
+// Catalog moderation; lazy so only moderators load it.
+const AdminPage = lazy(() => import('./pages/admin/AdminPage'))
 // Solver (grid, realtime, solver.css); lazy so the landing page and board list never load it.
 const SessionPage = lazy(() => import('./SessionPage'))
 
@@ -56,6 +58,14 @@ export default function App() {
             element={
               <Suspense fallback={null}>
                 <MePage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/admin"
+            element={
+              <Suspense fallback={null}>
+                <AdminPage />
               </Suspense>
             }
           />

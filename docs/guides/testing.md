@@ -68,7 +68,7 @@ $env:VITE_SUPABASE_ANON_KEY = '...'
 | Command | What it checks |
 |---|---|
 | `node scripts/test-connection.mjs` | Connection works; fetches `board-1` (fails if that board is unpublished or removed, even when the connection is fine) |
-| `node scripts/rls-smoke.mjs` | Anon-key `boards` RLS: only published rows readable, writes rejected, sessions and `set_cell` still work, `publish_board` rejected (`SKIP` until deployed). Prints `PASS`/`FAIL` per check; leaves one session row behind |
+| `node scripts/rls-smoke.mjs` | Anon-key `boards` RLS: only published rows readable, writes rejected, sessions and `set_cell` still work, `publish_board`, `admin_boards` and `admin_moderate` rejected (each `SKIP` until deployed). Prints `PASS`/`FAIL` per check; leaves one session row behind |
 | `node scripts/validate-board.mjs --board <id>` | Validates a published board fetched from Supabase |
 
 ## 4. SQL policy checks

@@ -1,0 +1,14 @@
+# 0010: Admin page for catalog moderation
+
+> **Status:** accepted (implemented).
+
+**Context.** The [authoring design](../specs/authoring-design.md) §5 left moderation to the SQL editor. There are now to be several moderators, who should not need database access.
+
+**Decision.**
+- Add `/admin` per [admin-design](../specs/admin-design.md), kept to a small first phase. This supersedes "no admin UI".
+- Moderators are rows in an `admins` table, edited only in the SQL editor.
+- The page reads and writes through `security definer` functions; no new RLS policy on `boards`.
+- The review queue is `boards.reviewed_at is null`; `refresh_snapshot` clears it. Decisions carry the `updated_at` the moderator saw, and are appended to a log read in SQL.
+- The page lists clues and answers and draws no grid.
+
+**Consequences.** One more migration and privileged surface to test. Restore and history stay in the SQL editor for now (spec §7).

@@ -11,6 +11,7 @@
 -- If the auth.users insert fails on a NOT NULL column, replace the two ids with
 -- two real uids from Authentication -> Users (and keep the claims below in sync).
 -- refresh_snapshot (story B10) is created by 0009. The trigger that drops likes is created by 0014.
+-- The admin block at the end needs 0015.
 -- publish_board is created by 0003 (bank-only since 0008): before it exists the anon call fails with
 -- "function does not exist", afterwards with "permission denied"; both pass.
 
@@ -995,5 +996,227 @@ begin;
     if n <> 0 then raise exception 'likes of a taken-down board: expected 0, found %', n; end if;
   end $$;
   -- DO (both likes deleted)
+
+  ---------------------------------------------------------------- admin moderation (0015, admin story M1)
+  -- Needs 0015. d4 is a moderator, e5 an ordinary author. now() is fixed inside a
+  -- transaction, so the boards are inserted with a past updated_at: any later update
+  -- moves it, which is what the stale check looks at.
+  reset role;
+  insert into auth.users (id) values
+    ('00000000-0000-0000-0000-0000000000d4'), ('00000000-0000-0000-0000-0000000000e5');
+  -- INSERT 0 2
+  insert into admins (user_id, note) values ('00000000-0000-0000-0000-0000000000d4', 'rls-check');
+  -- INSERT 0 1
+
+  insert into clue_bank (id, owner_id, clue, answer)
+    values ('adm-clue', '00000000-0000-0000-0000-0000000000e5', 'new text', 'אב');
+  -- INSERT 0 1
+  insert into boards (id, title, rows, cols, cells, placements, status, listed, owner_id, published_at, updated_at, reviewed_at)
+  select v.id, v.id, 1, 3, '[[{"role":"open"},{"role":"open"},{"role":"open"}]]'::jsonb,
+         '[{"id":"p1","clueCellPos":{"r":0,"c":0},"path":[{"r":0,"c":1},{"r":0,"c":2}],"clueId":"adm-clue","snapshot":{"clue":"old text","answer":"אב","length":2}}]'::jsonb,
+         v.status, v.listed, '00000000-0000-0000-0000-0000000000e5', now() - interval '2 days',
+         now() - interval '1 day', v.reviewed_at
+    from (values
+      ('adm-list',    'published', false, null::timestamptz),
+      ('adm-unlist',  'published', true,  null),
+      ('adm-remove',  'published', true,  null),
+      ('adm-removed', 'removed',   false, now()),
+      ('adm-refresh', 'published', true,  now()),
+      ('adm-draft',   'draft',     false, null)
+    ) v(id, status, listed, reviewed_at);
+  -- INSERT 0 6
+  select set_config('test.seen', (now() - interval '1 day')::text, true);
+  -- one row: the updated_at a moderator saw
+
+  -- everyone but a moderator is refused, and nobody reaches the tables directly
+  set local role authenticated;
+  do $$ declare claims text; stmt text; begin
+    foreach claims in array array[
+      '{"sub":"00000000-0000-0000-0000-0000000000e5","role":"authenticated"}',
+      '{"sub":"00000000-0000-0000-0000-0000000000d4","role":"authenticated","is_anonymous":true}'
+    ] loop
+      perform set_config('request.jwt.claims', claims, true);
+      if is_admin() then raise exception 'is_admin() true for %', claims; end if;
+      foreach stmt in array array[
+        'select * from admin_boards()',
+        'select admin_moderate(''adm-list'', ''list'', current_setting(''test.seen'')::timestamptz)'
+      ] loop
+        begin
+          execute stmt;
+          raise exception 'UNEXPECTED SUCCESS: % ran %', claims, stmt;
+        exception when insufficient_privilege then null;
+        end;
+      end loop;
+    end loop;
+  end $$;
+  -- DO (a non-moderator and an anonymous JWT with the moderator's uid: refused by both functions)
+
+  do $$ declare claims text; stmt text; begin
+    foreach claims in array array[
+      '{"sub":"00000000-0000-0000-0000-0000000000e5","role":"authenticated"}',
+      '{"sub":"00000000-0000-0000-0000-0000000000d4","role":"authenticated"}'
+    ] loop
+      perform set_config('request.jwt.claims', claims, true);
+      foreach stmt in array array[
+        'select * from admins',
+        'insert into admins (user_id) values (''00000000-0000-0000-0000-0000000000e5'')',
+        'delete from admins',
+        'select * from moderation_log',
+        'insert into moderation_log (board_id, board_title, action) values (''x'', ''x'', ''list'')',
+        'update moderation_log set action = ''list''',
+        'delete from moderation_log',
+        'update boards set reviewed_at = now() where id = ''adm-draft''',
+        'insert into boards (title, rows, cols, cells, placements, reviewed_at) values (''x'', 1, 1, ''[]'', ''[]'', now())'
+      ] loop
+        begin
+          execute stmt;
+          raise exception 'UNEXPECTED SUCCESS: % ran %', claims, stmt;
+        exception when insufficient_privilege then null;
+        end;
+      end loop;
+    end loop;
+  end $$;
+  -- DO (author and moderator alike: no access to either table, no write of reviewed_at)
+
+  reset role;
+  set local role anon;
+  select set_config('request.jwt.claims', '{"role":"anon"}', true);
+  -- returns the claims json
+  do $$ declare stmt text; begin
+    foreach stmt in array array[
+      'select is_admin()',
+      'select * from admin_boards()',
+      'select admin_moderate(''adm-list'', ''list'', now())',
+      'select * from admins',
+      'select * from moderation_log'
+    ] loop
+      begin
+        execute stmt;
+        raise exception 'UNEXPECTED SUCCESS: anon ran %', stmt;
+      exception when insufficient_privilege then null;
+      end;
+    end loop;
+  end $$;
+  -- DO (permission denied, five times)
+
+  reset role;
+  set local role authenticated;
+  select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000d4","role":"authenticated"}', true);
+  -- returns the claims json
+
+  do $$ declare n int; drafts int; begin
+    if not is_admin() then raise exception 'moderator not recognised'; end if;
+    select count(*) filter (where id like 'adm-%'), count(*) filter (where status = 'draft')
+      into n, drafts from admin_boards();
+    if n <> 5 or drafts <> 0 then raise exception 'expected 5 test boards and no draft, got % and %', n, drafts; end if;
+    if (select owner_short from admin_boards() where id = 'adm-list') <> '00000000' then
+      raise exception 'owner id is not shortened'; end if;
+    if exists (
+      with listed_rows as (
+        select row_number() over () as pos, (status = 'published' and reviewed_at is null) as waiting, published_at
+          from admin_boards()
+      )
+      select 1 from listed_rows a join listed_rows b on a.pos < b.pos
+       where (b.waiting and not a.waiting) or (a.waiting and b.waiting and a.published_at > b.published_at)
+    ) then raise exception 'the queue is not returned first, oldest first'; end if;
+  end $$;
+  -- DO (published and removed boards, never drafts; short owner id)
+
+  -- refused: stale or missing updated_at, a removed board, a draft, an unknown action
+  do $$ declare c record; begin
+    for c in select * from (values
+      ('adm-list',    'list',    now() - interval '3 days',                   'the board changed; reload'),
+      ('adm-list',    'list',    null::timestamptz,                           'the board changed; reload'),
+      ('adm-removed', 'list',    current_setting('test.seen')::timestamptz,   'only a published board can be moderated'),
+      ('adm-draft',   'list',    current_setting('test.seen')::timestamptz,   'board not found'),
+      ('adm-list',    'restore', current_setting('test.seen')::timestamptz,   'unknown action'),
+      ('adm-list',    null,      current_setting('test.seen')::timestamptz,   'unknown action')
+    ) v(id, action, seen, message) loop
+      begin
+        perform admin_moderate(c.id, c.action, c.seen);
+        raise exception using errcode = 'XX000', message = format('UNEXPECTED SUCCESS: %s %s', c.action, c.id);
+      exception when raise_exception then
+        if sqlerrm <> c.message then raise exception 'wrong error for % %: %', c.action, c.id, sqlerrm; end if;
+      end;
+    end loop;
+  end $$;
+  -- DO (six refusals with their messages)
+
+  select admin_moderate('adm-list',   'list',   current_setting('test.seen')::timestamptz),
+         admin_moderate('adm-unlist', 'unlist', current_setting('test.seen')::timestamptz),
+         admin_moderate('adm-remove', 'remove', current_setting('test.seen')::timestamptz);
+  -- 1 row (void)
+
+  -- a second decision from the same stale page is refused
+  do $$ begin
+    perform admin_moderate('adm-unlist', 'list', current_setting('test.seen')::timestamptz);
+    raise exception using errcode = 'XX000', message = 'UNEXPECTED SUCCESS: stale decision applied';
+  exception when raise_exception then
+    if sqlerrm <> 'the board changed; reload' then raise exception 'wrong error: %', sqlerrm; end if;
+  end $$;
+  -- DO (the board changed; reload)
+
+  reset role;
+  do $$ declare got text; n int; begin
+    select string_agg(format('%s:%s:%s:%s', id, status, listed, reviewed_at is not null), ' ' order by id) into got
+      from boards where id in ('adm-list', 'adm-unlist', 'adm-remove');
+    if got <> 'adm-list:published:t:t adm-remove:removed:f:t adm-unlist:published:f:t' then
+      raise exception 'boards after the actions: %', got; end if;
+    select count(*) into n from moderation_log
+     where board_id like 'adm-%' and board_title = board_id and admin_id = '00000000-0000-0000-0000-0000000000d4';
+    if n <> 3 then raise exception 'expected 3 log rows (none for refusals), found %', n; end if;
+    select string_agg(board_id || ':' || action, ' ' order by board_id) into got
+      from moderation_log where board_id like 'adm-%';
+    if got <> 'adm-list:list adm-remove:remove adm-unlist:unlist' then raise exception 'log: %', got; end if;
+  end $$;
+  -- DO (each action applied and logged once)
+
+  -- refresh_snapshot sends a reviewed board back to the queue and keeps it listed
+  set local role authenticated;
+  select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000e5","role":"authenticated"}', true);
+  -- returns the claims json
+  select refresh_snapshot('adm-refresh', 'p1');
+  -- 1 row (void)
+
+  reset role;
+  do $$ declare b boards%rowtype; begin
+    select * into b from boards where id = 'adm-refresh';
+    if b.reviewed_at is not null then raise exception 'refreshed board still reviewed'; end if;
+    if not b.listed then raise exception 'refreshed board was unlisted'; end if;
+  end $$;
+  -- DO (reviewed_at null, still listed)
+
+  -- and a moderator who loaded it before the refresh cannot decide
+  set local role authenticated;
+  select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000d4","role":"authenticated"}', true);
+  -- returns the claims json
+  do $$ begin
+    perform admin_moderate('adm-refresh', 'list', current_setting('test.seen')::timestamptz);
+    raise exception using errcode = 'XX000', message = 'UNEXPECTED SUCCESS: decided on a refreshed board';
+  exception when raise_exception then
+    if sqlerrm <> 'the board changed; reload' then raise exception 'wrong error: %', sqlerrm; end if;
+  end $$;
+  -- DO (the board changed; reload)
+
+  -- a refresh that changes nothing does not requeue
+  select admin_moderate('adm-refresh', 'list', (select updated_at from admin_boards() where id = 'adm-refresh'));
+  select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000e5","role":"authenticated"}', true);
+  select refresh_snapshot('adm-refresh', 'p1');
+  reset role;
+  do $$ begin
+    if (select reviewed_at from boards where id = 'adm-refresh') is null then
+      raise exception 'an unchanged refresh requeued the board'; end if;
+  end $$;
+  -- DO (still reviewed)
+
+  -- deleting a moderator removes the admins row and keeps the log
+  do $$ declare n int; begin
+    delete from auth.users where id = '00000000-0000-0000-0000-0000000000d4';
+    select count(*) into n from admins where user_id = '00000000-0000-0000-0000-0000000000d4';
+    if n <> 0 then raise exception 'deleted user is still a moderator'; end if;
+    select count(*) into n from moderation_log where board_id like 'adm-%' and admin_id is null;
+    if n <> 4 then raise exception 'expected 4 kept log rows, found %', n; end if;
+  end $$;
+  -- DO (admins row gone, 4 log rows with null admin_id)
 
 rollback;

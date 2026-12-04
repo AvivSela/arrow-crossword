@@ -235,7 +235,7 @@ Assume a hostile person with a Google account (cheap) and the public anon key.
 
 **Residual risks, not closed:** "unlisted" is not private (anon can enumerate `published` rows via the API, matching the known session-enumeration gap); many cheap accounts can fill storage (watch with the query below; about 60 maxed-out accounts to fill 500 MB); an author can share an offensive board by link; a bypassed client can publish an invalid board that breaks only its own page.
 
-**Moderation: SQL editor only, no admin UI**
+**Moderation: SQL editor only, no admin UI** (superseded by [admin-design](admin-design.md); the queries below still work, unlogged)
 
 ```sql
 select id, title, owner_id, listed, published_at from boards
