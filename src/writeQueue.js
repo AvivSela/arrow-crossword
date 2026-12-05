@@ -1,6 +1,6 @@
 // @ts-check
-// The solver's unconfirmed writes, as data and pure transitions; src/sessionWriter.js is meant to own the
-// timers and the transport. The server mirror is in solverState.js, the end of a request in writeSettle.js.
+// The solver's unconfirmed writes, as data and pure transitions; src/sessionWriter.js drives them, with timers
+// and a transport. The server mirror is in solverState.js, the end of a request in writeSettle.js.
 
 import { applyWrite, put, checkRequest, pairOf, sentPair, shows } from './solverState.js'
 import { dropOutdated, observe, penOf, settle, stands, steps, unmark } from './writeSettle.js'
@@ -183,12 +183,17 @@ export const failedKeys = (queue) => Object.keys(queue.letters).filter((k) => qu
 
 /** @typedef {((filled: Record<string, string>) => boolean) | undefined} SolvedTest */
 
-// Solved only once the server has every letter, and no read is due. `test` is unknown until the board has loaded.
+// The server holds every letter, they solve the board, and it is not stamped. `test` is unknown until the board
+// has loaded.
 /** @param {Queue} queue @param {State} confirmed @param {SolvedTest} test */
-export const isSolvedView = (queue, confirmed, test) =>
-  confirmed.completed_at != null ||
-  (!hasPendingLetters(queue) && !needsRead(queue) && Boolean(test?.(confirmed.filled_cells)))
+export const owesStamp = (queue, confirmed, test) =>
+  confirmed.completed_at == null && !hasPendingLetters(queue) && Boolean(test?.(confirmed.filled_cells))
 
+// Whether the stamp may be tried: it is owed, and no read is due.
 /** @param {Queue} queue @param {State} confirmed @param {SolvedTest} test */
-export const needsStamp = (queue, confirmed, test) =>
-  confirmed.completed_at == null && isSolvedView(queue, confirmed, test)
+export const needsStamp = (queue, confirmed, test) => !needsRead(queue) && owesStamp(queue, confirmed, test)
+
+// A read that is merely due keeps the solved state from opening, but doesn't take it back once `open`.
+/** @param {Queue} queue @param {State} confirmed @param {SolvedTest} test */
+export const isSolvedView = (queue, confirmed, test, open = false) =>
+  confirmed.completed_at != null || (open ? owesStamp : needsStamp)(queue, confirmed, test)

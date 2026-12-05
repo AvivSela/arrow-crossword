@@ -1,0 +1,60 @@
+// @ts-check
+// The session writer's derived values: server states, notices, and the snapshot it shows.
+
+import * as q from './writeQueue.js'
+
+/** @typedef {import('./solverState.js').State} State */
+/** @typedef {import('./writeQueue.js').Notice | 'finishRejected'} Notice */
+/**
+ * @typedef {object} Snapshot
+ * @property {boolean} ready false until the first server state
+ * @property {State} cells what the grid shows: the server state with unsaved writes on top
+ * @property {string | null} completedAt
+ * @property {boolean} solved
+ * @property {string[]} pendingCells letters that failed to save and are not confirmed yet
+ * @property {boolean} warning saves are failing
+ * @property {Notice[]} notices unread, each kind once
+ */
+
+/** @returns {Snapshot} */
+export const unloaded = () => ({
+  ready: false,
+  cells: { filled_cells: {}, pencil_cells: {}, checked_cells: {}, completed_at: null },
+  completedAt: null,
+  solved: false,
+  pendingCells: [],
+  warning: false,
+  notices: [],
+})
+
+/** @param {q.Queue} queue @param {State} confirmed @param {q.SolvedTest} test @param {boolean} warning @param {Notice[]} notices @param {boolean} open whether it is shown as solved now @returns {Snapshot} */
+export const snapshotOf = (queue, confirmed, test, warning, notices, open) => ({
+  ready: true,
+  cells: q.overlay(queue, confirmed),
+  completedAt: confirmed.completed_at,
+  solved: q.isSolvedView(queue, confirmed, test, open),
+  pendingCells: q.failedKeys(queue),
+  warning,
+  notices,
+})
+
+// An incoming server state replaces the shown one only if it is newer; the first always does.
+/** @param {State} state @param {State | null} shown */
+export const isNewer = (state, shown) => !shown || Number(state.revision) > Number(shown.revision)
+
+// A server state with every field present. The server never reopens a finished game, so a state without the
+// completion `shown` was taken before it.
+/** @param {State} state @param {State | null} shown @returns {State} */
+export const complete = (state, shown) => ({
+  ...state,
+  completed_at: state.completed_at ?? shown?.completed_at ?? null,
+  pencil_cells: state.pencil_cells ?? {},
+  checked_cells: state.checked_cells ?? {},
+})
+
+// The same list when nothing is new in `added`: each kind of notice shows once.
+/** @param {Notice[]} notices @param {Notice[]} added @returns {Notice[]} */
+export function withNotices(notices, added) {
+  const fresh = added.filter((n) => !notices.includes(n))
+  return fresh.length ? [...notices, ...fresh] : notices
+}
