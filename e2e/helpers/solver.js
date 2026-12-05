@@ -1,4 +1,4 @@
-import { CORS } from './auth.js'
+import { CORS, gate } from './auth.js'
 
 // The first cell holds the clue.
 const open = { role: 'open' }
@@ -35,14 +35,22 @@ export const session = {
 }
 
 // Stands in for the realtime server: accepts every join, and `push(state)` broadcasts a session state as the
-// database does. With `holdJoin`, the session channel is joined only on `join()`.
+// database does. With `holdJoin`, the session channel is joined only on `join()`. `drop()` closes the socket, so
+// the client reconnects and joins again; until then `push` and `join` are null.
 export async function stubRealtime(page, { holdJoin = false } = {}) {
   const topic = `realtime:session-${SID}`
-  const server = { push: null, join: null }
+  const server = { push: null, join: null, drop: null }
   await page.routeWebSocket(/realtime/, (ws) => {
+    server.drop = () => {
+      server.push = server.join = null
+      // Any code but 1000, which the client takes as a close it need not recover from.
+      ws.close({ code: 1011 })
+    }
     const send = (...frame) => ws.send(JSON.stringify(frame))
     const ok = (join, ref, to) => send(join, ref, to, 'phx_reply', { status: 'ok', response: {} })
     ws.onMessage((raw) => {
+      // The client's own broadcasts (the Check flash) are binary frames; nothing here answers them.
+      if (typeof raw !== 'string') return
       const [join, ref, to, event] = JSON.parse(raw)
       if (event === 'heartbeat') return ok(null, ref, 'phoenix')
       if (event !== 'phx_join') return
@@ -69,24 +77,163 @@ const bigBoard = ({ rows, cols }) => ({
   })),
 })
 
-// One three-letter board and one empty session; every other Supabase call is aborted. `readSession` returns the
-// rows `get_session` answers with, asked again on each call.
-export async function stubSolver(page, { setCellStatus = 200, completedAt = null, size, readSession } = {}) {
+const preflight = (route) => route.fulfill({ status: 204, headers: CORS })
+const json = (route, status, body) =>
+  route.fulfill({ status, headers: { ...CORS, 'content-type': 'application/json' }, body: JSON.stringify(body) })
+
+// One three-letter board, or a big one of the given `size`; every other Supabase call is aborted.
+async function stubBoard(page, size) {
   const served = size ? bigBoard(size) : board
   await page.route('**/*.supabase.co/**', (route) => route.abort())
-  const json = (route, status, body) =>
-    route.fulfill({ status, headers: { ...CORS, 'content-type': 'application/json' }, body: JSON.stringify(body) })
   await page.route('**/rest/v1/boards*', (route) =>
-    route.request().method() === 'OPTIONS' ? route.fulfill({ status: 204, headers: CORS }) : json(route, 200, served)
+    route.request().method() === 'OPTIONS' ? preflight(route) : json(route, 200, served)
   )
+}
+
+// `stubBoard` with one empty session. `readSession` returns the rows `get_session` answers with, asked again on
+// each call.
+export async function stubSolver(page, { setCellStatus = 200, completedAt = null, size, readSession } = {}) {
+  await stubBoard(page, size)
   await page.route('**/rest/v1/rpc/get_session', (route) =>
     route.request().method() === 'OPTIONS'
-      ? route.fulfill({ status: 204, headers: CORS })
+      ? preflight(route)
       : json(route, 200, readSession ? readSession() : [{ ...session, completed_at: completedAt }])
   )
   await page.route('**/rest/v1/rpc/set_cell', (route) =>
     route.request().method() === 'OPTIONS'
-      ? route.fulfill({ status: 204, headers: CORS })
+      ? preflight(route)
       : json(route, setCellStatus, setCellStatus === 200 ? null : { code: 'P0001', message: 'boom' })
   )
+}
+
+const CELL_KEY = /^[0-9]{1,3},[0-9]{1,3}$/
+
+function raise(bad, message) {
+  if (bad) throw new Error(message)
+}
+
+const without = (map, keys) => Object.fromEntries(Object.entries(map).filter(([k]) => !keys.includes(k)))
+const withLetter = (map, key, letter) => (letter ? { ...map, [key]: letter } : without(map, [key]))
+
+function checkLetter({ p_key, p_letter }) {
+  raise(!CELL_KEY.test(p_key), `invalid cell key: ${p_key}`)
+  raise([...(p_letter ?? '')].length > 1, 'letter must be a single character')
+}
+
+// The solver's write RPCs as supabase/migrations/0000_base_schema.sql has them (`get_session`, `revision` and the
+// broadcast are from 0017_session_rpc_broadcast.sql). Each returns the columns its update sets, or null when the
+// update matches no row, and throws what the function raises. Deliberately not the app's own mirror
+// (src/solverState.js), so the specs can catch it being wrong.
+const WRITES = {
+  set_cell(row, args) {
+    checkLetter(args)
+    if (row.completed_at) return null
+    return {
+      filled_cells: withLetter(row.filled_cells, args.p_key, args.p_letter),
+      pencil_cells: without(row.pencil_cells, [args.p_key]),
+      checked_cells: without(row.checked_cells, [args.p_key]),
+    }
+  },
+  set_pencil_cell(row, args) {
+    checkLetter(args)
+    if (row.completed_at || args.p_key in row.filled_cells) return null
+    return { pencil_cells: withLetter(row.pencil_cells, args.p_key, args.p_letter) }
+  },
+  set_checked_cells(row, { p_keys, p_scope }) {
+    for (const k of [...p_keys, ...p_scope]) raise(!CELL_KEY.test(k), `invalid cell key: ${k}`)
+    if (row.completed_at) return null
+    return {
+      checked_cells: { ...without(row.checked_cells, p_scope), ...Object.fromEntries(p_keys.map((k) => [k, true])) },
+    }
+  },
+  mark_completed: (row) => (row.completed_at ? null : { completed_at: new Date().toISOString() }),
+}
+
+// `stubBoard` with a session server behind it: one row, written by the solver RPCs as the database does, read by
+// `get_session` and broadcast after every applied write. `row` overrides the starting row.
+// Returns:
+// - `row`: the stored row now.
+// - `calls`: every RPC the page sent, as `{ rpc, args }`, in order of arrival.
+// - `realtime`: the `stubRealtime` server.
+// - `fail(rpc, { status, code, times, applied })`: the next `times` calls get this error (status 0: a network
+//   failure). With `applied` the write still lands, as when only the response is lost. Replaces the rule for
+//   that RPC; `times: 0` lifts it.
+// - `hold(rpc, { times })`: the next `times` calls (all by default) wait unapplied until `release(rpc)`.
+// - `friend({ rpc, args })`: another player's write.
+// - `drop()`: closes the realtime socket, to force a rejoin.
+export async function stubSessionServer(page, { row: initial, size, holdJoin } = {}) {
+  await stubBoard(page, size)
+  const realtime = await stubRealtime(page, { holdJoin })
+  let row = { ...session, ...initial }
+  const calls = []
+  const faults = {}
+  const holds = {}
+
+  function write(rpc, args) {
+    const changes = WRITES[rpc](row, args)
+    if (!changes || args.p_session_id !== row.id) return
+    row = { ...row, ...changes, revision: row.revision + 1 }
+    const { filled_cells, pencil_cells, checked_cells, completed_at, revision } = row
+    realtime.push?.({ filled_cells, pencil_cells, checked_cells, completed_at, revision })
+  }
+
+  // What the database answers to one call, as `{ status, body }`.
+  function run(rpc, args) {
+    if (rpc === 'get_session') return { status: 200, body: args.p_session_id === row.id ? [row] : [] }
+    try {
+      write(rpc, args)
+      return { status: 200, body: null }
+    } catch (error) {
+      return { status: 400, body: { code: 'P0001', message: error.message } }
+    }
+  }
+
+  // The rule for this RPC if it still covers a call, which this one then uses up.
+  function take(rules, rpc) {
+    const rule = rules[rpc]
+    if (!(rule?.times > 0)) return null
+    rule.times -= 1
+    return rule
+  }
+
+  function answer(rpc, args) {
+    const fault = take(faults, rpc)
+    if (!fault) return run(rpc, args)
+    if (fault.applied) run(rpc, args)
+    return { status: fault.status, body: { code: fault.code, message: 'stubbed failure' } }
+  }
+
+  // Registered after stubBoard's catch-all, so it takes priority over it.
+  await page.route('**/rest/v1/rpc/*', async (route) => {
+    const request = route.request()
+    const rpc = new URL(request.url()).pathname.split('/').pop()
+    if (rpc !== 'get_session' && !(rpc in WRITES)) return route.fallback()
+    if (request.method() === 'OPTIONS') return preflight(route)
+    const args = request.postDataJSON()
+    calls.push({ rpc, args })
+    await take(holds, rpc)?.gate.handler()
+    const { status, body } = answer(rpc, args)
+    return status === 0 ? route.abort() : json(route, status, body)
+  })
+
+  return {
+    get row() {
+      return row
+    },
+    calls,
+    realtime,
+    fail(rpc, { status = 500, code = 'P0001', times = 1, applied = false } = {}) {
+      faults[rpc] = { status, code, times, applied }
+    },
+    hold(rpc, { times = Infinity } = {}) {
+      // One gate per RPC until released, so `release` frees the calls held under an earlier rule too.
+      holds[rpc] = { times, gate: holds[rpc]?.gate ?? gate(() => {}) }
+    },
+    release(rpc) {
+      holds[rpc]?.gate.release()
+      delete holds[rpc]
+    },
+    friend: ({ rpc, args }) => write(rpc, { p_session_id: row.id, ...args }),
+    drop: () => realtime.drop(),
+  }
 }
