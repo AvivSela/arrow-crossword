@@ -124,7 +124,7 @@ Nobody's progress is silently erased. The worst case is two people fighting over
 
 | # | Topic | Decision | Revisit when |
 | --- | --- | --- | --- |
-| 1 | Session privacy | **Link is the secret.** Unlisted, UUID in the URL. | Before any public launch (enumeration, see gaps). |
+| 1 | Session privacy | **Link is the secret.** Unlisted, UUID in the URL; sessions cannot be listed ([ADR 0014](../decisions/0014-sessions-read-by-id.md)). | If sessions become private to accounts. |
 | 2 | Player identity | **Auto name, no accounts. Shipped.** Each browser gets a random 1-99 name per session, stored in `localStorage` (`player:${sessionId}` = `{ name, clientId }`), never a nickname prompt. The player can rename (1-12 letters, digits, spaces). Names are unique among people online (case- and whitespace-insensitive), best-effort with no server arbiter. Color is a hash of the name. | If names need to be reserved while offline, or tied to a person across browsers (needs server state or auth). |
 | 3 | Presence / cursors | **Presence roster shipped**, via Supabase Realtime Presence on `presence:${sessionId}` (no table). Everyone sees the others' names. **Cursors and shared clue focus are still deferred**, only if people step on each other. | After first real play sessions. |
 | 4 | Check / hints | **Completion only** for the MVP. Next: manual **Check** button (client-side, ephemeral). Reveal and live auto-check are skipped. | After first real play sessions. |
@@ -149,7 +149,7 @@ All covered by `add_session_sharing.sql` unless noted.
 | 3 | Solver page auto-creates sessions | Frontend only: "Start new session" does a plain insert | None |
 | 4 | Anyone can overwrite `filled_cells` or `board_id` via direct update | Drop the open UPDATE policy. Writes go through `set_cell` and `mark_completed`. | RLS policy |
 | 5 | New sessions could be inserted pre-filled | INSERT policy requires `filled_cells = '{}'` and no `completed_at` | RLS policy |
-| 6 | Session enumeration (Decision 1) | **Accepted for the MVP.** SELECT stays open because realtime `postgres_changes` needs it. Hardening: remove SELECT, read through a `get_session(id)` RPC, and move sync to Realtime Broadcast fanned out by `set_cell`. | Deferred, not in the SQL file |
+| 6 | Session enumeration (Decision 1) | Closed: no SELECT on the table, reads through `get_session(id)`, sync by Realtime Broadcast from a trigger ([ADR 0014](../decisions/0014-sessions-read-by-id.md)). | Migrations `0017`, `0018` |
 | 7 | Unpublished boards vs. sessions | RLS already hides the board. Sessions are kept. | None |
 
 **Deployment note:** running the SQL removes direct UPDATE for `anon`, so the current `App.jsx` write path (`.update({ filled_cells })`) stops working. Deploy the frontend change to `supabase.rpc('set_cell', ...)` together with the SQL.
@@ -170,8 +170,8 @@ All covered by `add_session_sharing.sql` unless noted.
 ### Later
 
 1. Manual **Check** button.
-2. ~~Auto color and name, then presence count.~~ Done (names, roster, rename; a count is still open, see `BACKLOG.md`).
+2. ~~Auto color and name, then presence count.~~ Done (names, roster, rename; a count is still open, see `docs/backlog.md`).
 3. `/my-sessions` via `localStorage`, and "Clear this word".
 4. Session expiry (about 90 days idle, soft expiry first).
-5. Hardening: close session enumeration (`get_session` RPC plus Realtime Broadcast).
+5. ~~Hardening: close session enumeration (`get_session` RPC plus Realtime Broadcast).~~ Done ([ADR 0014](../decisions/0014-sessions-read-by-id.md)).
 6. Cursors, per-letter attribution, short share URLs.

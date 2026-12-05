@@ -11,7 +11,7 @@
 -- If the auth.users insert fails on a NOT NULL column, replace the two ids with
 -- two real uids from Authentication -> Users (and keep the claims below in sync).
 -- refresh_snapshot (story B10) is created by 0009. The trigger that drops likes is created by 0014.
--- The admin block needs 0015; the description block at the end needs 0016.
+-- The admin block needs 0015; the description block needs 0016; the session block at the end needs 0017 and 0018.
 -- publish_board is created by 0003 (bank-only since 0008): before it exists the anon call fails with
 -- "function does not exist", afterwards with "permission denied"; both pass.
 
@@ -691,7 +691,7 @@ begin;
 
   -- AC4: the session is untouched
   do $$ begin
-    if (select filled_cells from solver_sessions where id = '00000000-0000-0000-0000-0000000010b1') <> (select filled from b10_before) then
+    if (select filled_cells from get_session('00000000-0000-0000-0000-0000000010b1')) <> (select filled from b10_before) then
       raise exception 'session filled_cells changed'; end if;
   end $$;
   -- DO
@@ -1320,5 +1320,97 @@ begin;
     raise exception 'UNEXPECTED SUCCESS: anon called set_board_text';
   exception when insufficient_privilege then null; end $$;
   -- DO, DO (permission denied)
+
+  ---------------------------------------------------------------- sessions are read by id only (0017, 0018)
+  reset role;
+  insert into boards (id, title, status, rows, cols, cells, placements) values
+    ('ses-pub',   'ses pub',   'published', 1, 1, '[[{"role":"open"}]]', '[]'),
+    ('ses-draft', 'ses draft', 'draft',     1, 1, '[[{"role":"open"}]]', '[]');
+  -- INSERT 0 2
+
+  set local role anon;
+  select set_config('request.jwt.claims', '{"role":"anon"}', true);
+  insert into solver_sessions (id, board_id, filled_cells) values
+    ('00000000-0000-0000-0000-000000005e51', 'ses-pub', '{}'),
+    ('00000000-0000-0000-0000-000000005e52', 'ses-pub', '{}');
+  -- INSERT 0 2
+
+  -- no listing, reading, changing or deleting, as anon or signed in
+  do $$ declare r text; stmt text; begin
+    foreach r in array array['anon', 'authenticated'] loop
+      execute format('set local role %I', r);
+      foreach stmt in array array[
+        'select count(*) from solver_sessions',
+        'update solver_sessions set completed_at = now()',
+        'delete from solver_sessions'
+      ] loop
+        begin
+          execute stmt;
+          raise exception 'UNEXPECTED SUCCESS: % ran %', r, stmt;
+        exception when insufficient_privilege then null;
+        end;
+      end loop;
+    end loop;
+  end $$;
+  -- DO (permission denied)
+
+  set local role anon;
+  do $$ declare n int; begin
+    select count(*) into n from get_session('00000000-0000-0000-0000-000000005e51');
+    if n <> 1 then raise exception 'get_session returned % rows for a known id', n; end if;
+    select count(*) into n from get_session('00000000-0000-0000-0000-00000000dead');
+    if n <> 0 then raise exception 'get_session returned % rows for an unknown id', n; end if;
+    select count(*) into n from get_session(null);
+    if n <> 0 then raise exception 'get_session(null) returned % rows', n; end if;
+  end $$;
+  -- DO (exactly the asked session)
+
+  -- a new session must be empty and on a published board
+  do $$ declare stmt text; begin
+    foreach stmt in array array[
+      $q$insert into solver_sessions (board_id, filled_cells) values ('ses-pub', '{"0,0":"a"}')$q$,
+      $q$insert into solver_sessions (board_id, pencil_cells) values ('ses-pub', '{"0,0":"a"}')$q$,
+      $q$insert into solver_sessions (board_id, checked_cells) values ('ses-pub', '{"0,0":true}')$q$,
+      $q$insert into solver_sessions (board_id, created_at) values ('ses-pub', '2000-01-01')$q$,
+      $q$insert into solver_sessions (board_id, revision) values ('ses-pub', 1000)$q$,
+      $q$insert into solver_sessions (board_id) values ('ses-draft')$q$,
+      $q$insert into solver_sessions (board_id) values ('ses-missing')$q$,
+      $q$insert into solver_sessions (board_id) values (null)$q$
+    ] loop
+      begin
+        execute stmt;
+        raise exception 'UNEXPECTED SUCCESS: %', stmt;
+      exception when insufficient_privilege then null;
+      end;
+    end loop;
+  end $$;
+  -- DO (permission denied for the column, or the row violates the policy)
+
+  select set_cell('00000000-0000-0000-0000-000000005e51', '0,0', 'א');
+  do $$ declare s solver_sessions%rowtype; begin
+    select * into s from get_session('00000000-0000-0000-0000-000000005e51');
+    if s.filled_cells ->> '0,0' is distinct from 'א' then raise exception 'letter not written: %', s.filled_cells; end if;
+    if s.revision <> 1 then raise exception 'revision is % after one write', s.revision; end if;
+  end $$;
+  -- DO (written, revision 1)
+
+  -- the change was broadcast on the session's public channel
+  reset role;
+  do $$ declare n int; begin
+    select count(*) into n from realtime.messages
+     where topic = 'session-00000000-0000-0000-0000-000000005e51' and event = 'state' and not private
+       and payload ->> 'revision' = '1' and payload -> 'filled_cells' ->> '0,0' = 'א';
+    if n <> 1 then raise exception 'expected one state broadcast, found %', n; end if;
+  end $$;
+  -- DO (one message). If it finds 0, look for a warning from realtime.send above.
+
+  -- a session cannot grow without limit
+  do $$ begin
+    update solver_sessions
+       set pencil_cells = (select jsonb_object_agg(i || ',0', 'a') from generate_series(1, 3000) i)
+     where id = '00000000-0000-0000-0000-000000005e51';
+    raise exception 'UNEXPECTED SUCCESS: oversized pencil_cells';
+  exception when check_violation then null; end $$;
+  -- DO (violates solver_sessions_size_check)
 
 rollback;

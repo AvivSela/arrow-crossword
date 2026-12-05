@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 
-// Anon-key smoke test for the boards RLS (see supabase/tests/rls-check.sql for the
-// full check). Reads VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY from process.env.
+// Anon-key smoke test for the boards and sessions access rules (see supabase/tests/rls-check.sql for the
+// full check). The session checks need 0017; "sessions cannot be listed" fails until 0018 is run too. Reads VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY from process.env.
 // Safe before and after 0002: every write it attempts is either a no-op if it
 // were to succeed (same-value update, never-matching delete) or is made on a draft.
 // It leaves one empty-ish solver_sessions row behind (anon cannot delete sessions).
@@ -72,15 +72,22 @@ const setCell = await supabase.rpc('set_cell', { p_session_id: sessionId, p_key:
 report(!setCell.error, 'set_cell rpc', setCell.error?.message)
 
 const { data: session, error: sessionError } = await supabase
-  .from('solver_sessions')
-  .select('filled_cells')
-  .eq('id', sessionId)
-  .single()
+  .rpc('get_session', { p_session_id: sessionId })
+  .maybeSingle()
 report(
   !sessionError && session?.filled_cells?.['0,0'] === 'א',
   'set_cell wrote the letter',
   sessionError?.message ?? JSON.stringify(session?.filled_cells)
 )
+
+// The table itself is closed: a permission error, or no rows.
+const listed = await supabase.from('solver_sessions').select('id').limit(1)
+report(rejected(listed), 'sessions cannot be listed', listed.error?.code ?? `${listed.data.length} rows`)
+
+const prefilled = await supabase
+  .from('solver_sessions')
+  .insert({ id: crypto.randomUUID(), board_id: target.id, filled_cells: {}, pencil_cells: { '0,0': 'א' } })
+report(!!prefilled.error, 'prefilled session rejected', prefilled.error?.code ?? 'call succeeded')
 
 // 4. publish_board must be denied to anon once 0003 is deployed (42501); SKIP while the RPC is missing
 const pub = await supabase.rpc('publish_board', { p_board_id: target.id })
