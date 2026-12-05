@@ -1,11 +1,14 @@
 // @ts-check
 // The solver's unconfirmed writes, as data and pure transitions; src/sessionWriter.js drives them, with timers
-// and a transport. The server mirror is in solverState.js, the end of a request in writeSettle.js.
+// and a transport. The server mirror is in solverState.js, the end of a request in writeSettle.js,
+// the reads of a retry round in writeReads.js.
 
-import { applyWrite, put, checkRequest, pairOf, sentPair, shows } from './solverState.js'
+import { applyWrite, put, checkRequest, pairOf, sentPair } from './solverState.js'
 import { dropOutdated, observe, penOf, settle, stands, steps, unmark } from './writeSettle.js'
+import { needsRead } from './writeReads.js'
 
 export { applyWrite, observe, settle }
+export { abandonRead, beginRead, disagrees, needsRead, needsRetry, reconcile, replay } from './writeReads.js'
 
 /** @typedef {import('./solverState.js').State} State */
 /** @typedef {import('./solverState.js').Request} Request */
@@ -14,7 +17,7 @@ export { applyWrite, observe, settle }
 /** @typedef {import('./writeSettle.js').Notice} Notice */
 
 /** @returns {Queue} */
-export const emptyQueue = () => ({ letters: {}, checks: {}, busy: {}, moved: {} })
+export const emptyQueue = () => ({ letters: {}, checks: {}, busy: {}, crossed: {} })
 
 // The confirmed state with every pending write applied on top: what the player sees.
 /** @param {Queue} queue @param {State} confirmed */
@@ -104,71 +107,6 @@ export function nextRequests(before, confirmed) {
     requests.push(batch)
   }
   return { queue: { ...queue, letters, busy }, requests }
-}
-
-/** @template {{ held: boolean }} T @param {Record<string, T>} map @returns {Record<string, T>} */
-const judgeHeld = (map) =>
-  Object.fromEntries(Object.entries(map).map(([k, v]) => [k, v.held ? { ...v, judging: true } : v]))
-
-// Call as a retry round's read starts: only what had already failed by then may be judged by it.
-/** @param {Queue} queue @returns {Queue} */
-export const beginRead = (queue) => ({
-  ...queue,
-  letters: judgeHeld(queue.letters),
-  checks: judgeHeld(queue.checks),
-  stale: queue.stale && 'judging',
-})
-
-const wanted = (/** @type {Letter} */ intent) => `${intent.pen ?? ''}/${intent.pencil ?? ''}`
-
-// What a read says about a failed letter: it landed, it may be sent, or someone else changed the cell.
-/** @param {Letter} intent @param {State} state @param {string} key */
-function verdict(intent, state, key) {
-  const found = pairOf(state, key)
-  if (shows(state, key, wanted(intent), intent.pen !== undefined)) return 'done'
-  // Our letter under a mark is sent again, to remove the mark.
-  return found === wanted(intent) || found === intent.base || intent.seen.includes(found) ? 'send' : 'conflict'
-}
-
-/** @param {Queue} queue @param {State} state @returns {{ queue: Queue, notices: Notice[] }} */
-function finish(queue, state) {
-  const dropped = Object.entries(queue.letters).some(([k, intent]) => wanted(intent) !== pairOf(state, k))
-  return { queue: { ...queue, letters: {}, checks: {}, stale: undefined }, notices: dropped ? ['finished'] : [] }
-}
-
-// Settles a retry round with the state it read: releases, confirms or drops what `beginRead` tagged.
-/** @param {Queue} queue @param {State} state @returns {{ queue: Queue, notices: Notice[] }} */
-export function reconcile(queue, state) {
-  if (state.completed_at) return finish(queue, state)
-  let { letters, checks } = queue
-  let conflict = false
-  for (const [key, intent] of Object.entries(letters)) {
-    if (!intent.judging) continue
-    const found = verdict(intent, state, key)
-    conflict ||= found === 'conflict'
-    letters = put(letters, key, found === 'send' ? { ...intent, held: false, judging: false } : undefined)
-  }
-  for (const [key, check] of Object.entries(checks)) {
-    if (check.judging) checks = put(checks, key, { mark: check.mark, held: false })
-  }
-  // A read due since before this one started has now been made.
-  const stale = queue.stale === 'judging' ? undefined : queue.stale
-  return { queue: { ...queue, letters, checks, stale }, notices: conflict ? ['overwritten'] : [] }
-}
-
-// A write was accepted over a cell that had changed meanwhile: only a read can tell what the server holds.
-/** @param {Queue} queue */
-export const needsRead = (queue) => queue.stale !== undefined
-
-/** @param {Queue} queue */
-export const needsRetry = (queue) =>
-  needsRead(queue) || [...Object.values(queue.letters), ...Object.values(queue.checks)].some((i) => i.held)
-
-// True when a broadcast suggests a retry round should run now. It never drops anything itself.
-/** @param {Queue} queue @param {State} state */
-export function disagrees(queue, state) {
-  if (state.completed_at) return needsRetry(queue)
-  return Object.entries(queue.letters).some(([k, i]) => i.held && verdict(i, state, k) === 'conflict')
 }
 
 /** @param {Queue} queue */

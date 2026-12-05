@@ -22,6 +22,7 @@ export default defineConfig({
         'src/cx.js',
         'src/writeQueue.js',
         'src/writeSettle.js',
+        'src/writeReads.js',
         'src/solverState.js',
         'src/sessionWriter.js',
         'src/writerRounds.js',

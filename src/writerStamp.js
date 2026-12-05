@@ -1,8 +1,7 @@
 // @ts-check
 // The completion stamp's own bookkeeping; the session writer sends the read and `mark_completed`.
 
-import { needsRead, needsStamp, owesStamp } from './writeQueue.js'
-import { isNewer } from './writerState.js'
+import { needsRead, owesStamp } from './writeQueue.js'
 
 /** @typedef {import('./solverState.js').State} State */
 /** @typedef {import('./writeQueue.js').Queue} Queue */
@@ -17,14 +16,10 @@ export function completionStamp() {
   // The last attempt (its read, or the write) failed transiently: the next waits for the retry timer.
   let failed = false
   let rejected = false
-  // The state shown when a read disagreed that the board is solved; nothing is tried until it changes.
-  /** @type {State | null} */
-  let blockedOn = null
 
   // Not stamped yet, whether or not it can be tried now: a due read changes nothing about that.
   /** @param {Queue} queue @param {State | null} confirmed */
-  const owed = (queue, confirmed) =>
-    confirmed !== null && !rejected && blockedOn !== confirmed && owesStamp(queue, confirmed, test)
+  const owed = (queue, confirmed) => confirmed !== null && !rejected && owesStamp(queue, confirmed, test)
   // Owed, with no read due that has to come first.
   const pending = (/** @type {Queue} */ queue, /** @type {State | null} */ confirmed) =>
     !needsRead(queue) && owed(queue, confirmed)
@@ -34,7 +29,6 @@ export function completionStamp() {
     /** @param {SolvedTest} solved */
     setTest(solved) {
       test = solved
-      blockedOn = null
     },
     solvedTest: () => test,
     failed: () => failed,
@@ -46,19 +40,16 @@ export function completionStamp() {
     refresh(/** @type {Queue} */ queue, /** @type {State | null} */ confirmed) {
       failed &&= owed(queue, confirmed)
     },
+    // A read still due counts too: while it fails, the full board can be neither shown as solved nor stamped.
     readFailed(/** @type {Queue} */ queue, /** @type {State | null} */ confirmed) {
-      failed ||= pending(queue, confirmed)
+      failed ||= owed(queue, confirmed)
     },
-    // Whether to send, now that `read` is in; true marks the stamp as out. The read must agree the board is
-    // solved, unless something newer is shown.
-    /** @param {Queue} queue @param {State} shown @param {State} read */
-    claim(queue, shown, read) {
-      if (busy || rejected || !needsStamp(queue, shown, test)) return false
-      const fresh = isNewer(shown, read) ? shown : read
-      if (test?.(fresh.filled_cells)) return (busy = true)
-      blockedOn = shown
-      failed = false
-      return false
+    // Whether to send, now that a read is in; true marks the stamp as out.
+    /** @param {Queue} queue @param {State} shown */
+    claim(queue, shown) {
+      if (busy || !pending(queue, shown)) return false
+      busy = true
+      return true
     },
     /** @param {import('./writeSettle.js').Outcome} outcome */
     sent(outcome) {

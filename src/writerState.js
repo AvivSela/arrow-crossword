@@ -1,5 +1,5 @@
 // @ts-check
-// The session writer's derived values: server states, notices, and the snapshot it shows.
+// The session writer's pure side: server states, notices, and the snapshot it shows.
 
 import * as q from './writeQueue.js'
 
@@ -51,6 +51,25 @@ export const complete = (state, shown) => ({
   pencil_cells: state.pencil_cells ?? {},
   checked_cells: state.checked_cells ?? {},
 })
+
+// Takes a retry round's read, under the writes saved while it was out, and judges the failed writes by what is
+// then shown. `overtaken`: a write of ours succeeded meanwhile.
+/** @param {q.Queue} queue @param {State} shown @param {State} read @param {boolean} overtaken @returns {{ queue: q.Queue, confirmed: State, notices: Notice[] }} */
+export function takeRead(queue, shown, read, overtaken) {
+  let taken = queue
+  let confirmed = shown
+  // At the shown revision the read applies only if no write of ours overtook it: it then corrects a write folded
+  // over a state which had already followed that write.
+  if (overtaken ? isNewer(read, shown) : !isNewer(shown, read)) {
+    confirmed = q.replay(queue, complete(read, shown))
+    // One at the shown revision predates every request now out, so it crosses none of them.
+    if (isNewer(read, shown)) taken = q.observe(queue, shown, confirmed)
+  }
+  const judged = q.reconcile(taken, confirmed)
+  // The read may predate a write saved while it was out, or follow it and a later change: read again.
+  const again = overtaken && !read.completed_at
+  return { ...judged, queue: again ? { ...judged.queue, stale: 'due' } : judged.queue, confirmed }
+}
 
 // The same list when nothing is new in `added`: each kind of notice shows once.
 /** @param {Notice[]} notices @param {Notice[]} added @returns {Notice[]} */

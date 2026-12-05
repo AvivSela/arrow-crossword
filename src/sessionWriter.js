@@ -9,7 +9,7 @@ import { retryRounds } from './writerRounds.js'
 import { sender } from './writerTransport.js'
 import { disposer } from './writerDisposal.js'
 import { completionStamp, STAMP } from './writerStamp.js'
-import { complete, isNewer, snapshotOf, unloaded, withNotices } from './writerState.js'
+import { complete, isNewer, snapshotOf, takeRead, unloaded, withNotices } from './writerState.js'
 
 /** @typedef {import('./solverState.js').State} State */
 /** @typedef {import('./solverState.js').Request} Request */
@@ -42,8 +42,9 @@ export function createSessionWriter(options) {
       return server.read()
     },
     finish(read, overtaken) {
-      if (read) judge(read, overtaken)
-      else stamp.readFailed(queue, confirmed)
+      if (read) return judge(read, overtaken)
+      queue = q.abandonRead(queue)
+      stamp.readFailed(queue, confirmed)
     },
     wanted: () => q.needsRetry(queue) || stamp.retrying(),
     due: () => queue.stale === 'due' || stamp.due(queue, confirmed),
@@ -127,17 +128,14 @@ export function createSessionWriter(options) {
       stamp.sent(outcome)
     })
 
-  // What a successful read allows: judging the failed writes, then the stamp.
+  // What a successful read allows: judging the failed writes, then the stamp, unless another read is due.
   /** @param {State} read @param {boolean} overtaken */
   function judge(read, overtaken) {
-    accept(read)
-    const shown = /** @type {State} */ (confirmed)
-    const next = q.reconcile(queue, shown)
+    const next = takeRead(queue, /** @type {State} */ (confirmed), read, overtaken)
     queue = next.queue
+    confirmed = next.confirmed
     notices = withNotices(notices, next.notices)
-    // The read may have replaced a write saved while it was out: read again, before any stamp.
-    if (overtaken && !read.completed_at) queue = { ...queue, stale: 'due' }
-    if (stamp.claim(queue, shown, read)) sendStamp()
+    if (stamp.claim(queue, confirmed)) sendStamp()
   }
 
   // Reset the backoff and retry now: the network is probably back, or the server disagrees with us.

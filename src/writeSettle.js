@@ -7,7 +7,7 @@ import { applyWrite, put, cellRequest, checkRequest, pairOf, sentPair, marked, c
 /** @typedef {import('./solverState.js').Request} Request */
 /** @typedef {{ pen?: string, pencil?: string, base: string, seen: string[], failed: boolean, held: boolean, judging?: boolean }} Letter */
 /** @typedef {{ mark: boolean, letter?: string, held: boolean, judging?: boolean, owed?: boolean }} Check */
-/** @typedef {{ letters: Record<string, Letter>, checks: Record<string, Check>, busy: Record<string, Request>, moved: Record<string, boolean>, stale?: 'due' | 'judging' }} Queue */
+/** @typedef {{ letters: Record<string, Letter>, checks: Record<string, Check>, busy: Record<string, Request>, crossed: Record<string, boolean>, saved?: Request[], stale?: 'due' | 'judging' }} Queue */
 /** @typedef {'rejected' | 'overwritten' | 'finished' | 'checkFailed'} Notice */
 /** @typedef {'ok' | 'transient' | 'permanent'} Outcome */
 
@@ -50,12 +50,26 @@ export const steps = ({ pen, pencil }, key) => [
 const afterFirstStep = ({ pen, pencil, ...rest }) =>
   pen !== undefined && pencil !== undefined ? { ...rest, pencil } : undefined
 
-// Call for every broadcast or read applied to `confirmed`: notes the cells that changed under a request.
+// A write saved during a read is not re-applied to a cell that a newer state has changed since. That state may
+// predate the write, so another read is due, even if the one out fails.
+/** @param {Queue} queue @param {(key: string) => boolean} changed @returns {Queue} */
+function unsave(queue, changed) {
+  if (!queue.saved?.some((write) => write.keys.some(changed))) return queue
+  const saved = queue.saved.flatMap((write) => without(write, write.keys.filter(changed)) ?? [])
+  return { ...queue, saved, stale: 'due' }
+}
+
+// Call for every newer state applied to `confirmed`: notes the requests it arrived under, as `crossed`, and
+// whether it changed their cell.
 /** @param {Queue} queue @param {State} before @param {State} after @returns {Queue} */
 export function observe(queue, before, after) {
-  const changed = Object.keys(queue.busy).filter((k) => cellOf(before, k) !== cellOf(after, k))
-  if (!changed.length) return queue
-  return { ...queue, moved: { ...queue.moved, ...Object.fromEntries(changed.map((k) => [k, true])) } }
+  const changed = (/** @type {string} */ k) => cellOf(before, k) !== cellOf(after, k)
+  const next = unsave(queue, changed)
+  const out = Object.keys(next.busy)
+  if (!out.length) return next
+  const crossed = { ...next.crossed }
+  for (const k of out) crossed[k] ||= changed(k)
+  return { ...next, crossed }
 }
 
 /** @param {Letter} intent @param {State} confirmed @param {Request} request @param {Outcome} outcome @returns {{ intent?: Letter, notice?: Notice }} */
@@ -124,17 +138,14 @@ function settleLetter(queue, confirmed, request, outcome, landed) {
   return { queue: { ...queue, letters: put(queue.letters, key, rebase(intent, outcome, landed)), checks }, notices }
 }
 
-// Folds a success into `confirmed`, leaving out the cells that changed while the request was out: which write
-// came last is unknown there.
-/** @param {State} confirmed @param {Request} request @param {string[]} moved */
-function fold(confirmed, request, moved) {
-  if (!moved.length) return applyWrite(confirmed, request)
-  if (request.rpc !== 'set_checked_cells') return confirmed
+// What is left of a request without the `moved` cells, which a state has changed since it left: which write came
+// last is unknown there.
+/** @param {Request} request @param {string[]} moved @returns {Request | undefined} */
+function without(request, moved) {
+  if (!moved.length) return request
+  if (request.rpc !== 'set_checked_cells') return undefined
   const still = request.keys.filter((k) => !moved.includes(k))
-  return applyWrite(
-    confirmed,
-    checkRequest(still, (k) => request.args.p_keys.includes(k))
-  )
+  return checkRequest(still, (k) => request.args.p_keys.includes(k))
 }
 
 // Whether `state` already shows what the request did to the cell.
@@ -155,13 +166,17 @@ function omit(map, keys) {
 /** @param {Queue} queue @param {State} confirmed @param {Request} request @param {Outcome} outcome @returns {{ queue: Queue, confirmed: State, notices: Notice[] }} */
 export function settle(queue, confirmed, request, outcome) {
   if (queue.busy[request.keys[0]] !== request) return { queue, confirmed, notices: [] }
-  const moved = request.keys.filter((k) => queue.moved[k])
-  const next = outcome === 'ok' ? fold(confirmed, request, moved) : confirmed
-  const unsure = outcome === 'ok' && !next.completed_at && moved.some((k) => !reflects(next, request, k))
+  const crossed = request.keys.filter((k) => k in queue.crossed)
+  const moved = crossed.filter((k) => queue.crossed[k])
+  const folded = outcome === 'ok' ? without(request, moved) : undefined
+  const next = folded ? applyWrite(confirmed, folded) : confirmed
+  // A newer state that doesn't show the write may predate it, or follow it and a later change: only a read tells.
+  const unsure = outcome === 'ok' && !next.completed_at && crossed.some((k) => !reflects(confirmed, request, k))
   const rest = {
     ...queue,
     busy: omit(queue.busy, request.keys),
-    moved: omit(queue.moved, request.keys),
+    crossed: omit(queue.crossed, request.keys),
+    saved: folded ? queue.saved?.concat(folded) : queue.saved,
     stale: unsure ? /** @type {const} */ ('due') : queue.stale,
   }
   if (request.rpc === 'set_checked_cells')
