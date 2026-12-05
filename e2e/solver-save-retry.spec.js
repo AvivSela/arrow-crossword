@@ -1,0 +1,351 @@
+// Solver writes that fail: they are queued and retried, and the player is told what could not be kept.
+import { test, expect } from '@playwright/test'
+import { SID, stubSessionServer } from './helpers/solver.js'
+
+const SAVE_FAILED = 'לא הצלחנו לשמור'
+const RETRYING = 'ממשיכים לנסות'
+const REJECTED = 'והוא בוטל'
+const OVERWRITTEN = 'המשבצת השתנתה'
+const FINISHED = 'המשחק כבר הסתיים'
+const CHECK_FAILED = 'תוצאת הבדיקה'
+
+// The board's answer is שמש, in cells 0,1 to 0,3: this row is one letter short of it.
+const ALMOST = { filled_cells: { '0,1': 'ש', '0,2': 'מ' } }
+const SOLVED = { '0,1': 'ש', '0,2': 'מ', '0,3': 'ש' }
+
+// Opens the session with the first join's read already over, so no later retry can be its doing.
+async function open(page, options) {
+  const server = await stubSessionServer(page, { ...options, holdJoin: true })
+  await page.goto(`/b/b1/s/${SID}`)
+  await expect(page.locator('.sv-grid')).toBeVisible()
+  await expect.poll(() => !!server.realtime.join).toBe(true)
+  const read = page.waitForRequest((r) => r.url().endsWith('/rpc/get_session') && r.method() === 'POST')
+  server.realtime.join()
+  await (await (await read).response()).finished()
+  return server
+}
+
+const cell = (page, n) => page.locator('.sv-grid > div').nth(n)
+const letters = (page) => page.locator('.sv-letter')
+const alert = (page) => page.getByRole('alert')
+const dialog = (page) => page.getByRole('dialog')
+const dismiss = (page) => page.getByRole('button', { name: 'סגירה' })
+const calls = (server, rpc) => server.calls.filter((c) => c.rpc === rpc)
+const sent = (server, rpc) => calls(server, rpc).map((c) => c.args.p_letter)
+
+async function type(page, n, letter) {
+  await cell(page, n).click()
+  await page.keyboard.type(letter)
+}
+
+const togglePencil = (page) => page.getByRole('button', { name: 'עיפרון' }).click()
+
+// The browser's word that the network is back.
+// eslint-disable-next-line no-undef -- the callback runs in the browser
+const comeOnline = (page) => page.evaluate(() => window.dispatchEvent(new Event('online')))
+
+async function useMenu(page, menu, scope) {
+  await page.getByRole('button', { name: menu, exact: true }).click()
+  await page.getByRole('group', { name: menu }).getByRole('button', { name: scope }).click()
+}
+
+async function expectNotFinished(page, server) {
+  expect(calls(server, 'mark_completed')).toEqual([])
+  await expect(dialog(page)).toHaveCount(0)
+}
+
+// The solved dialog is up and the row is stamped; `timeout` is for the dialog.
+async function expectFinished(page, server, { timeout } = {}) {
+  await expect(dialog(page)).toBeVisible({ timeout })
+  await expect.poll(() => server.row.completed_at).not.toBeNull()
+}
+
+test('a letter that failed to save is retried, and the warning goes once it is saved', async ({ page }) => {
+  const server = await open(page)
+  server.fail('set_cell')
+  await type(page, 1, 'ש')
+  await expect(alert(page)).toContainText(RETRYING)
+  await expect.poll(() => server.row.filled_cells).toEqual({ '0,1': 'ש' })
+  await expect(alert(page)).toHaveCount(0)
+  await expect(letters(page)).toHaveText(['ש'])
+})
+
+test("a failed letter stays when a friend's change to another cell arrives", async ({ page }) => {
+  const server = await open(page)
+  server.fail('set_cell', { times: Infinity })
+  await type(page, 1, 'ש')
+  await expect(alert(page)).toContainText(SAVE_FAILED)
+  server.friend({ rpc: 'set_cell', args: { p_key: '0,3', p_letter: 'ג' } })
+  await expect(letters(page).filter({ hasText: 'ג' })).toBeVisible()
+  await expect(letters(page)).toHaveText(['ש', 'ג'])
+  server.fail('set_cell', { times: 0 })
+  await expect.poll(() => server.row.filled_cells, { timeout: 15_000 }).toEqual({ '0,1': 'ש', '0,3': 'ג' })
+})
+
+test('a letter whose erase failed does not reappear when a broadcast arrives', async ({ page }) => {
+  const server = await open(page, { row: { filled_cells: { '0,1': 'ש' } } })
+  server.fail('set_cell', { times: Infinity })
+  await cell(page, 1).click()
+  await page.keyboard.press('Backspace')
+  await expect(alert(page)).toContainText(SAVE_FAILED)
+  server.friend({ rpc: 'set_cell', args: { p_key: '0,3', p_letter: 'ג' } })
+  await expect(letters(page).filter({ hasText: 'ג' })).toBeVisible()
+  await expect(letters(page)).toHaveText(['ג'])
+  server.fail('set_cell', { times: 0 })
+  await expect.poll(() => server.row.filled_cells, { timeout: 15_000 }).toEqual({ '0,3': 'ג' })
+})
+
+test('a failed pencil letter stays through a broadcast and is retried', async ({ page }) => {
+  const server = await open(page)
+  server.fail('set_pencil_cell', { times: Infinity })
+  await togglePencil(page)
+  await type(page, 1, 'ש')
+  await expect(alert(page)).toContainText(SAVE_FAILED)
+  server.friend({ rpc: 'set_cell', args: { p_key: '0,3', p_letter: 'ג' } })
+  await expect(letters(page)).toHaveText(['ג'])
+  await expect(page.locator('.sv-pencil')).toHaveText(['ש'])
+  server.fail('set_pencil_cell', { times: 0 })
+  await expect.poll(() => server.row.pencil_cells, { timeout: 15_000 }).toEqual({ '0,1': 'ש' })
+  await expect(alert(page)).toHaveCount(0)
+})
+
+test('when the final letter fails, the game is finished only after the retry saves it', async ({ page }) => {
+  const server = await open(page, { row: ALMOST })
+  server.fail('set_cell', { times: Infinity })
+  await type(page, 3, 'ש')
+  await expect(alert(page)).toContainText(SAVE_FAILED)
+  await expectNotFinished(page, server)
+  server.fail('set_cell', { times: 0 })
+  await expectFinished(page, server, { timeout: 15_000 })
+  expect(server.row.filled_cells).toEqual(SOLVED)
+})
+
+test('when one of the writes of a Reveal fails, the game is finished only after the retry saves it', async ({
+  page,
+}) => {
+  const server = await open(page)
+  server.fail('set_cell')
+  // Holds the retry round, so the unsaved letter stays unsaved while we look.
+  server.hold('get_session')
+  await cell(page, 1).click()
+  await useMenu(page, 'חשיפה', 'מילה')
+  await page.getByRole('button', { name: 'חשוף', exact: true }).click()
+  await expect(alert(page)).toContainText(SAVE_FAILED)
+  await expect.poll(() => Object.keys(server.row.filled_cells).length).toBe(2)
+  await page.waitForTimeout(500)
+  await expectNotFinished(page, server)
+  server.release('get_session')
+  await expectFinished(page, server)
+  expect(server.row.filled_cells).toEqual(SOLVED)
+})
+
+test('the game is not stamped as finished while the last letter is still on its way', async ({ page }) => {
+  const server = await open(page, { row: ALMOST })
+  server.hold('set_cell')
+  await type(page, 3, 'ש')
+  await expect(letters(page)).toHaveText(['ש', 'מ', 'ש'])
+  await expect.poll(() => calls(server, 'set_cell').length).toBe(1)
+  // Nothing marks a request that is not sent, so give a wrong one time to arrive.
+  await page.waitForTimeout(500)
+  await expectNotFinished(page, server)
+  server.release('set_cell')
+  await expectFinished(page, server)
+})
+
+test('a failed completion stamp warns, and is retried without a reload', async ({ page }) => {
+  const server = await open(page, { row: ALMOST })
+  server.fail('mark_completed', { times: Infinity })
+  await type(page, 3, 'ש')
+  await expect(dialog(page)).toBeVisible()
+  await expect(alert(page)).toContainText(RETRYING)
+  expect(server.row.completed_at).toBeNull()
+  server.fail('mark_completed', { times: 0 })
+  await expect.poll(() => server.row.completed_at, { timeout: 15_000 }).not.toBeNull()
+  await expect(alert(page)).toHaveCount(0)
+  await expect(dialog(page)).toBeVisible()
+})
+
+test('retrying the completion stamp leaves focus where the player put it in the solved dialog', async ({ page }) => {
+  const server = await open(page, { row: ALMOST })
+  server.fail('mark_completed', { times: Infinity })
+  await type(page, 3, 'ש')
+  await expect(dialog(page).getByRole('button').first()).toBeFocused()
+  await page.keyboard.press('Tab')
+  const playAgain = dialog(page).getByRole('button').nth(1)
+  await expect(playAgain).toBeFocused()
+  const before = calls(server, 'mark_completed').length
+  await expect.poll(() => calls(server, 'mark_completed').length, { timeout: 15_000 }).toBeGreaterThan(before + 1)
+  await expect(playAgain).toBeFocused()
+})
+
+test("a friend's letter in a cell that failed to save is kept, and the player is told", async ({ page }) => {
+  const server = await open(page)
+  // Only the first write fails: sending ours again would succeed, and overwrite the friend's.
+  server.fail('set_cell')
+  server.hold('get_session')
+  await type(page, 1, 'ש')
+  await expect(alert(page)).toContainText(RETRYING)
+  server.friend({ rpc: 'set_cell', args: { p_key: '0,1', p_letter: 'ת' } })
+  server.release('get_session')
+  await expect(alert(page)).toContainText(OVERWRITTEN)
+  await expect(alert(page)).not.toContainText(RETRYING)
+  await expect(letters(page)).toHaveText(['ת'])
+  expect(sent(server, 'set_cell')).toEqual(['ש'])
+  expect(server.row.filled_cells).toEqual({ '0,1': 'ת' })
+
+  await dismiss(page).click()
+  await expect(alert(page)).toHaveCount(0)
+  // Closing the notice with the pointer leaves the keyboard in the grid.
+  await expect(page.locator('.sv-input')).toBeFocused()
+})
+
+test('a write whose response was lost is not sent again', async ({ page }) => {
+  const server = await open(page)
+  server.fail('set_cell', { status: 0, applied: true })
+  await type(page, 1, 'ש')
+  await expect(alert(page)).toContainText(RETRYING)
+  await expect(alert(page)).toHaveCount(0)
+  await expect(letters(page)).toHaveText(['ש'])
+  expect(sent(server, 'set_cell')).toEqual(['ש'])
+})
+
+test('a rejected write is rolled back, not retried, and the player is told', async ({ page }) => {
+  const server = await open(page)
+  server.fail('set_cell', { status: 400 })
+  await type(page, 1, 'ש')
+  await expect(alert(page)).toContainText(REJECTED)
+  await expect(letters(page)).toHaveCount(0)
+  // Longer than the first retry's wait.
+  await page.waitForTimeout(1500)
+  expect(sent(server, 'set_cell')).toEqual(['ש'])
+  await expect(alert(page)).not.toContainText(RETRYING)
+})
+
+// Fails the first write and every read after it, until three retry rounds are behind: the next is 8 s away, so
+// a save much sooner than that was asked for by something else.
+async function failThreeRounds(page, server) {
+  server.fail('set_cell')
+  server.fail('get_session', { times: Infinity })
+  const before = calls(server, 'get_session').length
+  await type(page, 1, 'ש')
+  await expect.poll(() => calls(server, 'get_session').length - before, { timeout: 12_000 }).toBe(3)
+}
+
+test('coming back online retries at once', async ({ page }) => {
+  const server = await open(page)
+  await failThreeRounds(page, server)
+  server.fail('get_session', { times: 0 })
+  await comeOnline(page)
+  await expect.poll(() => server.row.filled_cells, { timeout: 3000 }).toEqual({ '0,1': 'ש' })
+})
+
+test('a realtime rejoin retries at once', async ({ page }) => {
+  const server = await open(page)
+  await failThreeRounds(page, server)
+  server.drop()
+  await expect.poll(() => !!server.realtime.join, { timeout: 5000 }).toBe(true)
+  expect(server.row.filled_cells).toEqual({})
+  server.fail('get_session', { times: 0 })
+  server.realtime.join()
+  await expect.poll(() => server.row.filled_cells, { timeout: 2000 }).toEqual({ '0,1': 'ש' })
+})
+
+test('a cell has one request out at a time, and the latest letter is the one saved', async ({ page }) => {
+  const server = await open(page)
+  server.hold('set_cell', { times: 1 })
+  await type(page, 1, 'ש')
+  await type(page, 1, 'ת')
+  await expect(letters(page)).toHaveText(['ת'])
+  await page.waitForTimeout(500)
+  expect(sent(server, 'set_cell')).toEqual(['ש'])
+  server.release('set_cell')
+  await expect.poll(() => server.row.filled_cells).toEqual({ '0,1': 'ת' })
+  expect(sent(server, 'set_cell')).toEqual(['ש', 'ת'])
+  await expect(letters(page)).toHaveText(['ת'])
+})
+
+test('a request that never answers is given up after the time limit and retried', async ({ page }) => {
+  const server = await open(page)
+  server.hold('set_cell', { times: 1 })
+  await type(page, 1, 'ש')
+  await expect(alert(page)).toContainText(RETRYING, { timeout: 15_000 })
+  await expect.poll(() => server.row.filled_cells).toEqual({ '0,1': 'ש' })
+  await expect(alert(page)).toHaveCount(0)
+})
+
+test('an erase and a pencil letter made offline are applied in that order after reconnecting', async ({ page }) => {
+  const server = await open(page, { row: { filled_cells: { '0,1': 'ש' } } })
+  const rpcs = ['set_cell', 'set_pencil_cell', 'get_session']
+  for (const rpc of rpcs) server.fail(rpc, { status: 0, times: Infinity })
+  await cell(page, 1).click()
+  await page.keyboard.press('Backspace')
+  await expect(alert(page)).toContainText(RETRYING)
+  await togglePencil(page)
+  await type(page, 1, 'ב')
+  await expect(letters(page)).toHaveCount(0)
+  await expect(page.locator('.sv-pencil')).toHaveText(['ב'])
+
+  const offline = server.calls.length
+  for (const rpc of rpcs) server.fail(rpc, { times: 0 })
+  await comeOnline(page)
+  await expect.poll(() => server.row.pencil_cells).toEqual({ '0,1': 'ב' })
+  expect(server.row.filled_cells).toEqual({})
+  const writes = server.calls.slice(offline).filter((c) => c.rpc !== 'get_session')
+  expect(writes.map((c) => c.rpc)).toEqual(['set_cell', 'set_pencil_cell'])
+  await expect(alert(page)).toHaveCount(0)
+})
+
+test('when a friend finishes the game, letters still unsaved are dropped and the player is told', async ({ page }) => {
+  const server = await open(page)
+  server.fail('set_cell', { times: Infinity })
+  await type(page, 1, 'ש')
+  await expect(alert(page)).toContainText(RETRYING)
+  server.friend({ rpc: 'mark_completed', args: {} })
+  await expect(alert(page)).toContainText(FINISHED)
+  await expect(alert(page)).not.toContainText(RETRYING)
+  await expect(letters(page)).toHaveCount(0)
+  await expect(dialog(page)).toBeVisible()
+})
+
+test('no solved dialog while another change is unsaved, even once the last letter is saved', async ({ page }) => {
+  const server = await open(page, { row: ALMOST })
+  server.hold('set_cell', { times: 1 })
+  await type(page, 3, 'ש')
+  await expect.poll(() => calls(server, 'set_cell').length).toBe(1)
+  server.fail('set_cell', { times: Infinity })
+  await type(page, 1, 'ש')
+  await expect(alert(page)).toContainText(RETRYING)
+  // No retry round can succeed, so the second change stays unsaved while the held one lands.
+  server.fail('get_session', { times: Infinity })
+  server.fail('set_cell', { times: 0 })
+  server.release('set_cell')
+  await expect.poll(() => server.row.filled_cells).toEqual(SOLVED)
+  await page.waitForTimeout(500)
+  await expectNotFinished(page, server)
+  server.fail('get_session', { times: 0 })
+  await expectFinished(page, server, { timeout: 15_000 })
+})
+
+test('a Check that could not be shared says so until the notice is closed', async ({ page }) => {
+  const server = await open(page, { row: { filled_cells: { '0,1': 'ת' } } })
+  server.fail('set_checked_cells')
+  await cell(page, 1).click()
+  await useMenu(page, 'בדיקה', 'תא')
+  await expect(alert(page)).toContainText(CHECK_FAILED)
+  // A later write that succeeds does not take the notice away.
+  await type(page, 2, 'מ')
+  await expect.poll(() => server.row.filled_cells).toEqual({ '0,1': 'ת', '0,2': 'מ' })
+  await expect(alert(page)).toContainText(CHECK_FAILED)
+  await dismiss(page).click()
+  await expect(alert(page)).toHaveCount(0)
+})
+
+test('closing a notice with the keyboard puts focus back in the grid', async ({ page }) => {
+  const server = await open(page)
+  server.fail('set_cell', { status: 400 })
+  await type(page, 1, 'ש')
+  await expect(alert(page)).toContainText(REJECTED)
+  await dismiss(page).press('Enter')
+  await expect(alert(page)).toHaveCount(0)
+  await expect(page.locator('.sv-input')).toBeFocused()
+})

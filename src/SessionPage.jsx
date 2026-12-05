@@ -13,6 +13,7 @@ import { keepFocus, useSolverCursor } from './useSolverCursor'
 import { Grid } from './components/Grid'
 import { OverviewMapHost } from './components/OverviewMapHost'
 import { SolverToolbar } from './components/SolverToolbar'
+import { SyncNotice } from './components/SyncNotice'
 import { cx } from './cx'
 import { sectionFor } from './sectionColor'
 import { DEFAULT_ZOOM, stepZoom } from './zoomLevels'
@@ -28,7 +29,7 @@ export default function SessionPage() {
 
 function Solver({ boardId, sessionId }) {
   const session = useSessionState(boardId, sessionId)
-  const { status, board, filled, solved, syncError, checkKeys, revealKeys } = session
+  const { status, board, filled, solved, checkKeys, revealKeys } = session
   const [pencilMode, setPencilMode] = useState(false)
   const [dismissed, setDismissed] = useState(false)
   const [zoom, setZoom] = useZoomLevel()
@@ -146,11 +147,16 @@ function Solver({ boardId, sessionId }) {
         >
           <SessionMenu t={t} boardId={boardId} solved={solved} />
         </SolverToolbar>
-        {syncError && (
-          <p role="alert" className="sv-warning">
-            <span aria-hidden="true">⚠</span> {s.syncError}
-          </p>
-        )}
+        <SyncNotice
+          t={t}
+          warning={session.warning}
+          notices={session.notices}
+          onDismiss={(notice) => {
+            session.dismissNotice(notice)
+            focusInput()
+          }}
+          keepFocus={keepFocus}
+        />
         {notice && (
           <p role="status" style={{ margin: 0, fontSize: 14 }}>
             {s.nameClash(notice.from, notice.to)}

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from './supabaseClient'
 import { watchWrite } from './supabaseErrors'
 import { analyzeBoard, expectedLetter, isSolved } from './boardRender'
+import { readSession, useSessionWriter } from './useSessionWriter'
 
 // Shows the green "right" flash on `keys` for a second; a later flash replaces an earlier one.
 function flashRight(setFlash, timer, keys) {
@@ -10,17 +11,16 @@ function flashRight(setFlash, timer, keys) {
   timer.current = setTimeout(() => setFlash({}), 1000)
 }
 
-// The session row, readable only by its id (`get_session`); the table itself is closed to the API.
-const readSession = (sessionId) => supabase.rpc('get_session', { p_session_id: sessionId }).maybeSingle()
-
-// Loads the board and session row, keeps them in sync over Realtime Broadcast and owns every
-// solver write (set_cell, set_pencil_cell, set_checked_cells, mark_completed).
+// Loads the board and session row and keeps them in sync over Realtime Broadcast. Letters and the completion
+// stamp are written by the session writer, which queues and retries them; check marks (set_checked_cells) are
+// still written from here.
 // `status` is 'loading' | 'ready' | 'no-board' | 'no-session' | 'error'.
 export function useSessionState(boardId, sessionId) {
   const [board, setBoard] = useState(null)
-  const [filled, setFilled] = useState({})
-  // Tentative letters, shared across the session; a cell holds a pen or a pencil letter, never both.
-  const [pencil, setPencil] = useState({})
+  // The server state with unsaved letters on top. `pencil_cells` are tentative letters, shared across the
+  // session; a cell holds a pen or a pencil letter, never both.
+  const { writer, snapshot } = useSessionWriter(sessionId)
+  const { filled_cells: filled, pencil_cells: pencil } = snapshot.cells
   // Cells a player checked and found wrong, shared across the session; cleared by typing over them.
   const [checked, setChecked] = useState({})
   // Cells a Check just found correct; a momentary flash, broadcast to the session but never stored.
@@ -31,10 +31,9 @@ export function useSessionState(boardId, sessionId) {
   const wrongTimer = useRef(null)
   const pendingWrong = useRef(new Set())
   const [status, setStatus] = useState('loading')
-  const [completedAt, setCompletedAt] = useState(null)
-  // Set when a write to the session fails, so the player knows the last change may not have synced.
-  const [syncError, setSyncError] = useState(false)
-  // The newest session state shown; a slower read or an older message must not replace it.
+  // Set when a Check mark or its clear could not be written; stays until the player closes the notice.
+  const [checkFailed, setCheckFailed] = useState(false)
+  // The newest check marks shown; a slower read or an older message must not replace them.
   const revision = useRef(0)
 
   useEffect(() => {
@@ -43,12 +42,11 @@ export function useSessionState(boardId, sessionId) {
 
     // Shows a session state, from a read or from the database's broadcast.
     const applyState = (state) => {
-      if (cancelled || state.revision < revision.current) return
+      if (cancelled) return
+      writer.receive(state)
+      if (state.revision < revision.current) return
       revision.current = state.revision
-      setFilled(state.filled_cells)
-      setPencil(state.pencil_cells ?? {})
       setChecked(state.checked_cells ?? {})
-      setCompletedAt(state.completed_at)
     }
 
     Promise.all([
@@ -74,11 +72,16 @@ export function useSessionState(boardId, sessionId) {
       // The green flash is not stored: the checking client broadcasts it so everyone sees the result.
       .on('broadcast', { event: 'flash' }, ({ payload }) => flashRight(setFlash, flashTimer, payload.keys))
       // Broadcasts are not replayed, so every join (the first and each rejoin) reads what it may have missed.
-      // A failed read changes nothing: the next message or rejoin brings the state.
+      // A failed read changes nothing: the next message or rejoin brings the state. Either way the network is
+      // probably back, so unsaved writes are retried now.
       .subscribe((state) => {
         if (state !== 'SUBSCRIBED') return
         readSession(sessionId).then(
-          ({ data }) => data?.board_id === boardId && applyState(data),
+          ({ data }) => {
+            if (cancelled) return
+            if (data?.board_id === boardId) applyState(data)
+            writer.kick()
+          },
           () => {}
         )
       })
@@ -89,32 +92,25 @@ export function useSessionState(boardId, sessionId) {
       channelRef.current = null
       supabase.removeChannel(channel)
     }
-  }, [boardId, sessionId])
+  }, [boardId, sessionId, writer])
 
   // Cell coordinates, not positional index, so a cell shared by two
   // placements (a crossing) resolves to the same filled_cells entry.
   const analysis = useMemo(() => (board ? analyzeBoard(board) : null), [board])
   const byId = useMemo(() => (board ? new Map(board.placements.map((p) => [p.id, p])) : null), [board])
 
-  // Derived on every render so all clients agree without any coordination.
-  const solved = !!board && (completedAt != null || isSolved(board, filled))
-  const needsStamp = solved && completedAt == null
-
-  // Idempotent, so two clients noticing at once is harmless. Skipped when the
-  // session is already stamped; a failure retries on the next change.
+  // Without the test nothing is stamped. The writer keeps it after this unmounts.
   useEffect(() => {
-    // rpc() is a lazy builder: the request only goes out once it's awaited/then'd.
-    if (needsStamp) watchWrite('mark_completed', supabase.rpc('mark_completed', { p_session_id: sessionId }))
-  }, [needsStamp, sessionId])
+    if (board) writer.setSolvedTest((cells) => isSolved(board, cells))
+  }, [board, writer])
+  // Only once the server holds every letter, so all clients agree.
+  const solved = !!board && snapshot.solved
 
-  // A solver write whose failure shows the sync warning until the next one succeeds.
+  // A check write, sent once: a failure is only reported.
   // watchWrite awaits the lazy rpc() builder, which sends nothing until then'd.
-  const sync = (name, args) =>
-    watchWrite(
-      name,
-      supabase.rpc(name, { p_session_id: sessionId, ...args }),
-      () => setSyncError(true),
-      () => setSyncError(false)
+  const writeChecks = (args) =>
+    watchWrite('set_checked_cells', supabase.rpc('set_checked_cells', { p_session_id: sessionId, ...args }), () =>
+      setCheckFailed(true)
     )
 
   // Drops the marks this client still owes a clear for (also run on unmount so none are left behind).
@@ -124,7 +120,7 @@ export function useSessionState(boardId, sessionId) {
     pendingWrong.current.clear()
     if (!keys.length) return
     setChecked((prev) => Object.fromEntries(Object.entries(prev).filter(([k]) => !keys.includes(k))))
-    sync('set_checked_cells', { p_keys: [], p_scope: keys })
+    writeChecks({ p_keys: [], p_scope: keys })
   }
   const clearWrongRef = useRef(clearWrong)
   useEffect(() => {
@@ -140,20 +136,9 @@ export function useSessionState(boardId, sessionId) {
 
   const writeCell = (key, letter, asPencil = false) => {
     if (solved) return
-    if (asPencil) {
-      // A guess never overwrites a committed letter (the server ignores it too).
-      if (filled[key]) return
-      setPencil(({ [key]: _prev, ...rest }) => (letter ? { ...rest, [key]: letter } : rest))
-      sync('set_pencil_cell', { p_key: key, p_letter: letter })
-      return
-    }
-    // A pen write (or clear) replaces any pencil letter, as set_cell does server-side.
-    setPencil(({ [key]: _p, ...rest }) => rest)
-    setChecked(({ [key]: _c, ...rest }) => rest)
-    // Per-cell write via set_cell (atomic jsonb merge) so concurrent typing in
-    // different cells can't clobber each other. An empty letter clears the key.
-    setFilled(({ [key]: _prev, ...rest }) => (letter ? { ...rest, [key]: letter } : rest))
-    sync('set_cell', { p_key: key, p_letter: letter })
+    // A pen write (or clear) also removes the cell's mark, as set_cell does server-side.
+    if (!asPencil) setChecked(({ [key]: _c, ...rest }) => rest)
+    writer.writeLetter(key, letter, asPencil)
   }
 
   // Marks the pen letters in `keys` that differ from the answer; empty cells and
@@ -175,7 +160,7 @@ export function useSessionState(boardId, sessionId) {
     wrong.forEach((k) => pendingWrong.current.add(k))
     clearTimeout(wrongTimer.current)
     if (pendingWrong.current.size) wrongTimer.current = setTimeout(clearWrong, 3000)
-    sync('set_checked_cells', { p_keys: wrong, p_scope: keys })
+    writeChecks({ p_keys: wrong, p_scope: keys })
   }
 
   const revealKeys = (keys) => {
@@ -183,6 +168,14 @@ export function useSessionState(boardId, sessionId) {
       const letter = expectedLetter(analysis, k)
       if (letter && filled[k] !== letter) writeCell(k, letter)
     })
+  }
+
+  // Each kind once, whether the writer or a check raised it.
+  const notices =
+    checkFailed && !snapshot.notices.includes('checkFailed') ? [...snapshot.notices, 'checkFailed'] : snapshot.notices
+  const dismissNotice = (notice) => {
+    if (notice === 'checkFailed') setCheckFailed(false)
+    writer.dismiss(notice)
   }
 
   return {
@@ -195,7 +188,9 @@ export function useSessionState(boardId, sessionId) {
     checked,
     flash,
     solved,
-    syncError,
+    warning: snapshot.warning,
+    notices,
+    dismissNotice,
     writeCell,
     checkKeys,
     revealKeys,

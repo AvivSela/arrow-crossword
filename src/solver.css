@@ -733,13 +733,25 @@
 }
 
 .sv-warning {
-  margin: 0;
+  display: grid;
+  gap: 8px;
   padding: 8px 12px;
   font-size: 14px;
   font-weight: 700;
   color: var(--ink);
   background: var(--wrong-tint);
   border: 2px solid var(--tomato-deep);
+}
+
+.sv-warning p {
+  margin: 0;
+}
+
+.sv-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .sv-clue:focus-visible {
