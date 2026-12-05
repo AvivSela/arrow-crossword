@@ -1,6 +1,6 @@
 -- Moves existing draft placements onto the clue bank: every inline { clue, answer }
 -- becomes a clue_bank row owned by the board's owner, and the placement is rewritten
--- to { clueCellPos, path, clueId }. See docs/stories/clue-bank/README.md, story B6.
+-- to { clueCellPos, path, clueId }. See docs/data-model.md.
 --
 -- Run by hand in the Supabase dashboard's SQL editor (no CLI/migration runner),
 -- after 0005_clue_bank_owner.sql (and after the B5 editor is deployed).

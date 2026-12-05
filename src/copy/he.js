@@ -1,6 +1,6 @@
 import { GAME_NAME } from '../siteConfig'
 
-// Hebrew copy deck (docs/homepage/copy-deck.md). Keys mirror the deck.
+// Hebrew copy, the source for the other languages.
 // Tokens in FAQ answers: {email} and {privacy} are replaced by Faq.jsx with a link.
 const he = {
   dir: 'rtl',

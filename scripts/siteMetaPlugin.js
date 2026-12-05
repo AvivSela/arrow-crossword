@@ -25,7 +25,7 @@ function renderTokens(text, escape = identity, config = site) {
   return text.replace(/\{\{([A-Z_]+)\}\}/g, (whole, name) => (name in config ? escape(config[name]) : whole))
 }
 
-// schema.org WebSite + VideoGame (docs/homepage/seo.md). Only true facts; "free" is an [ASSUMPTION] from the owner.
+// schema.org WebSite + VideoGame (docs/architecture.md). Only true facts; "free" is an [ASSUMPTION] from the owner.
 function jsonLd(config = site) {
   const base = `https://${config.DOMAIN}/`
   return JSON.stringify(

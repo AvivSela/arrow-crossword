@@ -6,7 +6,7 @@ import Rich from './Rich'
 
 const DOCS = { he: legalHe, en: legalEn }
 
-// Contact details only: no form, no data collected (docs/homepage/legal.md).
+// Contact details only: no form, no data collected (docs/guides/launch.md).
 export default function ContactPage() {
   return (
     <SiteShell>

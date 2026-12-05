@@ -8,7 +8,7 @@ import BoardPicker from '../landing/BoardPicker'
 import Faq from '../landing/Faq'
 import FinalCta from '../landing/FinalCta'
 
-// Marketing page (docs/homepage/README.md). Hebrew by default with an English toggle.
+// Marketing page (docs/guides/launch.md). Hebrew by default with an English toggle.
 export default function LandingPage() {
   return (
     <SiteShell home account>

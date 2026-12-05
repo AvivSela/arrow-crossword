@@ -1,5 +1,59 @@
 # Database changes
 
-> **Status:** current how-to. Moved verbatim from `CLAUDE.md`.
+> **Status:** current how-to.
 
-There is no Supabase CLI or migration runner — all SQL is pasted into the Supabase dashboard's SQL editor by hand. `supabase/migrations/` holds `0000`-`0018` (below); `0000_base_schema.sql` rebuilds `boards` and `solver_sessions` plus the solver RPCs for a fresh project (written from the MVP guide Step 2 and the `add_*` scripts; not yet compared with the live schema). Board content edits (e.g. `supabase/boards/add_vertical_placement.sql` and `supabase/boards/add_board_2_4x4.sql` in the repo root) are one-off SQL scripts (use them as templates for future board edits/additions) for the same reason: `boards` has no anon write policy, so the app can't modify boards. When changing schema or board data, write the SQL as a file and have the user run it — the anon key can't apply it. `supabase/tests/` holds SQL checks to paste into the same editor; `rls-check.sql` exercises the `boards` policies as author A, author B, an anonymous JWT and `anon` inside one transaction that ends in `rollback`. Run it after any policy change; it needs every migration in `supabase/migrations/` applied. `0004_raise_max_board_size.sql` replaces `boards_limits_check` with the 21x21 limit (run after 0002; the `15` in 0002 is superseded). `0003_publish_board.sql` holds only the `publish_board(p_board_id)` RPC (authors only, `anon` revoked; it freezes inline clue/answer into snapshots, ids `p1..pN`, leaves the board unlisted); its tests are a block of `rls-check.sql`. **Clue bank migrations, run in this order after 0003:** `0005_clue_bank_owner.sql` (owner, archive, owner-only RLS, immutable answer, unique `(owner_id, clue, answer)`; supersedes `0001`'s open-read policy), `0006_publish_board_bank.sql` (`publish_board` resolves `clueId` from the caller's own bank), `0007_drafts_to_bank.sql` (one-off conversion of old inline drafts; takes the `boards_backup_0007` table, drop it once satisfied; check with `supabase/tests/drafts-to-bank-check.sql`), `0008_publish_board_bank_only.sql` (removes the inline fallback, so every placement needs a resolvable `clueId`), `0009_refresh_snapshot.sql` (`refresh_snapshot(p_board_id, p_placement_id)`: owner-only, overwrites only `snapshot.clue` of one placement of a published board from its bank entry; refuses on answer mismatch). Their tests are blocks of `rls-check.sql`. `0010_lint_hardening.sql` (run after 0009) clears database linter warnings: it pins `search_path` on `set_updated_at()` and revokes `execute` on the `boards_quota()` trigger function from the API roles. `0011_rls_initplan.sql` (run after 0010) wraps `auth.uid()` and `is_author()` in `(select ...)` in the `boards` and `clue_bank` owner policies, so they are evaluated once per query; access rules are unchanged. Re-run it after re-running 0002 or 0005, then run `rls-check.sql`. `0012_answer_spaces.sql` (run after 0011) lets a bank answer keep single spaces between words and makes `length` count letters only. Re-run it after re-running 0005. `0013_board_likes.sql` (run after 0012) creates the private `board_likes` table, its RLS and the 500-likes-per-user trigger; run `rls-check.sql` after it. `0014_likes_follow_publication.sql` (run after 0013) deletes a board's likes when it stops being `published`, and those already left on unpublished boards; run `rls-check.sql` after it. `0015_admin.sql` (run after 0014) adds catalog moderation for `/admin`: `boards.reviewed_at` (listed boards are backfilled only in the run that adds the column), the `admins` and `moderation_log` tables (no API access), `is_admin()`, `admin_boards()` and `admin_moderate()`, and replaces `refresh_snapshot` so a changed clue returns its board to the review queue. Re-run it after re-running 0009. Moderators are added in the SQL editor (see the file header). Run `rls-check.sql` after it. `0016_board_description.sql` (run after 0015, and before deploying a frontend that reads the column) adds `boards.description` with its check and column grants, `set_board_text(p_board_id, p_title, p_description)` (owner-only edit of a published board's title and description; a change returns it to the review queue) and `description` in `admin_boards()`. Re-run it after re-running 0002 or 0015. Run `rls-check.sql` after it. **Sessions read by id** ([ADR 0014](../decisions/0014-sessions-read-by-id.md)), in this order around a deploy: `0017_session_rpc_broadcast.sql` (run after 0016 and **before** deploying the frontend that calls `get_session`; additive for the old frontend) adds `solver_sessions.revision`, `get_session(p_session_id)`, the trigger that broadcasts each change, the stricter insert grant and policy and the size cap; `0018_close_session_reads.sql` (run **after** that deploy; tabs on the old frontend then need a reload) removes select, update and delete from the API roles and the table from the realtime publication. Re-running 0000 reopens reads: re-run 0017 and 0018 after it. Run `rls-check.sql` after 0018.
+There is no Supabase CLI or migration runner ([ADR 0004](../adr/0004-sql-applied-by-hand.md)). Write schema or board changes as a file and run it by hand in the Supabase SQL editor; the anon key can't apply it. After a policy change, run `supabase/tests/rls-check.sql` (see [testing](testing.md)).
+
+## Folders
+
+| Folder | Contents |
+| --- | --- |
+| `supabase/migrations/` | `0000`-`0018`, run in number order |
+| `supabase/boards/` | One-off board scripts; use them as templates. `boards` has no anon write policy, so the app can't do this |
+| `supabase/history/` | The original session scripts, now included in `0000` |
+| `supabase/tests/` | SQL checks to paste into the same editor |
+
+## Migrations
+
+| File | What it does | Notes |
+| --- | --- | --- |
+| `0000_base_schema` | Rebuilds `boards`, `solver_sessions` and the solver RPCs on a fresh project | Columns compared with the live schema on 2026-11-01; constraints, policies, indexes and function bodies were not. Re-running it reopens session reads: re-run `0017` and `0018` |
+| `0001_create_clue_bank` | Original clue bank | Open read; superseded by `0005` |
+| `0002_boards_authoring` | Ownership, limits, grants, RLS, quota | Its 15x15 limit is superseded by `0004` |
+| `0003_publish_board` | `publish_board` | Function replaced by `0006` and `0008` |
+| `0004_raise_max_board_size` | 21x21 limit | |
+| `0005_clue_bank_owner` | Private per-author bank, immutable answer, unique per owner | Read its header first if the bank has rows |
+| `0006_publish_board_bank` | Publish resolves `clueId` from the caller's bank | |
+| `0007_drafts_to_bank` | One-off conversion of inline drafts | Creates `boards_backup_0007`; drop it once satisfied. Check with `tests/drafts-to-bank-check.sql` |
+| `0008_publish_board_bank_only` | Every placement needs a resolvable `clueId` | |
+| `0009_refresh_snapshot` | Owner refreshes one published clue's text | Re-running it requires re-running `0015` |
+| `0010_lint_hardening` | Clears database linter warnings | |
+| `0011_rls_initplan` | Evaluates `auth.uid()` once per query in owner policies | Re-run after re-running `0002` or `0005` |
+| `0012_answer_spaces` | Spaces in answers; `length` counts letters | Re-run after re-running `0005` |
+| `0013_board_likes` | `board_likes`, RLS, 500-like limit | |
+| `0014_likes_follow_publication` | Deletes likes when a board stops being published | |
+| `0015_admin` | Moderation: `reviewed_at`, `admins`, `moderation_log`, admin functions | Re-run after re-running `0009` |
+| `0016_board_description` | `description` and `set_board_text` | Run before deploying a frontend that reads the column. Re-run after re-running `0002` or `0015` |
+| `0017_session_rpc_broadcast` | `get_session`, change broadcast, stricter session inserts | Run **before** deploying the frontend that calls `get_session` |
+| `0018_close_session_reads` | Removes direct select, update and delete on sessions | Run **after** that deploy; tabs on the old frontend need a reload |
+
+## Operator queries
+
+Add a moderator (they must have signed in once; no row back means no such user):
+
+```sql
+insert into admins (user_id, note)
+select id, '<who>' from auth.users where lower(email) = lower('<email>')
+returning user_id;
+```
+
+Review, list and take down are done on `/admin`. Restoring a removed board and reading `moderation_log` are done here; changes made in SQL are not logged.
+
+```sql
+update boards set status = 'published', listed = false where id = '<id>' and status = 'removed';  -- restore
+select * from moderation_log order by created_at desc limit 50;
+select owner_id, count(*) boards, sum(octet_length(placements::text) + octet_length(cells::text)) bytes
+  from boards group by 1 order by bytes desc limit 20;                      -- storage watch
+```
+
+To block a user, delete them in Authentication, Users; their boards become ownerless and locked. For a deletion request follow [account deletion](account-deletion.md).

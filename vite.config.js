@@ -10,7 +10,7 @@ export default defineConfig({
     include: ['src/**/*.test.js'],
     coverage: {
       provider: 'v8',
-      // The pure modules only; UI is covered by e2e. Floors are the reached numbers rounded down (see docs/stories/quality/baseline.md).
+      // The pure modules only; UI is covered by e2e. Floors are the reached numbers rounded down (see docs/guides/testing.md).
       include: [
         'src/validateBoard.js',
         'src/boardRender.js',

@@ -1,5 +1,5 @@
 // @ts-check
-// Board validation per "docs/specs/board-design-spec.md" (Validation
+// Board validation per "docs/data-model.md" (Validation
 // rules). Pure: no Node/browser APIs, never throws, collects every failure so
 // an author sees them all at once.
 //

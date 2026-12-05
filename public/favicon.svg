@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <!-- TEMPORARY placeholder icon (replace before launch, see docs/homepage/README.md). -->
+  <!-- TEMPORARY placeholder icon (replace before launch, see docs/guides/launch.md). -->
   <rect width="64" height="64" fill="#f6f0e2" />
   <rect x="6" y="6" width="25" height="25" fill="#e8452c" stroke="#1b1b1f" stroke-width="3" />
   <rect x="33" y="6" width="25" height="25" fill="#f7c531" stroke="#1b1b1f" stroke-width="3" />

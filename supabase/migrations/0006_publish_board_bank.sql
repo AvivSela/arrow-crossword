@@ -1,5 +1,5 @@
 -- publish_board resolves clue_bank entries: a placement with a `clueId` is frozen
--- from the author's own bank row. See docs/stories/clue-bank/README.md, story B3.
+-- from the author's own bank row. See docs/adr/0001-snapshot-on-publish.md.
 --
 -- Run by hand in the Supabase dashboard's SQL editor (no CLI/migration runner),
 -- after 0003_publish_board.sql and 0005_clue_bank_owner.sql.

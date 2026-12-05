@@ -1,5 +1,5 @@
 -- Clue bank belongs to an author: owner column, private RLS, validation, immutable answer.
--- See docs/stories/clue-bank/README.md, story B1.
+-- See docs/adr/0003-immutable-clue-answers.md.
 --
 -- Run by hand in the Supabase dashboard's SQL editor (no CLI/migration runner),
 -- after 0001 and 0002.

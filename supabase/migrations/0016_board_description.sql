@@ -1,5 +1,5 @@
 -- A short description for boards, and owner editing of a published board's title and
--- description. See docs/decisions/0012-published-board-text-editable.md.
+-- description. See docs/adr/0012-published-board-text-editable.md.
 --
 -- Run by hand in the Supabase dashboard's SQL editor (no CLI/migration runner),
 -- after 0015_admin.sql, and before deploying the frontend that reads the column.

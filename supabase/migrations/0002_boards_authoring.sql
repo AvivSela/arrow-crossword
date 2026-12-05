@@ -1,5 +1,5 @@
 -- Authenticated board authoring: schema, privileges, quota and RLS for `boards`.
--- See docs/specs/authoring-design.md § 2.
+-- See docs/adr/0016-thin-server-authoring.md.
 --
 -- Run by hand in the Supabase dashboard's SQL editor (no CLI/migration runner).
 -- Idempotent: safe to run more than once (add column if not exists, drop ... if

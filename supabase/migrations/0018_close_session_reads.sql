@@ -1,5 +1,5 @@
 -- Close session enumeration: no API role can list, read, change or delete solver_sessions directly.
--- Second half of 0017 (docs/decisions/0014-sessions-read-by-id.md). Reads go through get_session(id),
+-- Second half of 0017 (docs/adr/0014-sessions-read-by-id.md). Reads go through get_session(id),
 -- writes through the solver RPCs, sync over the broadcast 0017 sends.
 --
 -- Run by hand in the Supabase dashboard's SQL editor, after 0017 and AFTER the frontend that calls

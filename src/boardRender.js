@@ -1,5 +1,5 @@
 // @ts-check
-// Derived rendering logic per "docs/specs/board-design-spec.md":
+// Derived rendering logic per "docs/data-model.md":
 // a cell's role (block / clue / answer) is never stored — it's computed
 // from board.cells + board.placements on every render.
 

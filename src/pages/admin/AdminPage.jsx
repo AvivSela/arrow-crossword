@@ -1,4 +1,4 @@
-// Route /admin: catalog moderation (docs/specs/admin-design.md), in the site frame. The database refuses
+// Route /admin: catalog moderation (docs/architecture.md), in the site frame. The database refuses
 // non-moderators; here they only get a not-found page.
 
 import { useCallback, useEffect, useRef, useState } from 'react'

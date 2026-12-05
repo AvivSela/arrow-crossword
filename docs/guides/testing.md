@@ -6,7 +6,7 @@ There is no single test runner. The repo has four kinds of checks; each is trigg
 | Kind | Needs network / Supabase? | Where |
 |---|---|---|
 | End-to-end (Playwright) | No (everything is stubbed) | `e2e/` |
-| Pure-logic scripts | No | `scripts/` |
+| Unit tests and offline checks | No | `src/**/*.test.js`, `scripts/` |
 | Live Supabase checks | Yes (env vars) | `scripts/test-connection.mjs`, `scripts/rls-smoke.mjs`, `scripts/validate-board.mjs --board` |
 | SQL policy checks | Yes (paste into SQL editor) | `supabase/tests/rls-check.sql` |
 
@@ -38,14 +38,17 @@ Helpers live in `e2e/helpers/auth.js`: `fakeSignIn(page)` writes the fake sessio
 
 Limits: these check UI behaviour and request shape only, not RLS. Use the SQL and live checks below for that.
 
-## 2. Pure-logic scripts (offline)
-
-Scripts: each prints results and exits non-zero on failure.
+## 2. Unit tests and offline checks
 
 | Command | What it guards |
 |---|---|
-| `npm test` | Vitest (`src/*.test.js`): `validateBoard.test.js` (a passing and a failing case per rule), `boardDrafts.test.js` (`toRow`/`fromRow`/`forkRow` are lossless), `boardSql.test.js` (`boardSql.js` and `validateBoard.js` output matches `src/__fixtures__/author-golden.expected.txt`, CRLF-normalised) |
+| `npm test` | Vitest (`src/**/*.test.js`): validation rules (a passing and a failing case per rule), the draft row mapping (`toRow`/`fromRow`/`forkRow`), `boardSql.js` output against `src/__fixtures__/author-golden.expected.txt`, rendering and the other pure modules |
+| `npm run test:coverage` | The same with coverage floors (`vite.config.js`) on the pure modules. Raise the floors when coverage rises; never lower them to make a build pass |
+| `npm run quality` | Lint, format check, typecheck, coverage, knip and build, stopping at the first failure |
+| `node scripts/clue-bank-checks.mjs` | Clue input rules and the search filter |
 | `node scripts/validate-board.mjs <file.sql\|file.json>...` | A board script against the validation rules before you paste it into Supabase (`--legacy` drops the Hebrew answer check for `board-1`) |
+
+Change the golden fixture only for an intended output change.
 
 ## 3. Live Supabase checks
 
@@ -73,31 +76,24 @@ $env:VITE_SUPABASE_ANON_KEY = '...'
 
 ## 4. SQL policy checks
 
-`supabase/tests/rls-check.sql` exercises the `boards` policies as author A, author B, an anonymous JWT and `anon` inside one transaction that ends in `rollback`, so it leaves nothing behind. Paste it into the Supabase SQL editor and run it after any policy change; it needs every migration in `supabase/migrations/` applied.
+`supabase/tests/rls-check.sql` exercises the policies as author A, author B, an anonymous JWT and `anon` inside one transaction that ends in `rollback`, so it leaves nothing behind. Paste it into the Supabase SQL editor and run it after any policy change; it needs every migration in `supabase/migrations/` applied. It can't be scripted from here.
 
-## Run everything that works offline
+## Writing tests
 
-Git Bash, from the repo root; stops at the first failure:
+- Pick the cheapest level that can prove the behaviour: unit test, SQL check, then end-to-end.
+- See a new check fail for the right reason before making it pass. Reproduce a bug in a test before fixing it.
+- Cover the unhappy paths: boundary values, and for permissions the owner, another author and `anon`.
+- Keep tests deterministic: fixed fixtures, rolled-back SQL, every request stubbed, waits on visible state only.
 
-```
-npm test \
-  && npm run test:e2e
-```
+## Manual checks
 
-## Run everything (offline plus live)
+- Realtime and player-roster features need two separate browsers or profiles on the same session URL (tabs of one browser share `localStorage`, so they count as one person). `localhost:5173` and the LAN-IP URL are different origins, so they also act as two players.
+- On-screen keyboard and pinch zoom can only be checked on real devices.
 
-Export the env vars (section 3), then:
+## CI and dependency audit
 
-```
-npm test \
-  && npm run test:e2e \
-  && node scripts/test-connection.mjs \
-  && node scripts/rls-smoke.mjs
-```
-
-Then run `supabase/tests/rls-check.sql` by hand in the SQL editor; it can't be scripted from here.
-
-## Notes
-
-- Realtime and player-roster features need two separate browsers or profiles on the same session URL (tabs of one browser share `localStorage`). They are manual checks; there is no automated test for them.
-- Nothing runs automatically on commit or push yet.
+- Nothing runs on commit. CI (`.github/workflows/ci.yml`) runs `npm run quality` and `npm run test:e2e` on pull requests and on pushes to `main`; live and SQL checks stay manual. A push to `main` also deploys, without waiting for CI.
+- A weekly workflow reports `npm audit` and `npm outdated` and appends numbers to [`quality-log.csv`](../quality-log.csv) (`scripts/quality-metrics.mjs`).
+- Accept an audit finding only with a written reason here. The dev server is not limited to localhost (`vite.config.js` sets `server.host: true`). No findings were open on 2026-12-05.
+- `build.target` is not set, so production follows Vite's default browser target.
+- Stay on ESLint 9 until `eslint-plugin-react` supports 10. The size and complexity caps in `eslint.config.js` are meant to be lowered over time.

@@ -1,4 +1,4 @@
-// Clearly marked stand-in for a real asset (docs/homepage/assets.md). It reserves the final
+// Clearly marked stand-in for a real asset (docs/guides/launch.md). It reserves the final
 // aspect ratio, so swapping in an <img width={width} height={height}> changes no layout.
 // `name` is the asset path stem to create; `alt` is the real alt text (empty = decorative).
 export default function Placeholder({ name, width, height, alt = '', className = '' }) {

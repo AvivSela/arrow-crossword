@@ -1,5 +1,5 @@
 -- publish_board requires a bank clue: the inline fallback of 0006 is removed. See
--- docs/stories/clue-bank/README.md, story B7.
+-- docs/data-model.md.
 --
 -- Run by hand in the Supabase dashboard's SQL editor (no CLI/migration runner),
 -- after 0006_publish_board_bank.sql, and only once the B6 check query
