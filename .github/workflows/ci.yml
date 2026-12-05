@@ -3,8 +3,11 @@ name: CI
 # No secrets: the e2e suite stubs Supabase and the dummy env lives in
 # playwright.config.js / e2e/env.js.
 
+# Feature branches are checked through their pull request only, so a push to a
+# PR branch doesn't run everything twice.
 on:
   push:
+    branches: [main]
   pull_request:
 
 jobs:
@@ -18,5 +21,33 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run quality
-      - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
+
+  e2e:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Get the Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Cache Playwright browsers
+        id: browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - name: Install Chromium
+        if: steps.browsers.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+      - name: Install Chromium system dependencies
+        if: steps.browsers.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+      - run: npm run test:e2e -- --shard=${{ matrix.shard }}/3
