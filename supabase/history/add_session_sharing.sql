@@ -7,7 +7,7 @@
 -- moment this runs. Ship the frontend change (supabase.rpc('set_cell', ...))
 -- together with this script, or run the script right after deploying it.
 --
--- What this does (see "docs/specs/shared-session-flow.md"):
+-- What this does (see "docs/adr/0015-shared-sessions-link-is-the-secret.md"):
 --   1. Adds created_at / last_active_at / completed_at to solver_sessions.
 --   2. Adds set_cell(): an atomic per-cell merge, so two people typing in
 --      different cells at the same time no longer clobber each other.

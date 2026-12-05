@@ -1,0 +1,26 @@
+# Decision records (ADRs)
+
+Short records of *why* a decision was made, so nobody (human or agent) re-litigates it. One file per decision, numbered, never rewritten: to change a decision, add a new ADR and mark the old one `superseded by NNNN`.
+
+Format: Status, Context, Decision, Consequences. Keep each under a page. File names are `NNNN-title.md`.
+
+| ADR | Decision | Status |
+| --- | --- | --- |
+| [0001](0001-snapshot-on-publish.md) | Freeze clue/answer into a snapshot on publish | accepted |
+| [0002](0002-derive-direction-and-roles.md) | Derive arrows and cell roles; never store them | accepted |
+| [0003](0003-immutable-clue-answers.md) | Clue answers are immutable; clues are archived, not deleted | accepted |
+| [0004](0004-sql-applied-by-hand.md) | Schema and board SQL is applied by hand in the Supabase editor | accepted |
+| [0005](0005-logical-coordinates-rtl.md) | Store logical coordinates; mirror for RTL at render time | accepted |
+| [0006](0006-homepage-route-and-fonts.md) | Marketing page at `/`, list at `/play`; self-hosted fonts | accepted; font files superseded by 0013 |
+| [0007](0007-author-area-frame-and-editor.md) | Author area in the site frame; 32px editor cells and keyboard grid | accepted |
+| [0008](0008-answers-keep-spaces.md) | Answers keep their spaces; only letters fill cells | accepted |
+| [0009](0009-auth-on-public-pages.md) | Optional sign-in on the public pages; one auth provider, none on the game page | accepted |
+| [0010](0010-admin-moderation-page.md) | Admin page for catalog moderation | accepted |
+| [0011](0011-one-personal-area.md) | One personal area at `/me`; the editor stays under `/author` | accepted |
+| [0012](0012-published-board-text-editable.md) | A published board's title and description stay editable; a change is reviewed again | accepted |
+| [0013](0013-fonts-woff2-hebrew-latin.md) | Self-hosted fonts ship as `woff2`, Hebrew and Latin only | accepted |
+| [0014](0014-sessions-read-by-id.md) | A session is read by its id; sync is broadcast by the database | accepted |
+| [0015](0015-shared-sessions-link-is-the-secret.md) | Shared sessions: the link is the secret; no accounts, no reset | accepted |
+| [0016](0016-thin-server-authoring.md) | Open authoring on a thin server: unlisted by default, publish locks, change by copy | accepted |
+| [0017](0017-solver-zoom-levels.md) | Solver zoom is three discrete levels, laid out by CSS | accepted |
+| [0018](0018-optional-accounts-private-likes.md) | Accounts only add memory; likes are private; sessions carry no user | accepted |

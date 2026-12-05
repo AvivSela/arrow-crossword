@@ -1,4 +1,4 @@
--- Liked boards: a private per-user bookmark table. See docs/stories/accounts/README.md, story U3.
+-- Liked boards: a private per-user bookmark table. See docs/adr/0018-optional-accounts-private-likes.md.
 --
 -- Run by hand in the Supabase dashboard's SQL editor (no CLI/migration runner),
 -- after 0012_answer_spaces.sql. Idempotent: safe to run more than once (create ... if

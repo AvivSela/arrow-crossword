@@ -1,5 +1,5 @@
 -- Clue bank answers may keep the spaces between words. The board ignores them: only the
--- letters fill cells. See docs/decisions/0008-answers-keep-spaces.md.
+-- letters fill cells. See docs/adr/0008-answers-keep-spaces.md.
 --
 -- Run by hand in the Supabase dashboard's SQL editor (no CLI/migration runner),
 -- after 0011_rls_initplan.sql. Idempotent: safe to run more than once.

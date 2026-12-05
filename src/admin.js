@@ -1,5 +1,5 @@
 // The only caller of the moderation functions (supabase/migrations/0015_admin.sql). The database decides who is a
-// moderator; see docs/specs/admin-design.md.
+// moderator; see docs/architecture.md.
 
 import { supabase } from './supabaseClient'
 

@@ -1,5 +1,5 @@
 -- Read a session by id and sync it over Realtime Broadcast, and tighten session inserts.
--- First half of closing session enumeration (docs/decisions/0014-sessions-read-by-id.md).
+-- First half of closing session enumeration (docs/adr/0014-sessions-read-by-id.md).
 --
 -- Run by hand in the Supabase dashboard's SQL editor, after 0016 and BEFORE deploying the frontend that
 -- calls get_session. It only adds to what the old frontend uses, so live play keeps working. 0018 then

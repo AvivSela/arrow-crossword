@@ -1,5 +1,5 @@
--- Catalog moderation for /admin. See docs/specs/admin-design.md and
--- docs/stories/admin/README.md, story M1.
+-- Catalog moderation for /admin. See docs/adr/0010-admin-moderation-page.md and
+-- docs/architecture.md.
 --
 -- Run by hand in the Supabase dashboard's SQL editor (no CLI/migration runner),
 -- after 0014_likes_follow_publication.sql. Idempotent: safe to run more than once (the

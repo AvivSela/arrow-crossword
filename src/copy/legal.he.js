@@ -1,6 +1,6 @@
 import { CONTACT_EMAIL, GAME_NAME, OPERATOR_ADDRESS, OPERATOR_NAME } from '../siteConfig'
 
-// DRAFT legal texts (docs/homepage/legal.md). Not legal advice. Every clause that needs a lawyer is
+// DRAFT legal texts (docs/guides/launch.md). Not legal advice. Every clause that needs a lawyer is
 // tagged [REVIEW]; unverified facts are tagged [ASSUMPTION]. Text between `backticks` renders as code.
 // What the app really does was checked in the code: usePlayers.js, supabaseClient.js, sessions SQL, the author pages.
 const legalHe = {
