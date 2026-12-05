@@ -10,7 +10,10 @@ function flashRight(setFlash, timer, keys) {
   timer.current = setTimeout(() => setFlash({}), 1000)
 }
 
-// Loads the board and session row, keeps them in sync over Realtime and owns every
+// The session row, readable only by its id (`get_session`); the table itself is closed to the API.
+const readSession = (sessionId) => supabase.rpc('get_session', { p_session_id: sessionId }).maybeSingle()
+
+// Loads the board and session row, keeps them in sync over Realtime Broadcast and owns every
 // solver write (set_cell, set_pencil_cell, set_checked_cells, mark_completed).
 // `status` is 'loading' | 'ready' | 'no-board' | 'no-session' | 'error'.
 export function useSessionState(boardId, sessionId) {
@@ -31,13 +34,26 @@ export function useSessionState(boardId, sessionId) {
   const [completedAt, setCompletedAt] = useState(null)
   // Set when a write to the session fails, so the player knows the last change may not have synced.
   const [syncError, setSyncError] = useState(false)
+  // The newest session state shown; a slower read or an older message must not replace it.
+  const revision = useRef(0)
 
   useEffect(() => {
     let cancelled = false
+    revision.current = 0
+
+    // Shows a session state, from a read or from the database's broadcast.
+    const applyState = (state) => {
+      if (cancelled || state.revision < revision.current) return
+      revision.current = state.revision
+      setFilled(state.filled_cells)
+      setPencil(state.pencil_cells ?? {})
+      setChecked(state.checked_cells ?? {})
+      setCompletedAt(state.completed_at)
+    }
 
     Promise.all([
       supabase.from('boards').select('*').eq('id', boardId).eq('status', 'published').maybeSingle(),
-      supabase.from('solver_sessions').select('*').eq('id', sessionId).maybeSingle(),
+      readSession(sessionId),
     ])
       .then(([boardRes, sessionRes]) => {
         if (cancelled) return
@@ -46,29 +62,26 @@ export function useSessionState(boardId, sessionId) {
         // A session only exists on its own board; a mismatched URL is "not found".
         if (!sessionRes.data || sessionRes.data.board_id !== boardId) return setStatus('no-session')
         setBoard(boardRes.data)
-        setFilled(sessionRes.data.filled_cells)
-        setPencil(sessionRes.data.pencil_cells ?? {})
-        setChecked(sessionRes.data.checked_cells ?? {})
-        setCompletedAt(sessionRes.data.completed_at)
+        applyState(sessionRes.data)
         setStatus('ready')
       })
       .catch(() => !cancelled && setStatus('error'))
 
     const channel = supabase
       .channel(`session-${sessionId}`)
-      .on(
-        'postgres_changes',
-        { event: 'UPDATE', schema: 'public', table: 'solver_sessions', filter: `id=eq.${sessionId}` },
-        (payload) => {
-          setFilled(payload.new.filled_cells)
-          setPencil(payload.new.pencil_cells ?? {})
-          setChecked(payload.new.checked_cells ?? {})
-          setCompletedAt(payload.new.completed_at)
-        }
-      )
+      // Sent by the database on every change to the row.
+      .on('broadcast', { event: 'state' }, ({ payload }) => applyState(payload))
       // The green flash is not stored: the checking client broadcasts it so everyone sees the result.
       .on('broadcast', { event: 'flash' }, ({ payload }) => flashRight(setFlash, flashTimer, payload.keys))
-      .subscribe()
+      // Broadcasts are not replayed, so every join (the first and each rejoin) reads what it may have missed.
+      // A failed read changes nothing: the next message or rejoin brings the state.
+      .subscribe((state) => {
+        if (state !== 'SUBSCRIBED') return
+        readSession(sessionId).then(
+          ({ data }) => data?.board_id === boardId && applyState(data),
+          () => {}
+        )
+      })
     channelRef.current = channel
 
     return () => {

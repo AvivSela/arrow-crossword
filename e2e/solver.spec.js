@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { SID, stubSolver } from './helpers/solver.js'
+import { SID, session, stubRealtime, stubSolver } from './helpers/solver.js'
 
 const URL = `/b/b1/s/${SID}`
 
@@ -117,14 +117,7 @@ for (const target of ['answer square', 'clue']) {
 }
 
 test('an unknown session says so and offers a new game', async ({ page }) => {
-  await page.route('**/rest/v1/solver_sessions*', (route) =>
-    route.fulfill({
-      status: 200,
-      headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' },
-      contentType: 'application/json',
-      body: '[]',
-    })
-  )
+  await stubSolver(page, { readSession: () => [] })
   await page.goto(URL)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('המשחק לא נמצא.')
   await expect(page.getByRole('link', { name: 'התחל משחק חדש בלוח הזה' })).toHaveAttribute('href', '/b/b1')
@@ -363,55 +356,15 @@ test.describe('the view follows the cursor', () => {
   })
 
   test('a remote update does not move the view', async ({ page }) => {
-    // Stand in for the realtime server: accept the join, then push one session UPDATE on request.
-    let push
-    await page.routeWebSocket(/realtime/, (ws) => {
-      const reply = (join, ref, topic, event, payload) => ws.send(JSON.stringify([join, ref, topic, event, payload]))
-      push = (record) =>
-        ws.send(
-          JSON.stringify([
-            null,
-            null,
-            'realtime:session-' + SID,
-            'postgres_changes',
-            {
-              ids: [1],
-              data: {
-                schema: 'public',
-                table: 'solver_sessions',
-                commit_timestamp: new Date().toISOString(),
-                type: 'UPDATE',
-                record,
-                old_record: {},
-                columns: [],
-                errors: null,
-              },
-            },
-          ])
-        )
-      ws.onMessage((raw) => {
-        const [join, ref, topic, event] = JSON.parse(raw)
-        if (event === 'phx_join') {
-          const pc = [{ id: 1, event: 'UPDATE', schema: 'public', table: 'solver_sessions', filter: `id=eq.${SID}` }]
-          reply(join, ref, topic, 'phx_reply', { status: 'ok', response: { postgres_changes: pc } })
-        } else if (event === 'heartbeat') reply(null, ref, 'phoenix', 'phx_reply', { status: 'ok', response: {} })
-      })
-    })
+    const server = await stubRealtime(page)
     await page.reload()
     await page.getByRole('button', { name: 'שורה 1', exact: true }).click()
     await page.keyboard.press('ArrowDown')
     await page.waitForTimeout(500)
     const spot = () => page.evaluate(() => [window.scrollY, document.querySelector('.sv-scroll').scrollLeft]) // eslint-disable-line no-undef -- browser
     const before = await spot()
-    await expect.poll(() => !!push).toBe(true)
-    push({
-      id: SID,
-      board_id: 'b1',
-      filled_cells: { '19,14': 'א' },
-      pencil_cells: {},
-      checked_cells: {},
-      completed_at: null,
-    })
+    await expect.poll(() => !!server.push).toBe(true)
+    server.push({ ...session, filled_cells: { '19,14': 'א' }, revision: 1 })
     await expect(page.locator('.sv-grid > div').nth(20 * 15 - 1)).toContainText('א')
     await page.waitForTimeout(500)
     expect(await spot()).toEqual(before)
@@ -589,4 +542,45 @@ test('a solved board leaves pinching to the browser', async ({ page }) => {
   await stubSolver(page, { completedAt: '2026-01-01T00:00:00Z' })
   await page.goto(URL)
   await expect(page.locator('.sv-frame')).toHaveCSS('touch-action', 'manipulation')
+})
+
+test.describe('session sync', () => {
+  test('a broadcast state is shown, and an older one does not replace it', async ({ page }) => {
+    const server = await stubRealtime(page)
+    await page.goto(URL)
+    await expect(page.locator('.sv-grid')).toBeVisible()
+    await expect.poll(() => !!server.push).toBe(true)
+    const letters = page.locator('.sv-letter')
+    server.push({ ...session, filled_cells: { '0,1': 'ש' }, revision: 2 })
+    await expect(letters).toHaveText(['ש'])
+    server.push({ ...session, revision: 1 })
+    server.push({ ...session, filled_cells: { '0,1': 'ש', '0,2': 'מ' }, revision: 3 })
+    await expect(letters).toHaveText(['ש', 'מ'])
+    server.push({ ...session, revision: 2 })
+    await page.waitForTimeout(300)
+    await expect(letters).toHaveText(['ש', 'מ'])
+  })
+
+  test('joining the channel reads the session again', async ({ page }) => {
+    let row = session
+    await stubSolver(page, { readSession: () => [row] })
+    const server = await stubRealtime(page, { holdJoin: true })
+    await page.goto(URL)
+    await expect(page.locator('.sv-grid')).toBeVisible()
+    await expect.poll(() => !!server.join).toBe(true)
+    // Typed by someone else between the first read and the join, so no broadcast reaches this tab.
+    row = { ...session, filled_cells: { '0,1': 'ש' }, revision: 1 }
+    server.join()
+    await expect(page.locator('.sv-letter')).toHaveText(['ש'])
+  })
+
+  test('the session table is never read', async ({ page }) => {
+    const reads = []
+    page.on('request', (r) => r.url().includes('/rest/v1/solver_sessions') && reads.push(r.url()))
+    const asked = page.waitForRequest((r) => r.url().includes('/rpc/get_session') && r.method() === 'POST')
+    await page.goto(URL)
+    expect((await asked).postDataJSON()).toEqual({ p_session_id: SID })
+    await expect(page.locator('.sv-grid')).toBeVisible()
+    expect(reads).toEqual([])
+  })
 })

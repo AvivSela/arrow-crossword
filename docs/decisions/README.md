@@ -19,3 +19,4 @@ Format: Status, Context, Decision, Consequences. Keep each under a page.
 | [0011](0011-one-personal-area.md) | One personal area at `/me`; the editor stays under `/author` | accepted |
 | [0012](0012-published-board-text-editable.md) | A published board's title and description stay editable; a change is reviewed again | accepted |
 | [0013](0013-fonts-woff2-hebrew-latin.md) | Self-hosted fonts ship as `woff2`, Hebrew and Latin only | accepted |
+| [0014](0014-sessions-read-by-id.md) | A session is read by its id; sync is broadcast by the database | accepted |

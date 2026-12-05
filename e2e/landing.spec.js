@@ -18,8 +18,20 @@ test.beforeEach(async ({ page }) => {
 })
 
 // Inserts answer with the given status; reads find no session.
-const stubSessions = (page, status) =>
-  page.route('**/rest/v1/solver_sessions*', (route) => {
+const stubSessions = async (page, status) => {
+  await page.route('**/rest/v1/rpc/get_session', (route) =>
+    route.fulfill({
+      status: 200,
+      headers: {
+        'access-control-allow-origin': '*',
+        'access-control-allow-headers': '*',
+        'access-control-allow-methods': '*',
+        'content-type': 'application/json',
+      },
+      body: '[]',
+    })
+  )
+  await page.route('**/rest/v1/solver_sessions*', (route) => {
     const method = route.request().method()
     return route.fulfill({
       status: method === 'POST' ? status : 200,
@@ -32,6 +44,7 @@ const stubSessions = (page, status) =>
       body: method === 'POST' && status >= 400 ? '{"message":"stubbed failure"}' : '[]',
     })
   })
+}
 
 const root = (page) => page.locator('.lp-page')
 const html = (page) => page.locator('html')

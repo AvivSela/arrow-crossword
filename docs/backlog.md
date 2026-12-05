@@ -35,7 +35,7 @@ Future features, consolidated from the design docs. Not in build order unless no
 - `/my-sessions` via `localStorage` (session doc, Later #3)
 - Short share URLs, `/s/:sessionId` redirecting to the full URL (session doc, Later #6)
 - Session expiry: about 90 days idle, soft expiry first (session doc, Later #4)
-- Hardening: close session enumeration with a `get_session` RPC plus Realtime Broadcast (session doc, Later #5)
+- Rate limit session creation; decide whether to delete old idle sessions, whose ids could be listed before migration `0018`
 
 ## Accounts
 
