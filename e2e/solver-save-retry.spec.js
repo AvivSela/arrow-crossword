@@ -494,3 +494,131 @@ for (const lang of ['he', 'en']) {
     await expectAccessible(page)
   })
 }
+
+// Opens a session whose writes all fail, with one letter typed and the failure shown.
+const openFailing = async (page) => {
+  const server = await open(page)
+  server.fail('set_cell', { times: Infinity })
+  await type(page, 1, 'ש')
+  await expect(alert(page)).toContainText(SAVE_FAILED)
+  return server
+}
+// The background retry gets up to 15 s to land the letter.
+const savedLetter = (server) => expect.poll(() => server.row.filled_cells, { timeout: 15_000 }).toEqual({ '0,1': 'ש' })
+
+// Leaving the session and coming back inside the app, without a reload.
+/* eslint-disable no-undef -- the callback runs in the browser */
+const leave = (page) =>
+  page.evaluate(() => {
+    window.history.pushState({}, '', '/privacy')
+    window.dispatchEvent(new PopStateEvent('popstate'))
+  })
+/* eslint-enable no-undef */
+const comeBack = async (page) => {
+  await page.goBack()
+  await expect(page.locator('.sv-grid')).toBeVisible()
+}
+
+test('closing the tab with a letter that failed to save asks first, and dismissing keeps the letter', async ({
+  page,
+}) => {
+  await openFailing(page)
+  const types = []
+  page.on('dialog', (d) => {
+    types.push(d.type())
+    return d.dismiss()
+  })
+  await page.close({ runBeforeUnload: true })
+  await expect.poll(() => types, { timeout: 3000 }).toEqual(['beforeunload'])
+  expect(page.isClosed()).toBe(false)
+  await expect(letters(page)).toHaveText(['ש'])
+  await expect(alert(page)).toContainText(SAVE_FAILED)
+})
+
+test('closing the tab with nothing unsaved does not ask', async ({ page }) => {
+  const server = await open(page)
+  await type(page, 1, 'ש')
+  await expect.poll(() => server.row.filled_cells).toEqual({ '0,1': 'ש' })
+  await expect(alert(page)).toHaveCount(0)
+  let asked = false
+  page.on('dialog', (d) => {
+    asked = true
+    return d.dismiss()
+  })
+  await page.close({ runBeforeUnload: true })
+  await expect.poll(() => page.isClosed()).toBe(true)
+  expect(asked).toBe(false)
+})
+
+test('a letter pending when the player leaves is saved while away, and nothing is pending on return', async ({
+  page,
+}) => {
+  const server = await open(page)
+  server.fail('set_cell')
+  await type(page, 1, 'ש')
+  await expect(alert(page)).toContainText(RETRYING)
+  await leave(page)
+  await expect(page.locator('.sv-grid')).toHaveCount(0)
+  await savedLetter(server)
+  await comeBack(page)
+  await expect(letters(page)).toHaveText(['ש'])
+  await expect(pending(page)).toHaveCount(0)
+  await expect(alert(page)).toHaveCount(0)
+})
+
+test('back in the session while writes keep failing, the letter is shown, marked, and warned about', async ({
+  page,
+}) => {
+  const server = await openFailing(page)
+  await leave(page)
+  await expect(page.locator('.sv-grid')).toHaveCount(0)
+  await comeBack(page)
+  await expect(letters(page)).toHaveText(['ש'])
+  await expect(pending(page)).toHaveCount(1)
+  await expect(alert(page)).toContainText(SAVE_FAILED)
+  server.fail('set_cell', { times: 0 })
+  await savedLetter(server)
+  await expect(alert(page)).toHaveCount(0)
+})
+
+test('a letter erased after coming back is not written back by the writer left behind', async ({ page }) => {
+  await page.clock.install()
+  const server = await openFailing(page)
+  await leave(page)
+  await comeBack(page)
+  await type(page, 1, 'מ')
+  await page.keyboard.press('Backspace')
+  server.fail('set_cell', { times: 0 })
+  // Past the longest wait between retries, and again: a second writer would still hold the old letter.
+  await page.clock.runFor(35_000)
+  await expect(pending(page)).toHaveCount(0)
+  await page.clock.runFor(35_000)
+  expect(server.row.filled_cells).toEqual({})
+  await expect(letters(page)).toHaveCount(0)
+})
+
+test('a Check mark showing when the player leaves is cleared', async ({ page }) => {
+  const server = await open(page, { row: { filled_cells: { '0,1': 'ת' } } })
+  await cell(page, 1).click()
+  await useMenu(page, 'בדיקה', 'תא')
+  await expect.poll(() => checkedKeys(server)).toEqual(['0,1'])
+  await leave(page)
+  await expect.poll(() => checkedKeys(server), { timeout: 5000 }).toEqual([])
+})
+
+test('a tab that becomes visible again retries at once', async ({ page }) => {
+  const server = await openFailing(page)
+  const before = calls(server, 'set_cell').length
+  // eslint-disable-next-line no-undef -- the callback runs in the browser
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  // Sooner than the first 1 s backoff.
+  await expect.poll(() => calls(server, 'set_cell').length, { timeout: 700 }).toBeGreaterThan(before)
+})
+
+test('coming online after leaving still retries at once', async ({ page }) => {
+  const server = await openFailing(page)
+  await leave(page)
+  const before = calls(server, 'set_cell').length
+  await comeOnline(page)
+  await expect.poll(() => calls(server, 'set_cell').length, { timeout: 700 }).toBeGreaterThan(before)
+})
