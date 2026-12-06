@@ -111,6 +111,7 @@ const he = {
     needsPath: '(חסר מסלול)',
     selected: (p, n, count) => `נבחרה הגדרה p${p}, ${n} מתוך ${count} במשבצת`,
     cluePlaceholder: 'הגדרה…',
+    options: (n) => (n === 1 ? 'אפשרות אחת' : `${n} אפשרויות`),
     pathMissing: 'מסלול?',
     slot: '+ הגדרה',
     slotLabel: 'הוספת הגדרה שנייה למשבצת',

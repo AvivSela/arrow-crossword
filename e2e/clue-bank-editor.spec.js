@@ -365,3 +365,25 @@ test('a search that matches only clashing answers can be cleared', async ({ page
   await page.getByRole('button', { name: 'Clear search' }).click()
   await expect(page.getByRole('option', { name: /מתאימה/ })).toBeVisible()
 })
+
+const slotClue = (page) => page.locator('[data-cell="0-0"]').getByRole('button')
+
+test('an empty slot shows how many clues fit, following its crossings', async ({ page }) => {
+  await openCrossing(page)
+  await page.getByRole('button', { name: 'Done' }).click()
+  await expect(slotClue(page)).toContainText('1 option')
+  await page.getByRole('button', { name: /^Clue 1 of 1: חוצה/ }).click()
+  await page.getByPlaceholder('answer', { exact: true }).fill('א') // the crossing cell is now blank
+  await expect(slotClue(page)).toContainText('2 options')
+  await slotClue(page).click()
+  await expect(page.getByRole('option')).toHaveCount(2)
+})
+
+test('small cells show the number alone but still say what it counts', async ({ page }) => {
+  await fakeSignIn(page)
+  const wide = boardRow(pending, { cols: 12, cells: [Array(12).fill(open)] })
+  await stubSupabase(page, { ...draftStubs(pending), list: () => ({ body: wide }) })
+  await page.goto('/author/b1')
+  await expect(slotClue(page).locator('[aria-hidden="true"]').first()).toHaveText('0')
+  await expect(slotClue(page)).toHaveAccessibleName(/0 options/)
+})

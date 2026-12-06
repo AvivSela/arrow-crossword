@@ -24,7 +24,7 @@ import {
 } from '../../boardRender'
 import { validateBoard } from '../../validateBoard'
 import { toBoardRow } from '../../boardSql'
-import { checkClueInput } from '../../clueBankRules'
+import { checkClueInput, slotCounts } from '../../clueBankRules'
 import { blankCells } from './boardCells'
 import BoardTextFields from './BoardTextFields'
 import { useAuthorCopy } from './authorCopy'
@@ -131,6 +131,10 @@ export default function BoardEditor({
   const pathKeys = useMemo(
     () => new Set(board.placements.flatMap((p) => p.path.map((q) => cellKey(q.r, q.c)))),
     [board]
+  )
+  const counts = useMemo(
+    () => (bank && !readOnly ? slotCounts(bank, draft.placements) : undefined),
+    [bank, readOnly, draft.placements]
   )
   const selected = sel != null ? draft.placements[sel] : null
   const selPathOrder = useMemo(
@@ -284,6 +288,7 @@ export default function BoardEditor({
           analysis={analysis}
           renderBoard={renderBoard}
           selPathOrder={selPathOrder}
+          counts={counts}
           cluesAt={cluesAt}
           canDrop={canDrop}
           onCellClick={clickCell}

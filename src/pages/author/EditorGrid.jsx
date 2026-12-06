@@ -12,6 +12,8 @@ import { useAuthorCopy } from './authorCopy'
 // The "+ clue" slot is offered only while cells are big enough to tap it at the grid's usual 560px width.
 const GRID_WIDTH = 560
 const MIN_SLOT_CELL = 40
+// Below this an empty slot's candidate count is shown as a bare number.
+const MIN_WORDS_CELL = 56
 
 // [row, column] steps. The grid is right-to-left, so the left arrow goes to the next column.
 const STEPS = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, 1], ArrowRight: [0, -1] }
@@ -23,7 +25,29 @@ const idToIndex = (id) => Number(id.slice(1)) - 1
 // part of each name; the grid itself announces the row and column.
 const Spoken = ({ children }) => <span className="lp-sr">{children}</span>
 
-function ClueHalf({ pi, n, count, placement: p, isSel, editable, onSelect, setDragging }) {
+// What a clue half without text shows: the number of bank clues that fit an empty slot, else a placeholder.
+function NoText({ options, inWords }) {
+  const a = useAuthorCopy().grid
+  const known = options !== undefined
+  return (
+    <>
+      <Spoken>
+        {a.noText}
+        {known && !inWords && `, ${a.options(options)}`}
+      </Spoken>
+      {known && inWords ? (
+        <span>
+          <Spoken>, </Spoken>
+          {a.options(options)}
+        </span>
+      ) : (
+        <span aria-hidden="true">{known ? options : a.cluePlaceholder}</span>
+      )}
+    </>
+  )
+}
+
+function ClueHalf({ pi, n, count, placement: p, isSel, editable, onSelect, setDragging, options, inWords }) {
   const a = useAuthorCopy().grid
   const needsPath = p.path.length === 0
   const text = p.snapshot.clue
@@ -49,12 +73,7 @@ function ClueHalf({ pi, n, count, placement: p, isSel, editable, onSelect, setDr
       className={cx('au-clue', needsPath && 'au-clue--pending', isSel && 'au-clue--active', !text && 'au-clue--empty')}
     >
       <Spoken>{a.clueOf(n + 1, count)} </Spoken>
-      {text || (
-        <>
-          <Spoken>{a.noText}</Spoken>
-          <span aria-hidden="true">{a.cluePlaceholder}</span>
-        </>
-      )}
+      {text || <NoText options={options} inWords={inWords} />}
       {needsPath && (
         <>
           <Spoken> {a.needsPath}</Spoken>
@@ -69,7 +88,7 @@ function ClueHalf({ pi, n, count, placement: p, isSel, editable, onSelect, setDr
 
 // The class and contents of a cell holding one or two clues.
 function clueCell({ r, c, here, info, ctx }) {
-  const { draft, cols, readOnly, mode, sel, copy, onSelect, onAddSecondClue, setDragging } = ctx
+  const { draft, cols, readOnly, mode, sel, copy, counts, onSelect, onAddSecondClue, setDragging } = ctx
   // Pathless (pending) clues aren't in `analysis`, so only some of the cell's
   // clues may have arrow info; the rest are drawn as tinted halves without one.
   const arrows = new Map((info.type === 'clue' ? info.clues : []).map((cl) => [idToIndex(cl.placement.id), cl]))
@@ -104,6 +123,8 @@ function clueCell({ r, c, here, info, ctx }) {
             editable={editable}
             onSelect={onSelect}
             setDragging={setDragging}
+            options={counts?.get(pi)}
+            inWords={GRID_WIDTH / cols >= MIN_WORDS_CELL}
           />
         ))}
         {showSlot && (
@@ -194,6 +215,7 @@ export default function EditorGrid({
   analysis,
   renderBoard,
   selPathOrder,
+  counts,
   cluesAt,
   canDrop,
   onCellClick,
@@ -224,6 +246,7 @@ export default function EditorGrid({
     selPathOrder,
     cluesAt,
     copy,
+    counts,
     onSelect,
     onAddSecondClue,
     setDragging,

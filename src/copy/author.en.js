@@ -111,6 +111,7 @@ const en = {
     needsPath: '(needs path)',
     selected: (p, n, count) => `Clue p${p} selected, ${n} of ${count} in its cell`,
     cluePlaceholder: 'clue…',
+    options: (n) => (n === 1 ? '1 option' : `${n} options`),
     pathMissing: 'path?',
     slot: '+ clue',
     slotLabel: 'Add a second clue to this cell',

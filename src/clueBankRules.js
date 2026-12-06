@@ -2,7 +2,7 @@
 // They mirror the checks in 0005_clue_bank_owner.sql and validateBoard.js (clue-text,
 // answer-charset); the database stays the authority.
 
-import { answerLetters, FINALS, fitsPattern, normalizeAnswer } from './boardRender.js'
+import { answerLetters, FINALS, fitsPattern, gridPattern, normalizeAnswer } from './boardRender.js'
 
 export const MAX_CLUE_LENGTH = 200
 export const MAX_ANSWER_LENGTH = 30
@@ -122,6 +122,21 @@ function emptyReason(active, sized, found, listed) {
   if (!sized.length) return 'length'
   if (!found.length) return 'query'
   return listed.length ? null : 'clash'
+}
+
+// A drawn path still waiting for a clue: not linked, and nothing typed in it.
+const isEmptySlot = ({ path, clueId, snapshot }) =>
+  path.length > 0 && clueId == null && !snapshot.clue.trim() && !snapshot.answer.trim()
+
+// For each empty slot, by placement index: how many entries the picker lists for it.
+export function slotCounts(bank, placements) {
+  return new Map(
+    placements.flatMap((p, i) => {
+      if (!isEmptySlot(p)) return []
+      const pattern = gridPattern(placements, i)
+      return [[i, offerClues(bank, { length: p.path.length, query: '', pattern }).total]]
+    })
+  )
 }
 
 // The option an arrow key moves to, wrapping at the ends; from none, Down takes the first and Up the last.
