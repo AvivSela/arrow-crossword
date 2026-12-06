@@ -5,8 +5,12 @@ export default function SolvedOverlay({ t, onViewGrid, onPlayAgain, playingAgain
   const s = t.solver
   const firstRef = useRef(null)
 
+  // On opening only: the page re-renders while it is open, and the player may have moved on.
   useEffect(() => {
     firstRef.current?.focus()
+  }, [])
+
+  useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onViewGrid()
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)

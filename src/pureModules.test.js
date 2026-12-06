@@ -13,7 +13,7 @@ import {
 import en from './copy/author.en.js'
 import he from './copy/author.he.js'
 import { sectionFor } from './sectionColor.js'
-import { isBoardLimit, watchWrite } from './supabaseErrors.js'
+import { isBoardLimit, isPermanentWrite, watchWrite } from './supabaseErrors.js'
 import { cx } from './cx.js'
 
 describe('checkClue', () => {
@@ -154,4 +154,41 @@ describe('watchWrite', () => {
 
 describe('cx', () => {
   it('joins truthy values only', () => expect(cx('a', false, null, undefined, '', 'b')).toBe('a b'))
+})
+
+describe('isPermanentWrite', () => {
+  const reply = (status, code) => ({ status, error: { code, message: 'boom' } })
+
+  it.each([
+    [400, 'P0001'],
+    [403, '42501'],
+    [409, '23505'],
+    [413, '54000'],
+    [422, 'PGRST000'],
+  ])('is permanent for status %i with code %s', (status, code) => {
+    expect(isPermanentWrite(reply(status, code))).toBe(true)
+  })
+
+  it.each([
+    ['a rejected promise', { error: new TypeError('Failed to fetch') }],
+    ['status 0: offline or timed out', reply(0, '')],
+    ['2xx with an unparsable body', reply(200, undefined)],
+    ['401: expired token', reply(401, 'PGRST301')],
+    ['404: function missing during a deploy', reply(404, 'PGRST202')],
+    ['408', reply(408, 'X')],
+    ['429', reply(429, 'X')],
+    ['500', reply(500, 'P0001')],
+    ['502', reply(502, 'X')],
+    ['503', reply(503, 'PGRST001')],
+    ['504', reply(504, 'PGRST003')],
+    ['another 4xx with a code', reply(406, 'PGRST116')],
+    ['400 without a code', reply(400, undefined)],
+    ['403 with an empty code', reply(403, '')],
+    ['409 without a code', reply(409, undefined)],
+    ['413 without a code: a proxy page', reply(413, undefined)],
+    ['422 without a code', reply(422, undefined)],
+    ['a rejected status without an error', { status: 400, error: null }],
+  ])('is transient for %s', (_row, result) => {
+    expect(isPermanentWrite(result)).toBe(false)
+  })
 })

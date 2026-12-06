@@ -1,0 +1,196 @@
+// Checks `stubSessionServer` itself: the solver specs are only as good as how it mirrors the database.
+import { test, expect } from '@playwright/test'
+import { SUPABASE_URL } from './env.js'
+import { SID, session, stubSessionServer } from './helpers/solver.js'
+
+const URL = `/b/b1/s/${SID}`
+
+// One solver RPC sent from the page, as the app's origin would; status 0 is a network failure or an abort.
+const rpc = (page, name, args = {}, { timeout = 5000, id = SID } = {}) =>
+  page.evaluate(
+    async ([url, body, ms]) => {
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(body),
+          signal: AbortSignal.timeout(ms),
+        })
+        return { status: res.status, body: await res.json() }
+      } catch {
+        return { status: 0 }
+      }
+    },
+    [`${SUPABASE_URL}/rest/v1/rpc/${name}`, { p_session_id: id, ...args }, timeout]
+  )
+
+const setCell = (page, key, letter, options) => rpc(page, 'set_cell', { p_key: key, p_letter: letter }, options)
+const setPencil = (page, key, letter) => rpc(page, 'set_pencil_cell', { p_key: key, p_letter: letter })
+const check = (page, wrong, scope) => rpc(page, 'set_checked_cells', { p_keys: wrong, p_scope: scope })
+
+const setCellCalls = (server) => server.calls.filter((c) => c.rpc === 'set_cell')
+
+async function open(page, options) {
+  const server = await stubSessionServer(page, options)
+  await page.goto(URL)
+  await expect(page.locator('.sv-grid')).toBeVisible()
+  await expect.poll(() => !!server.realtime.push).toBe(true)
+  return server
+}
+
+test('the app saves into the stubbed row, and a friend change reaches it by broadcast', async ({ page }) => {
+  const server = await open(page)
+  await page.locator('.sv-grid > div').nth(1).click()
+  await page.keyboard.type('ש')
+  await expect.poll(() => server.row.filled_cells).toEqual({ '0,1': 'ש' })
+  expect(server.row.revision).toBe(1)
+
+  server.friend({ rpc: 'set_cell', args: { p_key: '0,2', p_letter: 'מ' } })
+  await expect(page.locator('.sv-letter')).toHaveText(['ש', 'מ'])
+  expect(server.row.revision).toBe(2)
+})
+
+test('a Check that finds a right letter, which the app announces over the socket, is served', async ({ page }) => {
+  const server = await open(page)
+  await page.locator('.sv-grid > div').nth(1).click()
+  await page.keyboard.type('ש')
+  await page.locator('.sv-grid > div').nth(1).click()
+  await page.getByRole('button', { name: 'בדיקה', exact: true }).click()
+  await page.getByRole('group', { name: 'בדיקה' }).getByRole('button').first().click()
+  await expect.poll(() => server.calls.at(-1).rpc).toBe('set_checked_cells')
+  server.friend({ rpc: 'set_cell', args: { p_key: '0,2', p_letter: 'מ' } })
+  await expect(page.locator('.sv-letter')).toHaveText(['ש', 'מ'])
+})
+
+test('the writes change the row as the SQL does', async ({ page }) => {
+  const server = await open(page, { row: { pencil_cells: { '0,1': 'א' }, checked_cells: { '0,1': true } } })
+
+  // A pen write drops the cell's pencil letter and mark; an empty one erases.
+  expect(await setCell(page, '0,1', 'ש')).toEqual({ status: 200, body: null })
+  expect(server.row).toMatchObject({ filled_cells: { '0,1': 'ש' }, pencil_cells: {}, checked_cells: {} })
+  await setCell(page, '0,1', '')
+  expect(server.row).toMatchObject({ filled_cells: {}, revision: 2 })
+
+  // A pencil write over a pen letter is ignored: success, no new revision.
+  await setCell(page, '0,1', 'ש')
+  expect(await setPencil(page, '0,1', 'ב')).toEqual({ status: 200, body: null })
+  expect(server.row).toMatchObject({ pencil_cells: {}, revision: 3 })
+  await setPencil(page, '0,2', 'ב')
+  await setPencil(page, '0,3', 'ג')
+  await setPencil(page, '0,3', '')
+  expect(server.row).toMatchObject({ pencil_cells: { '0,2': 'ב' }, revision: 6 })
+
+  // A check replaces the marks within its scope only.
+  await check(page, ['0,1', '0,3'], ['0,1', '0,3'])
+  await check(page, ['0,2'], ['0,1', '0,2'])
+  expect(server.row.checked_cells).toEqual({ '0,2': true, '0,3': true })
+
+  await rpc(page, 'mark_completed')
+  const done = server.row
+  expect(done.completed_at).not.toBeNull()
+  // A completed session ignores every write.
+  await setCell(page, '0,1', '')
+  await setPencil(page, '0,3', 'ג')
+  await check(page, [], ['0,2', '0,3'])
+  await rpc(page, 'mark_completed')
+  expect(server.row).toEqual(done)
+  expect((await rpc(page, 'get_session')).body).toEqual([done])
+})
+
+test('bad input is rejected, and another session id touches nothing', async ({ page }) => {
+  const server = await open(page)
+  const rejected = { status: 400, body: { code: 'P0001' } }
+  expect(await setCell(page, 'x', 'ש')).toMatchObject(rejected)
+  expect(await setCell(page, '0,1', 'שמ')).toMatchObject(rejected)
+  expect(await setPencil(page, '0,1000', 'ש')).toMatchObject(rejected)
+  expect(await check(page, ['x'], ['0,1'])).toMatchObject(rejected)
+  const other = { id: '22222222-2222-4222-8222-222222222222' }
+  expect((await setCell(page, '0,1', 'ש', other)).status).toBe(200)
+  expect((await rpc(page, 'get_session', {}, other)).body).toEqual([])
+  expect(server.row).toEqual(session)
+})
+
+test('only applied writes are broadcast', async ({ page }) => {
+  const server = await open(page, { row: { filled_cells: { '0,1': 'ש' } } })
+  const sent = []
+  const push = server.realtime.push
+  server.realtime.push = (payload) => {
+    sent.push(payload)
+    push(payload)
+  }
+  await setPencil(page, '0,1', 'ב')
+  await setCell(page, '0,2', 'מ')
+  expect(sent).toEqual([
+    {
+      filled_cells: { '0,1': 'ש', '0,2': 'מ' },
+      pencil_cells: {},
+      checked_cells: {},
+      completed_at: null,
+      revision: 1,
+    },
+  ])
+  await expect(page.locator('.sv-letter')).toHaveText(['ש', 'מ'])
+})
+
+test('fail answers an error for the given number of calls, with or without applying the write', async ({ page }) => {
+  const server = await open(page)
+
+  server.fail('set_cell', { times: 2 })
+  expect(await setCell(page, '0,1', 'ש')).toMatchObject({ status: 500, body: { code: 'P0001' } })
+  expect((await setCell(page, '0,1', 'ש')).status).toBe(500)
+  expect(server.row).toEqual(session)
+  expect((await setCell(page, '0,1', 'ש')).status).toBe(200)
+
+  // A lost response: the write lands, the caller sees a network failure.
+  server.fail('set_cell', { status: 0, applied: true })
+  expect(await setCell(page, '0,2', 'מ')).toEqual({ status: 0 })
+  expect(server.row.filled_cells).toEqual({ '0,1': 'ש', '0,2': 'מ' })
+
+  server.fail('get_session', { status: 400, code: '42703', times: Infinity })
+  expect(await rpc(page, 'get_session')).toMatchObject({ status: 400, body: { code: '42703' } })
+  expect((await rpc(page, 'get_session')).status).toBe(400)
+  server.fail('get_session', { times: 0 })
+  expect((await rpc(page, 'get_session')).status).toBe(200)
+
+  expect(setCellCalls(server).map((c) => c.args.p_key)).toEqual(['0,1', '0,1', '0,1', '0,2'])
+})
+
+test('a held write is applied only on release, even if its caller gave up', async ({ page }) => {
+  const server = await open(page)
+  const asked = () => setCellCalls(server).length
+
+  server.hold('set_cell', { times: 1 })
+  expect(await setCell(page, '0,1', 'ש', { timeout: 300 })).toEqual({ status: 0 })
+  // Only one call was to be held: the next goes through.
+  expect((await setCell(page, '0,2', 'מ')).status).toBe(200)
+  expect(server.row.filled_cells).toEqual({ '0,2': 'מ' })
+  server.release('set_cell')
+  await expect.poll(() => server.row.filled_cells).toEqual({ '0,1': 'ש', '0,2': 'מ' })
+
+  server.hold('set_cell')
+  // Neither solves the board, or the app would stamp it and add a revision.
+  const held = [setCell(page, '0,3', 'ג'), setCell(page, '0,3', 'ת')]
+  await expect.poll(asked).toBe(4)
+  expect(server.row.revision).toBe(2)
+  server.release('set_cell')
+  expect((await Promise.all(held)).map((r) => r.status)).toEqual([200, 200])
+  expect(server.row.revision).toBe(4)
+  expect((await setCell(page, '0,1', '')).status).toBe(200)
+})
+
+test('drop closes the socket; the app rejoins and reads what it missed', async ({ page }) => {
+  const server = await open(page, { holdJoin: true })
+  // The first join's read must be over before the drop, or it could be what brings the friend's letter.
+  const sent = page.waitForRequest((r) => r.url().endsWith('/rpc/get_session') && r.method() === 'POST')
+  server.realtime.join()
+  await (await (await sent).response()).finished()
+
+  server.drop()
+  expect(server.realtime.push).toBeNull()
+  server.friend({ rpc: 'set_cell', args: { p_key: '0,1', p_letter: 'ש' } })
+
+  await expect.poll(() => !!server.realtime.push, { timeout: 15_000 }).toBe(true)
+  await expect(page.locator('.sv-letter')).toHaveCount(0)
+  server.realtime.join()
+  await expect(page.locator('.sv-letter')).toHaveText(['ש'])
+})

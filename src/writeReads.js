@@ -1,0 +1,85 @@
+// @ts-check
+// What a retry round's read does to the solver's write queue, and whether one is wanted.
+
+import { applyWrite, put, pairOf, shows } from './solverState.js'
+
+/** @typedef {import('./solverState.js').State} State */
+/** @typedef {import('./writeSettle.js').Letter} Letter */
+/** @typedef {import('./writeSettle.js').Queue} Queue */
+/** @typedef {import('./writeSettle.js').Notice} Notice */
+
+/** @template {{ held: boolean }} T @param {Record<string, T>} map @returns {Record<string, T>} */
+const judgeHeld = (map) =>
+  Object.fromEntries(Object.entries(map).map(([k, v]) => [k, v.held ? { ...v, judging: true } : v]))
+
+// Call as a retry round's read starts: only what had already failed by then may be judged by it, and the writes
+// saved from now on are noted.
+/** @param {Queue} queue @returns {Queue} */
+export const beginRead = (queue) => ({
+  ...queue,
+  saved: [],
+  letters: judgeHeld(queue.letters),
+  checks: judgeHeld(queue.checks),
+  stale: queue.stale && 'judging',
+})
+
+// A read that failed has no state to put the saved writes back on.
+/** @param {Queue} queue @returns {Queue} */
+export const abandonRead = (queue) => ({ ...queue, saved: undefined })
+
+// A read's state may predate the writes saved while it was out: they go back on top.
+/** @param {Queue} queue @param {State} state */
+export const replay = (queue, state) => (queue.saved ?? []).reduce((s, write) => applyWrite(s, write), state)
+
+const wanted = (/** @type {Letter} */ intent) => `${intent.pen ?? ''}/${intent.pencil ?? ''}`
+
+// What a read says about a failed letter: it landed, it may be sent, or someone else changed the cell.
+/** @param {Letter} intent @param {State} state @param {string} key */
+function verdict(intent, state, key) {
+  const found = pairOf(state, key)
+  if (shows(state, key, wanted(intent), intent.pen !== undefined)) return 'done'
+  // Our letter under a mark is sent again, to remove the mark.
+  return found === wanted(intent) || found === intent.base || intent.seen.includes(found) ? 'send' : 'conflict'
+}
+
+/** @param {Queue} queue @param {State} state @returns {{ queue: Queue, notices: Notice[] }} */
+function finish(queue, state) {
+  const dropped = Object.entries(queue.letters).some(([k, intent]) => wanted(intent) !== pairOf(state, k))
+  const cleared = { ...queue, letters: {}, checks: {}, saved: undefined, stale: undefined }
+  return { queue: cleared, notices: dropped ? ['finished'] : [] }
+}
+
+// Settles a retry round with the state it read: releases, confirms or drops what `beginRead` tagged.
+/** @param {Queue} queue @param {State} state @returns {{ queue: Queue, notices: Notice[] }} */
+export function reconcile(queue, state) {
+  if (state.completed_at) return finish(queue, state)
+  let { letters, checks } = queue
+  let conflict = false
+  for (const [key, intent] of Object.entries(letters)) {
+    if (!intent.judging) continue
+    const found = verdict(intent, state, key)
+    conflict ||= found === 'conflict'
+    letters = put(letters, key, found === 'send' ? { ...intent, held: false, judging: false } : undefined)
+  }
+  for (const [key, check] of Object.entries(checks)) {
+    if (check.judging) checks = put(checks, key, { mark: check.mark, held: false })
+  }
+  // A read due since before this one started has now been made.
+  const stale = queue.stale === 'judging' ? undefined : queue.stale
+  return { queue: { ...queue, letters, checks, saved: undefined, stale }, notices: conflict ? ['overwritten'] : [] }
+}
+
+// The shown state may not be what the server holds: only a read can tell.
+/** @param {Queue} queue */
+export const needsRead = (queue) => queue.stale !== undefined
+
+/** @param {Queue} queue */
+export const needsRetry = (queue) =>
+  needsRead(queue) || [...Object.values(queue.letters), ...Object.values(queue.checks)].some((i) => i.held)
+
+// True when a broadcast suggests a retry round should run now. It never drops anything itself.
+/** @param {Queue} queue @param {State} state */
+export function disagrees(queue, state) {
+  if (state.completed_at) return needsRetry(queue)
+  return Object.entries(queue.letters).some(([k, i]) => i.held && verdict(i, state, k) === 'conflict')
+}
