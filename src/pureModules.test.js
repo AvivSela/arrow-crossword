@@ -91,6 +91,25 @@ describe('filterClues / pairKey', () => {
   it('matches clue case-insensitively', () => expect(filterClues(rows, ' sUn ')).toEqual([rows[0]]))
   it('matches answer', () => expect(filterClues(rows, 'ירח')).toEqual([rows[1]]))
   it('returns nothing for no match', () => expect(filterClues(rows, 'zzz')).toEqual([]))
+
+  const found = (row, query) => filterClues([{ clue: '', answer: '', ...row }], query).length === 1
+
+  it('ignores niqqud on either side', () => {
+    expect(found({ clue: 'שָׁלוֹם' }, 'שלום')).toBe(true)
+    expect(found({ clue: 'שלום' }, 'שָׁלוֹם')).toBe(true)
+  })
+  it('matches a presentation form', () => expect(found({ clue: '\uFB2A' }, 'ש')).toBe(true))
+  it.each(['ךכ', 'םמ', 'ןנ', 'ףפ', 'ץצ'])('treats the pair %s as one letter', ([final, regular]) => {
+    expect(found({ answer: `א${final}` }, `א${regular}`)).toBe(true)
+    expect(found({ answer: `א${regular}` }, `א${final}`)).toBe(true)
+  })
+  it('matches a final letter typed mid-word', () => expect(found({ clue: 'מכתב' }, 'מך')).toBe(true))
+  it.each(['אבג', 'אב ג', 'א ב ג'])('ignores answer spaces for %s', (q) =>
+    expect(found({ answer: 'אב ג' }, q)).toBe(true)
+  )
+  it('keeps spaces significant in clues', () => expect(found({ clue: 'אב ג' }, 'אבג')).toBe(false))
+  it('treats a maqaf as a space', () => expect(found({ clue: 'בית\u05BEספר' }, 'בית ספר')).toBe(true))
+  it('returns the rows themselves for a marks-only query', () => expect(filterClues(rows, '\u05B8')).toBe(rows))
   it('pairKey distinguishes pairs', () => {
     expect(pairKey(rows[0])).not.toBe(pairKey(rows[1]))
     expect(pairKey({ clue: 'a', answer: 'bc' })).not.toBe(pairKey({ clue: 'ab', answer: 'c' }))

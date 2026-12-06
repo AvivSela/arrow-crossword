@@ -2,7 +2,7 @@
 // They mirror the checks in 0005_clue_bank_owner.sql and validateBoard.js (clue-text,
 // answer-charset); the database stays the authority.
 
-import { answerLetters, normalizeAnswer } from './boardRender.js'
+import { answerLetters, FINALS, normalizeAnswer } from './boardRender.js'
 
 export const MAX_CLUE_LENGTH = 200
 export const MAX_ANSWER_LENGTH = 30
@@ -44,11 +44,31 @@ export function checkClueInput({ clue, answer }) {
   return { clue: c.value, answer: a.value }
 }
 
-// Rows whose clue or answer contains the query (case-insensitive, surrounding space ignored).
+// Niqqud and cantillation marks (the maqaf, U+05BE, is punctuation and is not among them).
+const HEBREW_MARKS = /[֑-ׇֽֿׁׂׅׄ]/g
+
+// Search form of a text: no marks, final letters as regular ones, lowercase, single spaces.
+function normalizeSearch(text) {
+  return text
+    .normalize('NFKD')
+    .replace(HEBREW_MARKS, '')
+    .replace(/־/g, ' ')
+    .replace(/[ךםןףץ]/g, (ch) => FINALS[ch])
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+const withoutSpaces = (text) => text.replace(/ /g, '')
+
+// Rows whose clue or answer contains the query, compared in search form; spaces in answers don't count.
 export function filterClues(rows, query) {
-  const q = query.trim().toLowerCase()
+  const q = normalizeSearch(query)
   if (!q) return rows
-  return rows.filter((r) => r.clue.toLowerCase().includes(q) || r.answer.toLowerCase().includes(q))
+  const letters = withoutSpaces(q)
+  return rows.filter(
+    (r) => normalizeSearch(r.clue).includes(q) || withoutSpaces(normalizeSearch(r.answer)).includes(letters)
+  )
 }
 
 export const pairKey = ({ clue, answer }) => `${clue}\u0000${answer}`
