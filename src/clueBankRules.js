@@ -2,7 +2,7 @@
 // They mirror the checks in 0005_clue_bank_owner.sql and validateBoard.js (clue-text,
 // answer-charset); the database stays the authority.
 
-import { answerLetters, FINALS, normalizeAnswer } from './boardRender.js'
+import { answerLetters, FINALS, fitsPattern, normalizeAnswer } from './boardRender.js'
 
 export const MAX_CLUE_LENGTH = 200
 export const MAX_ANSWER_LENGTH = 30
@@ -71,14 +71,57 @@ export function filterClues(rows, query) {
   )
 }
 
+// When each clue was last used on another board: the newest `updated_at` of a board holding it.
+export function lastUsedById(boards, currentId) {
+  const last = new Map()
+  for (const board of boards) {
+    if (board.id === currentId) continue
+    for (const { clueId } of board.placements ?? []) {
+      if (clueId != null && !(last.get(clueId) >= board.updated_at)) last.set(clueId, board.updated_at)
+    }
+  }
+  return last
+}
+
+// ISO timestamps, newest first; a missing one sorts last.
+const newestFirst = (a = '', b = '') => (a < b ? 1 : a > b ? -1 : 0)
+
 // What the picker lists: unarchived entries that fit a path of `length` cells (0, no path yet: any length)
-// and match the query, at most `limit` of them. `empty` says which of those left nothing.
-export function offerClues(bank, { length, query, limit = 50 }) {
+// and match the query, at most `limit` of them. Entries that clash with the grid's crossing letters
+// (`pattern`) are only counted, unless `showClashes`, and then come last. Otherwise the order is: not yet
+// on this board, then used most recently elsewhere, then newest. `empty` says what left nothing.
+export function offerClues(
+  bank,
+  { length, query, pattern = [], usedHere = new Set(), lastUsed = new Map(), showClashes = false, limit = 50 }
+) {
   const active = bank.filter((c) => !c.archived_at)
-  const fitting = length ? active.filter((c) => answerLetters(c.answer).length === length) : active
-  const found = filterClues(fitting, query)
-  const empty = !active.length ? 'bank' : !fitting.length ? 'length' : !found.length ? 'query' : null
-  return { shown: found.slice(0, limit), total: found.length, empty }
+  const sized = length ? active.filter((c) => answerLetters(c.answer).length === length) : active
+  const found = filterClues(sized, query).map((entry) => ({
+    entry,
+    fits: fitsPattern(answerLetters(entry.answer), pattern),
+    used: usedHere.has(entry.id),
+  }))
+  found.sort(
+    (a, b) =>
+      a.used - b.used ||
+      newestFirst(lastUsed.get(a.entry.id), lastUsed.get(b.entry.id)) ||
+      newestFirst(a.entry.created_at, b.entry.created_at)
+  )
+  const clashing = found.filter((o) => !o.fits)
+  const listed = [...found.filter((o) => o.fits), ...(showClashes ? clashing : [])]
+  return {
+    shown: listed.slice(0, limit),
+    total: listed.length,
+    clashes: clashing.length,
+    empty: emptyReason(active, sized, found, listed),
+  }
+}
+
+function emptyReason(active, sized, found, listed) {
+  if (!active.length) return 'bank'
+  if (!sized.length) return 'length'
+  if (!found.length) return 'query'
+  return listed.length ? null : 'clash'
 }
 
 // The option an arrow key moves to, wrapping at the ends; from none, Down takes the first and Up the last.

@@ -11,6 +11,7 @@ import { supabase } from '../../supabaseClient'
 import { useAuth } from '../../auth/useAuth'
 import { fromRow, toRow } from '../../boardDrafts'
 import { findOrCreateClue, listAllForResolution } from '../../clueBank'
+import { lastUsedById } from '../../clueBankRules'
 import { validateBoard } from '../../validateBoard'
 import { boardToSql, toBoardRow } from '../../boardSql'
 import { LoadError, Loading, NotFound } from '../Message'
@@ -165,6 +166,24 @@ function Editor({ row, initialBank, onReload }) {
   // The whole bank (archived too) resolves clueIds; `bank` grows as clues are committed here.
   const [bank, setBank] = useState(initialBank)
   const serverDraft = useMemo(() => fromRow(row, new Map(initialBank.map((c) => [c.id, c]))), [row, initialBank])
+
+  // For ranking the picker only, so the editor doesn't wait for it and a failure is ignored. The owner
+  // filter matters: row-level security also lets this user read other people's published boards.
+  const [lastUsed, setLastUsed] = useState()
+  useEffect(() => {
+    if (readOnly) return
+    let active = true
+    supabase
+      .from('boards')
+      .select('id, placements, updated_at')
+      .eq('owner_id', user.id)
+      .then(({ data }) => {
+        if (active && Array.isArray(data)) setLastUsed(lastUsedById(data, id))
+      })
+    return () => {
+      active = false
+    }
+  }, [readOnly, user.id, id])
 
   // A local copy with unsaved edits that differs from the server's is offered, not applied.
   const [restorable, setRestorable] = useState(() => {
@@ -408,6 +427,7 @@ function Editor({ row, initialBank, onReload }) {
       readOnly={readOnly}
       textFields={canFork ? <PublishedTextForm row={row} onSaved={onReload} /> : undefined}
       bank={bank}
+      lastUsed={lastUsed}
       onCommitClue={commitClue}
       requireClueId={!readOnly}
       notice={

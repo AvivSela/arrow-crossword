@@ -4,15 +4,16 @@
 import { useEffect, useId, useState } from 'react'
 import { nextActive, offerClues } from '../../clueBankRules'
 
-export function useBankCombobox({ bank, length, onPick }) {
+export function useBankCombobox({ bank, length, pattern, usedHere, lastUsed, onPick }) {
   const listId = useId()
   const [query, setQuery] = useState('')
   const [activeId, setActiveId] = useState(null)
   const [dismissed, setDismissed] = useState(false)
   const [focused, setFocused] = useState(null) // which input has focus
-  const offer = offerClues(bank, { length, query })
+  const [showClashes, setShowClashes] = useState(false)
+  const offer = offerClues(bank, { length, query, pattern, usedHere, lastUsed, showClashes })
   const expanded = !dismissed && !offer.empty
-  const active = expanded ? (offer.shown.find((c) => c.id === activeId) ?? null) : null
+  const active = expanded ? (offer.shown.find((o) => o.entry.id === activeId)?.entry ?? null) : null
   const optionId = (id) => `${listId}-${id}`
   const activeOption = active ? optionId(active.id) : undefined
 
@@ -35,7 +36,7 @@ export function useBankCombobox({ bank, length, onPick }) {
     if (e.nativeEvent.isComposing) return true
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       setDismissed(false)
-      const ids = offer.shown.map((c) => c.id)
+      const ids = offer.shown.map((o) => o.entry.id)
       setActiveId(nextActive(ids, active?.id ?? null, e.key))
     } else if (e.key === 'Enter' && active) {
       pick(active)
@@ -56,5 +57,21 @@ export function useBankCombobox({ bank, length, onPick }) {
     onFocus: () => setFocused(name),
   })
 
-  return { ...offer, listId, optionId, query, expanded, active, type, pick, onKeyDown, inputProps }
+  const toggleClashes = () => setShowClashes((v) => !v)
+
+  return {
+    ...offer,
+    pattern,
+    showClashes,
+    toggleClashes,
+    listId,
+    optionId,
+    query,
+    expanded,
+    active,
+    type,
+    pick,
+    onKeyDown,
+    inputProps,
+  }
 }

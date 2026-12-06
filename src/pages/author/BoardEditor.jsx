@@ -9,10 +9,19 @@
 // Optional clue bank props (the server-backed draft page passes them, /author/local does not):
 // `bank` (rows { id, clue, answer, archived_at }) enables the picker, `onCommitClue({ clue, answer })`
 // (async, resolves { data: row } or { error }) saves a typed pair to the bank, and `requireClueId`
-// makes an uncommitted placement a validation error. Without them it edits plain snapshots.
+// makes an uncommitted placement a validation error. `lastUsed` (clue id -> timestamp) ranks the picker.
+// Without them it edits plain snapshots.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { analyzeBoard, cellKey, getCellInfo, isAdjacent, MAX_CLUES_PER_CELL, MAX_SIZE } from '../../boardRender'
+import {
+  analyzeBoard,
+  cellKey,
+  getCellInfo,
+  gridPattern,
+  isAdjacent,
+  MAX_CLUES_PER_CELL,
+  MAX_SIZE,
+} from '../../boardRender'
 import { validateBoard } from '../../validateBoard'
 import { toBoardRow } from '../../boardSql'
 import { checkClueInput } from '../../clueBankRules'
@@ -34,6 +43,7 @@ export default function BoardEditor({
   onChange,
   readOnly = false,
   bank,
+  lastUsed,
   onCommitClue,
   requireClueId = false,
   notice,
@@ -318,6 +328,9 @@ export default function BoardEditor({
             readOnly={readOnly}
             inputRef={clueInput}
             bank={bank}
+            lastUsed={lastUsed}
+            pattern={gridPattern(draft.placements, sel)}
+            usedHere={new Set(draft.placements.flatMap((p, i) => (i !== sel && p.clueId != null ? [p.clueId] : [])))}
             onCommitClue={onCommitClue}
             committing={committing}
             commitError={commitError}
