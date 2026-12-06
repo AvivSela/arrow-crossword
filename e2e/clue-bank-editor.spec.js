@@ -314,4 +314,14 @@ test('answers that clash with a crossing letter are hidden until asked for', asy
   await page.getByRole('button', { name: 'Show them' }).click()
   await expect(clashing).toContainText("doesn't fit")
   await expect(page.getByRole('option').last()).toContainText('מתנגשת')
+  // The second letter of each answer sits on the crossing.
+  await expect(page.getByRole('option', { name: /מתאימה/ }).locator('mark')).toHaveText('ב')
+  await expect(clashing.locator('mark.au-cross--clash')).toHaveText('מ')
+})
+
+test('an entry used elsewhere on the board is badged', async ({ page }) => {
+  await openCrossing(page)
+  await expect(page.getByRole('option', { name: /מתאימה/ })).not.toContainText('used')
+  await page.getByRole('button', { name: 'Clear path' }).click() // no path: every length is offered
+  await expect(page.getByRole('option', { name: /חוצה/ })).toContainText('used')
 })

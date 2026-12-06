@@ -74,12 +74,16 @@ export function filterClues(rows, query) {
 // What the picker lists: unarchived entries that fit a path of `length` cells (0, no path yet: any length)
 // and match the query, at most `limit` of them. Entries that clash with the grid's crossing letters
 // (`pattern`) are only counted, unless `showClashes`, and then come last. `empty` says what left nothing.
-export function offerClues(bank, { length, query, pattern = [], showClashes = false, limit = 50 }) {
+export function offerClues(
+  bank,
+  { length, query, pattern = [], usedHere = new Set(), showClashes = false, limit = 50 }
+) {
   const active = bank.filter((c) => !c.archived_at)
   const sized = length ? active.filter((c) => answerLetters(c.answer).length === length) : active
   const found = filterClues(sized, query).map((entry) => ({
     entry,
     fits: fitsPattern(answerLetters(entry.answer), pattern),
+    used: usedHere.has(entry.id),
   }))
   const clashing = found.filter((o) => !o.fits)
   const listed = [...found.filter((o) => o.fits), ...(showClashes ? clashing : [])]

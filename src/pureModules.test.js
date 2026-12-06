@@ -110,11 +110,15 @@ describe('offerClues', () => {
   })
   it('lists clashing entries last when asked, before the cap', () => {
     expect(offer({ pattern, showClashes: true }).shown).toEqual([
-      { entry: spaced, fits: true },
-      { entry: sun, fits: false },
+      { entry: spaced, fits: true, used: false },
+      { entry: sun, fits: false, used: false },
     ])
     expect(entries({ pattern, showClashes: true, limit: 1 })).toEqual([spaced])
   })
+  it('flags the entries already on the board', () =>
+    expect(offerClues([{ ...sun, id: 's' }], { length: 3, query: '', usedHere: new Set(['s']) }).shown[0].used).toBe(
+      true
+    ))
   it('says every match clashes', () => expect(offer({ pattern: ['ת', null, null] }).empty).toBe('clash'))
   it('says the bank is empty when only archived entries exist', () =>
     expect(offerClues([old], { length: 3, query: '' }).empty).toBe('bank'))

@@ -4,14 +4,14 @@
 import { useEffect, useId, useState } from 'react'
 import { nextActive, offerClues } from '../../clueBankRules'
 
-export function useBankCombobox({ bank, length, pattern, onPick }) {
+export function useBankCombobox({ bank, length, pattern, usedHere, onPick }) {
   const listId = useId()
   const [query, setQuery] = useState('')
   const [activeId, setActiveId] = useState(null)
   const [dismissed, setDismissed] = useState(false)
   const [focused, setFocused] = useState(null) // which input has focus
   const [showClashes, setShowClashes] = useState(false)
-  const offer = offerClues(bank, { length, query, pattern, showClashes })
+  const offer = offerClues(bank, { length, query, pattern, usedHere, showClashes })
   const expanded = !dismissed && !offer.empty
   const active = expanded ? (offer.shown.find((o) => o.entry.id === activeId)?.entry ?? null) : null
   const optionId = (id) => `${listId}-${id}`
@@ -61,6 +61,7 @@ export function useBankCombobox({ bank, length, pattern, onPick }) {
 
   return {
     ...offer,
+    pattern,
     showClashes,
     toggleClashes,
     listId,

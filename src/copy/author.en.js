@@ -134,6 +134,7 @@ const en = {
     noMatch: 'No clues match.',
     writeNew: 'Write a new clue',
     clearSearch: 'Clear search',
+    used: 'used',
     clash: "doesn't fit",
     clashCount: (n) => (n === 1 ? "1 clue doesn't fit the crossings" : `${n} clues don't fit the crossings`),
     showClashes: 'Show them',

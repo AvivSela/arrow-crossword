@@ -1,8 +1,25 @@
 // The author's bank clues that fit the selected path (any length before one is drawn), with a search box.
 
+import { fitsPattern } from '../../boardRender'
 import { cx } from '../../cx'
 import { useAuthorCopy } from './authorCopy'
 import { BTN_GHOST } from './ui'
+
+// The answer with the letters that fall on a crossing marked; one that disagrees is struck through.
+function Answer({ answer, pattern }) {
+  let cell = 0
+  const letters = [...answer].map((ch, i) => {
+    if (ch === ' ') return ch
+    const slot = pattern[cell++]
+    if (!slot) return ch
+    return (
+      <mark key={i} className={cx('au-cross', !fitsPattern([ch], [slot]) && 'au-cross--clash')}>
+        {ch}
+      </mark>
+    )
+  })
+  return <bdi className="au-option__answer">{letters}</bdi>
+}
 
 export default function BankPicker({ combobox, length, onWriteNew }) {
   const a = useAuthorCopy().form
@@ -54,7 +71,7 @@ export default function BankPicker({ combobox, length, onWriteNew }) {
         onMouseDown={(e) => e.preventDefault()}
         className="au-options"
       >
-        {shown.map(({ entry: c, fits }) => (
+        {shown.map(({ entry: c, fits, used }) => (
           <div
             key={c.id}
             id={optionId(c.id)}
@@ -68,7 +85,8 @@ export default function BankPicker({ combobox, length, onWriteNew }) {
             className={cx('au-option', !fits && 'au-option--clash')}
           >
             <bdi className="au-option__clue">{c.clue}</bdi>
-            <bdi className="au-option__answer">{c.answer}</bdi>
+            <Answer answer={c.answer} pattern={combobox.pattern} />
+            {used && <span className="au-option__badge">{a.used}</span>}
             {!fits && <span className="au-option__badge">{a.clash}</span>}
           </div>
         ))}

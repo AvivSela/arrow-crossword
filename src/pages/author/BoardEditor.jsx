@@ -327,6 +327,7 @@ export default function BoardEditor({
             inputRef={clueInput}
             bank={bank}
             pattern={gridPattern(draft.placements, sel)}
+            usedHere={new Set(draft.placements.flatMap((p, i) => (i !== sel && p.clueId != null ? [p.clueId] : [])))}
             onCommitClue={onCommitClue}
             committing={committing}
             commitError={commitError}
