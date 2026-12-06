@@ -25,3 +25,4 @@ Format: Status, Context, Decision, Consequences. Keep each under a page. File na
 | [0017](0017-solver-zoom-levels.md) | Solver zoom is three discrete levels, laid out by CSS | accepted |
 | [0018](0018-optional-accounts-private-likes.md) | Accounts only add memory; likes are private; sessions carry no user | accepted |
 | [0019](0019-solver-writes-queued-in-the-tab.md) | Solver writes are queued and retried in the tab; the screen shows saved state plus pending writes | accepted |
+| [0020](0020-clue-picker-combobox.md) | The clue picker is an always-visible combobox list | accepted |
