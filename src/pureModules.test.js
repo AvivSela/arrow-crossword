@@ -7,6 +7,7 @@ import {
   checkClueInput,
   filterClues,
   offerClues,
+  nextActive,
   pairKey,
   MAX_CLUE_LENGTH,
   MAX_ANSWER_LENGTH,
@@ -100,6 +101,19 @@ describe('offerClues', () => {
     expect(offerClues([old], { length: 3, query: '' }).empty).toBe('bank'))
   it('says nothing fits the length', () => expect(offer({ length: 7, query: 'כוכב' }).empty).toBe('length'))
   it('says nothing matches the query', () => expect(offer({ query: 'zzz' }).empty).toBe('query'))
+})
+
+describe('nextActive', () => {
+  const ids = ['a', 'b', 'c']
+  it.each([
+    [null, 'ArrowDown', 'a'],
+    [null, 'ArrowUp', 'c'],
+    ['a', 'ArrowDown', 'b'],
+    ['c', 'ArrowDown', 'a'],
+    ['a', 'ArrowUp', 'c'],
+    ['gone', 'ArrowDown', 'a'],
+  ])('from %s, %s goes to %s', (from, key, to) => expect(nextActive(ids, from, key)).toBe(to))
+  it('has nowhere to go in an empty list', () => expect(nextActive([], null, 'ArrowDown')).toBeNull())
 })
 
 describe('filterClues / pairKey', () => {

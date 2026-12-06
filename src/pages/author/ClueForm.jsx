@@ -1,10 +1,12 @@
 // The form for the selected placement: clue/answer text, bank status and picker, and path actions.
-// Stateless: the editor owns the draft, the selection and the bank-commit state.
+// The editor owns the draft, the selection and the bank-commit state; only the picker's combobox state
+// lives here (the editor keys this form by selection, which resets it).
 
 import { answerLetters, MAX_CLUES_PER_CELL } from '../../boardRender'
 import { cx } from '../../cx'
 import { useAuthorCopy } from './authorCopy'
 import BankPicker from './BankPicker'
+import { useBankCombobox } from './useBankCombobox'
 import Msg from './Msg'
 import { BTN_GHOST } from './ui'
 
@@ -18,8 +20,6 @@ export default function ClueForm({
   onCommitClue,
   committing,
   commitError,
-  pickQuery,
-  onPickQueryChange,
   onEdit,
   onCommit,
   onPick,
@@ -31,18 +31,28 @@ export default function ClueForm({
   const { form: a, clues } = useAuthorCopy()
   const letterCount = answerLetters(selected.snapshot.answer).length
   const linked = selected.clueId != null
+  const length = selected.path.length
+  const combobox = useBankCombobox({ bank: bank ?? [], length, onPick })
+  const picking = Boolean(bank && onCommitClue && !readOnly)
   const textField = (field, ref) => (
     <label className="au-field">
       {clues[field]}
       <input
+        {...(picking && combobox.inputProps(field))}
         ref={ref}
         value={selected.snapshot[field]}
         dir="rtl"
         lang="he"
         placeholder={a[field]}
-        onChange={(e) => onEdit(field, e.target.value)}
+        onChange={(e) => {
+          onEdit(field, e.target.value)
+          combobox.type(e.target.value)
+        }}
         onBlur={onCommit}
-        onKeyDown={(e) => e.key === 'Enter' && onCommit()}
+        onKeyDown={(e) => {
+          if (picking && combobox.onKeyDown(e)) return
+          if (e.key === 'Enter') onCommit()
+        }}
         className="au-input au-input--board"
       />
     </label>
@@ -76,16 +86,7 @@ export default function ClueForm({
               <Msg m={commitError} />
             </span>
           )}
-          {!readOnly && (
-            <BankPicker
-              bank={bank}
-              selected={selected}
-              query={pickQuery}
-              onQueryChange={onPickQueryChange}
-              onPick={onPick}
-              onWriteNew={() => inputRef.current.focus()}
-            />
-          )}
+          {picking && <BankPicker combobox={combobox} length={length} onWriteNew={() => inputRef.current.focus()} />}
         </>
       )}
       <div className="au-bar">

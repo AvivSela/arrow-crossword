@@ -81,4 +81,12 @@ export function offerClues(bank, { length, query, limit = 50 }) {
   return { shown: found.slice(0, limit), total: found.length, empty }
 }
 
+// The option an arrow key moves to, wrapping at the ends; from none, Down takes the first and Up the last.
+export function nextActive(ids, activeId, key) {
+  const step = key === 'ArrowDown' ? 1 : -1
+  const at = ids.indexOf(activeId)
+  const next = at === -1 ? (step === 1 ? 0 : ids.length - 1) : (at + step + ids.length) % ids.length
+  return ids[next] ?? null
+}
+
 export const pairKey = ({ clue, answer }) => `${clue}\u0000${answer}`

@@ -281,6 +281,7 @@
   color: var(--ink-soft);
 }
 .au-option {
+  flex-shrink: 0;
   width: 100%;
   min-height: 44px;
   padding: 6px 10px;
@@ -295,6 +296,14 @@
 }
 .au-option:hover {
   background: var(--sunshine);
+}
+.au-option[aria-selected='true'] {
+  background: var(--sunshine);
+  outline: 3px solid var(--ink);
+  outline-offset: -3px;
+}
+.lp-page .au-options[hidden] {
+  display: none;
 }
 .lp-page .au-issues {
   margin-top: 4px;
