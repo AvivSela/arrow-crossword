@@ -60,7 +60,6 @@ for (const lang of ['he', 'en']) {
       await expect(page.locator('.au-grid')).toHaveCSS('direction', 'rtl')
       await expect(page.getByRole('status').first()).toHaveText(text('נשמר', 'Saved'))
       await page.getByRole('button', { name: new RegExp(text('^הגדרה 1 מתוך 1', '^Clue 1 of 1')) }).click()
-      await page.getByText(text('בחירה מההגדרות שלי', 'Pick from my clues')).click()
       await expectAccessible(page)
 
       const publish = page.getByRole('button', { name: text('פרסום', 'Publish'), exact: true })

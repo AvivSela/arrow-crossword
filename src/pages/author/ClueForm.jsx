@@ -2,54 +2,11 @@
 // Stateless: the editor owns the draft, the selection and the bank-commit state.
 
 import { answerLetters, MAX_CLUES_PER_CELL } from '../../boardRender'
-import { filterClues } from '../../clueBankRules'
 import { cx } from '../../cx'
 import { useAuthorCopy } from './authorCopy'
+import BankPicker from './BankPicker'
 import Msg from './Msg'
 import { BTN_GHOST } from './ui'
-
-function BankPicker({ bank, selected, query, onQueryChange, onPick }) {
-  const a = useAuthorCopy().form
-  const len = selected.path.length
-  const offered =
-    len === 0
-      ? []
-      : filterClues(
-          bank.filter((c) => !c.archived_at && answerLetters(c.answer).length === len),
-          query
-        )
-  return (
-    <details>
-      <summary className="au-summary">{a.pick}</summary>
-      <div className="au-picker">
-        <input
-          type="search"
-          aria-label={a.search}
-          placeholder={a.searchHint}
-          dir="rtl"
-          value={query}
-          onChange={(e) => onQueryChange(e.target.value)}
-          className="au-input"
-        />
-        {len === 0 ? (
-          <span className="au-hint">{a.needPath}</span>
-        ) : offered.length === 0 ? (
-          <span className="au-hint">{a.noneOfLength(len)}</span>
-        ) : (
-          <ul className="au-options">
-            {offered.map((c) => (
-              <li key={c.id}>
-                <button type="button" onClick={() => onPick(c)} dir="rtl" lang="he" className="au-option">
-                  {c.clue} · {c.answer}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </details>
-  )
-}
 
 export default function ClueForm({
   selected,
@@ -119,13 +76,15 @@ export default function ClueForm({
               <Msg m={commitError} />
             </span>
           )}
-          <BankPicker
-            bank={bank}
-            selected={selected}
-            query={pickQuery}
-            onQueryChange={onPickQueryChange}
-            onPick={onPick}
-          />
+          {!readOnly && (
+            <BankPicker
+              bank={bank}
+              selected={selected}
+              query={pickQuery}
+              onQueryChange={onPickQueryChange}
+              onPick={onPick}
+            />
+          )}
         </>
       )}
       <div className="au-bar">

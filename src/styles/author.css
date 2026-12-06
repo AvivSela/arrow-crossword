@@ -255,11 +255,6 @@
 .au-state--bad {
   color: var(--tomato-deep);
 }
-.au-summary {
-  padding: 10px 0;
-  font-weight: 700;
-  cursor: pointer;
-}
 .au-picker {
   display: flex;
   flex-direction: column;
@@ -272,6 +267,18 @@
   max-height: 220px;
   padding: 4px;
   overflow-y: auto;
+}
+.au-picker__title {
+  font-weight: 700;
+}
+.au-option__clue,
+.au-option__answer {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.au-option__answer {
+  font-size: 15px;
+  color: var(--ink-soft);
 }
 .au-option {
   width: 100%;
