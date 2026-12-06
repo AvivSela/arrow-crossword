@@ -275,3 +275,43 @@ test('Escape closes the list without erasing the text; typing reopens it', async
   await input.fill('כוכב')
   await expect(page.getByRole('option')).toHaveCount(1)
 })
+
+// A 3-cell answer along row 0 whose middle cell is also on a second answer, "אב", coming up from row 1.
+const crossing = [
+  { clueCellPos: { r: 0, c: 0 }, path },
+  {
+    clueCellPos: { r: 1, c: 1 },
+    path: [
+      { r: 1, c: 2 },
+      { r: 0, c: 2 },
+    ],
+    clueId: 'x1',
+  },
+]
+const crossingBank = [
+  bankRow({ id: 'x1', clue: 'חוצה', answer: 'אב', length: 2 }),
+  bankRow({ id: 'f1', clue: 'מתאימה', answer: 'גבד', length: 3 }),
+  bankRow({ id: 'f2', clue: 'מתנגשת', answer: 'שמש', length: 3 }),
+]
+
+async function openCrossing(page) {
+  await fakeSignIn(page)
+  const row = boardRow(crossing, { rows: 2, cells: [Array(4).fill(open), Array(4).fill(open)] })
+  await stubSupabase(page, { ...draftStubs(crossing, { bank: crossingBank }), list: () => ({ body: row }) })
+  await page.goto('/author/b1')
+  await page
+    .getByRole('button', { name: /^Clue 1 of 1/ })
+    .first()
+    .click()
+}
+
+test('answers that clash with a crossing letter are hidden until asked for', async ({ page }) => {
+  await openCrossing(page)
+  const clashing = page.getByRole('option', { name: /מתנגשת/ })
+  await expect(page.getByRole('option', { name: /מתאימה/ })).toBeVisible()
+  await expect(clashing).toHaveCount(0)
+  await expect(page.getByText("1 clue doesn't fit the crossings")).toBeVisible()
+  await page.getByRole('button', { name: 'Show them' }).click()
+  await expect(clashing).toContainText("doesn't fit")
+  await expect(page.getByRole('option').last()).toContainText('מתנגשת')
+})

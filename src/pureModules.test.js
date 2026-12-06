@@ -92,11 +92,30 @@ describe('offerClues', () => {
   const bank = [sun, spaced, long, old]
   const offer = (over) => offerClues(bank, { length: 3, query: '', ...over })
 
-  it('offers unarchived entries by letter count, ignoring spaces', () =>
-    expect(offer()).toEqual({ shown: [sun, spaced], total: 2, empty: null }))
-  it('offers every length without a path', () => expect(offer({ length: 0 }).shown).toEqual([sun, spaced, long]))
-  it('caps the rows but counts them all', () =>
-    expect(offer({ limit: 1 })).toEqual({ shown: [sun], total: 2, empty: null }))
+  const entries = (over) => offer(over).shown.map((o) => o.entry)
+  const pattern = [null, 'ב', null]
+
+  it('offers unarchived entries by letter count, ignoring spaces', () => {
+    expect(entries()).toEqual([sun, spaced])
+    expect(offer()).toMatchObject({ total: 2, clashes: 0, empty: null })
+  })
+  it('offers every length without a path', () => expect(entries({ length: 0 })).toEqual([sun, spaced, long]))
+  it('caps the rows but counts them all', () => {
+    expect(entries({ limit: 1 })).toEqual([sun])
+    expect(offer({ limit: 1 }).total).toBe(2)
+  })
+  it('hides and counts the entries that clash with the crossings', () => {
+    expect(entries({ pattern })).toEqual([spaced])
+    expect(offer({ pattern })).toMatchObject({ total: 1, clashes: 1 })
+  })
+  it('lists clashing entries last when asked, before the cap', () => {
+    expect(offer({ pattern, showClashes: true }).shown).toEqual([
+      { entry: spaced, fits: true },
+      { entry: sun, fits: false },
+    ])
+    expect(entries({ pattern, showClashes: true, limit: 1 })).toEqual([spaced])
+  })
+  it('says every match clashes', () => expect(offer({ pattern: ['ת', null, null] }).empty).toBe('clash'))
   it('says the bank is empty when only archived entries exist', () =>
     expect(offerClues([old], { length: 3, query: '' }).empty).toBe('bank'))
   it('says nothing fits the length', () => expect(offer({ length: 7, query: 'כוכב' }).empty).toBe('length'))

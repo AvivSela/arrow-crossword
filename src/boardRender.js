@@ -181,6 +181,30 @@ export function normalizeLetter(ch) {
   return l >= 'א' && l <= 'ת' ? l : null
 }
 
+// One slot per cell of placements[index]'s path: the letter another answer puts there, else null.
+// Walks the placements directly, so it also works on a board analyzeBoard rejects.
+/** @param {import('./types.js').Placement[]} placements @param {number} index @returns {(string | null)[]} */
+export function gridPattern(placements, index) {
+  /** @type {Map<string, string>} */
+  const letters = new Map()
+  placements.forEach((p, i) => {
+    if (i === index) return
+    const answer = answerLetters(p.snapshot.answer)
+    p.path.forEach((cell, j) => {
+      const letter = normalizeLetter(answer[j] ?? '')
+      const key = cellKey(cell.r, cell.c)
+      if (letter && !letters.has(key)) letters.set(key, letter)
+    })
+  })
+  return placements[index].path.map((cell) => letters.get(cellKey(cell.r, cell.c)) ?? null)
+}
+
+// Whether an answer's letters agree with every filled slot of a grid pattern.
+/** @param {string[]} letters @param {(string | null)[]} pattern */
+export function fitsPattern(letters, pattern) {
+  return pattern.every((slot, i) => slot == null || normalizeLetter(letters[i] ?? '') === slot)
+}
+
 // The letter a cell should hold, or null for a cell on no path. Crossing words
 // agree (see validateBoard), so the first one is enough.
 /** @param {import('./types.js').Analysis} analysis @param {string} key @returns {string | null} */

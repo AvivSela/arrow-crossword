@@ -7,12 +7,42 @@ import {
   direction,
   displayArrow,
   expectedLetter,
+  fitsPattern,
   getCellInfo,
+  gridPattern,
   isAdjacent,
   isSolved,
   layoutClues,
   normalizeLetter,
 } from './boardRender'
+
+describe('gridPattern', () => {
+  const at = (answer, ...path) => ({ clueCellPos: { r: 9, c: 9 }, snapshot: { clue: '', answer }, path })
+  const p = (r, c) => ({ r, c })
+  const across = at('', p(0, 0), p(0, 1), p(0, 2))
+
+  it('is all empty without a crossing', () =>
+    expect(gridPattern([across, at('אב', p(2, 0), p(2, 1))], 0)).toEqual([null, null, null]))
+  it('takes the crossing letter from the middle of another answer', () =>
+    expect(gridPattern([across, at('אבג', p(1, 1), p(0, 1), p(2, 1))], 0)).toEqual([null, 'ב', null]))
+  it('ignores the placement’s own letters', () =>
+    expect(gridPattern([at('אבג', ...across.path)], 0)).toEqual([null, null, null]))
+  it('counts letters, not spaces, and gives finals as regular letters', () =>
+    expect(gridPattern([across, at('א ם', p(1, 0), p(0, 0))], 0)).toEqual(['מ', null, null]))
+  it('skips non-Hebrew and missing letters', () =>
+    expect(gridPattern([across, at('a', p(0, 0), p(0, 1))], 0)).toEqual([null, null, null]))
+  it('takes the first of two answers that disagree', () =>
+    expect(gridPattern([across, at('א', p(0, 0)), at('ב', p(0, 0))], 0)).toEqual(['א', null, null]))
+})
+
+describe('fitsPattern', () => {
+  it('accepts anything against an empty pattern', () => expect(fitsPattern([...'אב'], [])).toBe(true))
+  it('matches a final letter against its regular form', () => expect(fitsPattern([...'אם'], [null, 'מ'])).toBe(true))
+  it('rejects a different or missing letter', () => {
+    expect(fitsPattern([...'אב'], ['ב', null])).toBe(false)
+    expect(fitsPattern([...'א'], [null, 'ב'])).toBe(false)
+  })
+})
 
 const open = { role: 'open' }
 const block = { role: 'block' }

@@ -294,6 +294,16 @@
   border: var(--lp-border);
   cursor: pointer;
 }
+.au-option--clash {
+  border-style: dashed;
+}
+.au-option__badge {
+  display: inline-block;
+  margin-inline-end: 6px;
+  padding: 0 6px;
+  font: 600 13px var(--font-ui);
+  border: 1px solid var(--ink);
+}
 .au-option:hover {
   background: var(--sunshine);
 }

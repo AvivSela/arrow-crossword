@@ -12,7 +12,15 @@
 // makes an uncommitted placement a validation error. Without them it edits plain snapshots.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { analyzeBoard, cellKey, getCellInfo, isAdjacent, MAX_CLUES_PER_CELL, MAX_SIZE } from '../../boardRender'
+import {
+  analyzeBoard,
+  cellKey,
+  getCellInfo,
+  gridPattern,
+  isAdjacent,
+  MAX_CLUES_PER_CELL,
+  MAX_SIZE,
+} from '../../boardRender'
 import { validateBoard } from '../../validateBoard'
 import { toBoardRow } from '../../boardSql'
 import { checkClueInput } from '../../clueBankRules'
@@ -318,6 +326,7 @@ export default function BoardEditor({
             readOnly={readOnly}
             inputRef={clueInput}
             bank={bank}
+            pattern={gridPattern(draft.placements, sel)}
             onCommitClue={onCommitClue}
             committing={committing}
             commitError={commitError}

@@ -2,7 +2,7 @@
 // They mirror the checks in 0005_clue_bank_owner.sql and validateBoard.js (clue-text,
 // answer-charset); the database stays the authority.
 
-import { answerLetters, FINALS, normalizeAnswer } from './boardRender.js'
+import { answerLetters, FINALS, fitsPattern, normalizeAnswer } from './boardRender.js'
 
 export const MAX_CLUE_LENGTH = 200
 export const MAX_ANSWER_LENGTH = 30
@@ -72,13 +72,30 @@ export function filterClues(rows, query) {
 }
 
 // What the picker lists: unarchived entries that fit a path of `length` cells (0, no path yet: any length)
-// and match the query, at most `limit` of them. `empty` says which of those left nothing.
-export function offerClues(bank, { length, query, limit = 50 }) {
+// and match the query, at most `limit` of them. Entries that clash with the grid's crossing letters
+// (`pattern`) are only counted, unless `showClashes`, and then come last. `empty` says what left nothing.
+export function offerClues(bank, { length, query, pattern = [], showClashes = false, limit = 50 }) {
   const active = bank.filter((c) => !c.archived_at)
-  const fitting = length ? active.filter((c) => answerLetters(c.answer).length === length) : active
-  const found = filterClues(fitting, query)
-  const empty = !active.length ? 'bank' : !fitting.length ? 'length' : !found.length ? 'query' : null
-  return { shown: found.slice(0, limit), total: found.length, empty }
+  const sized = length ? active.filter((c) => answerLetters(c.answer).length === length) : active
+  const found = filterClues(sized, query).map((entry) => ({
+    entry,
+    fits: fitsPattern(answerLetters(entry.answer), pattern),
+  }))
+  const clashing = found.filter((o) => !o.fits)
+  const listed = [...found.filter((o) => o.fits), ...(showClashes ? clashing : [])]
+  return {
+    shown: listed.slice(0, limit),
+    total: listed.length,
+    clashes: clashing.length,
+    empty: emptyReason(active, sized, found, listed),
+  }
+}
+
+function emptyReason(active, sized, found, listed) {
+  if (!active.length) return 'bank'
+  if (!sized.length) return 'length'
+  if (!found.length) return 'query'
+  return listed.length ? null : 'clash'
 }
 
 // The option an arrow key moves to, wrapping at the ends; from none, Down takes the first and Up the last.
