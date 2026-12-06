@@ -64,6 +64,10 @@ export function enqueueLetter(queue, confirmed, key, letter, asPencil = false) {
 /** @param {Queue} queue @param {string[]} keys */
 export const checkableKeys = (queue, keys) => keys.filter((k) => !queue.letters[k]?.failed)
 
+// The cells with a letter not yet saved (queued, in flight or failed): friends may not see it yet.
+/** @param {Queue} queue @param {string[]} keys */
+export const unsavedKeys = (queue, keys) => keys.filter((k) => queue.letters[k])
+
 // Marks the `wrong` cells of `scope` and clears the rest; an empty `wrong` is a clear.
 /** @param {Queue} queue @param {State} confirmed @param {string[]} scope @param {string[]} wrong @returns {Queue} */
 export function enqueueCheck(queue, confirmed, scope, wrong) {

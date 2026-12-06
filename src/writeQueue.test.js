@@ -6,6 +6,7 @@ import {
   applyWrite,
   beginRead,
   checkableKeys,
+  unsavedKeys,
   disagrees,
   emptyQueue,
   failedKeys,
@@ -235,6 +236,13 @@ describe('check failures', () => {
     expect(checkableKeys(s.queue, [A, B, C])).toEqual([B, C])
     s.check([A, B], [A, B])
     expect(Object.keys(s.queue.checks)).toEqual([B])
+  })
+  it('lists the cells with a letter not yet saved, sent or not', () => {
+    const s = session()
+    s.pen(A, 'א')
+    s.pen(B, 'ב')
+    s.send()
+    expect(unsavedKeys(s.queue, [A, B, C])).toEqual([A, B])
   })
   it('still takes a clear for a cell whose letter failed', () => {
     const s = session()

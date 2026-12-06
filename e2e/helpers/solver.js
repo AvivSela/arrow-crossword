@@ -36,10 +36,11 @@ export const session = {
 
 // Stands in for the realtime server: accepts every join, and `push(state)` broadcasts a session state as the
 // database does. With `holdJoin`, the session channel is joined only on `join()`. `drop()` closes the socket, so
-// the client reconnects and joins again; until then `push` and `join` are null.
+// the client reconnects and joins again; until then `push` and `join` are null. `frames` holds the client's own
+// binary broadcasts (the Check flash) as text.
 export async function stubRealtime(page, { holdJoin = false } = {}) {
   const topic = `realtime:session-${SID}`
-  const server = { push: null, join: null, drop: null }
+  const server = { push: null, join: null, drop: null, frames: [] }
   await page.routeWebSocket(/realtime/, (ws) => {
     server.drop = () => {
       server.push = server.join = null
@@ -50,7 +51,7 @@ export async function stubRealtime(page, { holdJoin = false } = {}) {
     const ok = (join, ref, to) => send(join, ref, to, 'phx_reply', { status: 'ok', response: {} })
     ws.onMessage((raw) => {
       // The client's own broadcasts (the Check flash) are binary frames; nothing here answers them.
-      if (typeof raw !== 'string') return
+      if (typeof raw !== 'string') return void server.frames.push(raw.toString())
       const [join, ref, to, event] = JSON.parse(raw)
       if (event === 'heartbeat') return ok(null, ref, 'phoenix')
       if (event !== 'phx_join') return

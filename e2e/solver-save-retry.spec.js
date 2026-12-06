@@ -327,6 +327,7 @@ test('no solved dialog while another change is unsaved, even once the last lette
 })
 
 test('a Check that could not be shared says so until the notice is closed', async ({ page }) => {
+  await page.clock.install()
   const server = await open(page, { row: { filled_cells: { '0,1': 'ת' } } })
   server.fail('set_checked_cells')
   await cell(page, 1).click()
@@ -348,4 +349,95 @@ test('closing a notice with the keyboard puts focus back in the grid', async ({ 
   await dismiss(page).press('Enter')
   await expect(alert(page)).toHaveCount(0)
   await expect(page.locator('.sv-input')).toBeFocused()
+})
+
+const wrong = (page) => page.locator('.is-wrong')
+const right = (page) => page.locator('.is-right')
+const checkedKeys = (server) => Object.keys(server.row.checked_cells)
+
+test('a Check mark that could not be shared is taken back, and the notice outlasts the mark timer', async ({
+  page,
+}) => {
+  await page.clock.install()
+  const server = await open(page, { row: { filled_cells: { '0,1': 'ת' } } })
+  server.fail('set_checked_cells')
+  await cell(page, 1).click()
+  await useMenu(page, 'בדיקה', 'תא')
+  await expect(alert(page)).toContainText(CHECK_FAILED)
+  // Far sooner than the 3 s that clear a mark: it was never shared, so it goes at once.
+  await expect(wrong(page)).toHaveCount(0, { timeout: 1000 })
+  // Let the page's clock run past the 3 s mark timer.
+  await page.clock.runFor(3500)
+  await expect(alert(page)).toContainText(CHECK_FAILED)
+  // The mark may have landed with its reply lost: a clear went out, and the row has none.
+  expect(checkedKeys(server)).toEqual([])
+})
+
+test('a mark whose clear failed is cleared again, and does not come back', async ({ page }) => {
+  const server = await open(page, { row: { filled_cells: { '0,1': 'ת' } } })
+  await cell(page, 1).click()
+  await useMenu(page, 'בדיקה', 'תא')
+  await expect(wrong(page)).toHaveCount(1)
+  await expect.poll(() => checkedKeys(server)).toEqual(['0,1'])
+  server.fail('set_checked_cells')
+  // The auto-clear after 3 s fails once; the mark stays on the server for now.
+  await expect(wrong(page)).toHaveCount(0, { timeout: 5000 })
+  // The clear that failed is sent again until it lands, however the retries are spaced.
+  await expect.poll(() => checkedKeys(server), { timeout: 15_000 }).toEqual([])
+  await expect(wrong(page)).toHaveCount(0)
+})
+
+test('Check leaves out a letter that failed to save: no mark, no flash, not broadcast', async ({ page }) => {
+  const server = await open(page, { row: { filled_cells: { '0,1': 'ש' } } })
+  server.fail('set_cell', { times: Infinity })
+  await type(page, 2, 'ת')
+  await type(page, 3, 'ש')
+  await expect(alert(page)).toContainText(RETRYING)
+  await cell(page, 1).click()
+  await useMenu(page, 'בדיקה', 'מילה')
+  await expect(right(page)).toHaveCount(1)
+  await expect(wrong(page)).toHaveCount(0)
+  await expect.poll(() => calls(server, 'set_checked_cells').length).toBe(1)
+  expect(calls(server, 'set_checked_cells')[0].args.p_scope).toEqual(['0,1'])
+  await expect.poll(() => server.realtime.frames.length).toBe(1)
+  expect(server.realtime.frames[0]).toContain('0,1')
+  expect(server.realtime.frames[0]).not.toContain('0,3')
+})
+
+test('a mark waits for the letter it judges and then lands', async ({ page }) => {
+  const server = await open(page)
+  server.hold('set_cell')
+  await type(page, 2, 'ת')
+  await expect.poll(() => calls(server, 'set_cell').length).toBe(1)
+  await cell(page, 2).click()
+  await useMenu(page, 'בדיקה', 'תא')
+  // A later letter is sent as soon as it is typed, so once it is out the writer has had its turn with the mark.
+  await type(page, 3, 'ש')
+  await expect.poll(() => calls(server, 'set_cell').length).toBe(2)
+  expect(calls(server, 'set_checked_cells')).toEqual([])
+  server.release('set_cell')
+  await expect.poll(() => checkedKeys(server)).toEqual(['0,2'])
+})
+
+test('Check does not flash a correct letter that is still being saved', async ({ page }) => {
+  const server = await open(page, { row: { filled_cells: { '0,1': 'ש' } } })
+  server.hold('set_cell')
+  await type(page, 2, 'מ')
+  await expect.poll(() => calls(server, 'set_cell').length).toBe(1)
+  await cell(page, 1).click()
+  await useMenu(page, 'בדיקה', 'מילה')
+  await expect.poll(() => server.realtime.frames.length).toBe(1)
+  expect(server.realtime.frames[0]).toContain('0,1')
+  expect(server.realtime.frames[0]).not.toContain('0,2')
+  await expect(right(page)).toHaveCount(1)
+})
+
+test("an old mark in a friend's broadcast does not land on a new unsaved letter", async ({ page }) => {
+  const server = await open(page, { row: { filled_cells: { '0,2': 'ת' }, checked_cells: { '0,2': true } } })
+  server.fail('set_cell', { times: Infinity })
+  await type(page, 2, 'מ')
+  await expect(alert(page)).toContainText(RETRYING)
+  server.friend({ rpc: 'set_cell', args: { p_key: '0,3', p_letter: 'ג' } })
+  await expect(letters(page).filter({ hasText: 'ג' })).toBeVisible()
+  await expect(wrong(page)).toHaveCount(0)
 })

@@ -181,6 +181,8 @@ export function createSessionWriter(options) {
     },
     /** @param {string[]} keys */
     checkable: (keys) => q.checkableKeys(queue, keys),
+    /** @param {string[]} keys */
+    unsaved: (keys) => q.unsavedKeys(queue, keys),
     kick,
     /** @param {Notice} notice */
     dismiss(notice) {

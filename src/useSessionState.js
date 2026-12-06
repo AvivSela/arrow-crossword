@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from './supabaseClient'
-import { watchWrite } from './supabaseErrors'
 import { analyzeBoard, expectedLetter, isSolved } from './boardRender'
 import { readSession, useSessionWriter } from './useSessionWriter'
 
@@ -12,8 +11,7 @@ function flashRight(setFlash, timer, keys) {
 }
 
 // Loads the board and session row and keeps them in sync over Realtime Broadcast. Letters and the completion
-// stamp are written by the session writer, which queues and retries them; check marks (set_checked_cells) are
-// still written from here.
+// stamp are written by the session writer, which queues and retries them; so are the check marks (set_checked_cells).
 // `status` is 'loading' | 'ready' | 'no-board' | 'no-session' | 'error'.
 export function useSessionState(boardId, sessionId) {
   const [board, setBoard] = useState(null)
@@ -22,7 +20,7 @@ export function useSessionState(boardId, sessionId) {
   const { writer, snapshot } = useSessionWriter(sessionId)
   const { filled_cells: filled, pencil_cells: pencil } = snapshot.cells
   // Cells a player checked and found wrong, shared across the session; cleared by typing over them.
-  const [checked, setChecked] = useState({})
+  const { checked_cells: checked } = snapshot.cells
   // Cells a Check just found correct; a momentary flash, broadcast to the session but never stored.
   const [flash, setFlash] = useState({})
   const flashTimer = useRef(null)
@@ -31,22 +29,14 @@ export function useSessionState(boardId, sessionId) {
   const wrongTimer = useRef(null)
   const pendingWrong = useRef(new Set())
   const [status, setStatus] = useState('loading')
-  // Set when a Check mark or its clear could not be written; stays until the player closes the notice.
-  const [checkFailed, setCheckFailed] = useState(false)
-  // The newest check marks shown; a slower read or an older message must not replace them.
-  const revision = useRef(0)
 
   useEffect(() => {
     let cancelled = false
-    revision.current = 0
 
     // Shows a session state, from a read or from the database's broadcast.
     const applyState = (state) => {
       if (cancelled) return
       writer.receive(state)
-      if (state.revision < revision.current) return
-      revision.current = state.revision
-      setChecked(state.checked_cells ?? {})
     }
 
     Promise.all([
@@ -106,21 +96,13 @@ export function useSessionState(boardId, sessionId) {
   // Only once the server holds every letter, so all clients agree.
   const solved = !!board && snapshot.solved
 
-  // A check write, sent once: a failure is only reported.
-  // watchWrite awaits the lazy rpc() builder, which sends nothing until then'd.
-  const writeChecks = (args) =>
-    watchWrite('set_checked_cells', supabase.rpc('set_checked_cells', { p_session_id: sessionId, ...args }), () =>
-      setCheckFailed(true)
-    )
-
   // Drops the marks this client still owes a clear for (also run on unmount so none are left behind).
   const clearWrong = () => {
     clearTimeout(wrongTimer.current)
     const keys = [...pendingWrong.current]
     pendingWrong.current.clear()
     if (!keys.length) return
-    setChecked((prev) => Object.fromEntries(Object.entries(prev).filter(([k]) => !keys.includes(k))))
-    writeChecks({ p_keys: [], p_scope: keys })
+    writer.check(keys, [])
   }
   const clearWrongRef = useRef(clearWrong)
   useEffect(() => {
@@ -136,31 +118,24 @@ export function useSessionState(boardId, sessionId) {
 
   const writeCell = (key, letter, asPencil = false) => {
     if (solved) return
-    // A pen write (or clear) also removes the cell's mark, as set_cell does server-side.
-    if (!asPencil) setChecked(({ [key]: _c, ...rest }) => rest)
     writer.writeLetter(key, letter, asPencil)
   }
 
-  // Marks the pen letters in `keys` that differ from the answer; empty cells and
-  // pencil letters are skipped. Re-checking replaces the marks within the scope.
-  const checkKeys = (keys) => {
+  // Marks the pen letters in `all` that differ from the answer; empty cells and pencil letters are skipped.
+  // Letters that failed to save are skipped too: friends can't see them. Re-checking replaces the marks in scope.
+  const checkKeys = (all) => {
+    const keys = writer.checkable(all)
     const wrong = keys.filter((k) => filled[k] && filled[k] !== expectedLetter(analysis, k))
-    setChecked((prev) => {
-      const next = { ...prev }
-      keys.forEach((k) => delete next[k])
-      wrong.forEach((k) => {
-        next[k] = true
-      })
-      return next
-    })
-    const right = keys.filter((k) => filled[k] && filled[k] === expectedLetter(analysis, k))
+    // A correct letter still on its way to the server is not flashed: friends would see an empty cell.
+    const unsaved = writer.unsaved(keys)
+    const right = keys.filter((k) => filled[k] && filled[k] === expectedLetter(analysis, k) && !unsaved.includes(k))
     flashRight(setFlash, flashTimer, right)
     if (right.length) channelRef.current?.send({ type: 'broadcast', event: 'flash', payload: { keys: right } })
     keys.forEach((k) => pendingWrong.current.delete(k))
     wrong.forEach((k) => pendingWrong.current.add(k))
     clearTimeout(wrongTimer.current)
     if (pendingWrong.current.size) wrongTimer.current = setTimeout(clearWrong, 3000)
-    writeChecks({ p_keys: wrong, p_scope: keys })
+    writer.check(keys, wrong)
   }
 
   const revealKeys = (keys) => {
@@ -168,14 +143,6 @@ export function useSessionState(boardId, sessionId) {
       const letter = expectedLetter(analysis, k)
       if (letter && filled[k] !== letter) writeCell(k, letter)
     })
-  }
-
-  // Each kind once, whether the writer or a check raised it.
-  const notices =
-    checkFailed && !snapshot.notices.includes('checkFailed') ? [...snapshot.notices, 'checkFailed'] : snapshot.notices
-  const dismissNotice = (notice) => {
-    if (notice === 'checkFailed') setCheckFailed(false)
-    writer.dismiss(notice)
   }
 
   return {
@@ -189,8 +156,8 @@ export function useSessionState(boardId, sessionId) {
     flash,
     solved,
     warning: snapshot.warning,
-    notices,
-    dismissNotice,
+    notices: snapshot.notices,
+    dismissNotice: writer.dismiss,
     writeCell,
     checkKeys,
     revealKeys,

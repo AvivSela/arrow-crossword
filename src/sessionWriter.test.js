@@ -445,6 +445,11 @@ describe('check marks', () => {
     await s.ok('set_checked_cells')
     expect(s.view()).toMatchObject({ warning: false, notices: ['checkFailed'] })
   })
+  it('lists the cells whose letter is not saved yet', () => {
+    const s = setup()
+    s.writer.writeLetter(A, 'א')
+    expect(s.writer.unsaved([A, B])).toEqual([A])
+  })
   it('does not judge a cell whose letter failed to save', async () => {
     const s = setup()
     s.writer.writeLetter(A, 'א')
