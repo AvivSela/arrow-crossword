@@ -1,19 +1,14 @@
-// The author's bank clues that fit the selected path, with a search box. Always shown.
+// The author's bank clues that fit the selected path (any length before one is drawn), with a search box.
 
-import { answerLetters } from '../../boardRender'
-import { filterClues } from '../../clueBankRules'
+import { offerClues } from '../../clueBankRules'
 import { useAuthorCopy } from './authorCopy'
+import { BTN_GHOST } from './ui'
 
-export default function BankPicker({ bank, selected, query, onQueryChange, onPick }) {
+export default function BankPicker({ bank, selected, query, onQueryChange, onPick, onWriteNew }) {
   const a = useAuthorCopy().form
-  const len = selected.path.length
-  const offered =
-    len === 0
-      ? []
-      : filterClues(
-          bank.filter((c) => !c.archived_at && answerLetters(c.answer).length === len),
-          query
-        )
+  const length = selected.path.length
+  const { shown, total, empty } = offerClues(bank, { length, query })
+  const message = { bank: a.bankEmpty, length: a.noneOfLength(length), query: a.noMatch }[empty]
   return (
     <div className="au-picker">
       <span className="au-picker__title">{a.pick}</span>
@@ -26,13 +21,16 @@ export default function BankPicker({ bank, selected, query, onQueryChange, onPic
         onChange={(e) => onQueryChange(e.target.value)}
         className="au-input"
       />
-      {len === 0 ? (
-        <span className="au-hint">{a.needPath}</span>
-      ) : offered.length === 0 ? (
-        <span className="au-hint">{a.noneOfLength(len)}</span>
+      <span role="status" aria-live="polite" className="au-hint">
+        {message ?? a.results(shown.length, total)}
+      </span>
+      {empty ? (
+        <button type="button" onClick={empty === 'query' ? () => onQueryChange('') : onWriteNew} className={BTN_GHOST}>
+          {empty === 'query' ? a.clearSearch : a.writeNew}
+        </button>
       ) : (
         <ul className="au-options">
-          {offered.map((c) => (
+          {shown.map((c) => (
             <li key={c.id}>
               <button type="button" onClick={() => onPick(c)} dir="rtl" lang="he" className="au-option">
                 <bdi className="au-option__clue">{c.clue}</bdi>

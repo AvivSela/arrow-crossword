@@ -71,4 +71,14 @@ export function filterClues(rows, query) {
   )
 }
 
+// What the picker lists: unarchived entries that fit a path of `length` cells (0, no path yet: any length)
+// and match the query, at most `limit` of them. `empty` says which of those left nothing.
+export function offerClues(bank, { length, query, limit = 50 }) {
+  const active = bank.filter((c) => !c.archived_at)
+  const fitting = length ? active.filter((c) => answerLetters(c.answer).length === length) : active
+  const found = filterClues(fitting, query)
+  const empty = !active.length ? 'bank' : !fitting.length ? 'length' : !found.length ? 'query' : null
+  return { shown: found.slice(0, limit), total: found.length, empty }
+}
+
 export const pairKey = ({ clue, answer }) => `${clue}\u0000${answer}`

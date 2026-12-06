@@ -83,6 +83,7 @@ export default function ClueForm({
               query={pickQuery}
               onQueryChange={onPickQueryChange}
               onPick={onPick}
+              onWriteNew={() => inputRef.current.focus()}
             />
           )}
         </>

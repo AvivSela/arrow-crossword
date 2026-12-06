@@ -204,3 +204,25 @@ test('an answer with a space is saved with it; the board shows only the letters'
   await expect(page.getByRole('gridcell').nth(3)).toContainText('ג')
   await expect.poll(() => lastBoardPatch(seen)?.body.placements[0].clueId).toBe('c11')
 })
+
+test('without a path every length is offered, and an empty search or bank offers a way on', async ({ page }) => {
+  await fakeSignIn(page)
+  const noPath = [{ clueCellPos: { r: 0, c: 0 }, path: [] }]
+  await stubSupabase(page, draftStubs(noPath, { bank: [sunClue, bankRow()] }))
+  await page.goto('/author/b1')
+  await page.getByRole('button', { name: /^Clue 1 of 1/ }).click()
+  await expect(page.getByText('2 clues')).toBeVisible()
+  await page.getByRole('searchbox', { name: 'Search my clues' }).fill('zzz')
+  await expect(page.getByText('No clues match.')).toBeVisible()
+  await page.getByRole('button', { name: 'Clear search' }).click()
+  await expect(page.getByText('2 clues')).toBeVisible()
+})
+
+test('an empty bank offers writing a new clue, which focuses the clue field', async ({ page }) => {
+  await fakeSignIn(page)
+  await stubSupabase(page, draftStubs(pending))
+  await page.goto('/author/b1')
+  await page.getByRole('button', { name: /^Clue 1 of 1/ }).click()
+  await page.getByRole('button', { name: 'Write a new clue' }).click()
+  await expect(page.getByPlaceholder('clue', { exact: true })).toBeFocused()
+})

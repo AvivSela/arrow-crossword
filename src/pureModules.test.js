@@ -6,6 +6,7 @@ import {
   checkAnswer,
   checkClueInput,
   filterClues,
+  offerClues,
   pairKey,
   MAX_CLUE_LENGTH,
   MAX_ANSWER_LENGTH,
@@ -80,6 +81,25 @@ describe('clue problem reasons', () => {
       expect(he.messages[reason]).toMatch(/[א-ת]/)
     }
   })
+})
+
+describe('offerClues', () => {
+  const sun = { clue: 'כוכב', answer: 'שמש' }
+  const spaced = { clue: 'צמד', answer: 'אב ג' }
+  const long = { clue: 'ברכה', answer: 'שלום' }
+  const old = { clue: 'לילה', answer: 'ירח', archived_at: '2026-01-01' }
+  const bank = [sun, spaced, long, old]
+  const offer = (over) => offerClues(bank, { length: 3, query: '', ...over })
+
+  it('offers unarchived entries by letter count, ignoring spaces', () =>
+    expect(offer()).toEqual({ shown: [sun, spaced], total: 2, empty: null }))
+  it('offers every length without a path', () => expect(offer({ length: 0 }).shown).toEqual([sun, spaced, long]))
+  it('caps the rows but counts them all', () =>
+    expect(offer({ limit: 1 })).toEqual({ shown: [sun], total: 2, empty: null }))
+  it('says the bank is empty when only archived entries exist', () =>
+    expect(offerClues([old], { length: 3, query: '' }).empty).toBe('bank'))
+  it('says nothing fits the length', () => expect(offer({ length: 7, query: 'כוכב' }).empty).toBe('length'))
+  it('says nothing matches the query', () => expect(offer({ query: 'zzz' }).empty).toBe('query'))
 })
 
 describe('filterClues / pairKey', () => {

@@ -182,7 +182,7 @@ test.describe('focus', () => {
   test('the selected clue is announced when Enter switches inside a shared cell', async ({ page }) => {
     await edit(page, sample)
     await cell(page, 2, 0).focus()
-    const live = page.locator('[aria-live="polite"]')
+    const live = page.locator('p[aria-live="polite"]')
     await page.keyboard.press('Enter')
     await expect(live).toHaveText('Clue p3 selected, 1 of 2 in its cell')
     await page.keyboard.press('Enter')
