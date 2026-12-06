@@ -14,12 +14,16 @@ export function Grid({
   filled,
   pencil,
   checked,
+  pendingCells = [],
+  pendingText,
+  pendingLang,
   flash,
   onSelectPlacement,
   onSelectCell,
   keepFocus,
 }) {
   const { rows, cols } = board
+  const pendingSet = new Set(pendingCells)
   return (
     <div className="sv-grid" ref={fitClues} style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
       {Array.from({ length: rows }).map((_, r) =>
@@ -76,6 +80,7 @@ export function Grid({
           if (info.type === 'answer') {
             const cellId = cellKey(r, c)
             const isCursor = activeCell && activeCell.r === r && activeCell.c === c
+            const isPending = pendingSet.has(cellId)
             return (
               // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- answer cells are a pointer shortcut only: a keyboard user selects a word via its clue button (Enter/Space) and then moves with arrows/Tab in the hidden input, so a tab stop on every cell would only add noise.
               <div
@@ -87,13 +92,20 @@ export function Grid({
                   activePathKeys.has(cellId) && 'is-word',
                   isCursor && 'is-cursor',
                   flash[cellId] && 'is-right',
-                  checked[cellId] && 'is-wrong'
+                  checked[cellId] && 'is-wrong',
+                  isPending && 'is-pending'
                 )}
               >
                 {filled[cellId] ? (
                   <span className="sv-letter">{filled[cellId]}</span>
                 ) : (
                   pencil[cellId] && <span className="sv-pencil">{pencil[cellId]}</span>
+                )}
+                {isPending && (
+                  <span className="lp-sr" lang={pendingLang}>
+                    {', '}
+                    {pendingText}
+                  </span>
                 )}
               </div>
             )

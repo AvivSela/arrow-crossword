@@ -224,6 +224,19 @@
   );
 }
 
+/* A letter that failed to save: a corner shape in ink, not colour alone. Cells are always rtl, so
+   inline-start is the right edge and the right angle of the triangle sits there too. */
+.is-pending::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  width: 28%;
+  height: 28%;
+  background: var(--ink);
+  clip-path: polygon(100% 0, 0 0, 100% 100%);
+}
+
 .sv-letter {
   line-height: 1;
   color: var(--navy);

@@ -129,6 +129,8 @@ const he = {
     syncFinished: 'המשחק כבר הסתיים, ושינוי שלא נשמר בוטל.',
     checkFailed: 'לא הצלחנו לשתף את תוצאת הבדיקה. נסו לבדוק שוב.',
     finishRejected: 'לא הצלחנו לשמור את סיום המשחק.',
+    syncSaved: 'כל השינויים נשמרו.',
+    cellPending: 'טרם נשמר',
     dismiss: 'סגירה',
     solvedLine: 'פתרתם! ✓',
     inputLabel: 'הקלידו אות לתשובה',

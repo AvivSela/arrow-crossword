@@ -221,6 +221,9 @@ function Solver({ boardId, sessionId }) {
               filled={filled}
               pencil={session.pencil}
               checked={session.checked}
+              pendingCells={session.pendingCells}
+              pendingText={s.cellPending}
+              pendingLang={t.dir === 'rtl' ? 'he' : 'en'}
               flash={session.flash}
               onSelectPlacement={cursor.selectPlacement}
               onSelectCell={cursor.selectCell}

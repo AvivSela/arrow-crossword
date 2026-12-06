@@ -135,6 +135,8 @@ const en = {
     syncFinished: 'The game already finished, so an unsaved change was dropped.',
     checkFailed: "We couldn't share the check result. Try checking again.",
     finishRejected: "We couldn't save that the game is finished.",
+    syncSaved: 'All changes saved.',
+    cellPending: 'not saved yet',
     dismiss: 'Dismiss',
     solvedLine: 'Solved! ✓',
     inputLabel: 'Type the answer letter',

@@ -1,6 +1,7 @@
 // Solver writes that fail: they are queued and retried, and the player is told what could not be kept.
 import { test, expect } from '@playwright/test'
 import { SID, stubSessionServer } from './helpers/solver.js'
+import { expectAccessible, setLang } from './helpers/a11y.js'
 
 const SAVE_FAILED = 'לא הצלחנו לשמור'
 const RETRYING = 'ממשיכים לנסות'
@@ -441,3 +442,55 @@ test("an old mark in a friend's broadcast does not land on a new unsaved letter"
   await expect(letters(page).filter({ hasText: 'ג' })).toBeVisible()
   await expect(wrong(page)).toHaveCount(0)
 })
+
+const pending = (page) => page.locator('.is-pending')
+const status = (page) => page.getByRole('status')
+
+test('a cell whose letter failed to save is marked and read as not saved, and the player hears when all is saved', async ({
+  page,
+}) => {
+  const server = await open(page, { row: { filled_cells: { '0,1': 'ש' } } })
+  server.fail('set_cell', { times: Infinity })
+  await type(page, 2, 'מ')
+  await expect(alert(page)).toContainText(RETRYING)
+  await expect(pending(page)).toHaveCount(1)
+  await expect(pending(page)).toHaveText('מ, טרם נשמר')
+  await cell(page, 1).click()
+  await page.keyboard.press('Backspace')
+  await expect(pending(page)).toHaveCount(2)
+  await expect(pending(page).nth(0)).toHaveText(/טרם נשמר/)
+  await expect(status(page).filter({ hasText: 'כל השינויים נשמרו' })).toHaveCount(0)
+  server.fail('set_cell', { times: 0 })
+  await expect(pending(page)).toHaveCount(0)
+  await expect(alert(page)).toHaveCount(0)
+  await expect(status(page).filter({ hasText: 'כל השינויים נשמרו' })).toHaveCount(1)
+})
+
+test('the "all saved" announcement is not made while a notice about a lost change is up', async ({ page }) => {
+  const server = await open(page)
+  server.fail('set_cell')
+  server.hold('get_session')
+  await type(page, 1, 'ש')
+  await expect(alert(page)).toContainText(RETRYING)
+  server.friend({ rpc: 'set_cell', args: { p_key: '0,1', p_letter: 'ת' } })
+  server.release('get_session')
+  // The warning is gone but the notice stays: saying everything is saved would be untrue.
+  await expect(alert(page)).toContainText(OVERWRITTEN)
+  await expect(alert(page)).not.toContainText(RETRYING)
+  await expect(status(page)).toHaveText('')
+  await dismiss(page).click()
+  await expect(alert(page)).toHaveCount(0)
+})
+
+for (const lang of ['he', 'en']) {
+  test(`axe and 320px: a pending cell and the warning (${lang})`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 })
+    await setLang(page, lang)
+    const server = await open(page)
+    server.fail('set_cell', { times: Infinity })
+    await type(page, 1, 'ש')
+    await expect(alert(page)).toBeVisible()
+    await expect(pending(page)).toHaveCount(1)
+    await expectAccessible(page)
+  })
+}

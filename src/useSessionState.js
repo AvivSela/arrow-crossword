@@ -156,6 +156,7 @@ export function useSessionState(boardId, sessionId) {
     flash,
     solved,
     warning: snapshot.warning,
+    pendingCells: snapshot.pendingCells,
     notices: snapshot.notices,
     dismissNotice: writer.dismiss,
     writeCell,
