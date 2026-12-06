@@ -21,14 +21,20 @@ function Answer({ answer, pattern }) {
   return <bdi className="au-option__answer">{letters}</bdi>
 }
 
+// Pressing the mouse on the list or its buttons must not blur the input: a blur would commit half-typed text to
+// the bank.
+const keepFocus = (e) => e.preventDefault()
+
 export default function BankPicker({ combobox, length, onWriteNew }) {
   const a = useAuthorCopy().form
   const { shown, total, clashes, showClashes, empty, listId, optionId, expanded, active } = combobox
   const titleId = `${listId}-title`
   const message = { bank: a.bankEmpty, length: a.noneOfLength(length), query: a.noMatch, clash: a.noFit }[empty]
   const writeNew = [a.writeNew, onWriteNew]
-  // An all-clashing list needs no action of its own: the toggle below is it.
-  const action = { bank: writeNew, length: writeNew, query: [a.clearSearch, () => combobox.type('')] }[empty]
+  const clearSearch = [a.clearSearch, () => combobox.type('')]
+  // When everything clashes the toggle below is the action, unless a search is what left only clashes.
+  const clash = combobox.query ? clearSearch : null
+  const action = { bank: writeNew, length: writeNew, query: clearSearch, clash }[empty]
   return (
     <div className="au-picker">
       <span id={titleId} className="au-picker__title">
@@ -45,35 +51,33 @@ export default function BankPicker({ combobox, length, onWriteNew }) {
         onKeyDown={combobox.onKeyDown}
         className="au-input"
       />
-      <span role="status" aria-live="polite" className="au-hint">
-        {message ?? a.results(shown.length, total)}
-      </span>
+      <div role="status" aria-live="polite" className="au-hint">
+        <div>{message ?? a.results(shown.length, total)}</div>
+        {clashes > 0 && <div>{a.clashCount(clashes)}</div>}
+      </div>
       {action && (
-        <button type="button" onClick={action[1]} className={BTN_GHOST}>
+        <button type="button" onMouseDown={keepFocus} onClick={action[1]} className={BTN_GHOST}>
           {action[0]}
         </button>
       )}
       {clashes > 0 && (
-        <>
-          <span className="au-hint">{a.clashCount(clashes)}</span>
-          <button
-            type="button"
-            aria-pressed={showClashes}
-            onClick={combobox.toggleClashes}
-            className={cx(BTN_GHOST, 'au-toggle')}
-          >
-            {a.showClashes}
-          </button>
-        </>
+        <button
+          type="button"
+          aria-pressed={showClashes}
+          onMouseDown={keepFocus}
+          onClick={combobox.toggleClashes}
+          className={cx(BTN_GHOST, 'au-toggle')}
+        >
+          {a.showClashes}
+        </button>
       )}
-      {/* Pressing the mouse here must not blur the input: a blur would commit half-typed text to the bank. */}
       <div
         id={listId}
         role="listbox"
         tabIndex={-1}
         aria-labelledby={titleId}
         hidden={!expanded}
-        onMouseDown={(e) => e.preventDefault()}
+        onMouseDown={keepFocus}
         className="au-options"
       >
         {shown.map(({ entry: c, fits, used }) => (

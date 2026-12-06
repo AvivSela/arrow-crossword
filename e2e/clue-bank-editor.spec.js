@@ -346,3 +346,22 @@ test('an entry used elsewhere on the board is badged', async ({ page }) => {
   await page.getByRole('button', { name: 'Clear path' }).click() // no path: every length is offered
   await expect(page.getByRole('option', { name: /חוצה/ })).toContainText('used')
 })
+
+test('showing the clashing answers does not save half-typed text to the bank', async ({ page }) => {
+  await openCrossing(page)
+  const answer = page.getByPlaceholder('answer', { exact: true })
+  await page.getByPlaceholder('clue', { exact: true }).fill('חצי')
+  await answer.fill('שמ')
+  await page.getByRole('button', { name: 'Show them' }).click()
+  await expect(page.getByRole('option', { name: /מתנגשת/ })).toBeVisible()
+  await expect(answer).toBeFocused()
+  await expect(page.getByText('not saved to bank')).toBeVisible()
+})
+
+test('a search that matches only clashing answers can be cleared', async ({ page }) => {
+  await openCrossing(page)
+  await page.getByRole('combobox', { name: 'Search my clues' }).fill('שמש')
+  await expect(page.getByText('No result fits the crossing letters.')).toBeVisible()
+  await page.getByRole('button', { name: 'Clear search' }).click()
+  await expect(page.getByRole('option', { name: /מתאימה/ })).toBeVisible()
+})

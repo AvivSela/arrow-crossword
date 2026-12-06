@@ -138,7 +138,7 @@ const en = {
     clash: "doesn't fit",
     clashCount: (n) => (n === 1 ? "1 clue doesn't fit the crossings" : `${n} clues don't fit the crossings`),
     showClashes: 'Show them',
-    noFit: 'No clue fits the crossing letters.',
+    noFit: 'No result fits the crossing letters.',
     clearPath: 'Clear path',
     deleteClue: 'Delete clue',
     addSecond: 'Add second clue here',
