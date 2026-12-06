@@ -71,12 +71,28 @@ export function filterClues(rows, query) {
   )
 }
 
+// When each clue was last used on another board: the newest `updated_at` of a board holding it.
+export function lastUsedById(boards, currentId) {
+  const last = new Map()
+  for (const board of boards) {
+    if (board.id === currentId) continue
+    for (const { clueId } of board.placements ?? []) {
+      if (clueId != null && !(last.get(clueId) >= board.updated_at)) last.set(clueId, board.updated_at)
+    }
+  }
+  return last
+}
+
+// ISO timestamps, newest first; a missing one sorts last.
+const newestFirst = (a = '', b = '') => (a < b ? 1 : a > b ? -1 : 0)
+
 // What the picker lists: unarchived entries that fit a path of `length` cells (0, no path yet: any length)
 // and match the query, at most `limit` of them. Entries that clash with the grid's crossing letters
-// (`pattern`) are only counted, unless `showClashes`, and then come last. `empty` says what left nothing.
+// (`pattern`) are only counted, unless `showClashes`, and then come last. Otherwise the order is: not yet
+// on this board, then used most recently elsewhere, then newest. `empty` says what left nothing.
 export function offerClues(
   bank,
-  { length, query, pattern = [], usedHere = new Set(), showClashes = false, limit = 50 }
+  { length, query, pattern = [], usedHere = new Set(), lastUsed = new Map(), showClashes = false, limit = 50 }
 ) {
   const active = bank.filter((c) => !c.archived_at)
   const sized = length ? active.filter((c) => answerLetters(c.answer).length === length) : active
@@ -85,6 +101,12 @@ export function offerClues(
     fits: fitsPattern(answerLetters(entry.answer), pattern),
     used: usedHere.has(entry.id),
   }))
+  found.sort(
+    (a, b) =>
+      a.used - b.used ||
+      newestFirst(lastUsed.get(a.entry.id), lastUsed.get(b.entry.id)) ||
+      newestFirst(a.entry.created_at, b.entry.created_at)
+  )
   const clashing = found.filter((o) => !o.fits)
   const listed = [...found.filter((o) => o.fits), ...(showClashes ? clashing : [])]
   return {

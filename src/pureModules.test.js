@@ -7,6 +7,7 @@ import {
   checkClueInput,
   filterClues,
   offerClues,
+  lastUsedById,
   nextActive,
   pairKey,
   MAX_CLUE_LENGTH,
@@ -124,6 +125,50 @@ describe('offerClues', () => {
     expect(offerClues([old], { length: 3, query: '' }).empty).toBe('bank'))
   it('says nothing fits the length', () => expect(offer({ length: 7, query: 'כוכב' }).empty).toBe('length'))
   it('says nothing matches the query', () => expect(offer({ query: 'zzz' }).empty).toBe('query'))
+})
+
+describe('offerClues ranking', () => {
+  const entry = (id, created_at) => ({ id, clue: id, answer: 'אבג', created_at })
+  const bank = [entry('old', '2026-01-01'), entry('new', '2026-03-01'), entry('mid', '2026-02-01')]
+  const order = (over) => offerClues(bank, { length: 3, query: '', ...over }).shown.map((o) => o.entry.id)
+
+  it('puts the newest first', () => expect(order()).toEqual(['new', 'mid', 'old']))
+  it('puts recently used before newer, never used entries', () => {
+    const lastUsed = new Map([
+      ['old', '2026-05-01'],
+      ['mid', '2026-04-01'],
+    ])
+    expect(order({ lastUsed })).toEqual(['old', 'mid', 'new'])
+  })
+  it('puts entries already on this board after the rest', () =>
+    expect(order({ usedHere: new Set(['new']), lastUsed: new Map([['new', '2026-05-01']]) })).toEqual([
+      'mid',
+      'old',
+      'new',
+    ]))
+  it('keeps the order of equal entries', () =>
+    expect(offerClues([entry('a'), entry('b')], { length: 3, query: '' }).shown.map((o) => o.entry.id)).toEqual([
+      'a',
+      'b',
+    ]))
+})
+
+describe('lastUsedById', () => {
+  const board = (id, updated_at, ...clueIds) => ({ id, updated_at, placements: clueIds.map((clueId) => ({ clueId })) })
+
+  it('takes the newest other board holding each clue', () => {
+    const boards = [board('a', '2026-01-01', 'x', 'y'), board('b', '2026-02-01', 'x'), board('c', '2025-01-01', 'x')]
+    expect(lastUsedById(boards, 'none')).toEqual(
+      new Map([
+        ['x', '2026-02-01'],
+        ['y', '2026-01-01'],
+      ])
+    )
+  })
+  it('skips the current board, pending placements and boards without placements', () =>
+    expect(
+      lastUsedById([board('me', '2026-01-01', 'x'), board('b', '2026-01-01', undefined), { id: 'c' }], 'me')
+    ).toEqual(new Map()))
 })
 
 describe('nextActive', () => {

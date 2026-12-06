@@ -294,10 +294,13 @@ const crossingBank = [
   bankRow({ id: 'f2', clue: 'מתנגשת', answer: 'שמש', length: 3 }),
 ]
 
-async function openCrossing(page) {
+// `mine` answers the owner's board list, which ranks by recent use; the other boards GET loads this board.
+async function openCrossing(page, { bank = crossingBank, mine = { body: [] } } = {}) {
   await fakeSignIn(page)
   const row = boardRow(crossing, { rows: 2, cells: [Array(4).fill(open), Array(4).fill(open)] })
-  await stubSupabase(page, { ...draftStubs(crossing, { bank: crossingBank }), list: () => ({ body: row }) })
+  const list = (req) =>
+    new URL(req.url()).searchParams.get('owner_id') === `eq.${TEST_USER.id}` ? mine : { body: row }
+  await stubSupabase(page, { ...draftStubs(crossing, { bank }), list })
   await page.goto('/author/b1')
   await page
     .getByRole('button', { name: /^Clue 1 of 1/ })
@@ -317,6 +320,24 @@ test('answers that clash with a crossing letter are hidden until asked for', asy
   // The second letter of each answer sits on the crossing.
   await expect(page.getByRole('option', { name: /מתאימה/ }).locator('mark')).toHaveText('ב')
   await expect(clashing.locator('mark.au-cross--clash')).toHaveText('מ')
+})
+
+// Two fitting answers; the older one is the one another board uses.
+const rankedBank = [
+  bankRow({ id: 'n1', clue: 'חדשה', answer: 'גבד', length: 3, created_at: '2026-03-01T00:00:00Z' }),
+  bankRow({ id: 'o1', clue: 'ישנה', answer: 'הבו', length: 3, created_at: '2026-01-01T00:00:00Z' }),
+]
+
+test('a clue used on another board is listed before a newer one', async ({ page }) => {
+  const other = { id: 'b2', updated_at: '2026-02-01T00:00:00Z', placements: [{ clueId: 'o1' }] }
+  await openCrossing(page, { bank: rankedBank, mine: { body: [other] } })
+  await expect(page.getByRole('option').first()).toContainText('ישנה')
+})
+
+test('without the board list the picker still works, newest first', async ({ page }) => {
+  await openCrossing(page, { bank: rankedBank, mine: { status: 500, body: { message: 'boom' } } })
+  await expect(page.getByRole('option')).toHaveCount(2)
+  await expect(page.getByRole('option').first()).toContainText('חדשה')
 })
 
 test('an entry used elsewhere on the board is badged', async ({ page }) => {

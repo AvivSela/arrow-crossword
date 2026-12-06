@@ -19,6 +19,7 @@ export default function ClueForm({
   bank,
   pattern,
   usedHere,
+  lastUsed,
   onCommitClue,
   committing,
   commitError,
@@ -34,7 +35,7 @@ export default function ClueForm({
   const letterCount = answerLetters(selected.snapshot.answer).length
   const linked = selected.clueId != null
   const length = selected.path.length
-  const combobox = useBankCombobox({ bank: bank ?? [], length, pattern, usedHere, onPick })
+  const combobox = useBankCombobox({ bank: bank ?? [], length, pattern, usedHere, lastUsed, onPick })
   const picking = Boolean(bank && onCommitClue && !readOnly)
   const textField = (field, ref) => (
     <label className="au-field">
