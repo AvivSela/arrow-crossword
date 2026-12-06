@@ -56,7 +56,12 @@ export default function BankPicker({ combobox, length, onWriteNew }) {
       {clashes > 0 && (
         <>
           <span className="au-hint">{a.clashCount(clashes)}</span>
-          <button type="button" aria-pressed={showClashes} onClick={combobox.toggleClashes} className={BTN_GHOST}>
+          <button
+            type="button"
+            aria-pressed={showClashes}
+            onClick={combobox.toggleClashes}
+            className={cx(BTN_GHOST, 'au-toggle')}
+          >
             {a.showClashes}
           </button>
         </>
