@@ -6,6 +6,8 @@ import {
   checkAnswer,
   checkClueInput,
   filterClues,
+  offerClues,
+  nextActive,
   pairKey,
   MAX_CLUE_LENGTH,
   MAX_ANSWER_LENGTH,
@@ -82,6 +84,38 @@ describe('clue problem reasons', () => {
   })
 })
 
+describe('offerClues', () => {
+  const sun = { clue: 'כוכב', answer: 'שמש' }
+  const spaced = { clue: 'צמד', answer: 'אב ג' }
+  const long = { clue: 'ברכה', answer: 'שלום' }
+  const old = { clue: 'לילה', answer: 'ירח', archived_at: '2026-01-01' }
+  const bank = [sun, spaced, long, old]
+  const offer = (over) => offerClues(bank, { length: 3, query: '', ...over })
+
+  it('offers unarchived entries by letter count, ignoring spaces', () =>
+    expect(offer()).toEqual({ shown: [sun, spaced], total: 2, empty: null }))
+  it('offers every length without a path', () => expect(offer({ length: 0 }).shown).toEqual([sun, spaced, long]))
+  it('caps the rows but counts them all', () =>
+    expect(offer({ limit: 1 })).toEqual({ shown: [sun], total: 2, empty: null }))
+  it('says the bank is empty when only archived entries exist', () =>
+    expect(offerClues([old], { length: 3, query: '' }).empty).toBe('bank'))
+  it('says nothing fits the length', () => expect(offer({ length: 7, query: 'כוכב' }).empty).toBe('length'))
+  it('says nothing matches the query', () => expect(offer({ query: 'zzz' }).empty).toBe('query'))
+})
+
+describe('nextActive', () => {
+  const ids = ['a', 'b', 'c']
+  it.each([
+    [null, 'ArrowDown', 'a'],
+    [null, 'ArrowUp', 'c'],
+    ['a', 'ArrowDown', 'b'],
+    ['c', 'ArrowDown', 'a'],
+    ['a', 'ArrowUp', 'c'],
+    ['gone', 'ArrowDown', 'a'],
+  ])('from %s, %s goes to %s', (from, key, to) => expect(nextActive(ids, from, key)).toBe(to))
+  it('has nowhere to go in an empty list', () => expect(nextActive([], null, 'ArrowDown')).toBeNull())
+})
+
 describe('filterClues / pairKey', () => {
   const rows = [
     { clue: 'Sun', answer: 'שמש' },
@@ -91,6 +125,25 @@ describe('filterClues / pairKey', () => {
   it('matches clue case-insensitively', () => expect(filterClues(rows, ' sUn ')).toEqual([rows[0]]))
   it('matches answer', () => expect(filterClues(rows, 'ירח')).toEqual([rows[1]]))
   it('returns nothing for no match', () => expect(filterClues(rows, 'zzz')).toEqual([]))
+
+  const found = (row, query) => filterClues([{ clue: '', answer: '', ...row }], query).length === 1
+
+  it('ignores niqqud on either side', () => {
+    expect(found({ clue: 'שָׁלוֹם' }, 'שלום')).toBe(true)
+    expect(found({ clue: 'שלום' }, 'שָׁלוֹם')).toBe(true)
+  })
+  it('matches a presentation form', () => expect(found({ clue: '\uFB2A' }, 'ש')).toBe(true))
+  it.each(['ךכ', 'םמ', 'ןנ', 'ףפ', 'ץצ'])('treats the pair %s as one letter', ([final, regular]) => {
+    expect(found({ answer: `א${final}` }, `א${regular}`)).toBe(true)
+    expect(found({ answer: `א${regular}` }, `א${final}`)).toBe(true)
+  })
+  it('matches a final letter typed mid-word', () => expect(found({ clue: 'מכתב' }, 'מך')).toBe(true))
+  it.each(['אבג', 'אב ג', 'א ב ג'])('ignores answer spaces for %s', (q) =>
+    expect(found({ answer: 'אב ג' }, q)).toBe(true)
+  )
+  it('keeps spaces significant in clues', () => expect(found({ clue: 'אב ג' }, 'אבג')).toBe(false))
+  it('treats a maqaf as a space', () => expect(found({ clue: 'בית\u05BEספר' }, 'בית ספר')).toBe(true))
+  it('returns the rows themselves for a marks-only query', () => expect(filterClues(rows, '\u05B8')).toBe(rows))
   it('pairKey distinguishes pairs', () => {
     expect(pairKey(rows[0])).not.toBe(pairKey(rows[1]))
     expect(pairKey({ clue: 'a', answer: 'bc' })).not.toBe(pairKey({ clue: 'ab', answer: 'c' }))

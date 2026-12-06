@@ -160,7 +160,7 @@ export function getCellInfo(board, analysis, r, c, { rtl = false } = {}) {
 // Hebrew final forms are stored as their regular letters so a cell's value
 // doesn't depend on where in the word it falls (or which word crosses it).
 /** @type {Record<string, string>} */
-const FINALS = { ך: 'כ', ם: 'מ', ן: 'נ', ף: 'פ', ץ: 'צ' }
+export const FINALS = { ך: 'כ', ם: 'מ', ן: 'נ', ף: 'פ', ץ: 'צ' }
 
 // An answer may keep the spaces between its words (single spaces, none at the ends).
 // Only its letters fill cells, so read an answer through answerLetters.

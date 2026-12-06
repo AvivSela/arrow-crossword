@@ -2,7 +2,7 @@
 // They mirror the checks in 0005_clue_bank_owner.sql and validateBoard.js (clue-text,
 // answer-charset); the database stays the authority.
 
-import { answerLetters, normalizeAnswer } from './boardRender.js'
+import { answerLetters, FINALS, normalizeAnswer } from './boardRender.js'
 
 export const MAX_CLUE_LENGTH = 200
 export const MAX_ANSWER_LENGTH = 30
@@ -44,11 +44,49 @@ export function checkClueInput({ clue, answer }) {
   return { clue: c.value, answer: a.value }
 }
 
-// Rows whose clue or answer contains the query (case-insensitive, surrounding space ignored).
+// Niqqud and cantillation marks (the maqaf, U+05BE, is punctuation and is not among them).
+const HEBREW_MARKS = /[֑-ׇֽֿׁׂׅׄ]/g
+
+// Search form of a text: no marks, final letters as regular ones, lowercase, single spaces.
+function normalizeSearch(text) {
+  return text
+    .normalize('NFKD')
+    .replace(HEBREW_MARKS, '')
+    .replace(/־/g, ' ')
+    .replace(/[ךםןףץ]/g, (ch) => FINALS[ch])
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+const withoutSpaces = (text) => text.replace(/ /g, '')
+
+// Rows whose clue or answer contains the query, compared in search form; spaces in answers don't count.
 export function filterClues(rows, query) {
-  const q = query.trim().toLowerCase()
+  const q = normalizeSearch(query)
   if (!q) return rows
-  return rows.filter((r) => r.clue.toLowerCase().includes(q) || r.answer.toLowerCase().includes(q))
+  const letters = withoutSpaces(q)
+  return rows.filter(
+    (r) => normalizeSearch(r.clue).includes(q) || withoutSpaces(normalizeSearch(r.answer)).includes(letters)
+  )
+}
+
+// What the picker lists: unarchived entries that fit a path of `length` cells (0, no path yet: any length)
+// and match the query, at most `limit` of them. `empty` says which of those left nothing.
+export function offerClues(bank, { length, query, limit = 50 }) {
+  const active = bank.filter((c) => !c.archived_at)
+  const fitting = length ? active.filter((c) => answerLetters(c.answer).length === length) : active
+  const found = filterClues(fitting, query)
+  const empty = !active.length ? 'bank' : !fitting.length ? 'length' : !found.length ? 'query' : null
+  return { shown: found.slice(0, limit), total: found.length, empty }
+}
+
+// The option an arrow key moves to, wrapping at the ends; from none, Down takes the first and Up the last.
+export function nextActive(ids, activeId, key) {
+  const step = key === 'ArrowDown' ? 1 : -1
+  const at = ids.indexOf(activeId)
+  const next = at === -1 ? (step === 1 ? 0 : ids.length - 1) : (at + step + ids.length) % ids.length
+  return ids[next] ?? null
 }
 
 export const pairKey = ({ clue, answer }) => `${clue}\u0000${answer}`

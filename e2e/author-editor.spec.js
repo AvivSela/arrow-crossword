@@ -60,7 +60,6 @@ for (const lang of ['he', 'en']) {
       await expect(page.locator('.au-grid')).toHaveCSS('direction', 'rtl')
       await expect(page.getByRole('status').first()).toHaveText(text('נשמר', 'Saved'))
       await page.getByRole('button', { name: new RegExp(text('^הגדרה 1 מתוך 1', '^Clue 1 of 1')) }).click()
-      await page.getByText(text('בחירה מההגדרות שלי', 'Pick from my clues')).click()
       await expectAccessible(page)
 
       const publish = page.getByRole('button', { name: text('פרסום', 'Publish'), exact: true })
@@ -183,7 +182,7 @@ test.describe('focus', () => {
   test('the selected clue is announced when Enter switches inside a shared cell', async ({ page }) => {
     await edit(page, sample)
     await cell(page, 2, 0).focus()
-    const live = page.locator('[aria-live="polite"]')
+    const live = page.locator('p[aria-live="polite"]')
     await page.keyboard.press('Enter')
     await expect(live).toHaveText('Clue p3 selected, 1 of 2 in its cell')
     await page.keyboard.press('Enter')

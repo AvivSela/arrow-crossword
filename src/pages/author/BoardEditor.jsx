@@ -100,7 +100,6 @@ export default function BoardEditor({
       ),
     })
   }
-  const [pickQuery, setPickQuery] = useState('')
 
   const { rows, cols } = draft
   const board = useMemo(() => toBoardRow(draft), [draft])
@@ -312,6 +311,7 @@ export default function BoardEditor({
 
         {selected && mode === 'clues' && (
           <ClueForm
+            key={sel}
             selected={selected}
             index={sel}
             sharedCell={sharedCell}
@@ -321,8 +321,6 @@ export default function BoardEditor({
             onCommitClue={onCommitClue}
             committing={committing}
             commitError={commitError}
-            pickQuery={pickQuery}
-            onPickQueryChange={setPickQuery}
             onEdit={(field, text) => editSnapshot(sel, field, text)}
             onCommit={() => commit(sel)}
             onPick={(entry) => pick(sel, entry)}

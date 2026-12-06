@@ -255,11 +255,6 @@
 .au-state--bad {
   color: var(--tomato-deep);
 }
-.au-summary {
-  padding: 10px 0;
-  font-weight: 700;
-  cursor: pointer;
-}
 .au-picker {
   display: flex;
   flex-direction: column;
@@ -273,7 +268,20 @@
   padding: 4px;
   overflow-y: auto;
 }
+.au-picker__title {
+  font-weight: 700;
+}
+.au-option__clue,
+.au-option__answer {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.au-option__answer {
+  font-size: 15px;
+  color: var(--ink-soft);
+}
 .au-option {
+  flex-shrink: 0;
   width: 100%;
   min-height: 44px;
   padding: 6px 10px;
@@ -288,6 +296,14 @@
 }
 .au-option:hover {
   background: var(--sunshine);
+}
+.au-option[aria-selected='true'] {
+  background: var(--sunshine);
+  outline: 3px solid var(--ink);
+  outline-offset: -3px;
+}
+.lp-page .au-options[hidden] {
+  display: none;
 }
 .lp-page .au-issues {
   margin-top: 4px;

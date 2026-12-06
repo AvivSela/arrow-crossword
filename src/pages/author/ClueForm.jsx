@@ -1,55 +1,14 @@
 // The form for the selected placement: clue/answer text, bank status and picker, and path actions.
-// Stateless: the editor owns the draft, the selection and the bank-commit state.
+// The editor owns the draft, the selection and the bank-commit state; only the picker's combobox state
+// lives here (the editor keys this form by selection, which resets it).
 
 import { answerLetters, MAX_CLUES_PER_CELL } from '../../boardRender'
-import { filterClues } from '../../clueBankRules'
 import { cx } from '../../cx'
 import { useAuthorCopy } from './authorCopy'
+import BankPicker from './BankPicker'
+import { useBankCombobox } from './useBankCombobox'
 import Msg from './Msg'
 import { BTN_GHOST } from './ui'
-
-function BankPicker({ bank, selected, query, onQueryChange, onPick }) {
-  const a = useAuthorCopy().form
-  const len = selected.path.length
-  const offered =
-    len === 0
-      ? []
-      : filterClues(
-          bank.filter((c) => !c.archived_at && answerLetters(c.answer).length === len),
-          query
-        )
-  return (
-    <details>
-      <summary className="au-summary">{a.pick}</summary>
-      <div className="au-picker">
-        <input
-          type="search"
-          aria-label={a.search}
-          placeholder={a.searchHint}
-          dir="rtl"
-          value={query}
-          onChange={(e) => onQueryChange(e.target.value)}
-          className="au-input"
-        />
-        {len === 0 ? (
-          <span className="au-hint">{a.needPath}</span>
-        ) : offered.length === 0 ? (
-          <span className="au-hint">{a.noneOfLength(len)}</span>
-        ) : (
-          <ul className="au-options">
-            {offered.map((c) => (
-              <li key={c.id}>
-                <button type="button" onClick={() => onPick(c)} dir="rtl" lang="he" className="au-option">
-                  {c.clue} · {c.answer}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </details>
-  )
-}
 
 export default function ClueForm({
   selected,
@@ -61,8 +20,6 @@ export default function ClueForm({
   onCommitClue,
   committing,
   commitError,
-  pickQuery,
-  onPickQueryChange,
   onEdit,
   onCommit,
   onPick,
@@ -74,18 +31,28 @@ export default function ClueForm({
   const { form: a, clues } = useAuthorCopy()
   const letterCount = answerLetters(selected.snapshot.answer).length
   const linked = selected.clueId != null
+  const length = selected.path.length
+  const combobox = useBankCombobox({ bank: bank ?? [], length, onPick })
+  const picking = Boolean(bank && onCommitClue && !readOnly)
   const textField = (field, ref) => (
     <label className="au-field">
       {clues[field]}
       <input
+        {...(picking && combobox.inputProps(field))}
         ref={ref}
         value={selected.snapshot[field]}
         dir="rtl"
         lang="he"
         placeholder={a[field]}
-        onChange={(e) => onEdit(field, e.target.value)}
+        onChange={(e) => {
+          onEdit(field, e.target.value)
+          combobox.type(e.target.value)
+        }}
         onBlur={onCommit}
-        onKeyDown={(e) => e.key === 'Enter' && onCommit()}
+        onKeyDown={(e) => {
+          if (picking && combobox.onKeyDown(e)) return
+          if (e.key === 'Enter') onCommit()
+        }}
         className="au-input au-input--board"
       />
     </label>
@@ -119,13 +86,7 @@ export default function ClueForm({
               <Msg m={commitError} />
             </span>
           )}
-          <BankPicker
-            bank={bank}
-            selected={selected}
-            query={pickQuery}
-            onQueryChange={onPickQueryChange}
-            onPick={onPick}
-          />
+          {picking && <BankPicker combobox={combobox} length={length} onWriteNew={() => inputRef.current.focus()} />}
         </>
       )}
       <div className="au-bar">

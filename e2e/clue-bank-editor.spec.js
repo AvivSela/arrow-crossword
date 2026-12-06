@@ -111,11 +111,10 @@ test('picker offers only unarchived entries of the path length and links the cho
   await stubSupabase(page, draftStubs(pending, { bank }))
   await page.goto('/author/b1')
   await page.getByRole('button', { name: /^Clue 1 of 1/ }).click()
-  await page.getByText('Pick from my clues').click()
-  await expect(page.getByRole('button', { name: /כוכב יום · שמש/ })).toBeVisible()
-  await expect(page.getByRole('button', { name: /ירח/ })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: /מילת ברכה/ })).toHaveCount(0)
-  await page.getByRole('button', { name: /כוכב יום · שמש/ }).click()
+  await expect(page.getByRole('option', { name: /כוכב יום\s*שמש/ })).toBeVisible()
+  await expect(page.getByRole('option', { name: /ירח/ })).toHaveCount(0)
+  await expect(page.getByRole('option', { name: /מילת ברכה/ })).toHaveCount(0)
+  await page.getByRole('option', { name: /כוכב יום\s*שמש/ }).click()
   await expect(page.getByText('from bank')).toBeVisible()
   await expect(page.getByPlaceholder('clue', { exact: true })).toHaveValue('כוכב יום')
   await expect(page.getByPlaceholder('answer', { exact: true })).toHaveValue('שמש')
@@ -204,4 +203,75 @@ test('an answer with a space is saved with it; the board shows only the letters'
   await expect(page.getByText('3 letters / 3 path cells')).toBeVisible()
   await expect(page.getByRole('gridcell').nth(3)).toContainText('ג')
   await expect.poll(() => lastBoardPatch(seen)?.body.placements[0].clueId).toBe('c11')
+})
+
+test('without a path every length is offered, and an empty search or bank offers a way on', async ({ page }) => {
+  await fakeSignIn(page)
+  const noPath = [{ clueCellPos: { r: 0, c: 0 }, path: [] }]
+  await stubSupabase(page, draftStubs(noPath, { bank: [sunClue, bankRow()] }))
+  await page.goto('/author/b1')
+  await page.getByRole('button', { name: /^Clue 1 of 1/ }).click()
+  await expect(page.getByText('2 clues')).toBeVisible()
+  await page.getByRole('combobox', { name: 'Search my clues' }).fill('zzz')
+  await expect(page.getByText('No clues match.')).toBeVisible()
+  await page.getByRole('button', { name: 'Clear search' }).click()
+  await expect(page.getByText('2 clues')).toBeVisible()
+})
+
+test('an empty bank offers writing a new clue, which focuses the clue field', async ({ page }) => {
+  await fakeSignIn(page)
+  await stubSupabase(page, draftStubs(pending))
+  await page.goto('/author/b1')
+  await page.getByRole('button', { name: /^Clue 1 of 1/ }).click()
+  await page.getByRole('button', { name: 'Write a new clue' }).click()
+  await expect(page.getByPlaceholder('clue', { exact: true })).toBeFocused()
+})
+
+// A half-typed clue next to a half-typed answer is a valid pair, so a stray blur or Enter would save it.
+async function typeQuery(page) {
+  await fakeSignIn(page)
+  const seen = await stubSupabase(page, draftStubs(pending, { bank: [sunClue] }))
+  await page.goto('/author/b1')
+  await page.getByRole('button', { name: /^Clue 1 of 1/ }).click()
+  await page.getByPlaceholder('answer', { exact: true }).fill('שמ')
+  await page.getByPlaceholder('clue', { exact: true }).fill('כוכ')
+  return seen
+}
+
+async function expectPicked(page, seen) {
+  await expect(page.getByPlaceholder('clue', { exact: true })).toHaveValue('כוכב יום')
+  await expect(page.getByPlaceholder('answer', { exact: true })).toHaveValue('שמש')
+  await expect(page.getByPlaceholder('clue', { exact: true })).toBeFocused()
+  await expect(page.getByText('from bank')).toBeVisible()
+  await expect.poll(() => lastBoardPatch(seen)?.body.placements[0].clueId).toBe('c9')
+  expect(requests(seen, 'clue_bank', 'POST')).toHaveLength(0)
+}
+
+test('pick by typing with the keyboard links the entry without saving the typed text', async ({ page }) => {
+  const seen = await typeQuery(page)
+  const input = page.getByPlaceholder('clue', { exact: true })
+  const option = page.getByRole('option', { name: /כוכב יום/ })
+  await expect(option).toHaveAttribute('aria-selected', 'false')
+  await input.press('ArrowDown')
+  await expect(option).toHaveAttribute('aria-selected', 'true')
+  await expect(input).toHaveAttribute('aria-activedescendant', await option.getAttribute('id'))
+  await input.press('Enter')
+  await expectPicked(page, seen)
+})
+
+test('pick by click keeps focus in the input and saves nothing typed', async ({ page }) => {
+  const seen = await typeQuery(page)
+  await page.getByRole('option', { name: /כוכב יום/ }).click()
+  await expectPicked(page, seen)
+})
+
+test('Escape closes the list without erasing the text; typing reopens it', async ({ page }) => {
+  await typeQuery(page)
+  const input = page.getByPlaceholder('clue', { exact: true })
+  await input.press('Escape')
+  await expect(input).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.getByRole('option')).toHaveCount(0)
+  await expect(input).toHaveValue('כוכ')
+  await input.fill('כוכב')
+  await expect(page.getByRole('option')).toHaveCount(1)
 })
