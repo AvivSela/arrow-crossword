@@ -379,6 +379,39 @@ test('an empty slot shows how many clues fit, following its crossings', async ({
   await expect(page.getByRole('option')).toHaveCount(2)
 })
 
+const toast = (page) => page.getByRole('status').filter({ hasText: 'Clue replaced.' })
+const pickSun = (page) => page.getByRole('option', { name: /כוכב יום/ }).click()
+
+test('Undo after a pick restores the typed text and unlinks, saving nothing to the bank', async ({ page }) => {
+  const seen = await typeQuery(page)
+  await pickSun(page)
+  await expect.poll(() => lastBoardPatch(seen)?.body.placements[0].clueId).toBe('c9')
+  await toast(page).getByRole('button', { name: 'Undo' }).click()
+  await expect(page.getByPlaceholder('clue', { exact: true })).toHaveValue('כוכ')
+  await expect(page.getByPlaceholder('answer', { exact: true })).toHaveValue('שמ')
+  await expect(page.getByPlaceholder('clue', { exact: true })).toBeFocused()
+  await expect(page.getByText('not saved to bank')).toBeVisible()
+  await expect(toast(page)).toHaveCount(0)
+  await expect.poll(() => lastBoardPatch(seen)?.body.placements[0]).toEqual({ clueCellPos: { r: 0, c: 0 }, path })
+  expect(requests(seen, 'clue_bank', 'POST')).toHaveLength(0)
+})
+
+test('the undo toast goes on typing or Dismiss, and an empty slot gets none', async ({ page }) => {
+  await typeQuery(page)
+  await pickSun(page)
+  await page.getByPlaceholder('clue', { exact: true }).fill('כוכ')
+  await expect(toast(page)).toHaveCount(0)
+  await pickSun(page)
+  await page.getByRole('button', { name: 'Dismiss' }).click()
+  await expect(toast(page)).toHaveCount(0)
+  await expect(page.locator('[data-cell="0-0"]')).toBeFocused()
+  await page.getByPlaceholder('clue', { exact: true }).fill('')
+  await page.getByPlaceholder('answer', { exact: true }).fill('')
+  await pickSun(page)
+  await expect(page.getByText('from bank')).toBeVisible()
+  await expect(toast(page)).toHaveCount(0)
+})
+
 test('small cells show the number alone but still say what it counts', async ({ page }) => {
   await fakeSignIn(page)
   const wide = boardRow(pending, { cols: 12, cells: [Array(12).fill(open)] })

@@ -325,6 +325,29 @@
 .lp-page .au-options[hidden] {
   display: none;
 }
+/* the region is always there and lets clicks through; only the message box takes them */
+.au-toast {
+  position: fixed;
+  z-index: 20;
+  inset-inline: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.au-toast__box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 12px;
+  margin: 12px;
+  padding: 10px 14px;
+  font-weight: 600;
+  background: var(--sunshine);
+  border: var(--lp-border);
+  pointer-events: auto;
+}
 .lp-page .au-issues {
   margin-top: 4px;
   font-size: 14px;

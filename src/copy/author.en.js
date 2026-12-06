@@ -97,6 +97,9 @@ const en = {
     waitingSave: 'Waiting for the draft to save.',
     copySql: 'Copy SQL',
     sql: 'SQL script',
+    picked: 'Clue replaced.',
+    undo: 'Undo',
+    dismiss: 'Dismiss',
   },
   grid: {
     label: 'Board grid',

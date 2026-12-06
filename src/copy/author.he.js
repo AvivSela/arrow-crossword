@@ -97,6 +97,9 @@ const he = {
     waitingSave: 'מחכים לשמירת הטיוטה.',
     copySql: 'העתקת SQL',
     sql: 'סקריפט SQL',
+    picked: 'ההגדרה הוחלפה.',
+    undo: 'ביטול הבחירה',
+    dismiss: 'סגירת ההודעה',
   },
   grid: {
     label: 'רשת הלוח',
