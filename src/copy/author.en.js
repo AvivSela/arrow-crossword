@@ -129,6 +129,7 @@ const en = {
     fromBank: 'from bank',
     notSaved: 'not saved to bank',
     pick: 'Pick from my clues',
+    closePicker: 'Close',
     search: 'Search my clues',
     searchHint: 'search',
     noneOfLength: (n) => `No clues with ${n} letters.`,

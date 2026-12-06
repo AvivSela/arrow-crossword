@@ -24,7 +24,7 @@ import {
 } from '../../boardRender'
 import { validateBoard } from '../../validateBoard'
 import { toBoardRow } from '../../boardSql'
-import { checkClueInput, slotCounts } from '../../clueBankRules'
+import { checkClueInput, isEmptySlot, slotCounts } from '../../clueBankRules'
 import { blankCells } from './boardCells'
 import BoardTextFields from './BoardTextFields'
 import { useAuthorCopy } from './authorCopy'
@@ -36,6 +36,7 @@ import EditorGrid from './EditorGrid'
 import SizeInput from './SizeInput'
 import UndoToast from './UndoToast'
 import { useUndoPick } from './useUndoPick'
+import { useMediaQuery } from './useMediaQuery'
 import ValidationList from './ValidationList'
 
 const samePos = (a, b) => a.r === b.r && a.c === b.c
@@ -55,6 +56,10 @@ export default function BoardEditor({
   const a = useAuthorCopy().editor
   const [mode, setMode] = useState('clues')
   const [sel, setSel] = useState(null) // index into draft.placements
+  // On phones the picker is a sheet that opens on demand; selecting an empty slot is one way.
+  const phone = useMediaQuery('(max-width: 640px)')
+  const [sheetOpen, setSheetOpen] = useState(false)
+  if (sheetOpen && !phone) setSheetOpen(false)
 
   // The selection indexes into this draft's placements, so drop it when the draft
   // is replaced from outside (import, new board) rather than by our own edits.
@@ -156,6 +161,11 @@ export default function BoardEditor({
   const sharedCell = selected ? cluesAt(selected.clueCellPos.r, selected.clueCellPos.c) : []
   const patch = (i, fn) => emit({ ...draft, placements: draft.placements.map((p, j) => (j === i ? fn(p) : p)) })
 
+  const select = (i) => {
+    setSel(i)
+    if (phone && isEmptySlot(draft.placements[i])) setSheetOpen(true)
+  }
+
   function clickCell(r, c) {
     if (readOnly) return
     if (mode === 'cells') {
@@ -183,7 +193,7 @@ export default function BoardEditor({
       }
     }
     if (here.length > 0) {
-      setSel(here.length > 1 && here[0] === sel ? here[1] : here[0])
+      select(here.length > 1 && here[0] === sel ? here[1] : here[0])
       return
     }
     if (!pathKeys.has(cellKey(r, c))) {
@@ -317,7 +327,7 @@ export default function BoardEditor({
           cluesAt={cluesAt}
           canDrop={canDrop}
           onCellClick={clickCell}
-          onSelect={setSel}
+          onSelect={select}
           onMoveClue={moveClue}
           onAddSecondClue={addSecondClue}
         />
@@ -361,6 +371,10 @@ export default function BoardEditor({
             lastUsed={lastUsed}
             pattern={gridPattern(draft.placements, sel)}
             usedHere={new Set(draft.placements.flatMap((p, i) => (i !== sel && p.clueId != null ? [p.clueId] : [])))}
+            phone={phone}
+            sheetOpen={sheetOpen}
+            onSheetOpen={() => setSheetOpen(true)}
+            onSheetClose={() => setSheetOpen(false)}
             onCommitClue={onCommitClue}
             committing={committing}
             commitError={commitError}

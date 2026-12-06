@@ -325,6 +325,47 @@
 .lp-page .au-options[hidden] {
   display: none;
 }
+/* the picker's sheet on phones: docked at the bottom, with the list scrolling inside it */
+.au-sheet {
+  width: 100%;
+  max-width: 100%;
+  max-height: 75dvh;
+  margin: auto 0 0;
+  padding: 0;
+  overflow: hidden;
+  color: var(--ink);
+  background: var(--paper-light);
+  border: 0;
+  border-top: var(--lp-border);
+}
+.au-sheet[open] {
+  display: flex;
+  flex-direction: column;
+}
+.au-sheet::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+.au-sheet__body,
+.au-sheet .au-picker {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.au-sheet__body {
+  gap: 8px;
+  padding: 12px;
+  overflow-y: auto;
+}
+.lp-page .au-editor .au-sheet .au-btn {
+  flex-shrink: 0;
+  min-height: 44px;
+}
+/* a short screen scrolls the whole sheet rather than squeezing the list away */
+.lp-page .au-sheet .au-options {
+  flex: 1 1 auto;
+  min-height: 140px;
+  max-height: none;
+}
 /* the region is always there and lets clicks through; only the message box takes them */
 .au-toast {
   position: fixed;

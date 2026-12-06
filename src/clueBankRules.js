@@ -125,7 +125,7 @@ function emptyReason(active, sized, found, listed) {
 }
 
 // A drawn path still waiting for a clue: not linked, and nothing typed in it.
-const isEmptySlot = ({ path, clueId, snapshot }) =>
+export const isEmptySlot = ({ path, clueId, snapshot }) =>
   path.length > 0 && clueId == null && !snapshot.clue.trim() && !snapshot.answer.trim()
 
 // For each empty slot, by placement index: how many entries the picker lists for it.

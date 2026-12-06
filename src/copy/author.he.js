@@ -129,6 +129,7 @@ const he = {
     fromBank: 'מהמאגר',
     notSaved: 'לא נשמרה במאגר',
     pick: 'בחירה מההגדרות שלי',
+    closePicker: 'סגירה',
     search: 'חיפוש בהגדרות שלי',
     searchHint: 'חיפוש',
     noneOfLength: (n) => `אין הגדרות באורך ${n}.`,
