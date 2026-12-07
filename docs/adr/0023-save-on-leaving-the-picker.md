@@ -3,4 +3,4 @@
 - **Status:** accepted; supersedes the "leaving it with both fields valid" part of [0020](0020-clue-picker-combobox.md)
 - **Context:** Leaving either field saved the pair to the bank, so tabbing to a picker button, or from the clue to the answer, could save half-typed text.
 - **Decision:** The clue field, the answer field and the picker (on phones, the button that opens it and its sheet) are one area. The pair is saved when focus leaves the area, or on Enter in a field.
-- **Consequences:** A typed pair stays pending while focus is anywhere in the area. A browser that does not focus a tapped button (iOS Safari) can still save when the phone's picker button is tapped.
+- **Consequences:** A typed pair stays pending while focus is anywhere in the area. Pressing anything in the area but an input leaves focus where it is, so its text cannot be selected with the mouse. The phone's picker button focuses itself, since iOS Safari does not focus tapped buttons.

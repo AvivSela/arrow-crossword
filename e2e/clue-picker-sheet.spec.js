@@ -24,17 +24,18 @@ const row = {
 const entry = (id, clue, answer) => ({ id, clue, answer, length: 3, archived_at: null, created_at: row.updated_at })
 const bank = [entry('c9', 'כוכב יום', 'שמש'), entry('c8', 'מאור לילה', 'ירח')]
 
-async function openEditor(page, lang = 'en') {
+async function openEditor(page, lang = 'en', POST) {
   await setLang(page, lang)
   await page.setViewportSize({ width: 375, height: 740 })
   await fakeSignIn(page)
-  await stubSupabase(page, {
+  const seen = await stubSupabase(page, {
     list: () => ({ body: row }),
     patch: () => ({ body: [{ updated_at: '2026-01-01T00:00:01Z' }] }),
-    clues: { GET: () => ({ body: bank }) },
+    clues: { GET: () => ({ body: bank }), POST },
   })
   await page.goto('/author/b1')
   await expect(page.getByRole('grid')).toBeVisible()
+  return seen
 }
 
 const cell = (page) => page.locator('[data-cell="0-0"]')
@@ -86,6 +87,28 @@ test('the close button and the backdrop close the sheet; tapping the slot reopen
   await cell(page).click()
   await page.mouse.click(180, 30) // the backdrop, above the sheet
   await expect(sheet(page)).toHaveCount(0)
+})
+
+test('a pick does not save the text it replaces, even if focus then returns outside the form', async ({ page }) => {
+  // The first save fails, so the typed pair is still pending at the pick.
+  const seen = await openEditor(page, 'en', () => ({ status: 500, body: { message: 'boom' } }))
+  const posts = () => seen.filter((r) => r.table === 'clue_bank' && r.method === 'POST').length
+  await cell(page).click()
+  await page.keyboard.press('Escape')
+  await field(page, 'clue').fill('חצי')
+  await field(page, 'answer').fill('שמ')
+  await field(page, 'answer').press('Enter')
+  await expect(page.getByRole('alert')).toBeVisible()
+  await cell(page).focus()
+  await expect.poll(posts).toBe(2) // leaving tries again
+  // Clicked from script, so focus stays on the cell and the sheet hands it back there.
+  await page.getByRole('button', { name: 'Pick from my clues' }).evaluate((button) => button.click())
+  await sheet(page)
+    .getByRole('option', { name: /כוכב יום/ })
+    .click()
+  await expect(cell(page)).toBeFocused()
+  await expect(page.getByText('from bank')).toBeVisible()
+  expect(posts()).toBe(2)
 })
 
 for (const [lang, name] of [

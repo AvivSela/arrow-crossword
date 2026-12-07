@@ -78,8 +78,8 @@ export default function BoardEditor({
     onChange(next)
   }
 
-  // Typing in the clue form unlinks the placement (it becomes pending); leaving a field or
-  // pressing Enter with both fields valid commits the pair to the bank and links it. The old
+  // Typing in the clue form unlinks the placement (it becomes pending); pressing Enter, or focus leaving the
+  // fields and picker, with both fields valid commits the pair to the bank and links it. The old
   // bank entry is never touched. The commit applies only if the placement still holds that text.
   const [commitError, setCommitError] = useState(null)
   const [committing, setCommitting] = useState(false)
@@ -97,7 +97,8 @@ export default function BoardEditor({
     patch(i, (p) => ({ ...p, snapshot: { clue: entry.clue, answer: entry.answer }, clueId: entry.id }))
   }
   async function commit(i) {
-    const p = draft.placements[i]
+    // Not `draft`: closing the picker's sheet can commit right after a pick, before the next render.
+    const p = lastEmitted.current.placements[i]
     if (readOnly || !onCommitClue || !p || p.clueId != null) return
     const ok = checkClueInput(p.snapshot)
     if (ok.error) return

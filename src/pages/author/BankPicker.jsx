@@ -23,8 +23,7 @@ function Answer({ answer, pattern }) {
   return <bdi className="au-option__answer">{letters}</bdi>
 }
 
-// keepFocus below: pressing the mouse on the list or its buttons must not blur the input, since a blur would
-// commit half-typed text to the bank.
+// keepFocus below: pressing the mouse on the list or its buttons leaves focus in the input the author is typing in.
 export default function BankPicker({ combobox, length, pattern, onWriteNew }) {
   const a = useAuthorCopy().form
   const { shown, total, clashes, showClashes, empty, listId, optionId, expanded, active } = combobox

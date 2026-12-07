@@ -300,7 +300,10 @@ async function openCrossing(page, { bank = crossingBank, mine = { body: [] } } =
   const row = boardRow(crossing, { rows: 2, cells: [Array(4).fill(open), Array(4).fill(open)] })
   const list = (req) =>
     new URL(req.url()).searchParams.get('owner_id') === `eq.${TEST_USER.id}` ? mine : { body: row }
-  const seen = await stubSupabase(page, { ...draftStubs(crossing, { bank }), list })
+  const stubs = draftStubs(crossing, { bank })
+  // A save returns the row it inserted.
+  stubs.clues.POST = (req) => ({ status: 201, body: req.postDataJSON().map((pair) => bankRow({ id: 'new', ...pair })) })
+  const seen = await stubSupabase(page, { ...stubs, list })
   await page.goto('/author/b1')
   await page
     .getByRole('button', { name: /^Clue 1 of 1/ })
@@ -382,6 +385,19 @@ test('moving around the fields and picker saves only once focus leaves them', as
   await expect(search).toBeFocused()
   expect(requests(seen, 'clue_bank', 'POST')).toHaveLength(0)
   await page.getByRole('button', { name: 'Done' }).focus()
+  await expect.poll(() => requests(seen, 'clue_bank', 'POST').length).toBe(1)
+})
+
+test('pressing text in the picker, or the layout switching, does not lose or save too early', async ({ page }) => {
+  const seen = await openCrossing(page)
+  const search = page.getByRole('combobox', { name: 'Search my clues' })
+  await page.getByPlaceholder('clue', { exact: true }).fill('חצי')
+  await page.getByPlaceholder('answer', { exact: true }).fill('שמ')
+  await search.click()
+  await page.getByText('Pick from my clues').click()
+  await expect(search).toBeFocused()
+  expect(requests(seen, 'clue_bank', 'POST')).toHaveLength(0)
+  await page.setViewportSize({ width: 375, height: 740 }) // the list moves into the sheet, taking focus with it
   await expect.poll(() => requests(seen, 'clue_bank', 'POST').length).toBe(1)
 })
 
