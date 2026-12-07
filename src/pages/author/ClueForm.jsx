@@ -89,7 +89,7 @@ export default function ClueForm({
     dialog.current?.close() // first: closing hands focus back to whatever opened the sheet
     inputRef.current.focus()
   }
-  const list = <BankPicker combobox={combobox} length={length} onWriteNew={writeNew} />
+  const list = <BankPicker combobox={combobox} length={length} pattern={pattern} onWriteNew={writeNew} />
   const sheet = (
     <>
       {action(a.pick, onSheetOpen)}

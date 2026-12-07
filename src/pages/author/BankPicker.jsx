@@ -1,7 +1,8 @@
 // The author's bank clues that fit the selected path (any length before one is drawn), with a search box.
 
-import { fitsPattern } from '../../boardRender'
+import { normalizeLetter } from '../../boardRender'
 import { cx } from '../../cx'
+import { keepFocus } from '../../useSolverCursor'
 import { useAuthorCopy } from './authorCopy'
 import { BTN_GHOST } from './ui'
 
@@ -13,7 +14,7 @@ function Answer({ answer, pattern }) {
     const slot = pattern[cell++]
     if (!slot) return ch
     return (
-      <mark key={i} className={cx('au-cross', !fitsPattern([ch], [slot]) && 'au-cross--clash')}>
+      <mark key={i} className={cx('au-cross', normalizeLetter(ch) !== slot && 'au-cross--clash')}>
         {ch}
       </mark>
     )
@@ -21,20 +22,16 @@ function Answer({ answer, pattern }) {
   return <bdi className="au-option__answer">{letters}</bdi>
 }
 
-// Pressing the mouse on the list or its buttons must not blur the input: a blur would commit half-typed text to
-// the bank.
-const keepFocus = (e) => e.preventDefault()
-
-export default function BankPicker({ combobox, length, onWriteNew }) {
+// keepFocus below: pressing the mouse on the list or its buttons must not blur the input, since a blur would
+// commit half-typed text to the bank.
+export default function BankPicker({ combobox, length, pattern, onWriteNew }) {
   const a = useAuthorCopy().form
   const { shown, total, clashes, showClashes, empty, listId, optionId, expanded, active } = combobox
   const titleId = `${listId}-title`
   const message = { bank: a.bankEmpty, length: a.noneOfLength(length), query: a.noMatch, clash: a.noFit }[empty]
-  const writeNew = [a.writeNew, onWriteNew]
-  const clearSearch = [a.clearSearch, () => combobox.type('')]
   // When everything clashes the toggle below is the action, unless a search is what left only clashes.
-  const clash = combobox.query ? clearSearch : null
-  const action = { bank: writeNew, length: writeNew, query: clearSearch, clash }[empty]
+  const canClear = empty === 'query' || (empty === 'clash' && combobox.query !== '')
+  const canWrite = empty === 'bank' || empty === 'length'
   return (
     <div className="au-picker">
       <span id={titleId} className="au-picker__title">
@@ -55,9 +52,14 @@ export default function BankPicker({ combobox, length, onWriteNew }) {
         <div>{message ?? a.results(shown.length, total)}</div>
         {clashes > 0 && <div>{a.clashCount(clashes)}</div>}
       </div>
-      {action && (
-        <button type="button" onMouseDown={keepFocus} onClick={action[1]} className={BTN_GHOST}>
-          {action[0]}
+      {(canClear || canWrite) && (
+        <button
+          type="button"
+          onMouseDown={keepFocus}
+          onClick={canClear ? () => combobox.type('') : onWriteNew}
+          className={BTN_GHOST}
+        >
+          {canClear ? a.clearSearch : a.writeNew}
         </button>
       )}
       {clashes > 0 && (
@@ -94,7 +96,7 @@ export default function BankPicker({ combobox, length, onWriteNew }) {
             className={cx('au-option', !fits && 'au-option--clash')}
           >
             <bdi className="au-option__clue">{c.clue}</bdi>
-            <Answer answer={c.answer} pattern={combobox.pattern} />
+            <Answer answer={c.answer} pattern={pattern} />
             {used && <span className="au-option__badge">{a.used}</span>}
             {!fits && <span className="au-option__badge">{a.clash}</span>}
           </div>

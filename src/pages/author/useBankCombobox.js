@@ -62,7 +62,6 @@ export function useBankCombobox({ bank, length, pattern, usedHere, lastUsed, onP
 
   return {
     ...offer,
-    pattern,
     showClashes,
     toggleClashes,
     listId,

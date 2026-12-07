@@ -103,16 +103,17 @@ export function offerClues(
   }))
   found.sort(
     (a, b) =>
+      b.fits - a.fits ||
       a.used - b.used ||
       newestFirst(lastUsed.get(a.entry.id), lastUsed.get(b.entry.id)) ||
       newestFirst(a.entry.created_at, b.entry.created_at)
   )
-  const clashing = found.filter((o) => !o.fits)
-  const listed = [...found.filter((o) => o.fits), ...(showClashes ? clashing : [])]
+  const fitting = found.filter((o) => o.fits)
+  const listed = showClashes ? found : fitting
   return {
     shown: listed.slice(0, limit),
     total: listed.length,
-    clashes: clashing.length,
+    clashes: found.length - fitting.length,
     empty: emptyReason(active, sized, found, listed),
   }
 }
