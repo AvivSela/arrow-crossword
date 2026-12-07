@@ -1,7 +1,8 @@
 // Checks `stubSessionServer` itself: the solver specs are only as good as how it mirrors the database.
 import { test, expect } from '@playwright/test'
 import { SUPABASE_URL } from './env.js'
-import { SID, session, stubSessionServer } from './helpers/solver.js'
+import { stubSupabase } from './helpers/auth.js'
+import { SID, session, stubSessionServer, stubSolver } from './helpers/solver.js'
 
 const URL = `/b/b1/s/${SID}`
 
@@ -194,3 +195,21 @@ test('drop closes the socket; the app rejoins and reads what it missed', async (
   server.realtime.join()
   await expect(page.locator('.sv-letter')).toHaveText(['ש'])
 })
+
+// The dummy host does not resolve, so the socket opens only if a stub answers it.
+for (const [name, stub] of Object.entries({ stubSupabase, stubSolver })) {
+  test(`${name} keeps the realtime socket off the network`, async ({ page }) => {
+    await stub(page)
+    await page.goto('/privacy')
+    const outcome = await page.evaluate(
+      (url) =>
+        new Promise((resolve) => {
+          const socket = new WebSocket(url)
+          socket.onopen = () => resolve('open')
+          socket.onerror = () => resolve('error')
+        }),
+      `${SUPABASE_URL.replace('https', 'wss')}/realtime/v1/websocket`
+    )
+    expect(outcome).toBe('open')
+  })
+}

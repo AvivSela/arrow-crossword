@@ -1,4 +1,4 @@
-import { CORS, gate } from './auth.js'
+import { CORS, gate, muteRealtime } from './auth.js'
 
 // The first cell holds the clue.
 const open = { role: 'open' }
@@ -86,6 +86,7 @@ const json = (route, status, body) =>
 async function stubBoard(page, size) {
   const served = size ? bigBoard(size) : board
   await page.route('**/*.supabase.co/**', (route) => route.abort())
+  await muteRealtime(page)
   await page.route('**/rest/v1/boards*', (route) =>
     route.request().method() === 'OPTIONS' ? preflight(route) : json(route, 200, served)
   )
