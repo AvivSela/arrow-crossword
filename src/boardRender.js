@@ -181,22 +181,39 @@ export function normalizeLetter(ch) {
   return l >= 'א' && l <= 'ת' ? l : null
 }
 
+// Records in `claims` (cell key -> first letter put there, and by whom) the letters an answer puts on its
+// cells, and returns the cells where it disagrees with an earlier claim. A null cell is skipped, and so is one
+// the answer has no Hebrew letter for.
+/**
+ * @param {Map<string, { letter: string, owner?: string }>} claims
+ * @param {(import('./types.js').Pos | null)[]} cells
+ * @param {string[]} letters
+ * @param {string} [owner]
+ */
+export function claimLetters(claims, cells, letters, owner) {
+  /** @type {{ cell: import('./types.js').Pos, letter: string, prior: { letter: string, owner?: string } }[]} */
+  const clashes = []
+  cells.forEach((cell, i) => {
+    const letter = normalizeLetter(letters[i] ?? '')
+    if (!cell || !letter) return
+    const key = cellKey(cell.r, cell.c)
+    const prior = claims.get(key)
+    if (!prior) claims.set(key, { letter, owner })
+    else if (prior.letter !== letter) clashes.push({ cell, letter, prior })
+  })
+  return clashes
+}
+
 // One slot per cell of placements[index]'s path: the letter another answer puts there, else null.
 // Walks the placements directly, so it also works on a board analyzeBoard rejects.
 /** @param {import('./types.js').Placement[]} placements @param {number} index @returns {(string | null)[]} */
 export function gridPattern(placements, index) {
-  /** @type {Map<string, string>} */
-  const letters = new Map()
+  /** @type {Map<string, { letter: string, owner?: string }>} */
+  const claims = new Map()
   placements.forEach((p, i) => {
-    if (i === index) return
-    const answer = answerLetters(p.snapshot.answer)
-    p.path.forEach((cell, j) => {
-      const letter = normalizeLetter(answer[j] ?? '')
-      const key = cellKey(cell.r, cell.c)
-      if (letter && !letters.has(key)) letters.set(key, letter)
-    })
+    if (i !== index) claimLetters(claims, p.path, answerLetters(p.snapshot.answer), p.id)
   })
-  return placements[index].path.map((cell) => letters.get(cellKey(cell.r, cell.c)) ?? null)
+  return placements[index].path.map((cell) => claims.get(cellKey(cell.r, cell.c))?.letter ?? null)
 }
 
 // Whether an answer's letters agree with every filled slot of a grid pattern.

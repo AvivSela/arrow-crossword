@@ -13,6 +13,8 @@ import Msg from './Msg'
 import PickerSheet from './PickerSheet'
 import { BTN_GHOST } from './ui'
 
+const EMPTY_BANK = []
+
 export default function ClueForm({
   selected,
   index,
@@ -44,7 +46,7 @@ export default function ClueForm({
   const length = selected.path.length
   const dialog = useRef(null)
   const combobox = useBankCombobox({
-    bank: bank ?? [],
+    bank: bank ?? EMPTY_BANK,
     length,
     pattern,
     usedHere,
@@ -71,7 +73,6 @@ export default function ClueForm({
           onEdit(field, e.target.value)
           if (suggesting) combobox.type(e.target.value)
         }}
-        onBlur={onCommit}
         onKeyDown={(e) => {
           if (suggesting && combobox.onKeyDown(e)) return
           if (e.key === 'Enter') onCommit()
@@ -115,24 +116,28 @@ export default function ClueForm({
           ({selected.clueCellPos.r},{selected.clueCellPos.c})
         </bdi>
       </legend>
-      {textField('clue', inputRef)}
-      {textField('answer')}
-      <span className={cx('au-state', letterCount === selected.path.length ? 'au-state--ok' : 'au-state--bad')}>
-        {a.letters(letterCount, selected.path.length)}
-      </span>
-      {bank && onCommitClue && (
-        <>
-          <span role="status" className={cx('au-state', linked && 'au-state--ok')}>
-            {committing && !linked ? a.saving : linked ? a.fromBank : a.notSaved}
-          </span>
-          {commitError && (
-            <span role="alert" className="au-error">
-              <Msg m={commitError} />
+      {/* The fields and the picker are one area: the pair is saved when focus leaves all of it, so that moving
+          around inside it does not save half-typed text. */}
+      <div className="au-contents" onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && onCommit()}>
+        {textField('clue', inputRef)}
+        {textField('answer')}
+        <span className={cx('au-state', letterCount === selected.path.length ? 'au-state--ok' : 'au-state--bad')}>
+          {a.letters(letterCount, selected.path.length)}
+        </span>
+        {bank && onCommitClue && (
+          <>
+            <span role="status" className={cx('au-state', linked && 'au-state--ok')}>
+              {committing && !linked ? a.saving : linked ? a.fromBank : a.notSaved}
             </span>
-          )}
-          {picking && (phone ? sheet : list)}
-        </>
-      )}
+            {commitError && (
+              <span role="alert" className="au-error">
+                <Msg m={commitError} />
+              </span>
+            )}
+            {picking && (phone ? sheet : list)}
+          </>
+        )}
+      </div>
       <div className="au-bar">
         {action(a.clearPath, onClearPath)}
         {action(a.deleteClue, onDelete)}

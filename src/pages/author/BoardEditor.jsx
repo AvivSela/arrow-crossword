@@ -157,6 +157,13 @@ export default function BoardEditor({
     [selected]
   )
 
+  // Memoized for the picker, which recomputes its list when either changes.
+  const pattern = useMemo(() => (selected ? gridPattern(draft.placements, sel) : []), [selected, draft.placements, sel])
+  const usedHere = useMemo(
+    () => new Set(draft.placements.flatMap((p, i) => (i !== sel && p.clueId != null ? [p.clueId] : []))),
+    [draft.placements, sel]
+  )
+
   const cluesAt = (r, c) => draft.placements.flatMap((p, i) => (samePos(p.clueCellPos, { r, c }) ? [i] : []))
   const sharedCell = selected ? cluesAt(selected.clueCellPos.r, selected.clueCellPos.c) : []
   const patch = (i, fn) => emit({ ...draft, placements: draft.placements.map((p, j) => (j === i ? fn(p) : p)) })
@@ -369,8 +376,8 @@ export default function BoardEditor({
             inputRef={clueInput}
             bank={bank}
             lastUsed={lastUsed}
-            pattern={gridPattern(draft.placements, sel)}
-            usedHere={new Set(draft.placements.flatMap((p, i) => (i !== sel && p.clueId != null ? [p.clueId] : [])))}
+            pattern={pattern}
+            usedHere={usedHere}
             phone={phone}
             sheetOpen={sheetOpen}
             onSheetOpen={() => setSheetOpen(true)}

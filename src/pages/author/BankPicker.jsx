@@ -1,5 +1,6 @@
 // The author's bank clues that fit the selected path (any length before one is drawn), with a search box.
 
+import { useRef } from 'react'
 import { normalizeLetter } from '../../boardRender'
 import { cx } from '../../cx'
 import { keepFocus } from '../../useSolverCursor'
@@ -28,10 +29,17 @@ export default function BankPicker({ combobox, length, pattern, onWriteNew }) {
   const a = useAuthorCopy().form
   const { shown, total, clashes, showClashes, empty, listId, optionId, expanded, active } = combobox
   const titleId = `${listId}-title`
+  const search = useRef(null)
   const message = { bank: a.bankEmpty, length: a.noneOfLength(length), query: a.noMatch, clash: a.noFit }[empty]
   // When everything clashes the toggle below is the action, unless a search is what left only clashes.
   const canClear = empty === 'query' || (empty === 'clash' && combobox.query !== '')
   const canWrite = empty === 'bank' || empty === 'length'
+  // The button goes away once used. If it held focus (keyboard use), keep focus in the picker: a removed
+  // element fires no blur here, so leaving afterwards would not save.
+  const clearSearch = (e) => {
+    if (document.activeElement === e.currentTarget) search.current.focus()
+    combobox.type('')
+  }
   return (
     <div className="au-picker">
       <span id={titleId} className="au-picker__title">
@@ -39,6 +47,7 @@ export default function BankPicker({ combobox, length, pattern, onWriteNew }) {
       </span>
       <input
         {...combobox.inputProps('search')}
+        ref={search}
         type="search"
         aria-label={a.search}
         placeholder={a.searchHint}
@@ -56,7 +65,7 @@ export default function BankPicker({ combobox, length, pattern, onWriteNew }) {
         <button
           type="button"
           onMouseDown={keepFocus}
-          onClick={canClear ? () => combobox.type('') : onWriteNew}
+          onClick={canClear ? clearSearch : onWriteNew}
           className={BTN_GHOST}
         >
           {canClear ? a.clearSearch : a.writeNew}
@@ -97,8 +106,8 @@ export default function BankPicker({ combobox, length, pattern, onWriteNew }) {
           >
             <bdi className="au-option__clue">{c.clue}</bdi>
             <Answer answer={c.answer} pattern={pattern} />
-            {used && <span className="au-option__badge">{a.used}</span>}
-            {!fits && <span className="au-option__badge">{a.clash}</span>}
+            {used && <span className="lp-badge">{a.used}</span>}
+            {!fits && <span className="lp-badge">{a.clash}</span>}
           </div>
         ))}
       </div>

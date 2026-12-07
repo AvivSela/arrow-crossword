@@ -300,12 +300,13 @@ async function openCrossing(page, { bank = crossingBank, mine = { body: [] } } =
   const row = boardRow(crossing, { rows: 2, cells: [Array(4).fill(open), Array(4).fill(open)] })
   const list = (req) =>
     new URL(req.url()).searchParams.get('owner_id') === `eq.${TEST_USER.id}` ? mine : { body: row }
-  await stubSupabase(page, { ...draftStubs(crossing, { bank }), list })
+  const seen = await stubSupabase(page, { ...draftStubs(crossing, { bank }), list })
   await page.goto('/author/b1')
   await page
     .getByRole('button', { name: /^Clue 1 of 1/ })
     .first()
     .click()
+  return seen
 }
 
 test('answers that clash with a crossing letter are hidden until asked for', async ({ page }) => {
@@ -364,6 +365,24 @@ test('a search that matches only clashing answers can be cleared', async ({ page
   await expect(page.getByText('No result fits the crossing letters.')).toBeVisible()
   await page.getByRole('button', { name: 'Clear search' }).click()
   await expect(page.getByRole('option', { name: /מתאימה/ })).toBeVisible()
+})
+
+test('moving around the fields and picker saves only once focus leaves them', async ({ page }) => {
+  const seen = await openCrossing(page)
+  const clue = page.getByPlaceholder('clue', { exact: true })
+  const answer = page.getByPlaceholder('answer', { exact: true })
+  const search = page.getByRole('combobox', { name: 'Search my clues' })
+  await clue.fill('חצי')
+  await answer.fill('שמ')
+  await clue.focus()
+  await answer.focus()
+  await page.getByRole('button', { name: 'Show them' }).focus()
+  await search.fill('אין כזה')
+  await page.getByRole('button', { name: 'Clear search' }).press('Enter')
+  await expect(search).toBeFocused()
+  expect(requests(seen, 'clue_bank', 'POST')).toHaveLength(0)
+  await page.getByRole('button', { name: 'Done' }).focus()
+  await expect.poll(() => requests(seen, 'clue_bank', 'POST').length).toBe(1)
 })
 
 const slotClue = (page) => page.locator('[data-cell="0-0"]').getByRole('button')

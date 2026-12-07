@@ -71,11 +71,10 @@ export function filterClues(rows, query) {
   )
 }
 
-// When each clue was last used on another board: the newest `updated_at` of a board holding it.
-export function lastUsedById(boards, currentId) {
+// When each clue was last used on another board: the newest `updated_at` of a board in `boards` holding it.
+export function lastUsedById(boards) {
   const last = new Map()
   for (const board of boards) {
-    if (board.id === currentId) continue
     for (const { clueId } of board.placements ?? []) {
       if (clueId != null && !(last.get(clueId) >= board.updated_at)) last.set(clueId, board.updated_at)
     }
