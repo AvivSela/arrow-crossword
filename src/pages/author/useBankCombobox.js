@@ -4,7 +4,8 @@
 import { useEffect, useId, useState } from 'react'
 import { nextActive, offerClues } from '../../clueBankRules'
 
-export function useBankCombobox({ bank, length, pattern, usedHere, lastUsed, onPick }) {
+// `inSheet`: the list sits in the phone's dialog, where Escape belongs to the dialog.
+export function useBankCombobox({ bank, length, pattern, usedHere, lastUsed, onPick, inSheet = false }) {
   const listId = useId()
   const [query, setQuery] = useState('')
   const [activeId, setActiveId] = useState(null)
@@ -40,7 +41,7 @@ export function useBankCombobox({ bank, length, pattern, usedHere, lastUsed, onP
       setActiveId(nextActive(ids, active?.id ?? null, e.key))
     } else if (e.key === 'Enter' && active) {
       pick(active)
-    } else if (e.key === 'Escape' && expanded) {
+    } else if (e.key === 'Escape' && expanded && !inSheet) {
       setDismissed(true)
       setActiveId(null)
     } else return false

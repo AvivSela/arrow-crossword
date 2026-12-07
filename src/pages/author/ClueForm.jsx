@@ -1,13 +1,16 @@
 // The form for the selected placement: clue/answer text, bank status and picker, and path actions.
 // The editor owns the draft, the selection and the bank-commit state; only the picker's combobox state
-// lives here (the editor keys this form by selection, which resets it).
+// lives here (the editor keys this form by selection, which resets it). On phones the picker moves into a
+// sheet and the two fields are plain inputs.
 
+import { useRef } from 'react'
 import { answerLetters, MAX_CLUES_PER_CELL } from '../../boardRender'
 import { cx } from '../../cx'
 import { useAuthorCopy } from './authorCopy'
 import BankPicker from './BankPicker'
 import { useBankCombobox } from './useBankCombobox'
 import Msg from './Msg'
+import PickerSheet from './PickerSheet'
 import { BTN_GHOST } from './ui'
 
 export default function ClueForm({
@@ -30,18 +33,35 @@ export default function ClueForm({
   onDelete,
   onAddSecond,
   onDone,
+  phone,
+  sheetOpen,
+  onSheetOpen,
+  onSheetClose,
 }) {
   const { form: a, clues } = useAuthorCopy()
   const letterCount = answerLetters(selected.snapshot.answer).length
   const linked = selected.clueId != null
   const length = selected.path.length
-  const combobox = useBankCombobox({ bank: bank ?? [], length, pattern, usedHere, lastUsed, onPick })
+  const dialog = useRef(null)
+  const combobox = useBankCombobox({
+    bank: bank ?? [],
+    length,
+    pattern,
+    usedHere,
+    lastUsed,
+    inSheet: phone,
+    onPick: (entry) => {
+      onPick(entry)
+      dialog.current?.close()
+    },
+  })
   const picking = Boolean(bank && onCommitClue && !readOnly)
+  const suggesting = picking && !phone
   const textField = (field, ref) => (
     <label className="au-field">
       {clues[field]}
       <input
-        {...(picking && combobox.inputProps(field))}
+        {...(suggesting && combobox.inputProps(field))}
         ref={ref}
         value={selected.snapshot[field]}
         dir="rtl"
@@ -49,11 +69,11 @@ export default function ClueForm({
         placeholder={a[field]}
         onChange={(e) => {
           onEdit(field, e.target.value)
-          combobox.type(e.target.value)
+          if (suggesting) combobox.type(e.target.value)
         }}
         onBlur={onCommit}
         onKeyDown={(e) => {
-          if (picking && combobox.onKeyDown(e)) return
+          if (suggesting && combobox.onKeyDown(e)) return
           if (e.key === 'Enter') onCommit()
         }}
         className="au-input au-input--board"
@@ -64,6 +84,27 @@ export default function ClueForm({
     <button type="button" onClick={onClick} className={BTN_GHOST}>
       {label}
     </button>
+  )
+  const writeNew = () => {
+    dialog.current?.close() // first: closing hands focus back to whatever opened the sheet
+    inputRef.current.focus()
+  }
+  const list = <BankPicker combobox={combobox} length={length} onWriteNew={writeNew} />
+  const sheet = (
+    <>
+      {action(a.pick, onSheetOpen)}
+      {sheetOpen && (
+        <PickerSheet
+          dialogRef={dialog}
+          onClose={() => {
+            combobox.type('')
+            onSheetClose()
+          }}
+        >
+          {list}
+        </PickerSheet>
+      )}
+    </>
   )
   return (
     <fieldset disabled={readOnly} className="au-fieldset">
@@ -89,7 +130,7 @@ export default function ClueForm({
               <Msg m={commitError} />
             </span>
           )}
-          {picking && <BankPicker combobox={combobox} length={length} onWriteNew={() => inputRef.current.focus()} />}
+          {picking && (phone ? sheet : list)}
         </>
       )}
       <div className="au-bar">

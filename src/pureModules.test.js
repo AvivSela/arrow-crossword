@@ -7,6 +7,7 @@ import {
   checkClueInput,
   filterClues,
   offerClues,
+  slotCounts,
   lastUsedById,
   nextActive,
   pairKey,
@@ -125,6 +126,37 @@ describe('offerClues', () => {
     expect(offerClues([old], { length: 3, query: '' }).empty).toBe('bank'))
   it('says nothing fits the length', () => expect(offer({ length: 7, query: 'כוכב' }).empty).toBe('length'))
   it('says nothing matches the query', () => expect(offer({ query: 'zzz' }).empty).toBe('query'))
+})
+
+describe('slotCounts', () => {
+  const run = (r, n) => Array.from({ length: n }, (_, c) => ({ r, c }))
+  const slot = (path, over) => ({ path, snapshot: { clue: '', answer: '' }, ...over })
+  const bank = [
+    { clue: 'כוכב', answer: 'שמש' },
+    { clue: 'צמד', answer: 'אב ג' },
+    { clue: 'לילה', answer: 'ירח', archived_at: '2026-01-01' },
+  ]
+
+  it('counts the unarchived answers of the slot length, by placement index', () =>
+    expect(slotCounts(bank, [slot([]), slot(run(0, 3)), slot(run(1, 5))])).toEqual(
+      new Map([
+        [1, 2],
+        [2, 0],
+      ])
+    ))
+  it('skips linked and half-typed placements', () => {
+    const placements = [
+      slot(run(0, 3), { clueId: 'c1' }),
+      slot(run(1, 3), { snapshot: { clue: 'חצי', answer: '' } }),
+      slot(run(2, 3), { snapshot: { clue: '', answer: 'שמ' } }),
+      slot(run(3, 3), { snapshot: { clue: ' ', answer: ' ' } }),
+    ]
+    expect([...slotCounts(bank, placements).keys()]).toEqual([3])
+  })
+  it('leaves out answers that clash with a crossing letter', () => {
+    const crossing = slot([{ r: 0, c: 1 }], { snapshot: { clue: 'אות', answer: 'ב' } })
+    expect(slotCounts(bank, [slot(run(0, 3)), crossing]).get(0)).toBe(1)
+  })
 })
 
 describe('offerClues ranking', () => {

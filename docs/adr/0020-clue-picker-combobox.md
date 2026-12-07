@@ -1,6 +1,6 @@
 # 0020. The clue picker is an always-visible combobox list
 
-- **Status:** accepted
+- **Status:** accepted; "always shown" on phones superseded by [0022](0022-picker-slots-undo-sheet.md)
 - **Context:** The picker was hidden in a disclosure, needed a drawn path, and matched exact substrings. Leaving a clue or answer field commits the typed pair to the bank, so suggestions must not make a pick look like leaving the field.
 - **Decision:** One inline list, shown whenever a clue is selected, driven by the clue, answer and search inputs (the search box looks up without editing the clue). Before a path is drawn it offers every length; with one, only answers of that letter count. Drawing is not capped by a picked answer. Picking fills both fields, links `clueId` and saves nothing typed; focus stays in the input, and nothing is highlighted until an arrow key, so Enter keeps its old meaning. Search ignores niqqud, final-letter forms and spaces in answers. Filtering is client-side.
 - **Consequences:** The list takes height in the side panel but never moves things on blur; at most 50 rows are drawn. Search is looser than bank identity: entries that differ only in spacing stay distinct ([0008](0008-answers-keep-spaces.md)). The same search applies on "My clues". Typing in a field still unlinks the clue ([0003](0003-immutable-clue-answers.md)), and leaving it with both fields valid still saves a partial pair.

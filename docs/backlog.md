@@ -23,6 +23,7 @@ Code for these is merged; the checks were not recorded as done when this list wa
 **Real devices**
 
 - Clue picker in the editor on iOS Safari and Android Chrome: the keyboard does not hide the list; scrolling it does not pick or blur. With a screen reader in Hebrew: the count and the active option are announced, and marked crossing letters don't break up how an answer is read. Review the new Hebrew texts, including the crossing and "used" ones.
+- Clue picker sheet on iOS Safari and Android Chrome: with the keyboard open the search box and list stay usable; closing it returns to the right place; the undo toast does not hide anything needed. Review the Hebrew of the option counts, the toast and the sheet.
 - Solver on iOS Safari and Android Chrome with the keyboard open, portrait and landscape: the cursor cell and clue bar stay visible.
 - Pinch to zoom on both: browser page zoom doesn't interfere; no lasting blur (Safari, Firefox).
 - The 44px and 64px zoom levels and the scroll margin feel right.

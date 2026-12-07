@@ -24,7 +24,7 @@ import {
 } from '../../boardRender'
 import { validateBoard } from '../../validateBoard'
 import { toBoardRow } from '../../boardSql'
-import { checkClueInput } from '../../clueBankRules'
+import { checkClueInput, isEmptySlot, slotCounts } from '../../clueBankRules'
 import { blankCells } from './boardCells'
 import BoardTextFields from './BoardTextFields'
 import { useAuthorCopy } from './authorCopy'
@@ -34,6 +34,9 @@ import { cx } from '../../cx'
 import ClueForm from './ClueForm'
 import EditorGrid from './EditorGrid'
 import SizeInput from './SizeInput'
+import UndoToast from './UndoToast'
+import { useUndoPick } from './useUndoPick'
+import { useMediaQuery } from './useMediaQuery'
 import ValidationList from './ValidationList'
 
 const samePos = (a, b) => a.r === b.r && a.c === b.c
@@ -53,14 +56,23 @@ export default function BoardEditor({
   const a = useAuthorCopy().editor
   const [mode, setMode] = useState('clues')
   const [sel, setSel] = useState(null) // index into draft.placements
+  // On phones the picker is a sheet that opens on demand; selecting an empty slot is one way.
+  const phone = useMediaQuery('(max-width: 640px)')
+  const [sheetOpen, setSheetOpen] = useState(false)
+  if (sheetOpen && !phone) setSheetOpen(false)
 
   // The selection indexes into this draft's placements, so drop it when the draft
   // is replaced from outside (import, new board) rather than by our own edits.
   const lastEmitted = useRef(draft)
+  const undoPick = useUndoPick(draft.placements)
+  const forgetPick = undoPick.forget
   useEffect(() => {
-    if (draft !== lastEmitted.current) setSel(null)
+    if (draft !== lastEmitted.current) {
+      setSel(null)
+      forgetPick()
+    }
     lastEmitted.current = draft
-  }, [draft])
+  }, [draft, forgetPick])
   const emit = (next) => {
     lastEmitted.current = next
     onChange(next)
@@ -75,10 +87,13 @@ export default function BoardEditor({
   const unlink = ({ clueId, ...rest }) => rest
   const editSnapshot = (i, field, text) => {
     setCommitError(null)
+    // Otherwise committing the same pair again would bring the offer back.
+    if (undoPick.offered?.index === i) forgetPick()
     patch(i, (p) => ({ ...unlink(p), snapshot: { ...p.snapshot, [field]: text } }))
   }
   const pick = (i, entry) => {
     setCommitError(null)
+    undoPick.remember(i, entry)
     patch(i, (p) => ({ ...p, snapshot: { clue: entry.clue, answer: entry.answer }, clueId: entry.id }))
   }
   async function commit(i) {
@@ -132,6 +147,10 @@ export default function BoardEditor({
     () => new Set(board.placements.flatMap((p) => p.path.map((q) => cellKey(q.r, q.c)))),
     [board]
   )
+  const counts = useMemo(
+    () => (bank && !readOnly ? slotCounts(bank, draft.placements) : undefined),
+    [bank, readOnly, draft.placements]
+  )
   const selected = sel != null ? draft.placements[sel] : null
   const selPathOrder = useMemo(
     () => new Map((selected?.path ?? []).map((q, i) => [cellKey(q.r, q.c), i + 1])),
@@ -141,6 +160,11 @@ export default function BoardEditor({
   const cluesAt = (r, c) => draft.placements.flatMap((p, i) => (samePos(p.clueCellPos, { r, c }) ? [i] : []))
   const sharedCell = selected ? cluesAt(selected.clueCellPos.r, selected.clueCellPos.c) : []
   const patch = (i, fn) => emit({ ...draft, placements: draft.placements.map((p, j) => (j === i ? fn(p) : p)) })
+
+  const select = (i) => {
+    setSel(i)
+    if (phone && isEmptySlot(draft.placements[i])) setSheetOpen(true)
+  }
 
   function clickCell(r, c) {
     if (readOnly) return
@@ -169,7 +193,7 @@ export default function BoardEditor({
       }
     }
     if (here.length > 0) {
-      setSel(here.length > 1 && here[0] === sel ? here[1] : here[0])
+      select(here.length > 1 && here[0] === sel ? here[1] : here[0])
       return
     }
     if (!pathKeys.has(cellKey(r, c))) {
@@ -213,7 +237,17 @@ export default function BoardEditor({
     focusClueInput.current = true
   }
 
-  // After adding a clue, move focus to its text field so the author can type at once.
+  // Taking a pick back restores the text and the link, never the path.
+  function takeBack() {
+    const { index, before } = undoPick.offered
+    patch(index, (p) => ({ ...unlink(p), ...before }))
+    forgetPick()
+    setMode('clues')
+    setSel(index)
+    focusClueInput.current = true
+  }
+
+  // After adding a clue or taking a pick back, move focus to its text field so the author can type at once.
   const clueInput = useRef(null)
   const focusClueInput = useRef(false)
   useEffect(() => {
@@ -235,18 +269,23 @@ export default function BoardEditor({
       placements: draft.placements.filter((p) => inside(p.clueCellPos) && p.path.every(inside)),
     })
     setSel(null)
+    forgetPick() // placement indexes may have shifted
   }
 
   function removeSelected() {
     emit({ ...draft, placements: draft.placements.filter((_, i) => i !== sel) })
     setSel(null)
+    forgetPick()
   }
 
   // The clue form holds focus when "Done" or "Delete clue" closes it: hand focus back to the clue's cell.
   const root = useRef(null)
-  const focusSelectedCell = () => {
-    const { r, c } = selected.clueCellPos
-    root.current.querySelector(`[data-cell="${r}-${c}"]`).focus()
+  const focusCell = ({ r, c }) => root.current.querySelector(`[data-cell="${r}-${c}"]`).focus()
+  const focusSelectedCell = () => focusCell(selected.clueCellPos)
+
+  function dismissUndo() {
+    focusCell(draft.placements[undoPick.offered.index].clueCellPos)
+    forgetPick()
   }
 
   const modeButton = (value, label) => (
@@ -284,10 +323,11 @@ export default function BoardEditor({
           analysis={analysis}
           renderBoard={renderBoard}
           selPathOrder={selPathOrder}
+          counts={counts}
           cluesAt={cluesAt}
           canDrop={canDrop}
           onCellClick={clickCell}
-          onSelect={setSel}
+          onSelect={select}
           onMoveClue={moveClue}
           onAddSecondClue={addSecondClue}
         />
@@ -331,6 +371,10 @@ export default function BoardEditor({
             lastUsed={lastUsed}
             pattern={gridPattern(draft.placements, sel)}
             usedHere={new Set(draft.placements.flatMap((p, i) => (i !== sel && p.clueId != null ? [p.clueId] : [])))}
+            phone={phone}
+            sheetOpen={sheetOpen}
+            onSheetOpen={() => setSheetOpen(true)}
+            onSheetClose={() => setSheetOpen(false)}
             onCommitClue={onCommitClue}
             committing={committing}
             commitError={commitError}
@@ -354,6 +398,8 @@ export default function BoardEditor({
 
         {children}
       </div>
+
+      <UndoToast open={Boolean(undoPick.offered)} onUndo={takeBack} onDismiss={dismissUndo} />
     </div>
   )
 }

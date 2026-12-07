@@ -365,3 +365,58 @@ test('a search that matches only clashing answers can be cleared', async ({ page
   await page.getByRole('button', { name: 'Clear search' }).click()
   await expect(page.getByRole('option', { name: /מתאימה/ })).toBeVisible()
 })
+
+const slotClue = (page) => page.locator('[data-cell="0-0"]').getByRole('button')
+
+test('an empty slot shows how many clues fit, following its crossings', async ({ page }) => {
+  await openCrossing(page)
+  await page.getByRole('button', { name: 'Done' }).click()
+  await expect(slotClue(page)).toContainText('1 option')
+  await page.getByRole('button', { name: /^Clue 1 of 1: חוצה/ }).click()
+  await page.getByPlaceholder('answer', { exact: true }).fill('א') // the crossing cell is now blank
+  await expect(slotClue(page)).toContainText('2 options')
+  await slotClue(page).click()
+  await expect(page.getByRole('option')).toHaveCount(2)
+})
+
+const toast = (page) => page.getByRole('status').filter({ hasText: 'Clue replaced.' })
+const pickSun = (page) => page.getByRole('option', { name: /כוכב יום/ }).click()
+
+test('Undo after a pick restores the typed text and unlinks, saving nothing to the bank', async ({ page }) => {
+  const seen = await typeQuery(page)
+  await pickSun(page)
+  await expect.poll(() => lastBoardPatch(seen)?.body.placements[0].clueId).toBe('c9')
+  await toast(page).getByRole('button', { name: 'Undo' }).click()
+  await expect(page.getByPlaceholder('clue', { exact: true })).toHaveValue('כוכ')
+  await expect(page.getByPlaceholder('answer', { exact: true })).toHaveValue('שמ')
+  await expect(page.getByPlaceholder('clue', { exact: true })).toBeFocused()
+  await expect(page.getByText('not saved to bank')).toBeVisible()
+  await expect(toast(page)).toHaveCount(0)
+  await expect.poll(() => lastBoardPatch(seen)?.body.placements[0]).toEqual({ clueCellPos: { r: 0, c: 0 }, path })
+  expect(requests(seen, 'clue_bank', 'POST')).toHaveLength(0)
+})
+
+test('the undo toast goes on typing or Dismiss, and an empty slot gets none', async ({ page }) => {
+  await typeQuery(page)
+  await pickSun(page)
+  await page.getByPlaceholder('clue', { exact: true }).fill('כוכ')
+  await expect(toast(page)).toHaveCount(0)
+  await pickSun(page)
+  await page.getByRole('button', { name: 'Dismiss' }).click()
+  await expect(toast(page)).toHaveCount(0)
+  await expect(page.locator('[data-cell="0-0"]')).toBeFocused()
+  await page.getByPlaceholder('clue', { exact: true }).fill('')
+  await page.getByPlaceholder('answer', { exact: true }).fill('')
+  await pickSun(page)
+  await expect(page.getByText('from bank')).toBeVisible()
+  await expect(toast(page)).toHaveCount(0)
+})
+
+test('small cells show the number alone but still say what it counts', async ({ page }) => {
+  await fakeSignIn(page)
+  const wide = boardRow(pending, { cols: 12, cells: [Array(12).fill(open)] })
+  await stubSupabase(page, { ...draftStubs(pending), list: () => ({ body: wide }) })
+  await page.goto('/author/b1')
+  await expect(slotClue(page).locator('[aria-hidden="true"]').first()).toHaveText('0')
+  await expect(slotClue(page)).toHaveAccessibleName(/0 options/)
+})
