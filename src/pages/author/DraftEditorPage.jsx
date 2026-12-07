@@ -177,8 +177,9 @@ function Editor({ row, initialBank, onReload }) {
       .from('boards')
       .select('id, placements, updated_at')
       .eq('owner_id', user.id)
+      .neq('id', id)
       .then(({ data }) => {
-        if (active && Array.isArray(data)) setLastUsed(lastUsedById(data, id))
+        if (active && Array.isArray(data)) setLastUsed(lastUsedById(data))
       })
     return () => {
       active = false

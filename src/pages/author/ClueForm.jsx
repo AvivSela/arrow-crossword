@@ -3,7 +3,7 @@
 // lives here (the editor keys this form by selection, which resets it). On phones the picker moves into a
 // sheet and the two fields are plain inputs.
 
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { answerLetters, MAX_CLUES_PER_CELL } from '../../boardRender'
 import { cx } from '../../cx'
 import { useAuthorCopy } from './authorCopy'
@@ -12,6 +12,8 @@ import { useBankCombobox } from './useBankCombobox'
 import Msg from './Msg'
 import PickerSheet from './PickerSheet'
 import { BTN_GHOST } from './ui'
+
+const EMPTY_BANK = []
 
 export default function ClueForm({
   selected,
@@ -44,7 +46,7 @@ export default function ClueForm({
   const length = selected.path.length
   const dialog = useRef(null)
   const combobox = useBankCombobox({
-    bank: bank ?? [],
+    bank: bank ?? EMPTY_BANK,
     length,
     pattern,
     usedHere,
@@ -54,6 +56,18 @@ export default function ClueForm({
       onPick(entry)
       dialog.current?.close()
     },
+  })
+  // The fields and the picker are one area: the pair is saved when focus leaves all of it, so that moving around
+  // inside it does not save half-typed text.
+  const area = useRef(null)
+  const holdsFocus = useRef(false)
+  const leaveArea = () => {
+    holdsFocus.current = false
+    onCommit()
+  }
+  // A focused element that a render removes (the picker, when the layout switches) fires no blur here.
+  useEffect(() => {
+    if (holdsFocus.current && !area.current.contains(document.activeElement)) leaveArea()
   })
   const picking = Boolean(bank && onCommitClue && !readOnly)
   const suggesting = picking && !phone
@@ -71,7 +85,6 @@ export default function ClueForm({
           onEdit(field, e.target.value)
           if (suggesting) combobox.type(e.target.value)
         }}
-        onBlur={onCommit}
         onKeyDown={(e) => {
           if (suggesting && combobox.onKeyDown(e)) return
           if (e.key === 'Enter') onCommit()
@@ -92,7 +105,18 @@ export default function ClueForm({
   const list = <BankPicker combobox={combobox} length={length} pattern={pattern} onWriteNew={writeNew} />
   const sheet = (
     <>
-      {action(a.pick, onSheetOpen)}
+      {/* Focused by hand: iOS Safari does not focus a tapped button, and focus has to stay in the area. */}
+      <button
+        type="button"
+        onMouseDown={(e) => {
+          e.preventDefault()
+          e.currentTarget.focus()
+        }}
+        onClick={onSheetOpen}
+        className={BTN_GHOST}
+      >
+        {a.pick}
+      </button>
       {sheetOpen && (
         <PickerSheet
           dialogRef={dialog}
@@ -115,24 +139,34 @@ export default function ClueForm({
           ({selected.clueCellPos.r},{selected.clueCellPos.c})
         </bdi>
       </legend>
-      {textField('clue', inputRef)}
-      {textField('answer')}
-      <span className={cx('au-state', letterCount === selected.path.length ? 'au-state--ok' : 'au-state--bad')}>
-        {a.letters(letterCount, selected.path.length)}
-      </span>
-      {bank && onCommitClue && (
-        <>
-          <span role="status" className={cx('au-state', linked && 'au-state--ok')}>
-            {committing && !linked ? a.saving : linked ? a.fromBank : a.notSaved}
-          </span>
-          {commitError && (
-            <span role="alert" className="au-error">
-              <Msg m={commitError} />
+      {/* Pressing anything here but an input must not move focus out of the area. */}
+      {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- it only keeps focus where it is */}
+      <div
+        ref={area}
+        className="au-contents"
+        onMouseDown={(e) => e.target.tagName !== 'INPUT' && e.preventDefault()}
+        onFocus={() => (holdsFocus.current = true)}
+        onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && leaveArea()}
+      >
+        {textField('clue', inputRef)}
+        {textField('answer')}
+        <span className={cx('au-state', letterCount === selected.path.length ? 'au-state--ok' : 'au-state--bad')}>
+          {a.letters(letterCount, selected.path.length)}
+        </span>
+        {bank && onCommitClue && (
+          <>
+            <span role="status" className={cx('au-state', linked && 'au-state--ok')}>
+              {committing && !linked ? a.saving : linked ? a.fromBank : a.notSaved}
             </span>
-          )}
-          {picking && (phone ? sheet : list)}
-        </>
-      )}
+            {commitError && (
+              <span role="alert" className="au-error">
+                <Msg m={commitError} />
+              </span>
+            )}
+            {picking && (phone ? sheet : list)}
+          </>
+        )}
+      </div>
       <div className="au-bar">
         {action(a.clearPath, onClearPath)}
         {action(a.deleteClue, onDelete)}

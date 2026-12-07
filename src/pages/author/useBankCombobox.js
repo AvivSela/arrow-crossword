@@ -1,7 +1,7 @@
 // State of the bank picker's combobox: one list, driven by the clue, answer and search inputs. The query is
 // whatever was typed last in any of them; DOM focus never leaves the input.
 
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import { nextActive, offerClues } from '../../clueBankRules'
 
 // `inSheet`: the list sits in the phone's dialog, where Escape belongs to the dialog.
@@ -12,7 +12,10 @@ export function useBankCombobox({ bank, length, pattern, usedHere, lastUsed, onP
   const [dismissed, setDismissed] = useState(false)
   const [focused, setFocused] = useState(null) // which input has focus
   const [showClashes, setShowClashes] = useState(false)
-  const offer = offerClues(bank, { length, query, pattern, usedHere, lastUsed, showClashes })
+  const offer = useMemo(
+    () => offerClues(bank, { length, query, pattern, usedHere, lastUsed, showClashes }),
+    [bank, length, query, pattern, usedHere, lastUsed, showClashes]
+  )
   const expanded = !dismissed && !offer.empty
   const active = expanded ? (offer.shown.find((o) => o.entry.id === activeId)?.entry ?? null) : null
   const optionId = (id) => `${listId}-${id}`

@@ -188,19 +188,17 @@ describe('offerClues ranking', () => {
 describe('lastUsedById', () => {
   const board = (id, updated_at, ...clueIds) => ({ id, updated_at, placements: clueIds.map((clueId) => ({ clueId })) })
 
-  it('takes the newest other board holding each clue', () => {
+  it('takes the newest board holding each clue', () => {
     const boards = [board('a', '2026-01-01', 'x', 'y'), board('b', '2026-02-01', 'x'), board('c', '2025-01-01', 'x')]
-    expect(lastUsedById(boards, 'none')).toEqual(
+    expect(lastUsedById(boards)).toEqual(
       new Map([
         ['x', '2026-02-01'],
         ['y', '2026-01-01'],
       ])
     )
   })
-  it('skips the current board, pending placements and boards without placements', () =>
-    expect(
-      lastUsedById([board('me', '2026-01-01', 'x'), board('b', '2026-01-01', undefined), { id: 'c' }], 'me')
-    ).toEqual(new Map()))
+  it('skips pending placements and boards without placements', () =>
+    expect(lastUsedById([board('b', '2026-01-01', undefined), { id: 'c' }])).toEqual(new Map()))
 })
 
 describe('nextActive', () => {

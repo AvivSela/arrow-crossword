@@ -9,7 +9,7 @@
 // `clueId` rules: a repeated clueId is the clue-duplicate warning; with
 // { requireClueId: true } a placement without one is the clue-uncommitted error.
 
-import { answerLetters, cellKey, isAdjacent, normalizeLetter, MAX_CLUES_PER_CELL, MAX_SIZE } from './boardRender.js'
+import { answerLetters, cellKey, claimLetters, isAdjacent, MAX_CLUES_PER_CELL, MAX_SIZE } from './boardRender.js'
 
 export const MAX_TITLE_LENGTH = 80
 export const MAX_DESCRIPTION_LENGTH = 300
@@ -88,7 +88,7 @@ export function validateBoard(board, { requireClueId = false } = {}) {
 
   const ids = new Set()
   const clueCellCount = new Map() // key -> number of placements
-  const pathLetters = new Map() // key -> { letter, id } first claimant, for crossing agreement
+  const claims = new Map() // for crossing agreement, see claimLetters
   const pathCellKeys = new Set()
   /** @type {{ id: string, pos: import('./types.js').Pos }[]} */
   const clueCells = [] // { id, pos } for the clue-inside-path check
@@ -181,16 +181,12 @@ export function validateBoard(board, { requireClueId = false } = {}) {
       err('length-match', id, `answer "${answer}" has ${letters.length} letters but path has ${path.length} cells`)
       return
     }
-    path.forEach((/** @type {import('./types.js').Pos} */ cell, /** @type {number} */ j) => {
-      if (!pathOk[j]) return
-      const letter = normalizeLetter(letters[j]) // never null: ANSWER_RE passed
-      const key = cellKey(cell.r, cell.c)
-      const prior = pathLetters.get(key)
-      if (!prior) pathLetters.set(key, { letter, id })
-      else if (prior.letter !== letter) {
-        err('crossing-agreement', id, `cell ${label(cell)}: "${letter}" here but "${prior.letter}" in ${prior.id}`)
-      }
-    })
+    const inGrid = path.map((/** @type {import('./types.js').Pos} */ cell, /** @type {number} */ j) =>
+      pathOk[j] ? cell : null
+    )
+    for (const { cell, letter, prior } of claimLetters(claims, inGrid, letters, id)) {
+      err('crossing-agreement', id, `cell ${label(cell)}: "${letter}" here but "${prior.letter}" in ${prior.owner}`)
+    }
   })
 
   // A clue cell that is also an answer cell: the renderer shows the clue and

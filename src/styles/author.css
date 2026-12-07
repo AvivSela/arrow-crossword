@@ -246,6 +246,9 @@
   font-weight: 700;
   background: var(--paper-light);
 }
+.au-contents {
+  display: contents;
+}
 .au-state {
   font-weight: 600;
 }
@@ -307,12 +310,10 @@
 .au-option--clash {
   border-style: dashed;
 }
-.au-option__badge {
+.au-option .lp-badge {
   display: inline-block;
   margin-inline-end: 6px;
-  padding: 0 6px;
-  font: 600 13px var(--font-ui);
-  border: 1px solid var(--ink);
+  font-family: var(--font-ui);
 }
 .au-option:hover {
   background: var(--sunshine);

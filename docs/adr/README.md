@@ -25,6 +25,7 @@ Format: Status, Context, Decision, Consequences. Keep each under a page. File na
 | [0017](0017-solver-zoom-levels.md) | Solver zoom is three discrete levels, laid out by CSS | accepted |
 | [0018](0018-optional-accounts-private-likes.md) | Accounts only add memory; likes are private; sessions carry no user | accepted |
 | [0019](0019-solver-writes-queued-in-the-tab.md) | Solver writes are queued and retried in the tab; the screen shows saved state plus pending writes | accepted |
-| [0020](0020-clue-picker-combobox.md) | The clue picker is an always-visible combobox list | accepted; on phones superseded by 0022 |
+| [0020](0020-clue-picker-combobox.md) | The clue picker is an always-visible combobox list | accepted; on phones superseded by 0022, save timing by 0023 |
 | [0021](0021-picker-fits-the-grid.md) | The clue picker follows the grid: crossings filter it and use ranks it | accepted |
 | [0022](0022-picker-slots-undo-sheet.md) | Empty slots show candidate counts, a pick can be undone, phones get a bottom sheet | accepted |
+| [0023](0023-save-on-leaving-the-picker.md) | A typed clue is saved when focus leaves the fields and the picker | accepted |

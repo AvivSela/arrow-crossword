@@ -78,8 +78,8 @@ export default function BoardEditor({
     onChange(next)
   }
 
-  // Typing in the clue form unlinks the placement (it becomes pending); leaving a field or
-  // pressing Enter with both fields valid commits the pair to the bank and links it. The old
+  // Typing in the clue form unlinks the placement (it becomes pending); pressing Enter, or focus leaving the
+  // fields and picker, with both fields valid commits the pair to the bank and links it. The old
   // bank entry is never touched. The commit applies only if the placement still holds that text.
   const [commitError, setCommitError] = useState(null)
   const [committing, setCommitting] = useState(false)
@@ -97,7 +97,8 @@ export default function BoardEditor({
     patch(i, (p) => ({ ...p, snapshot: { clue: entry.clue, answer: entry.answer }, clueId: entry.id }))
   }
   async function commit(i) {
-    const p = draft.placements[i]
+    // Not `draft`: closing the picker's sheet can commit right after a pick, before the next render.
+    const p = lastEmitted.current.placements[i]
     if (readOnly || !onCommitClue || !p || p.clueId != null) return
     const ok = checkClueInput(p.snapshot)
     if (ok.error) return
@@ -155,6 +156,13 @@ export default function BoardEditor({
   const selPathOrder = useMemo(
     () => new Map((selected?.path ?? []).map((q, i) => [cellKey(q.r, q.c), i + 1])),
     [selected]
+  )
+
+  // Memoized for the picker, which recomputes its list when either changes.
+  const pattern = useMemo(() => (selected ? gridPattern(draft.placements, sel) : []), [selected, draft.placements, sel])
+  const usedHere = useMemo(
+    () => new Set(draft.placements.flatMap((p, i) => (i !== sel && p.clueId != null ? [p.clueId] : []))),
+    [draft.placements, sel]
   )
 
   const cluesAt = (r, c) => draft.placements.flatMap((p, i) => (samePos(p.clueCellPos, { r, c }) ? [i] : []))
@@ -369,8 +377,8 @@ export default function BoardEditor({
             inputRef={clueInput}
             bank={bank}
             lastUsed={lastUsed}
-            pattern={gridPattern(draft.placements, sel)}
-            usedHere={new Set(draft.placements.flatMap((p, i) => (i !== sel && p.clueId != null ? [p.clueId] : [])))}
+            pattern={pattern}
+            usedHere={usedHere}
             phone={phone}
             sheetOpen={sheetOpen}
             onSheetOpen={() => setSheetOpen(true)}
