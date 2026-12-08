@@ -11,7 +11,8 @@
 -- If the auth.users insert fails on a NOT NULL column, replace the two ids with
 -- two real uids from Authentication -> Users (and keep the claims below in sync).
 -- refresh_snapshot (story B10) is created by 0009. The trigger that drops likes is created by 0014.
--- The admin block needs 0015; the description block needs 0016; the session block at the end needs 0017 and 0018.
+-- The admin block needs 0015; the description block needs 0016; the session blocks need 0017 and 0018;
+-- the clue quota block at the end needs 0019.
 -- publish_board is created by 0003 (bank-only since 0008): before it exists the anon call fails with
 -- "function does not exist", afterwards with "permission denied"; both pass.
 
@@ -1412,5 +1413,158 @@ begin;
     raise exception 'UNEXPECTED SUCCESS: oversized pencil_cells';
   exception when check_violation then null; end $$;
   -- DO (violates solver_sessions_size_check)
+
+  ---------------------------------------------------------------- solver writes (0000)
+  set local role anon;
+  select set_config('request.jwt.claims', '{"role":"anon"}', true);
+
+  -- pencil on an empty cell, then a mark on it and on a second cell
+  select set_pencil_cell('00000000-0000-0000-0000-000000005e52', '0,0', 'ב');
+  select set_checked_cells('00000000-0000-0000-0000-000000005e52', array['0,0', '0,1'], array['0,0', '0,1']);
+  do $$ declare s solver_sessions%rowtype; begin
+    select * into s from get_session('00000000-0000-0000-0000-000000005e52');
+    if s.pencil_cells <> '{"0,0":"ב"}' then raise exception 'pencil not written: %', s.pencil_cells; end if;
+    if s.checked_cells <> '{"0,0":true,"0,1":true}' then raise exception 'marks not written: %', s.checked_cells; end if;
+  end $$;
+  -- DO
+
+  -- a pen letter drops the pencil letter and the mark of its cell only; pencil is then ignored there
+  select set_cell('00000000-0000-0000-0000-000000005e52', '0,0', 'א');
+  select set_pencil_cell('00000000-0000-0000-0000-000000005e52', '0,0', 'ג');
+  do $$ declare s solver_sessions%rowtype; begin
+    select * into s from get_session('00000000-0000-0000-0000-000000005e52');
+    if s.filled_cells <> '{"0,0":"א"}' then raise exception 'pen not written: %', s.filled_cells; end if;
+    if s.pencil_cells <> '{}' then raise exception 'pencil kept or written over pen: %', s.pencil_cells; end if;
+    if s.checked_cells <> '{"0,1":true}' then raise exception 'marks are %', s.checked_cells; end if;
+  end $$;
+  -- DO
+
+  -- a check clears the marks in its scope and keeps the others; an empty letter clears pencil
+  select set_checked_cells('00000000-0000-0000-0000-000000005e52', array['0,2'], array['0,2']);
+  select set_checked_cells('00000000-0000-0000-0000-000000005e52', array[]::text[], array['0,1']);
+  select set_pencil_cell('00000000-0000-0000-0000-000000005e52', '0,3', 'ד');
+  select set_pencil_cell('00000000-0000-0000-0000-000000005e52', '0,3', '');
+  do $$ declare s solver_sessions%rowtype; begin
+    select * into s from get_session('00000000-0000-0000-0000-000000005e52');
+    if s.checked_cells <> '{"0,2":true}' then raise exception 'marks are %', s.checked_cells; end if;
+    if s.pencil_cells <> '{}' then raise exception 'pencil not cleared: %', s.pencil_cells; end if;
+  end $$;
+  -- DO
+
+  do $$ declare stmt text; begin
+    foreach stmt in array array[
+      $q$select set_pencil_cell('00000000-0000-0000-0000-000000005e52', 'x', 'א')$q$,
+      $q$select set_pencil_cell('00000000-0000-0000-0000-000000005e52', '0,3', 'אב')$q$,
+      $q$select set_checked_cells('00000000-0000-0000-0000-000000005e52', array['x'], array[]::text[])$q$,
+      $q$select set_checked_cells('00000000-0000-0000-0000-000000005e52', array[]::text[], array['x'])$q$
+    ] loop
+      begin
+        execute stmt;
+        raise exception using errcode = 'XX000', message = 'UNEXPECTED SUCCESS: ' || stmt;
+      exception when raise_exception then null;
+      end;
+    end loop;
+  end $$;
+  -- DO (invalid cell key / letter must be a single character)
+
+  -- mark_completed stamps once; every later write is ignored (revision counts the updates)
+  select set_pencil_cell('00000000-0000-0000-0000-000000005e52', '0,3', 'ד');
+  select mark_completed('00000000-0000-0000-0000-000000005e52');
+  select set_config('test.completed',
+    (select to_jsonb(s)::text from get_session('00000000-0000-0000-0000-000000005e52') s), true);
+  do $$ begin
+    if current_setting('test.completed')::jsonb ->> 'completed_at' is null then
+      raise exception 'mark_completed did not stamp'; end if;
+  end $$;
+  -- DO
+
+  select mark_completed('00000000-0000-0000-0000-000000005e52');
+  select set_cell('00000000-0000-0000-0000-000000005e52', '0,0', '');
+  select set_pencil_cell('00000000-0000-0000-0000-000000005e52', '0,4', 'ה');
+  select set_checked_cells('00000000-0000-0000-0000-000000005e52', array['0,0'], array['0,0', '0,2']);
+  do $$ begin
+    if (select to_jsonb(s) from get_session('00000000-0000-0000-0000-000000005e52') s)
+       <> current_setting('test.completed')::jsonb then
+      raise exception 'a completed session was changed'; end if;
+  end $$;
+  -- DO (nothing changed, revision included)
+
+  ---------------------------------------------------------------- board quota (0002)
+  -- 49 boards as the table owner, then the 50th and 51st as the author.
+  reset role;
+  insert into auth.users (id) values ('00000000-0000-0000-0000-0000000000c9');
+  insert into boards (title, rows, cols, cells, placements, owner_id)
+    select 'quota', 1, 1, '[[{"role":"open"}]]'::jsonb, '[]'::jsonb, '00000000-0000-0000-0000-0000000000c9'::uuid
+      from generate_series(1, 49);
+  -- INSERT 0 49
+
+  set local role authenticated;
+  select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000c9","role":"authenticated"}', true);
+  insert into boards (title, rows, cols, cells, placements) values ('quota', 1, 1, '[[{"role":"open"}]]', '[]');
+  -- INSERT 0 1 (the 50th)
+
+  do $$ begin
+    insert into boards (title, rows, cols, cells, placements) values ('quota', 1, 1, '[[{"role":"open"}]]', '[]');
+    raise exception 'UNEXPECTED SUCCESS: board number 51 inserted';
+  exception when program_limit_exceeded then null; end $$;
+  -- DO (board limit reached (50))
+
+  ---------------------------------------------------------------- clue bank quota (0019)
+  -- Seeded with the quota trigger off (it counts per row, so 10,000 seeded rows would be slow).
+  reset role;
+  alter table clue_bank disable trigger clue_bank_quota_insert;
+  insert into clue_bank (owner_id, clue, answer)
+    select '00000000-0000-0000-0000-0000000000c9'::uuid, 'quota ' || g, 'אב' from generate_series(1, 9999) g;
+  -- INSERT 0 9999
+  alter table clue_bank enable trigger clue_bank_quota_insert;
+
+  set local role authenticated;
+  do $$ begin
+    insert into clue_bank (clue, answer) values ('quota two a', 'אב'), ('quota two b', 'אב');
+    raise exception 'UNEXPECTED SUCCESS: one insert stepped over the clue limit';
+  exception when program_limit_exceeded then null; end $$;
+  -- DO (clue limit reached (10000); neither row is kept)
+
+  insert into clue_bank (clue, answer) values ('quota last', 'אב');
+  -- INSERT 0 1 (the 10,000th)
+
+  -- archived clues still count
+  update clue_bank set archived_at = now() where clue = 'quota 1';
+  do $$ begin
+    insert into clue_bank (clue, answer) values ('quota over', 'אב');
+    raise exception 'UNEXPECTED SUCCESS: clue number 10001 inserted';
+  exception when program_limit_exceeded then null; end $$;
+  -- UPDATE 1, DO (clue limit reached (10000))
+
+  -- a stored pair is not a new row: an upsert still un-archives it (sent untrimmed on purpose), and a
+  -- plain insert reports the duplicate, not the limit
+  update clue_bank set archived_at = now() where clue = 'quota 2';
+  do $$ declare r clue_bank%rowtype; begin
+    insert into clue_bank (clue, answer) values ('  quota 2 ', 'אב')
+      on conflict (owner_id, clue, answer) do update set archived_at = null
+      returning * into r;
+    if r.clue <> 'quota 2' or r.archived_at is not null then
+      raise exception 'upsert at the limit returned [%], archived %', r.clue, r.archived_at; end if;
+  end $$;
+  do $$ begin
+    insert into clue_bank (clue, answer) values ('quota 2', 'אב');
+    raise exception 'UNEXPECTED SUCCESS: duplicate pair inserted at the limit';
+  exception when unique_violation then null; end $$;
+  -- UPDATE 1, DO, DO (violates clue_bank_owner_clue_answer_key)
+
+  -- an author already over the limit can still edit and un-archive
+  reset role;
+  alter table clue_bank disable trigger clue_bank_quota_insert;
+  insert into clue_bank (owner_id, clue, answer)
+    values ('00000000-0000-0000-0000-0000000000c9', 'quota extra', 'אב');
+  alter table clue_bank enable trigger clue_bank_quota_insert;
+
+  set local role authenticated;
+  do $$ declare n int; begin
+    update clue_bank set clue = 'quota edited', archived_at = null where clue = 'quota 1';
+    get diagnostics n = row_count;
+    if n <> 1 then raise exception 'over the limit, expected 1 row updated, got %', n; end if;
+  end $$;
+  -- DO
 
 rollback;
