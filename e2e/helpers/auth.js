@@ -35,6 +35,10 @@ export const CORS = {
   'access-control-allow-methods': '*',
 }
 
+// `page.route` does not see WebSockets: without this the app dials the real realtime host. This one opens and never
+// answers; `stubRealtime`, registered later, takes over.
+export const muteRealtime = (page) => page.routeWebSocket(/realtime/, () => {})
+
 // Stubs the boards table (list/insert/remove/patch), clue_bank (clues: { GET, POST, PATCH }) and board_likes
 // (likes: { GET, POST, DELETE }). Handlers get the Playwright request and return (or resolve to) { status, body };
 // an async handler can hold a reply back.
@@ -43,6 +47,7 @@ export async function stubSupabase(page, { list, insert, remove, patch, clues = 
   const seen = []
   // Registered first, so the specific routes below take priority.
   await page.route('**/*.supabase.co/**', (route) => route.abort())
+  await muteRealtime(page)
   await page.route('**/auth/v1/logout*', (route) => route.fulfill({ status: 204, headers: CORS }))
   const stubTable = (name, handlers) =>
     page.route(`**/rest/v1/${name}*`, async (route) => {
