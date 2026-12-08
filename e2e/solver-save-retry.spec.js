@@ -71,6 +71,21 @@ test('a letter that failed to save is retried, and the warning goes once it is s
   await expect(letters(page)).toHaveText(['ש'])
 })
 
+test('a failed letter is still reported after a later one saves, and is then saved too', async ({ page }) => {
+  const server = await open(page)
+  server.fail('set_cell')
+  // Holds the retry round, so the first letter stays unsaved while the second one saves.
+  server.hold('get_session')
+  await type(page, 1, 'ש')
+  await expect(alert(page)).toContainText(SAVE_FAILED)
+  await type(page, 2, 'מ')
+  await expect.poll(() => server.row.filled_cells).toEqual({ '0,2': 'מ' })
+  await expect(alert(page)).toContainText(SAVE_FAILED)
+  server.release('get_session')
+  await expect.poll(() => server.row.filled_cells).toEqual({ '0,1': 'ש', '0,2': 'מ' })
+  await expect(alert(page)).toHaveCount(0)
+})
+
 test("a failed letter stays when a friend's change to another cell arrives", async ({ page }) => {
   const server = await open(page)
   server.fail('set_cell', { times: Infinity })

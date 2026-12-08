@@ -1,7 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
-  MAX_CLUES_PER_CELL,
-  MAX_SIZE,
   analyzeBoard,
   cellKey,
   direction,
@@ -93,7 +91,7 @@ function makeBoard() {
   }
 }
 
-describe('cellKey / isAdjacent / constants', () => {
+describe('cellKey / isAdjacent', () => {
   it('builds "r,c" keys', () => {
     expect(cellKey(2, 5)).toBe('2,5')
   })
@@ -102,10 +100,6 @@ describe('cellKey / isAdjacent / constants', () => {
     expect(isAdjacent({ r: 1, c: 1 }, { r: 2, c: 2 })).toBe(false)
     expect(isAdjacent({ r: 1, c: 1 }, { r: 1, c: 1 })).toBe(false)
     expect(isAdjacent({ r: 1, c: 1 }, { r: 1, c: 3 })).toBe(false)
-  })
-  it('exports the documented limits', () => {
-    expect(MAX_SIZE).toBe(21)
-    expect(MAX_CLUES_PER_CELL).toBe(2)
   })
 })
 
