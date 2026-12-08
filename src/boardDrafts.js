@@ -11,8 +11,8 @@
 import { pairKey } from './clueBankRules.js'
 
 // `bank` is a Map of clue id -> { clue, answer }. A stored clueId that is not in it
-// (or no bank at all) loads as a blank placement with clueId null, so the usual clue
-// errors flag it. A snapshot (published row) wins over the bank and carries no clueId.
+// (or no bank at all) loads blank, so the usual clue errors flag it, and keeps the id:
+// bank entries are never deleted, so a miss means an incomplete read and saving must not unlink. A snapshot (published row) wins over the bank and carries no clueId.
 /**
  * @param {any} row a `boards` row
  * @param {Map<string, { clue: string, answer: string }> | null | undefined} [bank]
@@ -30,9 +30,7 @@ export function fromRow(row, bank) {
       const base = { clueCellPos: p.clueCellPos, path: p.path }
       if (p.snapshot == null && p.clueId != null) {
         const entry = bank?.get(p.clueId)
-        return entry
-          ? { ...base, snapshot: { clue: entry.clue, answer: entry.answer }, clueId: p.clueId }
-          : { ...base, snapshot: { clue: '', answer: '' }, clueId: null }
+        return { ...base, snapshot: { clue: entry?.clue ?? '', answer: entry?.answer ?? '' }, clueId: p.clueId }
       }
       return {
         ...base,

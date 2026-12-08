@@ -186,7 +186,8 @@ function Editor({ row, initialBank, onReload }) {
     }
   }, [readOnly, user.id, id])
 
-  // A local copy with unsaved edits that differs from the server's is offered, not applied.
+  // A local copy with unsaved edits that differs from the server's is offered, not applied. Until the author
+  // answers, the editor is read-only: an edit would overwrite the copy.
   const [restorable, setRestorable] = useState(() => {
     if (readOnly) return null
     const local = readLocal(id)
@@ -375,7 +376,7 @@ function Editor({ row, initialBank, onReload }) {
       loadedAt.current = restorable.base
       setStatus('conflict')
     }
-    onChange(restorable.draft)
+    onChange({ ...restorable.draft, id }) // a copy may carry an id typed before the field was fixed
     setRestorable(null)
   }
 
@@ -389,7 +390,7 @@ function Editor({ row, initialBank, onReload }) {
   // Every placement must be in the bank before publishing; Copy SQL only needs a valid board.
   const { errors } = useMemo(() => validateBoard(board, { requireClueId: !readOnly }), [board, readOnly])
   const sqlErrors = errors.filter((e) => e.rule !== 'clue-uncommitted')
-  const publishBlocked = errors.length > 0 || status !== 'saved' || publishing
+  const publishBlocked = errors.length > 0 || status !== 'saved' || publishing || restorable != null
   const sql = useMemo(() => boardToSql(draft), [draft])
 
   async function fork() {
@@ -425,7 +426,8 @@ function Editor({ row, initialBank, onReload }) {
     <BoardEditor
       value={draft}
       onChange={onChange}
-      readOnly={readOnly}
+      readOnly={readOnly || restorable != null}
+      fixedId
       textFields={canFork ? <PublishedTextForm row={row} onSaved={onReload} /> : undefined}
       bank={bank}
       lastUsed={lastUsed}

@@ -39,6 +39,14 @@ export const CORS = {
 // answers; `stubRealtime`, registered later, takes over.
 export const muteRealtime = (page) => page.routeWebSocket(/realtime/, () => {})
 
+// The rows a `.range()` read asks for: without this a paged read of a stubbed table never reaches an empty page.
+function ranged(url, rows) {
+  const params = new URL(url).searchParams
+  const from = Number(params.get('offset') ?? 0)
+  const limit = params.get('limit')
+  return Array.isArray(rows) ? rows.slice(from, limit === null ? undefined : from + Number(limit)) : rows
+}
+
 // Stubs the boards table (list/insert/remove/patch), clue_bank (clues: { GET, POST, PATCH }) and board_likes
 // (likes: { GET, POST, DELETE }). Handlers get the Playwright request and return (or resolve to) { status, body };
 // an async handler can hold a reply back.
@@ -65,7 +73,7 @@ export async function stubSupabase(page, { list, insert, remove, patch, clues = 
       await route.fulfill({
         status,
         headers: { ...CORS, 'content-type': 'application/json' },
-        body: JSON.stringify(body),
+        body: JSON.stringify(name === 'clue_bank' && method === 'GET' ? ranged(req.url(), body) : body),
       })
     })
   await stubTable('boards', { GET: list, POST: insert, DELETE: remove, PATCH: patch })

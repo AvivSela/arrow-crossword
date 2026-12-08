@@ -6,6 +6,7 @@
 // (the page's save state and way back). `readOnly` still draws the grid and the
 // validation list but disables every editing control and click handler. `textFields`
 // replaces the title and description fields (a published board's owner can still edit those).
+// `fixedId` makes the board id field read-only, for a page whose board already has its id.
 // Optional clue bank props (the server-backed draft page passes them, /author/local does not):
 // `bank` (rows { id, clue, answer, archived_at }) enables the picker, `onCommitClue({ clue, answer })`
 // (async, resolves { data: row } or { error }) saves a typed pair to the bank, and `requireClueId`
@@ -45,6 +46,7 @@ export default function BoardEditor({
   value: draft,
   onChange,
   readOnly = false,
+  fixedId = false,
   bank,
   lastUsed,
   onCommitClue,
@@ -349,6 +351,7 @@ export default function BoardEditor({
               value={draft.id}
               dir="ltr"
               disabled={readOnly}
+              readOnly={fixedId}
               onChange={(e) => emit({ ...draft, id: e.target.value.trim() })}
               className="au-input au-input--short"
             />

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { fakeSignIn, stubSupabase, TEST_USER } from './helpers/auth.js'
+import { CORS, fakeSignIn, stubSupabase, TEST_USER } from './helpers/auth.js'
 import { setLang } from './helpers/a11y.js'
 
 const open = { role: 'open' }
@@ -152,10 +152,35 @@ test('uncommitted text is not sent to the server but is restored from the local 
 
 test('a clueId missing from the bank loads blank with the usual errors, no crash', async ({ page }) => {
   await fakeSignIn(page)
-  await stubSupabase(page, draftStubs([{ clueCellPos: { r: 0, c: 0 }, path, clueId: 'gone' }]))
+  const gone = { clueCellPos: { r: 0, c: 0 }, path, clueId: 'gone' }
+  const seen = await stubSupabase(page, draftStubs([gone]))
   await page.goto('/author/b1')
   await expect(page.getByText(/\[clue-text\]/)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Publish' })).toBeDisabled()
+  await page.getByRole('button', { name: /^Clue 1 of 1/ }).click()
+  await expect(page.getByText('from bank')).toHaveCount(0)
+  // An unrelated edit saves the whole array: the link must survive it.
+  await page.getByLabel('title', { exact: true }).fill('חדש')
+  await expect.poll(() => lastBoardPatch(seen)?.body.placements).toEqual([gone])
+})
+
+test('a bank larger than the API row cap is read in full', async ({ page }) => {
+  await fakeSignIn(page)
+  const bank = [bankRow(), sunClue]
+  await stubSupabase(page, draftStubs([{ clueCellPos: { r: 0, c: 0 }, path, clueId: 'c9' }]))
+  // The server returns one row per request, whatever range is asked for.
+  await page.route('**/rest/v1/clue_bank*', (route) => {
+    if (route.request().method() !== 'GET') return route.fallback()
+    const from = Number(new URL(route.request().url()).searchParams.get('offset') ?? 0)
+    return route.fulfill({
+      headers: CORS,
+      contentType: 'application/json',
+      body: JSON.stringify(bank.slice(from, from + 1)),
+    })
+  })
+  await page.goto('/author/b1')
+  await page.getByRole('button', { name: /^Clue 1 of 1/ }).click()
+  await expect(page.getByPlaceholder('clue', { exact: true })).toHaveValue('כוכב יום')
 })
 
 test('a repeated clueId is a muted warning and Publish stays available', async ({ page }) => {
