@@ -105,13 +105,17 @@ describe('toRow / fromRow', () => {
     assert.deepEqual(fromRow({ id: draft.id, ...linkedRow }, bank), linked)
   })
 
-  it('AC2: stored clueId not in the bank (or no bank) -> blank snapshot, clueId null, no throw', () => {
+  it('AC2: stored clueId not in the bank (or no bank) -> blank snapshot, clueId kept, no throw', () => {
     for (const b of [new Map(), undefined]) {
       const orphan = fromRow({ id: 'b-o', ...linkedRow }, b).placements[0]
-      assert.equal(orphan.clueId, null)
+      assert.equal(orphan.clueId, 'c-1')
       assert.deepEqual(orphan.snapshot, { clue: '', answer: '' })
       assert.deepEqual(orphan.path, linked.placements[0].path)
     }
+  })
+
+  it('saving a draft whose clues did not resolve keeps their ids', () => {
+    assert.deepEqual(toRow(fromRow({ id: 'b-o', ...linkedRow }, new Map())), linkedRow)
   })
 
   it('AC3: a published row that also carries clueId still reads its snapshot, not the bank', () => {

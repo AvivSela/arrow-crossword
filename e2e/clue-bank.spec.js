@@ -52,7 +52,7 @@ test('lists active clues newest first; empty state', async ({ page }) => {
   await expect(page.getByText('7 letters')).toBeVisible()
   const url = new URL(bankRequests(seen, 'GET')[0].url)
   expect(url.searchParams.get('archived_at')).toBe('is.null')
-  expect(url.searchParams.get('order')).toBe('created_at.desc')
+  expect(url.searchParams.get('order')).toBe('created_at.desc,id.asc')
 
   rows = []
   await page.reload()

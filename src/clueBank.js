@@ -6,14 +6,32 @@ import { supabase } from './supabaseClient'
 import { checkClue, checkClueInput, pairKey } from './clueBankRules'
 import { UNIQUE_VIOLATION } from './supabaseErrors'
 
+// The API cuts a response at its row cap without an error, so read on until a page comes back empty
+// (a short page is not the end: the cap may be below PAGE). `id` breaks ties, keeping pages stable.
+const PAGE = 1000
+/** @param {() => any} query */
+async function readAll(query) {
+  /** @type {any[]} */
+  const rows = []
+  for (;;) {
+    const { data, error } = await query()
+      .order('created_at', { ascending: false })
+      .order('id')
+      .range(rows.length, rows.length + PAGE - 1)
+    if (error) return { data: null, error }
+    if (!data.length) return { data: rows, error: null }
+    rows.push(...data)
+  }
+}
+
 // Active clues, newest first.
 export async function listClues() {
-  return supabase.from('clue_bank').select('*').is('archived_at', null).order('created_at', { ascending: false })
+  return readAll(() => supabase.from('clue_bank').select('*').is('archived_at', null))
 }
 
 // Every clue including archived ones: drafts keep resolving a clue after it is archived.
 export async function listAllForResolution() {
-  return supabase.from('clue_bank').select('*').order('created_at', { ascending: false })
+  return readAll(() => supabase.from('clue_bank').select('*'))
 }
 
 // Find-or-create for a list of { clue, answer } pairs; un-archives a reused entry.
@@ -35,9 +53,9 @@ export async function findOrCreateClues(pairs) {
 
   const attempt = async () => {
     const answers = [...new Set(checked.map((p) => p.answer))]
-    const found = await supabase.from('clue_bank').select('*').in('answer', answers)
+    const found = await readAll(() => supabase.from('clue_bank').select('*').in('answer', answers))
     if (found.error) return { error: found.error }
-    const byKey = new Map(found.data.map((r) => [pairKey(r), r]))
+    const byKey = new Map((found.data ?? []).map((r) => [pairKey(r), r]))
 
     const missing = [...new Map(checked.filter((p) => !byKey.has(pairKey(p))).map((p) => [pairKey(p), p])).values()]
     if (missing.length) {

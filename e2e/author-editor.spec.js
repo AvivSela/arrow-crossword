@@ -328,6 +328,7 @@ test.describe('saving, restoring and publishing', () => {
     expect(bankAnswered).toBe(true)
     expect(patches()).toHaveLength(sentBefore)
     await expect(restoreButton(page)).toBeVisible() // the typed text is still there to restore
+    await page.getByRole('button', { name: 'Discard' }).click()
     await title(page).fill('שני')
     await expect.poll(() => server.title).toBe('שני')
     await expect(page.getByRole('alert').filter({ hasText: 'changed elsewhere' })).toHaveCount(0)
@@ -383,6 +384,57 @@ test.describe('saving, restoring and publishing', () => {
     expect(patches()).toHaveLength(0)
     await page.getByRole('button', { name: 'Overwrite' }).click()
     await expect.poll(() => patches().map((p) => p.body.title)).toEqual(['ישן'])
+  })
+
+  for (const [choice, kept] of [
+    ['Restore them', 'ישן'],
+    ['Discard', 'לוח'],
+  ]) {
+    test(`the editor is read-only until the restore offer is answered: ${choice}`, async ({ page }) => {
+      const row = board(1, 4)
+      const copy = { id: 'b1', title: 'ישן', rows: 1, cols: 4, cells: row.cells, placements: [] }
+      const stored = JSON.stringify({ draft: copy, dirty: true, base: row.updated_at })
+      await page.addInitScript((value) => localStorage.setItem('author:draft:b1', value), stored)
+      const patches = await edit(page, row)
+      await expect(title(page)).toBeDisabled()
+      await cell(page, 0, 0).click()
+      await expect(page.locator('fieldset')).toHaveCount(0)
+      expect(await page.evaluate(() => localStorage.getItem('author:draft:b1'))).toBe(stored)
+      expect(patches()).toHaveLength(0)
+      await page.getByRole('button', { name: choice }).click()
+      await expect(title(page)).toBeEnabled()
+      await expect(title(page)).toHaveValue(kept)
+    })
+  }
+
+  test('Publish waits for the restore offer to be answered', async ({ page }) => {
+    const row = board(1, 4, linked)
+    const copy = { id: 'b1', title: 'ישן', rows: 1, cols: 4, cells: row.cells, placements: [] }
+    await page.addInitScript(
+      (value) => localStorage.setItem('author:draft:b1', value),
+      JSON.stringify({ draft: copy, dirty: true, base: row.updated_at })
+    )
+    await edit(page, row)
+    const publish = page.getByRole('button', { name: 'Publish', exact: true })
+    await expect(publish).toBeDisabled()
+    await page.getByRole('button', { name: 'Discard' }).click()
+    await expect(publish).toBeEnabled()
+  })
+
+  test('a server draft keeps its board id, even when restoring a copy with another', async ({ page }) => {
+    const row = board(1, 4, linked)
+    const copy = { id: 'board-2', title: 'ישן', rows: 1, cols: 4, cells: row.cells, placements: [] }
+    await page.addInitScript(
+      (value) => localStorage.setItem('author:draft:b1', value),
+      JSON.stringify({ draft: copy, dirty: true, base: row.updated_at })
+    )
+    await edit(page, row)
+    const id = page.getByLabel('id', { exact: true })
+    await expect(id).not.toBeEditable()
+    await restoreButton(page).click()
+    await expect(title(page)).toHaveValue('ישן')
+    await expect(id).not.toBeEditable()
+    await expect(id).toHaveValue('b1')
   })
 
   test('a failed Overwrite is explained inside the conflict warning', async ({ page }) => {

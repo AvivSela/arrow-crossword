@@ -42,7 +42,8 @@ export default function ClueForm({
 }) {
   const { form: a, clues } = useAuthorCopy()
   const letterCount = answerLetters(selected.snapshot.answer).length
-  const linked = selected.clueId != null
+  // A link whose bank entry was not read has no text to show, so it is not reported as "from bank".
+  const linked = selected.clueId != null && selected.snapshot.answer !== ''
   const length = selected.path.length
   const dialog = useRef(null)
   const combobox = useBankCombobox({

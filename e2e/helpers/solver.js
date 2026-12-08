@@ -94,7 +94,7 @@ async function stubBoard(page, size) {
 
 // `stubBoard` with one empty session. `readSession` returns the rows `get_session` answers with, asked again on
 // each call.
-export async function stubSolver(page, { setCellStatus = 200, completedAt = null, size, readSession } = {}) {
+export async function stubSolver(page, { completedAt = null, size, readSession } = {}) {
   await stubBoard(page, size)
   await page.route('**/rest/v1/rpc/get_session', (route) =>
     route.request().method() === 'OPTIONS'
@@ -102,9 +102,7 @@ export async function stubSolver(page, { setCellStatus = 200, completedAt = null
       : json(route, 200, readSession ? readSession() : [{ ...session, completed_at: completedAt }])
   )
   await page.route('**/rest/v1/rpc/set_cell', (route) =>
-    route.request().method() === 'OPTIONS'
-      ? preflight(route)
-      : json(route, setCellStatus, setCellStatus === 200 ? null : { code: 'P0001', message: 'boom' })
+    route.request().method() === 'OPTIONS' ? preflight(route) : json(route, 200, null)
   )
 }
 
