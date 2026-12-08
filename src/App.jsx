@@ -1,5 +1,5 @@
-import { lazy, Suspense } from 'react'
-import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
+import { lazy, Suspense, useLayoutEffect } from 'react'
+import { Navigate, Outlet, Route, Routes, useLocation, useNavigationType } from 'react-router-dom'
 import { AuthProvider } from './auth/AuthProvider'
 import LandingPage from './pages/LandingPage'
 import HomePage from './pages/HomePage'
@@ -21,11 +21,14 @@ const SessionPage = lazy(() => import('./SessionPage'))
 // Legal pages (and their copy) load only when visited.
 const LegalPage = lazy(() => import('./pages/LegalPage'))
 const ContactPage = lazy(() => import('./pages/ContactPage'))
-const legal = (doc) => (
-  <Suspense fallback={null}>
-    <LegalPage doc={doc} />
-  </Suspense>
+// A lazy page: if its code does not load it says so instead of blanking the app. Keyed by `name`, so one page's
+// failure is not carried to the next.
+const lazyPage = (name, element) => (
+  <ErrorBoundary key={name} fallback={<PageFailed />}>
+    <Suspense fallback={null}>{element}</Suspense>
+  </ErrorBoundary>
 )
+const legal = (doc) => lazyPage('legal', <LegalPage doc={doc} />)
 
 // An old address of a page that moved. Declared here, so following it loads no editor code.
 function Moved({ to }) {
@@ -33,7 +36,19 @@ function Moved({ to }) {
   return <Navigate to={{ pathname: to, search, hash }} replace />
 }
 
+// A followed link opens the next page at its top. Back and Forward keep the browser's position, and a hash its target.
+function useScrollToTopOnNavigation() {
+  const { pathname, hash } = useLocation()
+  const type = useNavigationType()
+  useLayoutEffect(() => {
+    // Instant: the stylesheet's smooth scrolling is for jumps within a page.
+    if (type !== 'POP' && !hash) window.scrollTo({ top: 0, behavior: 'instant' })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a change of page scrolls
+  }, [pathname])
+}
+
 export default function App() {
+  useScrollToTopOnNavigation()
   return (
     <>
       <BuildTag />
@@ -42,14 +57,7 @@ export default function App() {
         <Route path="/terms" element={legal('terms')} />
         <Route path="/storage" element={legal('storage')} />
         <Route path="/accessibility" element={legal('accessibility')} />
-        <Route
-          path="/contact"
-          element={
-            <Suspense fallback={null}>
-              <ContactPage />
-            </Suspense>
-          }
-        />
+        <Route path="/contact" element={lazyPage('contact', <ContactPage />)} />
         {/* The pages with optional sign-in share one auth provider (ADR 0009). */}
         <Route
           element={
@@ -61,43 +69,13 @@ export default function App() {
           <Route path="/" element={<LandingPage />} />
           <Route path="/play" element={<HomePage />} />
           <Route path="/b/:boardId" element={<BoardLandingPage />} />
-          <Route
-            path="/me/*"
-            element={
-              <ErrorBoundary fallback={<PageFailed />}>
-                <Suspense fallback={null}>
-                  <MePage />
-                </Suspense>
-              </ErrorBoundary>
-            }
-          />
-          <Route
-            path="/admin"
-            element={
-              <Suspense fallback={null}>
-                <AdminPage />
-              </Suspense>
-            }
-          />
+          <Route path="/me/*" element={lazyPage('me', <MePage />)} />
+          <Route path="/admin" element={lazyPage('admin', <AdminPage />)} />
           <Route path="/author" element={<Moved to="/me/boards" />} />
           <Route path="/author/clues" element={<Moved to="/me/clues" />} />
-          <Route
-            path="/author/*"
-            element={
-              <Suspense fallback={null}>
-                <AuthorRoutes />
-              </Suspense>
-            }
-          />
+          <Route path="/author/*" element={lazyPage('author', <AuthorRoutes />)} />
         </Route>
-        <Route
-          path="/b/:boardId/s/:sessionId"
-          element={
-            <Suspense fallback={null}>
-              <SessionPage />
-            </Suspense>
-          }
-        />
+        <Route path="/b/:boardId/s/:sessionId" element={lazyPage('session', <SessionPage />)} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </>

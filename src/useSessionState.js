@@ -10,11 +10,49 @@ function flashRight(setFlash, timer, keys) {
   timer.current = setTimeout(() => setFlash({}), 1000)
 }
 
+// The first read of the board and the session row. `retry` reads again in place: a reload would drop the letters the
+// writer still holds.
+function useSessionLoad(boardId, sessionId, writer) {
+  const [board, setBoard] = useState(null)
+  const [status, setStatus] = useState('loading')
+  const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    let cancelled = false
+    Promise.all([
+      supabase.from('boards').select('*').eq('id', boardId).eq('status', 'published').maybeSingle(),
+      readSession(sessionId),
+    ])
+      .then(([boardRes, sessionRes]) => {
+        if (cancelled) return
+        if (boardRes.error || sessionRes.error) return setStatus('error')
+        if (!boardRes.data) return setStatus('no-board')
+        // A session only exists on its own board; a mismatched URL is "not found".
+        if (!sessionRes.data || sessionRes.data.board_id !== boardId) return setStatus('no-session')
+        setBoard(boardRes.data)
+        writer.receive(sessionRes.data)
+        // The network answered, so unsaved writes need not wait out their backoff.
+        writer.kick()
+        setStatus('ready')
+      })
+      .catch(() => !cancelled && setStatus('error'))
+    return () => {
+      cancelled = true
+    }
+  }, [boardId, sessionId, writer, attempt])
+
+  const retry = () => {
+    setStatus('loading')
+    setAttempt((n) => n + 1)
+  }
+
+  return { status, board, retry }
+}
+
 // Loads the board and session row and keeps them in sync over Realtime Broadcast. Letters and the completion
 // stamp are written by the session writer, which queues and retries them; so are the check marks (set_checked_cells).
 // `status` is 'loading' | 'ready' | 'no-board' | 'no-session' | 'error'.
 export function useSessionState(boardId, sessionId) {
-  const [board, setBoard] = useState(null)
   // The server state with unsaved letters on top. `pencil_cells` are tentative letters, shared across the
   // session; a cell holds a pen or a pencil letter, never both.
   const { writer, snapshot } = useSessionWriter(sessionId)
@@ -28,7 +66,7 @@ export function useSessionState(boardId, sessionId) {
   // Wrong marks fade after a few seconds: the checking client clears them for everyone.
   const wrongTimer = useRef(null)
   const pendingWrong = useRef(new Set())
-  const [status, setStatus] = useState('loading')
+  const { status, board, retry } = useSessionLoad(boardId, sessionId, writer)
 
   useEffect(() => {
     let cancelled = false
@@ -38,22 +76,6 @@ export function useSessionState(boardId, sessionId) {
       if (cancelled) return
       writer.receive(state)
     }
-
-    Promise.all([
-      supabase.from('boards').select('*').eq('id', boardId).eq('status', 'published').maybeSingle(),
-      readSession(sessionId),
-    ])
-      .then(([boardRes, sessionRes]) => {
-        if (cancelled) return
-        if (boardRes.error || sessionRes.error) return setStatus('error')
-        if (!boardRes.data) return setStatus('no-board')
-        // A session only exists on its own board; a mismatched URL is "not found".
-        if (!sessionRes.data || sessionRes.data.board_id !== boardId) return setStatus('no-session')
-        setBoard(boardRes.data)
-        applyState(sessionRes.data)
-        setStatus('ready')
-      })
-      .catch(() => !cancelled && setStatus('error'))
 
     const channel = supabase
       .channel(`session-${sessionId}`)
@@ -147,6 +169,7 @@ export function useSessionState(boardId, sessionId) {
 
   return {
     status,
+    retry,
     board,
     analysis,
     byId,

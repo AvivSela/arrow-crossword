@@ -88,7 +88,7 @@ function Solver({ boardId, sessionId }) {
       return (
         <PageMessage title={status === 'error' ? t.board.error : t.board.missing}>
           {status === 'error' && (
-            <button type="button" className="lp-cta" onClick={() => window.location.reload()}>
+            <button type="button" className="lp-cta" onClick={session.retry}>
               {t.board.retry}
             </button>
           )}
