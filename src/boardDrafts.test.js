@@ -72,12 +72,12 @@ const linked = {
 const linkedRow = toRow(linked)
 
 describe('toRow / fromRow', () => {
-  it('B8 AC1: a pending placement is written as exactly { clueCellPos, path }, no text', () => {
+  it('a pending placement is written as exactly { clueCellPos, path }, no text', () => {
     assert.deepEqual(Object.keys(row).sort(), ['cells', 'cols', 'description', 'placements', 'rows', 'title'])
     for (const p of row.placements) assert.deepEqual(Object.keys(p).sort(), ['clueCellPos', 'path'])
   })
 
-  it('B8 AC2: legacy inline fields on a stored row are ignored; the placement loads blank', () => {
+  it('legacy inline fields on a stored row are ignored; the placement loads blank', () => {
     const legacy = {
       id: draft.id,
       ...row,
@@ -91,21 +91,21 @@ describe('toRow / fromRow', () => {
     for (const p of fromRow(legacy).placements) assert.deepEqual(p.snapshot, { clue: '', answer: '' })
   })
 
-  it('B8 AC3: a published row (frozen snapshots) still reads into the editor shape', () => {
+  it('a published row (frozen snapshots) still reads into the editor shape', () => {
     assert.deepEqual(fromRow(published).placements, draft.placements)
   })
 
-  it('AC4: a linked placement is written as exactly { clueCellPos, path, clueId }; a pending one carries no text', () => {
+  it('a linked placement is written as exactly { clueCellPos, path, clueId }; a pending one carries no text', () => {
     assert.deepEqual(Object.keys(linkedRow.placements[0]).sort(), ['clueCellPos', 'clueId', 'path'])
     assert.equal(linkedRow.placements[0].clueId, 'c-1')
     assert.deepEqual(Object.keys(linkedRow.placements[2]).sort(), ['clueCellPos', 'path'])
   })
 
-  it('AC1: stored clueId in the bank -> snapshot filled from the bank, clueId kept', () => {
+  it('stored clueId in the bank -> snapshot filled from the bank, clueId kept', () => {
     assert.deepEqual(fromRow({ id: draft.id, ...linkedRow }, bank), linked)
   })
 
-  it('AC2: stored clueId not in the bank (or no bank) -> blank snapshot, clueId kept, no throw', () => {
+  it('stored clueId not in the bank (or no bank) -> blank snapshot, clueId kept, no throw', () => {
     for (const b of [new Map(), undefined]) {
       const orphan = fromRow({ id: 'b-o', ...linkedRow }, b).placements[0]
       assert.equal(orphan.clueId, 'c-1')
@@ -118,7 +118,7 @@ describe('toRow / fromRow', () => {
     assert.deepEqual(toRow(fromRow({ id: 'b-o', ...linkedRow }, new Map())), linkedRow)
   })
 
-  it('AC3: a published row that also carries clueId still reads its snapshot, not the bank', () => {
+  it('a published row that also carries clueId still reads its snapshot, not the bank', () => {
     const publishedWithId = {
       id: 'b-p',
       ...row,

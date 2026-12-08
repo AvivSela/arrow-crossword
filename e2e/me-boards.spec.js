@@ -108,6 +108,8 @@ test('the filter: All by default; Drafts; Published, which includes taken-down b
   }
   await expectPressed('All')
   await expect(rows(page)).toHaveCount(4)
+  await page.waitForLoadState('networkidle')
+  const reads = boardReads(seen).length
   await filter(page, 'Drafts').click()
   await expectPressed('Drafts')
   await expect(rows(page)).toHaveCount(1)
@@ -120,7 +122,7 @@ test('the filter: All by default; Drafts; Published, which includes taken-down b
   await expect(rows(page)).toHaveCount(4)
   // The filter is on the screen only: nothing is read again.
   await page.waitForLoadState('networkidle')
-  expect(boardReads(seen).length).toBeLessThanOrEqual(2)
+  expect(boardReads(seen)).toHaveLength(reads)
 })
 
 for (const [name, boards, message] of [

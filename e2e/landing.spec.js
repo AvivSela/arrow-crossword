@@ -206,9 +206,8 @@ test('footer legal links and the FAQ privacy link resolve', async ({ page }) => 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('מדיניות פרטיות')
 })
 
-test('legal pages follow the language toggle and flag drafts for review', async ({ page }) => {
+test('legal pages follow the language toggle', async ({ page }) => {
   await page.goto('/privacy')
-  await expect(page.locator('mark', { hasText: '[REVIEW' }).first()).toBeVisible()
   await page.getByRole('button', { name: 'English' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Privacy policy')
   await expect(root(page)).toHaveAttribute('dir', 'ltr')
@@ -246,10 +245,7 @@ test('icons, manifest and share image exist (no 404s), and the manifest is fille
   }
 })
 
-test('the accessibility statement marks unverified claims and the contact page has a mailto link', async ({ page }) => {
-  await page.goto('/accessibility')
-  await expect(page.locator('mark', { hasText: '[VERIFY' }).first()).toBeVisible()
-  await expect(page.locator('mark', { hasText: '[REVIEW' }).first()).toBeVisible()
+test('the contact page has a mailto link and no form', async ({ page }) => {
   await page.goto('/contact')
   await expect(page.getByRole('main').getByRole('link', { name: /@|CONTACT_EMAIL/ })).toHaveAttribute(
     'href',

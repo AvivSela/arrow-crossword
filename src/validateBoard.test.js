@@ -29,63 +29,50 @@ const board = (over = {}) => {
 
 const withSnapshot = (snap) => board({ placements: [placement({ snapshot: { clue: 'רמז', answer: 'שמש', ...snap } })] })
 
-const hasRule = (b, rule) => validateBoard(b).errors.some((e) => e.rule === rule)
-
-const check = (name, ok) => it(name, () => expect(ok()).toBe(true))
+const rules = (b, opts) => validateBoard(b, opts).errors.map((e) => e.rule)
+const fires = (name, b, rule) => it(name, () => expect(rules(b())).toContain(rule))
+const passes = (name, b, rule) => it(name, () => expect(rules(b())).not.toContain(rule))
 
 describe('validateBoard', () => {
-  // Known-good board: no errors at all.
-  check('known-good board has no errors', () => validateBoard(board()).errors.length === 0)
+  it('known-good board has no errors', () => expect(rules(board())).toEqual([]))
 
   // structure: size and placement count.
-  check('structure: 21 x 21 passes', () => !hasRule(board({ rows: 21, cols: 21, placements: [] }), 'structure'))
-  check('structure: 22 rows fails', () => hasRule(board({ rows: 22, cols: 4, placements: [] }), 'structure'))
-  check('structure: 22 cols fails', () => hasRule(board({ rows: 1, cols: 22, placements: [] }), 'structure'))
-  const many = (n) => Array.from({ length: n }, (_, i) => placement({ id: `p${i}` }))
-  check(
-    'structure: 150 placements passes',
-    () =>
-      !validateBoard(board({ placements: many(150) })).errors.some(
-        (e) => e.rule === 'structure' && /maximum/.test(e.message)
-      )
-  )
-  check('structure: 151 placements fails', () =>
-    validateBoard(board({ placements: many(151) })).errors.some(
+  passes('structure: 21 x 21 passes', () => board({ rows: 21, cols: 21, placements: [] }), 'structure')
+  fires('structure: 22 rows fails', () => board({ rows: 22, cols: 4, placements: [] }), 'structure')
+  fires('structure: 22 cols fails', () => board({ rows: 1, cols: 22, placements: [] }), 'structure')
+  const tooMany = (n) =>
+    validateBoard(board({ placements: Array.from({ length: n }, (_, i) => placement({ id: `p${i}` })) })).errors.filter(
       (e) => e.rule === 'structure' && /maximum/.test(e.message)
     )
-  )
+  it('structure: 150 placements passes', () => expect(tooMany(150)).toEqual([]))
+  it('structure: 151 placements fails', () => expect(tooMany(151)).not.toEqual([]))
 
   // clue-text.
-  check('clue-text: normal clue passes', () => !hasRule(withSnapshot({ clue: 'כוכב בשמיים' }), 'clue-text'))
-  check('clue-text: 200 chars passes', () => !hasRule(withSnapshot({ clue: 'א'.repeat(200) }), 'clue-text'))
-  check('clue-text: empty fails', () => hasRule(withSnapshot({ clue: '' }), 'clue-text'))
-  check('clue-text: whitespace-only fails', () => hasRule(withSnapshot({ clue: '   ' }), 'clue-text'))
-  check('clue-text: 201 chars fails', () => hasRule(withSnapshot({ clue: 'א'.repeat(201) }), 'clue-text'))
-  check('clue-text: non-string fails', () => hasRule(withSnapshot({ clue: 5 }), 'clue-text'))
-  check('clue-text: control char fails', () => hasRule(withSnapshot({ clue: 'רמז\u0007' }), 'clue-text'))
-  check('clue-text: bidi override fails', () => hasRule(withSnapshot({ clue: 'רמז‮' }), 'clue-text'))
-  check('clue-text: bidi isolate fails', () => hasRule(withSnapshot({ clue: 'רמז⁧' }), 'clue-text'))
+  passes('clue-text: normal clue passes', () => withSnapshot({ clue: 'כוכב בשמיים' }), 'clue-text')
+  passes('clue-text: 200 chars passes', () => withSnapshot({ clue: 'א'.repeat(200) }), 'clue-text')
+  fires('clue-text: empty fails', () => withSnapshot({ clue: '' }), 'clue-text')
+  fires('clue-text: whitespace-only fails', () => withSnapshot({ clue: '   ' }), 'clue-text')
+  fires('clue-text: 201 chars fails', () => withSnapshot({ clue: 'א'.repeat(201) }), 'clue-text')
+  fires('clue-text: non-string fails', () => withSnapshot({ clue: 5 }), 'clue-text')
+  fires('clue-text: control char fails', () => withSnapshot({ clue: 'רמז\u0007' }), 'clue-text')
+  fires('clue-text: bidi override fails', () => withSnapshot({ clue: 'רמז\u202e' }), 'clue-text')
+  fires('clue-text: bidi isolate fails', () => withSnapshot({ clue: 'רמז\u2067' }), 'clue-text')
 
   // answer-charset.
-  check('answer-charset: Hebrew passes', () => !hasRule(withSnapshot({ answer: 'שמש' }), 'answer-charset'))
-  check('answer-charset: final letter passes', () => !hasRule(withSnapshot({ answer: 'שלום' }), 'answer-charset'))
-  check(
-    'answer-charset: space between words passes',
-    () => !hasRule(withSnapshot({ answer: 'שם טוב' }), 'answer-charset')
-  )
-  check('answer-charset: double space fails', () => hasRule(withSnapshot({ answer: 'שם  טוב' }), 'answer-charset'))
-  check('answer-charset: outer space fails', () => hasRule(withSnapshot({ answer: ' שם' }), 'answer-charset'))
-  check('answer-charset: English fails', () => hasRule(withSnapshot({ answer: 'SUN' }), 'answer-charset'))
-  check('answer-charset: mixed fails', () => hasRule(withSnapshot({ answer: 'שמ1' }), 'answer-charset'))
-  check('answer-charset: empty fails', () => hasRule(withSnapshot({ answer: '' }), 'answer-charset'))
-  check('answer-charset: 31 letters fails', () => hasRule(withSnapshot({ answer: 'א'.repeat(31) }), 'answer-charset'))
-  check('answer-charset: failure skips length-match', () => !hasRule(withSnapshot({ answer: 'ABCDE' }), 'length-match'))
+  passes('answer-charset: Hebrew passes', () => withSnapshot({ answer: 'שמש' }), 'answer-charset')
+  passes('answer-charset: final letter passes', () => withSnapshot({ answer: 'שלום' }), 'answer-charset')
+  passes('answer-charset: space between words passes', () => withSnapshot({ answer: 'שם טוב' }), 'answer-charset')
+  fires('answer-charset: double space fails', () => withSnapshot({ answer: 'שם  טוב' }), 'answer-charset')
+  fires('answer-charset: outer space fails', () => withSnapshot({ answer: ' שם' }), 'answer-charset')
+  fires('answer-charset: English fails', () => withSnapshot({ answer: 'SUN' }), 'answer-charset')
+  fires('answer-charset: mixed fails', () => withSnapshot({ answer: 'שמ1' }), 'answer-charset')
+  fires('answer-charset: empty fails', () => withSnapshot({ answer: '' }), 'answer-charset')
+  fires('answer-charset: 31 letters fails', () => withSnapshot({ answer: 'א'.repeat(31) }), 'answer-charset')
+  passes('answer-charset: failure skips length-match', () => withSnapshot({ answer: 'ABCDE' }), 'length-match')
 
   // Existing rules still fire.
-  check('length-match still fires', () => hasRule(withSnapshot({ answer: 'שמשש' }), 'length-match'))
-  check('missing snapshot still fires', () =>
-    hasRule(board({ placements: [placement({ snapshot: undefined })] }), 'snapshot')
-  )
+  fires('length-match still fires', () => withSnapshot({ answer: 'שמשש' }), 'length-match')
+  fires('missing snapshot still fires', () => board({ placements: [placement({ snapshot: undefined })] }), 'snapshot')
 
   // clue-duplicate (warning) and clue-uncommitted (error, opt-in).
   const twoPlacements = (idA, idB) =>
@@ -105,40 +92,37 @@ describe('validateBoard', () => {
         }),
       ],
     })
-  const dupWarnings = (b, opts) => validateBoard(b, opts).warnings.filter((w) => w.rule === 'clue-duplicate')
-  check('clue-duplicate: same clueId twice warns once', () => dupWarnings(twoPlacements('c-1', 'c-1')).length === 1)
-  check('clue-duplicate: is not an error', () => validateBoard(twoPlacements('c-1', 'c-1')).errors.length === 0)
-  check('clue-duplicate: different clueIds do not warn', () => dupWarnings(twoPlacements('c-1', 'c-2')).length === 0)
-  check(
-    'clue-duplicate: placements without clueId do not warn',
-    () => dupWarnings(twoPlacements(undefined, undefined)).length === 0
-  )
+  const dupWarnings = (b) => validateBoard(b).warnings.filter((w) => w.rule === 'clue-duplicate')
+  it('clue-duplicate: same clueId twice warns once', () =>
+    expect(dupWarnings(twoPlacements('c-1', 'c-1'))).toHaveLength(1))
+  it('clue-duplicate: is not an error', () => expect(rules(twoPlacements('c-1', 'c-1'))).toEqual([]))
+  it('clue-duplicate: different clueIds do not warn', () =>
+    expect(dupWarnings(twoPlacements('c-1', 'c-2'))).toEqual([]))
+  it('clue-duplicate: placements without clueId do not warn', () =>
+    expect(dupWarnings(twoPlacements(undefined, undefined))).toEqual([]))
 
-  const uncommitted = (b, opts) => validateBoard(b, opts).errors.some((e) => e.rule === 'clue-uncommitted')
-  check('clue-uncommitted: fires with requireClueId', () => uncommitted(board(), { requireClueId: true }))
-  check('clue-uncommitted: off by default', () => !uncommitted(board()))
-  check(
-    'clue-uncommitted: linked placement passes',
-    () => !uncommitted(board({ placements: [placement({ clueId: 'c-1' })] }), { requireClueId: true })
-  )
-  check('clue-uncommitted: reports the placement id', () =>
-    validateBoard(board(), { requireClueId: true }).errors.some(
-      (e) => e.rule === 'clue-uncommitted' && e.placementId === 'p1'
-    )
-  )
+  const strict = { requireClueId: true }
+  it('clue-uncommitted: fires with requireClueId', () => expect(rules(board(), strict)).toContain('clue-uncommitted'))
+  passes('clue-uncommitted: off by default', () => board(), 'clue-uncommitted')
+  it('clue-uncommitted: linked placement passes', () =>
+    expect(rules(board({ placements: [placement({ clueId: 'c-1' })] }), strict)).not.toContain('clue-uncommitted'))
+  it('clue-uncommitted: reports the placement id', () =>
+    expect(validateBoard(board(), strict).errors).toContainEqual(
+      expect.objectContaining({ rule: 'clue-uncommitted', placementId: 'p1' })
+    ))
 })
 
 describe('description', () => {
-  const rules = (description) =>
+  const errorsFor = (description) =>
     validateBoard({ rows: 1, cols: 1, cells: [[{ role: 'open' }]], placements: [], description }).errors.map(
       (e) => e.rule
     )
 
   it('is optional, limited to 300 characters and one line', () => {
-    expect(rules(undefined)).not.toContain('description')
-    expect(rules('א'.repeat(300))).not.toContain('description')
-    expect(rules('א'.repeat(301))).toContain('description')
-    expect(rules('שתי\nשורות')).toContain('description')
-    expect(rules(5)).toContain('description')
+    expect(errorsFor(undefined)).not.toContain('description')
+    expect(errorsFor('א'.repeat(300))).not.toContain('description')
+    expect(errorsFor('א'.repeat(301))).toContain('description')
+    expect(errorsFor('שתי\nשורות')).toContain('description')
+    expect(errorsFor(5)).toContain('description')
   })
 })
