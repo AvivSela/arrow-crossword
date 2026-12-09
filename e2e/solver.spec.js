@@ -245,6 +245,13 @@ test('a short viewport (keyboard open) keeps the cursor cell and the clue bar vi
   expect(bar.y + bar.height).toBeLessThanOrEqual(320)
 })
 
+test('previous clue with nothing selected goes to the last clue', async ({ page }) => {
+  await stubSolver(page, { size: { rows: 20, cols: 15 } })
+  await page.goto(URL)
+  await page.getByRole('button', { name: 'החידה הקודמת' }).click()
+  await expect(page.locator('.sv-cluebar-text [lang="he"]')).toHaveText('שורה 20')
+})
+
 test.describe('the view follows the cursor', () => {
   test.beforeEach(async ({ page }) => {
     await stubSolver(page, { size: { rows: 20, cols: 15 } })
