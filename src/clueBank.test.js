@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { findOrCreateClue, listAllForResolution, listClues } from './clueBank.js'
 
-const server = vi.hoisted(() => ({ rows: [], cap: 1000, error: null }))
+const server = vi.hoisted(() => ({ rows: [], cap: 1000, error: null, insertError: null }))
 
 vi.mock('./supabaseClient', () => {
   const query = () => {
@@ -13,6 +13,7 @@ vi.mock('./supabaseClient', () => {
       select: () => q,
       is: () => q,
       in: () => q,
+      insert: () => ({ select: () => Promise.resolve({ data: null, error: server.insertError }) }),
       order: () => q,
       range: (a, b) => {
         from = a
@@ -55,5 +56,13 @@ describe('findOrCreateClue', () => {
     const wanted = { id: 'c2000', clue: 'כוכב יום', answer: 'שמש', archived_at: null }
     server.rows[2000] = wanted
     expect(await findOrCreateClue(wanted)).toEqual({ data: wanted })
+  })
+})
+
+describe('findOrCreateClue at the clue limit', () => {
+  it('names the refusal of a new row, so it is not read as another limit', async () => {
+    server.insertError = { code: '54000', message: 'clue limit reached (10000)' }
+    const { error } = await findOrCreateClue({ clue: 'כוכב יום', answer: 'שמש' })
+    expect(error).toMatchObject({ reason: 'clueLimit', code: '54000' })
   })
 })

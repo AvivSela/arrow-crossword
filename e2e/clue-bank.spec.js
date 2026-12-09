@@ -210,3 +210,23 @@ test('search narrows by clue or answer', async ({ page }) => {
   await page.getByLabel('Search').fill('zzz')
   await expect(page.getByText('No clues match.')).toBeVisible()
 })
+
+const atLimit = () => ({ status: 400, body: { code: '54000', message: 'clue limit reached (10000)' } })
+
+for (const [lang, message] of [
+  ['he', 'הגעתם למגבלה של 10,000 הגדרות במאגר. אי אפשר להוסיף הגדרות חדשות.'],
+  ['en', "You have reached the limit of 10,000 clues in your bank. New clues can't be added."],
+]) {
+  test(`add at the clue limit shows a translated message (${lang})`, async ({ page }) => {
+    await setLang(page, lang)
+    await fakeSignIn(page)
+    await stubSupabase(page, { clues: { GET: () => ({ body: [] }), POST: atLimit } })
+    await page.goto('/me/clues')
+    const form = page.locator('form.au-form')
+    await form.locator('input').nth(0).fill('פרי אדום')
+    await form.locator('input').nth(1).fill('תפוח')
+    await form.locator('button[type="submit"]').click()
+    await expect(page.getByRole('alert')).toHaveText(message)
+    await expect(form.locator('input').nth(1)).toHaveValue('תפוח')
+  })
+}

@@ -480,3 +480,31 @@ test('small cells show the number alone but still say what it counts', async ({ 
   await expect(slotClue(page).locator('[aria-hidden="true"]').first()).toHaveText('0')
   await expect(slotClue(page)).toHaveAccessibleName(/0 options/)
 })
+
+const atLimit = () => ({ status: 400, body: { code: '54000', message: 'clue limit reached (10000)' } })
+const LIMIT_MESSAGE = "You have reached the limit of 10,000 clues in your bank. New clues can't be added."
+
+test('a commit at the clue limit shows a translated message', async ({ page }) => {
+  await fakeSignIn(page)
+  const stubs = draftStubs(pending)
+  await stubSupabase(page, { ...stubs, clues: { ...stubs.clues, POST: atLimit } })
+  await page.goto('/author/b1')
+  await typePair(page, 'כוכב יום', 'שמש')
+  await expect(page.getByRole('alert')).toHaveText(LIMIT_MESSAGE)
+})
+
+test('a copy at the clue limit reports it, not the board limit', async ({ page }) => {
+  await fakeSignIn(page)
+  const source = boardRow(
+    [{ id: 'p1', clueCellPos: { r: 0, c: 0 }, path, snapshot: { clue: 'כוכב יום', answer: 'שמש', length: 3 } }],
+    { status: 'published', listed: true }
+  )
+  const seen = await stubSupabase(page, {
+    list: (req) => (req.headers().accept?.includes('vnd.pgrst.object') ? { body: source } : { body: [source] }),
+    clues: { GET: () => ({ body: [] }), POST: atLimit },
+  })
+  await page.goto('/me/boards')
+  await page.getByRole('button', { name: 'Edit a copy' }).click()
+  await expect(page.getByRole('alert')).toHaveText(LIMIT_MESSAGE)
+  expect(seen.filter((r) => r.method === 'POST' && !r.table)).toHaveLength(0)
+})
