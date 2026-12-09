@@ -52,6 +52,50 @@ for (const lang of ['he', 'en']) {
   test.describe(lang, () => {
     test.beforeEach(({ page }) => setLang(page, lang))
 
+    test('shrinking the grid asks first when it would delete clues', async ({ page }) => {
+      const patches = await edit(page, sample)
+      const rows = page.getByLabel(text('שורות', 'rows'), { exact: true })
+      const message = text(
+        'הקטנת הלוח תמחק הגדרות (2). להמשיך?',
+        'Making the board smaller will delete clues (2). Continue?'
+      )
+      const clues = page.getByRole('button', { name: new RegExp(text('^הגדרה', '^Clue')) })
+      const before = await clues.count()
+
+      let seen = ''
+      page.once('dialog', (d) => {
+        seen = d.message()
+        return d.dismiss()
+      })
+      await rows.fill('2')
+      await rows.press('Enter')
+      await expect.poll(() => seen).toBe(message)
+      await expect(rows).toHaveValue('4')
+      await expect(clues).toHaveCount(before)
+      await page.waitForTimeout(2000)
+      expect(patches()).toHaveLength(0)
+
+      page.once('dialog', (d) => d.accept())
+      await rows.fill('2')
+      await rows.press('Enter')
+      await expect(rows).toHaveValue('2')
+      await expect(clues).toHaveCount(before - 2)
+    })
+
+    test('a resize that deletes nothing does not ask', async ({ page }) => {
+      await edit(page, sample)
+      let asked = false
+      page.on('dialog', (d) => {
+        asked = true
+        return d.dismiss()
+      })
+      const rows = page.getByLabel(text('שורות', 'rows'), { exact: true })
+      await rows.fill('6')
+      await rows.press('Enter')
+      await expect(rows).toHaveValue('6')
+      expect(asked).toBe(false)
+    })
+
     test('draft: frame, selected clue with the bank picker, publish confirmation', async ({ page }) => {
       await edit(page, board(1, 4, [{ clueCellPos: { r: 0, c: 0 }, path: run(0, 1, 3), clueId: 'c9' }]))
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(text('עריכת לוח', 'Board editor'))
