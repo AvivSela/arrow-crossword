@@ -530,12 +530,14 @@ test('a bank save error shows under its own clue, not the next one selected', as
     clues: { ...stubs.clues, POST: atLimit },
   })
   await page.goto('/author/b1')
-  await page.getByRole('button', { name: /^Clue 1 of 2/ }).click()
+  // "Clue n of m" counts the clues in one cell, so each of these reads "Clue 1 of 1": pick by position.
+  const clueCells = page.getByRole('button', { name: /^Clue 1 of 1/ })
+  await clueCells.nth(0).click()
   await page.getByPlaceholder('clue', { exact: true }).fill('כוכב יום')
   await page.getByPlaceholder('answer', { exact: true }).fill('שמש')
-  await page.getByRole('button', { name: /^Clue 2 of 2/ }).click()
+  await clueCells.nth(1).click()
   await expect(page.getByPlaceholder('clue', { exact: true })).toHaveValue('')
   await expect(page.getByRole('alert')).toHaveCount(0)
-  await page.getByRole('button', { name: /^Clue 1 of 2/ }).click()
+  await clueCells.nth(0).click()
   await expect(page.getByRole('alert')).toHaveText(LIMIT_MESSAGE)
 })
