@@ -21,8 +21,8 @@
 
 /**
  * A placement as the editor and solver see it. `id` ("p1".."pN") exists only on
- * published rows. `clueId` links a draft placement to its clue bank entry and is
- * null/absent while pending or on published boards (fromRow, boardDrafts.js).
+ * published rows. `clueId` links a placement to its clue bank entry (on a published
+ * board it is only provenance) and is null/absent while pending (fromRow, boardDrafts.js).
  * @typedef {{
  *   id?: string,
  *   clueCellPos: Pos,

@@ -118,13 +118,16 @@ describe('toRow / fromRow', () => {
     assert.deepEqual(toRow(fromRow({ id: 'b-o', ...linkedRow }, new Map())), linkedRow)
   })
 
-  it('a published row that also carries clueId still reads its snapshot, not the bank', () => {
+  it('a published row that also carries clueId reads its snapshot, not the bank, and keeps the id', () => {
     const publishedWithId = {
       id: 'b-p',
       ...row,
       placements: published.placements.map((p, i) => ({ ...p, clueId: `c-${i}` })),
     }
-    assert.deepEqual(fromRow(publishedWithId, bank).placements, draft.placements)
+    assert.deepEqual(
+      fromRow(publishedWithId, bank).placements,
+      draft.placements.map((p, i) => ({ ...p, clueId: `c-${i}` }))
+    )
   })
 })
 

@@ -12,7 +12,8 @@ import { pairKey } from './clueBankRules.js'
 
 // `bank` is a Map of clue id -> { clue, answer }. A stored clueId that is not in it
 // (or no bank at all) loads blank, so the usual clue errors flag it, and keeps the id:
-// bank entries are never deleted, so a miss means an incomplete read and saving must not unlink. A snapshot (published row) wins over the bank and carries no clueId.
+// bank entries are never deleted, so a miss means an incomplete read and saving must not unlink.
+// A snapshot (published row) wins over the bank; its clueId is kept so that Copy SQL does not drop it.
 /**
  * @param {any} row a `boards` row
  * @param {Map<string, { clue: string, answer: string }> | null | undefined} [bank]
@@ -28,13 +29,11 @@ export function fromRow(row, bank) {
     cells: row.cells,
     placements: (row.placements ?? []).map((/** @type {any} */ p) => {
       const base = { clueCellPos: p.clueCellPos, path: p.path }
-      if (p.snapshot == null && p.clueId != null) {
-        const entry = bank?.get(p.clueId)
-        return { ...base, snapshot: { clue: entry?.clue ?? '', answer: entry?.answer ?? '' }, clueId: p.clueId }
-      }
+      const text = p.snapshot ?? (p.clueId != null ? bank?.get(p.clueId) : null)
       return {
         ...base,
-        snapshot: { clue: p.snapshot?.clue ?? '', answer: p.snapshot?.answer ?? '' },
+        snapshot: { clue: text?.clue ?? '', answer: text?.answer ?? '' },
+        ...(p.clueId != null && { clueId: p.clueId }),
       }
     }),
   }

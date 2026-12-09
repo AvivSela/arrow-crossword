@@ -61,12 +61,34 @@ describe('author golden', () => {
 })
 
 describe('boardToSql description', () => {
-  it('writes the column only when there is a description, escaping quotes', () => {
-    expect(boardToSql(draft)).not.toContain('description')
+  it('writes the description, escaping quotes', () => {
     const sql = boardToSql({ ...draft, description: "על ה'" })
     expect(sql).toContain('(id, title, description, status,')
     expect(sql).toContain("'על ה'''")
     expect(sql).toContain('description = excluded.description')
+  })
+
+  it('writes an empty description too, so that a re-run clears the old one', () => {
+    const sql = boardToSql(draft)
+    expect(sql).toContain("  'לוח בדיקה',\n  '',\n  'published',")
+    expect(sql).toContain('description = excluded.description')
+  })
+})
+
+describe('boardToSql header comment', () => {
+  it('keeps a title or id with line breaks inside the comment', () => {
+    for (const br of ['\n', '\r', '\r\n', '\u2028', '\u2029']) {
+      const text = `x${br}drop table boards; --`
+      const sql = boardToSql({ ...draft, id: text, title: text })
+      const header = sql.slice(0, sql.indexOf('insert into'))
+      for (const line of header.split(/\r\n|[\n\r\u2028\u2029]/)) expect(line).toMatch(/^(--|$)/)
+      // The stored values are untouched.
+      expect(sql).toContain(`values (\n  '${text}',\n  '${text}',`)
+    }
+  })
+
+  it('says that running the script lists the board', () => {
+    expect(boardToSql(draft)).toMatch(/^-- .*listed = true/m)
   })
 })
 
