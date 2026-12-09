@@ -4,9 +4,9 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY, PORT } from './e2e/env.js'
 export default defineConfig({
   testDir: 'e2e',
   forbidOnly: !!process.env.CI,
-  // Lets CI's --shard split by test rather than by file. Off locally, where more
-  // cores would also run tests from one file side by side.
-  fullyParallel: !!process.env.CI,
+  // Spreads the tests of one file over the workers, so a long file doesn't hold up the
+  // run, and lets CI's --shard split by test rather than by file.
+  fullyParallel: true,
   use: { baseURL: `http://localhost:${PORT}` },
   projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
   webServer: {
