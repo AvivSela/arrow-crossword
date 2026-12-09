@@ -160,6 +160,7 @@ const en = {
     archiveFailed: 'Could not archive this clue.',
     titleRequired: 'Enter a title.',
     deleteFailed: 'Could not delete this board.',
+    clueLimit: "You have reached the limit of 10,000 clues in your bank. New clues can't be added.",
     boardLimit: 'You have reached the limit of 50 boards. Delete a draft to make room.',
     rereadFailed: 'Could not re-read the board; try again',
     flushFailed: 'Could not save the latest edits; fix that before publishing',

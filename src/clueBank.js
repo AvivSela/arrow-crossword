@@ -4,7 +4,7 @@
 
 import { supabase } from './supabaseClient'
 import { checkClue, checkClueInput, pairKey } from './clueBankRules'
-import { UNIQUE_VIOLATION } from './supabaseErrors'
+import { QUOTA_EXCEEDED, UNIQUE_VIOLATION } from './supabaseErrors'
 
 // The API cuts a response at its row cap without an error, so read on until a page comes back empty
 // (a short page is not the end: the cap may be below PAGE). `id` breaks ties, keeping pages stable.
@@ -60,7 +60,11 @@ export async function findOrCreateClues(pairs) {
     const missing = [...new Map(checked.filter((p) => !byKey.has(pairKey(p))).map((p) => [pairKey(p), p])).values()]
     if (missing.length) {
       const created = await supabase.from('clue_bank').insert(missing).select('*')
-      if (created.error) return { error: created.error }
+      if (created.error) {
+        const { code, message } = created.error
+        // On this insert the quota code can only be the clue limit (0019).
+        return { error: code === QUOTA_EXCEEDED ? { code, message, reason: 'clueLimit' } : created.error }
+      }
       for (const r of created.data) byKey.set(pairKey(r), r)
     }
 
