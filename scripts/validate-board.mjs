@@ -78,17 +78,13 @@ function sqlValue(raw) {
   return raw
 }
 
-// Returns { board } or { skip: reason }.
-function boardFromSql(sql) {
-  const text = stripSqlComments(sql)
-  const insert = text.match(/insert\s+into\s+boards\s*\(/i)
-  if (!insert) {
-    return { skip: 'not a full `insert into boards` (incremental update scripts depend on existing data)' }
-  }
-  const [colsText, colsEnd] = parenGroup(text, insert.index)
+// Returns { board } or { skip: reason } for the insert starting at `at`, plus where it ends.
+function boardFromInsert(text, at) {
+  const [colsText, colsEnd] = parenGroup(text, at)
   const valuesAt = text.slice(colsEnd).search(/values\s*\(/i)
-  if (valuesAt < 0) return { skip: 'no `values (...)` after the column list' }
-  const [valuesText] = parenGroup(text, colsEnd + valuesAt)
+  if (valuesAt < 0) return { skip: 'no `values (...)` after the column list', end: colsEnd }
+  const [valuesText, end] = parenGroup(text, colsEnd + valuesAt)
+  if (/^\s*,/.test(text.slice(end + 1))) throw new Error('more than one row in one insert; use one insert per board')
 
   const cols = splitTopLevel(colsText)
   const values = splitTopLevel(valuesText)
@@ -99,7 +95,21 @@ function boardFromSql(sql) {
   cols.forEach((col, i) => {
     board[col] = sqlValue(values[i])
   })
-  return { board }
+  return { board, end }
+}
+
+// One result per insert in the file. The search resumes after each one, so text in its values is not matched.
+function boardsFromSql(sql) {
+  const text = stripSqlComments(sql)
+  const insert = /insert\s+into\s+(?:(?:public|"public")\s*\.\s*)?(?:boards|"boards")\s*\(/gi
+  const found = []
+  for (let match = insert.exec(text); match; match = insert.exec(text)) {
+    const result = boardFromInsert(text, match.index)
+    found.push(result)
+    insert.lastIndex = result.end
+  }
+  if (found.length) return found
+  return [{ skip: 'not a full `insert into boards` (incremental update scripts depend on existing data)' }]
 }
 
 function report(name, board) {
@@ -142,9 +152,12 @@ for (let i = 0; i < args.length; i++) {
     } else if (arg.endsWith('.json')) {
       failed += report(arg, JSON.parse(readFileSync(arg, 'utf8'))) > 0 ? 1 : 0
     } else {
-      const { board, skip } = boardFromSql(readFileSync(arg, 'utf8'))
-      if (skip) console.log(`${arg}: skipped — ${skip}`)
-      else failed += report(arg, board) > 0 ? 1 : 0
+      let errors = 0
+      for (const { board, skip } of boardsFromSql(readFileSync(arg, 'utf8'))) {
+        if (skip) console.log(`${arg}: skipped — ${skip}`)
+        else errors += report(arg, board)
+      }
+      failed += errors > 0 ? 1 : 0
     }
   } catch (e) {
     console.log(`${arg}: could not be read — ${e.message}`)
