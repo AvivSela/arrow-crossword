@@ -1,0 +1,57 @@
+// Pure rules for a player's name and identity in a shared session; usePlayers.js owns the storage and presence I/O.
+
+export const MAX_NAME = 12
+
+export const clean = (s) =>
+  String(s ?? '')
+    .trim()
+    .replace(/\s+/g, ' ')
+// Uniqueness is compared on this form, so "Dana" and "dana " are the same name.
+export const norm = (s) => clean(s).toLowerCase()
+export const validName = (s) =>
+  typeof s === 'string' && s.length >= 1 && s.length <= MAX_NAME && /^[\p{L}\p{N} ]+$/u.test(s)
+
+// Reads a stored identity. Stored as JSON { name, clientId }. Older formats: { n, clientId } and a bare number;
+// both keep their number as the name. Returns { name, clientId } with null for what is missing or invalid
+// (name is null until one has been picked on first join).
+export function parseIdentity(raw) {
+  let name = null
+  let clientId = null
+  try {
+    if (raw != null) {
+      const parsed = JSON.parse(raw)
+      if (typeof parsed === 'number') name = String(parsed)
+      else if (parsed && typeof parsed === 'object') {
+        name = typeof parsed.name === 'string' ? parsed.name : parsed.n != null ? String(parsed.n) : null
+        clientId = parsed.clientId
+      }
+    }
+  } catch {
+    /* corrupt: use a fresh identity */
+  }
+  name = name == null ? null : clean(name)
+  if (!validName(name)) name = null
+  return { name, clientId: clientId || null }
+}
+
+// Whether I must give up my name: another client holds it and has the smaller clientId. Exactly one of two clients
+// with the same name sees this as true, so exactly one renames.
+export const loses = (mine, clientId, others) =>
+  mine != null && others.some((o) => norm(o.name) === norm(mine) && clientId > o.clientId)
+
+// Why `raw` cannot be my new name ('empty' | 'long' | 'invalid' | 'taken'), or null if it can.
+export function nameError(raw, mine, others) {
+  const next = clean(raw)
+  if (!next) return 'empty'
+  if (next.length > MAX_NAME) return 'long'
+  if (!validName(next)) return 'invalid'
+  if (norm(next) !== norm(mine) && others.some((o) => norm(o.name) === norm(next))) return 'taken'
+  return null
+}
+
+// Random 1-99 as text, avoiding names already in use (`taken` holds normalised names).
+export function pickFree(taken) {
+  const free = []
+  for (let i = 1; i <= 99; i++) if (!taken.has(String(i))) free.push(String(i))
+  return free.length ? free[Math.floor(Math.random() * free.length)] : String(1 + Math.floor(Math.random() * 99))
+}

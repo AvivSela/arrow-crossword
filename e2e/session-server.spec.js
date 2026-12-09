@@ -1,7 +1,7 @@
 // Checks `stubSessionServer` itself: the solver specs are only as good as how it mirrors the database.
 import { test, expect } from '@playwright/test'
 import { SUPABASE_URL } from './env.js'
-import { stubSupabase } from './helpers/auth.js'
+import { CORS, stubSupabase } from './helpers/auth.js'
 import { SID, session, stubSessionServer, stubSolver } from './helpers/solver.js'
 
 const URL = `/b/b1/s/${SID}`
@@ -213,3 +213,31 @@ for (const [name, stub] of Object.entries({ stubSupabase, stubSolver })) {
     expect(outcome).toBe('open')
   })
 }
+
+test('coming back before the old channel has left still receives letters and the roster', async ({ page }) => {
+  const server = await open(page, { holdLeave: true })
+  // The list page reads an array of boards; the stub answers with the one board, which crashes the page.
+  await page.route('**/rest/v1/boards*', (route) =>
+    route.request().method() === 'GET' && !route.request().url().includes('id=eq.')
+      ? route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'application/json' }, body: '[]' })
+      : route.fallback()
+  )
+  await page.getByRole('button', { name: 'תפריט' }).click()
+  await page.getByRole('menuitem').last().click()
+  await expect(page).toHaveURL(/\/play$/)
+  await expect.poll(() => server.realtime.leaves.length).toBeGreaterThan(0)
+
+  const before = server.realtime.joins
+  // The leaves are still unanswered.
+  await page.goBack()
+  await expect(page.locator('.sv-grid')).toBeVisible()
+  await expect.poll(() => server.realtime.joins - before, { timeout: 5000 }).toBeGreaterThan(0)
+  server.realtime.leaves.forEach((answer) => answer())
+
+  await expect.poll(() => !!server.realtime.push).toBe(true)
+  server.friend({ rpc: 'set_cell', args: { p_key: '0,2', p_letter: 'מ' } })
+  await expect(page.locator('.sv-letter')).toHaveText(['מ'])
+  await expect.poll(() => !!server.realtime.presence).toBe(true)
+  server.realtime.presence({ friend: { metas: [{ phx_ref: 'r1', clientId: 'friend', name: 'דנה' }] } })
+  await expect(page.getByText('דנה')).toBeVisible()
+})
