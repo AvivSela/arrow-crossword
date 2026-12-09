@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import SiteShell from './landing/SiteShell'
 import PageMessage from './landing/PageMessage'
@@ -45,6 +45,13 @@ function Solver({ boardId, sessionId }) {
     zoom,
     onSteps: (n) => n && setZoom((z) => stepZoom(z, n)),
   })
+
+  // The dialog was modal, so focus can only move once it has closed. A solved board takes no typing,
+  // so focus lands on the "solved" line.
+  const solvedLineRef = useRef(null)
+  useEffect(() => {
+    if (dismissed) solvedLineRef.current?.focus()
+  }, [dismissed])
 
   // Window-level so Alt+P works before any cell has focus.
   useEffect(() => {
@@ -162,7 +169,11 @@ function Solver({ boardId, sessionId }) {
             {s.nameClash(notice.from, notice.to)}
           </p>
         )}
-        {solved && dismissed && <p style={{ margin: 0, fontWeight: 700 }}>{s.solvedLine}</p>}
+        {solved && dismissed && (
+          <p ref={solvedLineRef} tabIndex={-1} style={{ margin: 0, fontWeight: 700 }}>
+            {s.solvedLine}
+          </p>
+        )}
         <div className="sv-cluebar" dir="rtl" aria-live="polite">
           <button
             type="button"
