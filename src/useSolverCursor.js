@@ -100,7 +100,8 @@ export function useSolverCursor({ board, analysis, byId, filled, pencil, solved,
 
   const jumpWord = (delta) => {
     const list = board.placements
-    const at = active ? list.findIndex((p) => p.id === active.pid) : -1
+    const found = active ? list.findIndex((p) => p.id === active.pid) : -1
+    const at = found >= 0 ? found : delta > 0 ? -1 : 0 // nothing selected: next is the first clue, previous the last
     follow()
     moveToPlacement(list[(at + delta + list.length) % list.length])
   }
