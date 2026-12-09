@@ -13,8 +13,9 @@ export default function SizeInput({ label, value, onCommit, disabled }) {
   }
   const commit = () => {
     const n = Number(text)
-    if (Number.isInteger(n) && n >= 1 && n !== value) onCommit(n)
-    else setText(String(value))
+    // onCommit returns false when the change is declined: show the old size again.
+    if (Number.isInteger(n) && n >= 1 && n !== value && onCommit(n) !== false) return
+    setText(String(value))
   }
   return (
     <label className="au-field">

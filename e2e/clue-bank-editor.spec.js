@@ -508,3 +508,36 @@ test('a copy at the clue limit reports it, not the board limit', async ({ page }
   await expect(page.getByRole('alert')).toHaveText(LIMIT_MESSAGE)
   expect(seen.filter((r) => r.method === 'POST' && !r.table)).toHaveLength(0)
 })
+
+test('a bank save error shows under its own clue, not the next one selected', async ({ page }) => {
+  await fakeSignIn(page)
+  const two = [
+    { clueCellPos: { r: 0, c: 0 }, path },
+    { clueCellPos: { r: 1, c: 0 }, path: path.map((p) => ({ ...p, r: 1 })) },
+  ]
+  const stubs = draftStubs(two)
+  await stubSupabase(page, {
+    ...stubs,
+    list: () => ({
+      body: boardRow(two, {
+        rows: 2,
+        cells: [
+          [open, open, open, open],
+          [open, open, open, open],
+        ],
+      }),
+    }),
+    clues: { ...stubs.clues, POST: atLimit },
+  })
+  await page.goto('/author/b1')
+  // "Clue n of m" counts the clues in one cell, so each of these reads "Clue 1 of 1": pick by position.
+  const clueCells = page.getByRole('button', { name: /^Clue 1 of 1/ })
+  await clueCells.nth(0).click()
+  await page.getByPlaceholder('clue', { exact: true }).fill('כוכב יום')
+  await page.getByPlaceholder('answer', { exact: true }).fill('שמש')
+  await clueCells.nth(1).click()
+  await expect(page.getByPlaceholder('clue', { exact: true })).toHaveValue('')
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await clueCells.nth(0).click()
+  await expect(page.getByRole('alert')).toHaveText(LIMIT_MESSAGE)
+})

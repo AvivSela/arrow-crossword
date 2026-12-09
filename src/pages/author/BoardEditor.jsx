@@ -83,8 +83,9 @@ export default function BoardEditor({
   // Typing in the clue form unlinks the placement (it becomes pending); pressing Enter, or focus leaving the
   // fields and picker, with both fields valid commits the pair to the bank and links it. The old
   // bank entry is never touched. The commit applies only if the placement still holds that text.
-  const [commitError, setCommitError] = useState(null)
-  const [committing, setCommitting] = useState(false)
+  // Both belong to one placement index, so only that clue's form shows them.
+  const [commitError, setCommitError] = useState(null) // { i, error }
+  const [committing, setCommitting] = useState([]) // placement indexes with a commit in flight
   const inFlight = useRef(new Set())
   const unlink = ({ clueId, ...rest }) => rest
   const editSnapshot = (i, field, text) => {
@@ -107,13 +108,13 @@ export default function BoardEditor({
     const key = `${i}:${ok.clue}\u0000${ok.answer}`
     if (inFlight.current.has(key)) return
     inFlight.current.add(key)
-    setCommitting(true)
+    setCommitting([...inFlight.current].map((k) => parseInt(k, 10)))
     setCommitError(null)
     const { data, error } = await onCommitClue({ clue: ok.clue, answer: ok.answer })
     inFlight.current.delete(key)
-    setCommitting(inFlight.current.size > 0)
+    setCommitting([...inFlight.current].map((k) => parseInt(k, 10)))
     if (error) {
-      setCommitError(toMessage(error))
+      setCommitError({ i, error: toMessage(error) })
       return
     }
     const latest = lastEmitted.current
@@ -271,20 +272,20 @@ export default function BoardEditor({
     const rr = Math.min(MAX_SIZE, Math.max(1, nextRows || 1))
     const cc = Math.min(MAX_SIZE, Math.max(1, nextCols || 1))
     const inside = (p) => p.r < rr && p.c < cc
-    emit({
-      ...draft,
-      rows: rr,
-      cols: cc,
-      cells: blankCells(rr, cc, draft.cells),
-      placements: draft.placements.filter((p) => inside(p.clueCellPos) && p.path.every(inside)),
-    })
+    const placements = draft.placements.filter((p) => inside(p.clueCellPos) && p.path.every(inside))
+    const dropped = draft.placements.length - placements.length
+    // Autosave follows and restoring the size does not bring the clues back, so ask first.
+    if (dropped > 0 && !window.confirm(a.confirmShrink(dropped))) return false
+    emit({ ...draft, rows: rr, cols: cc, cells: blankCells(rr, cc, draft.cells), placements })
     setSel(null)
+    setCommitError(null)
     forgetPick() // placement indexes may have shifted
   }
 
   function removeSelected() {
     emit({ ...draft, placements: draft.placements.filter((_, i) => i !== sel) })
     setSel(null)
+    setCommitError(null)
     forgetPick()
   }
 
@@ -387,8 +388,8 @@ export default function BoardEditor({
             onSheetOpen={() => setSheetOpen(true)}
             onSheetClose={() => setSheetOpen(false)}
             onCommitClue={onCommitClue}
-            committing={committing}
-            commitError={commitError}
+            committing={committing.includes(sel)}
+            commitError={commitError?.i === sel ? commitError.error : null}
             onEdit={(field, text) => editSnapshot(sel, field, text)}
             onCommit={() => commit(sel)}
             onPick={(entry) => pick(sel, entry)}

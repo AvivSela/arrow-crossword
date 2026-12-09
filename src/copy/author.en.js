@@ -73,6 +73,7 @@ const en = {
     saveText: 'Save title and description',
     savingText: 'Saving…',
     textReview: 'Saving a change sends the board back to the moderators for review.',
+    confirmShrink: (n) => `Making the board smaller will delete clues (${n}). Continue?`,
     rows: 'rows',
     cols: 'cols',
     errorCount: (n) => (n === 0 ? 'No errors' : n === 1 ? '1 error' : `${n} errors`),
