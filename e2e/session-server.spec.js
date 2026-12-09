@@ -223,7 +223,7 @@ test('coming back before the old channel has left still receives letters and the
       : route.fallback()
   )
   await page.getByRole('button', { name: 'תפריט' }).click()
-  await page.getByRole('menuitem').last().click()
+  await page.getByRole('link', { name: 'חזרה לחידות' }).click()
   await expect(page).toHaveURL(/\/play$/)
   await expect.poll(() => server.realtime.leaves.length).toBeGreaterThan(0)
 
