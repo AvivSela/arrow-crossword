@@ -79,7 +79,7 @@ Signing in with Google is optional and is never attached to a session: `solver_s
 
 The server rules ([ADR 0016](adr/0016-thin-server-authoring.md)); the migrations are what runs.
 
-- Limits: 50 boards per author, at most 21x21 cells and 150 placements, title 80 characters, description 300, clue 200, answer 30 letters, with caps on the stored JSON size.
+- Limits: 50 boards and 10,000 clues (archived included, migration `0019`) per author, at most 21x21 cells and 150 placements, title 80 characters, description 300, clue 200, answer 30 letters, with caps on the stored JSON size.
 - Every owner policy requires `owner_id = auth.uid()` and an author who is not anonymous; update and delete also require a draft. `publish_board` answers "board not found" for missing and foreign ids alike.
 - `security definer` functions pin `search_path`, and their `execute` is revoked from the roles that must not call them (Supabase grants it by default).
 - `solver_sessions.board_id` has no cascade, so a board that ever had a session cannot be hard-deleted.

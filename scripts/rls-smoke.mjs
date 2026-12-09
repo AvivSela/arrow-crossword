@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js'
 
 // Anon-key smoke test for the boards and sessions access rules (see supabase/tests/rls-check.sql for the
 // full check). The session checks need 0017; "sessions cannot be listed" fails until 0018 is run too. Reads VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY from process.env.
-// Safe before and after 0002: every write it attempts is either a no-op if it
+// The board write checks need 0002. Safe either way: every write it attempts is either a no-op if it
 // were to succeed (same-value update, never-matching delete) or is made on a draft.
 // It leaves one empty-ish solver_sessions row behind (anon cannot delete sessions).
 
@@ -19,7 +19,7 @@ const report = (ok, name, detail = '') => {
   if (!ok) failed = true
   console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${detail ? ` (${detail})` : ''}`)
 }
-// A write is rejected if PostgREST errors, or if RLS silently filtered it to 0 rows.
+// For reads: closed if PostgREST errors, or if RLS silently filtered it to 0 rows.
 const rejected = ({ data, error }) => !!error || (Array.isArray(data) && data.length === 0)
 
 // 1. select returns only published rows
@@ -41,27 +41,30 @@ if (!target) {
   process.exit(1)
 }
 
-// 2. insert / update / delete rejected
+// 2. insert / update / delete rejected. Only a permission error (42501) counts: no rows or another error
+// would also be the answer if anon had the privilege.
+const denied = (name, { error }) =>
+  report(error?.code === '42501', name, error ? `${error.code}: ${error.message}` : 'no error')
 // The row is a draft so that, if the insert wrongly succeeded, it would not go public.
 const ins = await supabase
   .from('boards')
   .insert({ id: 'rls-smoke-probe', title: 'rls-smoke', status: 'draft', rows: 1, cols: 1, cells: [], placements: [] })
   .select()
-report(rejected(ins), 'insert on boards rejected', ins.error?.code ?? 'no error, 0 rows')
+denied('insert on boards rejected', ins)
 
 // Same-value update: harmless if it were to go through.
 const upd = await supabase.from('boards').update({ title: target.title }).eq('id', target.id).select()
-report(rejected(upd), 'update on boards rejected', upd.error?.code ?? 'no error, 0 rows')
+denied('update on boards rejected', upd)
 
 // The predicate can never match, so nothing is deleted even if the policy is wrong.
-// Post-0002 this still proves the privilege is revoked (checked before any row is read).
+// A revoked privilege (0002) is still reported: it is checked before any row is read.
 const del = await supabase
   .from('boards')
   .delete()
   .eq('id', target.id)
   .eq('title', '__rls_smoke_never_matches__')
   .select()
-report(rejected(del), 'delete on boards rejected', del.error?.code ?? 'no error, 0 rows')
+denied('delete on boards rejected', del)
 
 // 3. sessions still work: create one, set a cell through the RPC, read it back
 const sessionId = crypto.randomUUID()

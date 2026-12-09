@@ -8,7 +8,7 @@ There is no Supabase CLI or migration runner ([ADR 0004](../adr/0004-sql-applied
 
 | Folder | Contents |
 | --- | --- |
-| `supabase/migrations/` | `0000`-`0018`, run in number order |
+| `supabase/migrations/` | `0000`-`0019`, run in number order |
 | `supabase/boards/` | One-off board scripts; use them as templates. `boards` has no anon write policy, so the app can't do this |
 | `supabase/history/` | The original session scripts, now included in `0000` |
 | `supabase/tests/` | SQL checks to paste into the same editor |
@@ -19,11 +19,11 @@ There is no Supabase CLI or migration runner ([ADR 0004](../adr/0004-sql-applied
 | --- | --- | --- |
 | `0000_base_schema` | Rebuilds `boards`, `solver_sessions` and the solver RPCs on a fresh project | Columns compared with the live schema on 2026-11-01; constraints, policies, indexes and function bodies were not. Re-running it reopens session reads: re-run `0017` and `0018` |
 | `0001_create_clue_bank` | Original clue bank | Open read; superseded by `0005` |
-| `0002_boards_authoring` | Ownership, limits, grants, RLS, quota | Its 15x15 limit is superseded by `0004` |
-| `0003_publish_board` | `publish_board` | Function replaced by `0006` and `0008` |
+| `0002_boards_authoring` | Ownership, limits, grants, RLS, quota | Its 15x15 limit is superseded by `0004`. Re-running it fails once a board is larger than that; otherwise re-run `0004`, `0011` and `0016` |
+| `0003_publish_board` | `publish_board` | Function replaced by `0006` and `0008`. Re-running it requires re-running `0008` |
 | `0004_raise_max_board_size` | 21x21 limit | |
 | `0005_clue_bank_owner` | Private per-author bank, immutable answer, unique per owner | Read its header first if the bank has rows |
-| `0006_publish_board_bank` | Publish resolves `clueId` from the caller's bank | |
+| `0006_publish_board_bank` | Publish resolves `clueId` from the caller's bank | Re-running it requires re-running `0008` |
 | `0007_drafts_to_bank` | One-off conversion of inline drafts | Creates `boards_backup_0007`; drop it once satisfied. Check with `tests/drafts-to-bank-check.sql` |
 | `0008_publish_board_bank_only` | Every placement needs a resolvable `clueId` | |
 | `0009_refresh_snapshot` | Owner refreshes one published clue's text | Re-running it requires re-running `0015` |
@@ -36,6 +36,7 @@ There is no Supabase CLI or migration runner ([ADR 0004](../adr/0004-sql-applied
 | `0016_board_description` | `description` and `set_board_text` | Run before deploying a frontend that reads the column. Re-run after re-running `0002` or `0015` |
 | `0017_session_rpc_broadcast` | `get_session`, change broadcast, stricter session inserts | Run **before** deploying the frontend that calls `get_session` |
 | `0018_close_session_reads` | Removes direct select, update and delete on sessions | Run **after** that deploy; tabs on the old frontend need a reload |
+| `0019_clue_bank_quota` | 10,000 clues per author, archived ones included | No frontend deploy needed; rows already over the limit are kept |
 
 ## Operator queries
 
@@ -54,6 +55,8 @@ update boards set status = 'published', listed = false where id = '<id>' and sta
 select * from moderation_log order by created_at desc limit 50;
 select owner_id, count(*) boards, sum(octet_length(placements::text) + octet_length(cells::text)) bytes
   from boards group by 1 order by bytes desc limit 20;                      -- storage watch
+select owner_id, count(*) clues, sum(pg_column_size(c.*)) bytes
+  from clue_bank c group by 1 order by bytes desc limit 20;                 -- storage watch, clue bank
 ```
 
 To block a user, delete them in Authentication, Users; their boards become ownerless and locked. For a deletion request follow [account deletion](account-deletion.md).
