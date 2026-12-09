@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { SID, session, stubRealtime, stubSolver } from './helpers/solver.js'
+import { SID, session, stubRealtime, stubSessionServer, stubSolver } from './helpers/solver.js'
 
 const URL = `/b/b1/s/${SID}`
 
@@ -27,7 +27,7 @@ test('switching to English translates the controls, keeps the grid right-to-left
   await expect(page.locator('.sv-letter')).toHaveText('ש')
   await expect(page.locator('.sv-grid')).toHaveCSS('direction', 'rtl')
   await page.getByRole('button', { name: 'Menu' }).click()
-  await expect(page.getByRole('menuitem', { name: 'Back to puzzles' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Back to puzzles' })).toBeVisible()
 })
 
 for (const lang of ['he', 'en']) {
@@ -57,7 +57,7 @@ for (const lang of ['he', 'en']) {
     await page.setViewportSize({ width: 320, height: 700 })
     await page.goto(URL)
     await page.getByRole('button', { name: lang === 'he' ? 'תפריט' : 'Menu' }).click()
-    const menu = await page.getByRole('menu').boundingBox()
+    const menu = await page.locator('.sv-dropdown').boundingBox()
     expect(menu.x).toBeGreaterThanOrEqual(0)
     expect(menu.x + menu.width).toBeLessThanOrEqual(320)
     // eslint-disable-next-line no-undef -- the callback runs in the browser
@@ -590,4 +590,104 @@ test.describe('session sync', () => {
     await expect(page.locator('.sv-grid')).toBeVisible()
     expect(reads).toEqual([])
   })
+})
+
+test('the solved dialog holds focus, returns it on close and scrolls on a short screen', async ({ page }) => {
+  await stubSolver(page, { completedAt: '2026-01-01T00:00:00Z' })
+  await page.addInitScript(() => localStorage.setItem('landing:lang', 'en'))
+  await page.setViewportSize({ width: 640, height: 260 })
+  await page.goto(URL)
+  const dialog = page.getByRole('dialog', { name: 'Solved!' })
+  const inDialogOrBody = () =>
+    // eslint-disable-next-line no-undef -- the callback runs in the browser
+    page.evaluate(() => document.activeElement === document.body || !!document.activeElement.closest('dialog'))
+  await expect(dialog.getByRole('button', { name: 'View the board' })).toBeFocused()
+  for (let i = 0; i < 8; i++) {
+    await page.keyboard.press('Tab')
+    // Focus cycles inside the dialog. After the last button Chromium may hand focus to its own UI, which
+    // shows as body; it must never reach the page behind.
+    expect(await inDialogOrBody()).toBe(true)
+  }
+  await page.keyboard.press('Shift+Tab')
+  expect(await inDialogOrBody()).toBe(true)
+  // The card is taller than the screen, so the overlay itself must scroll, from the card's top to its last link.
+  const m = await dialog.evaluate((el) => ({ scrolls: el.scrollHeight > el.clientHeight, top: el.scrollTop }))
+  expect(m.scrolls).toBe(true)
+  const heading = dialog.getByRole('heading')
+  const last = dialog.getByRole('link', { name: 'Back to puzzles' })
+  await last.scrollIntoViewIfNeeded()
+  await expect(last).toBeInViewport({ ratio: 1 })
+  expect(await dialog.evaluate((el) => el.scrollTop)).toBeGreaterThan(0)
+  await dialog.evaluate((el) => el.scrollTo(0, 0))
+  await expect(heading).toBeInViewport({ ratio: 1 })
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(page.locator('body')).not.toBeFocused()
+  await expect(page.getByText('Solved! ✓')).toBeFocused()
+})
+
+test('the session menu is a plain disclosure and keeps keyboard focus', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('landing:lang', 'en'))
+  await page.goto(URL)
+  const trigger = page.getByRole('button', { name: 'Menu' })
+  await trigger.click()
+  await expect(page.getByRole('menu')).toHaveCount(0)
+  await expect(page.getByRole('menuitem')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(trigger).toBeFocused()
+  await trigger.click()
+  await page.getByRole('button', { name: 'New game on this board' }).click()
+  await expect(page.getByRole('button', { name: 'Start a new game' })).toBeFocused()
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  await expect(trigger).toBeFocused()
+})
+
+test('renaming returns focus to the name chip', async ({ page }) => {
+  await page.addInitScript(
+    (key) => localStorage.setItem(key, JSON.stringify({ name: '7', clientId: 'me' })),
+    `player:${SID}`
+  )
+  await page.goto(URL)
+  const chip = page.getByRole('button', { name: 'אתה 7, לחיצה לשינוי שם' })
+  for (const close of ['Escape', 'cancel', 'save']) {
+    await chip.click()
+    const box = page.getByRole('textbox', { name: 'השם שלך' })
+    await expect(box).toBeFocused()
+    if (close === 'Escape') await page.keyboard.press('Escape')
+    else await page.getByRole('button', { name: close === 'cancel' ? 'ביטול' : 'שמור' }).click()
+    await expect(page.getByRole('button', { name: /לחיצה לשינוי שם/ })).toBeFocused()
+  }
+})
+
+test('solving by typing opens the dialog; Escape closes it and focus is not left on the answer input', async ({
+  page,
+}) => {
+  // A server that keeps the writes, so the board stays solved.
+  await stubSessionServer(page)
+  await page.addInitScript(() => localStorage.setItem('landing:lang', 'en'))
+  await page.goto(URL)
+  await page.getByRole('button', { name: 'כוכב יום' }).click()
+  await page.keyboard.type('שמש')
+  const dialog = page.getByRole('dialog', { name: 'Solved!' })
+  await expect(dialog).toBeVisible()
+  await expect(page.locator('.sv-input')).not.toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByText('Solved! ✓')).toBeFocused()
+  await expect(page.locator('.sv-input')).not.toBeFocused()
+})
+
+test('without native modal dialogs the solved card still shows and Escape closes it', async ({ page }) => {
+  await stubSolver(page, { completedAt: '2026-01-01T00:00:00Z' })
+  await page.addInitScript(() => {
+    localStorage.setItem('landing:lang', 'en')
+    // eslint-disable-next-line no-undef -- runs in the browser; stands in for Safari before 15.4
+    delete HTMLDialogElement.prototype.showModal
+  })
+  await page.goto(URL)
+  const dialog = page.getByRole('dialog', { name: 'Solved!' })
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'View the board' })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
 })

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { MAX_NAME } from './usePlayers'
 
 const MAX_CHIPS = 5
@@ -24,6 +24,14 @@ export default function PlayerBadge({ t, name, clientId, onRename }) {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
   const [error, setError] = useState(null)
+  const chipRef = useRef(null)
+  const wasEditing = useRef(false)
+
+  // Closing the form unmounts the focused input or button; put focus back on the chip.
+  useEffect(() => {
+    if (wasEditing.current && !editing) chipRef.current?.focus()
+    wasEditing.current = editing
+  }, [editing])
 
   if (name == null) return null
 
@@ -78,6 +86,7 @@ export default function PlayerBadge({ t, name, clientId, onRename }) {
 
   return (
     <button
+      ref={chipRef}
       type="button"
       onClick={start}
       aria-label={s.youLabel(name)}

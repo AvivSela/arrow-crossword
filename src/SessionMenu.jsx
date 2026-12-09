@@ -7,16 +7,25 @@ export default function SessionMenu({ t, boardId, solved }) {
   const [open, setOpen] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const rootRef = useRef(null)
+  const triggerRef = useRef(null)
+  const confirmRef = useRef(null)
   const { start, starting, failed } = useStartSession(boardId)
 
-  const close = () => {
+  const close = (refocus) => {
     setOpen(false)
     setConfirming(false)
+    // The focused element is about to unmount; keep keyboard users on the trigger.
+    if (refocus) triggerRef.current?.focus()
   }
+
+  // The warning replaces the item that had focus, so move focus to its first button.
+  useEffect(() => {
+    if (confirming) confirmRef.current?.focus()
+  }, [confirming])
 
   useEffect(() => {
     if (!open) return
-    const onKey = (e) => e.key === 'Escape' && close()
+    const onKey = (e) => e.key === 'Escape' && !e.defaultPrevented && close(true)
     const onPointer = (e) => !rootRef.current?.contains(e.target) && close()
     window.addEventListener('keydown', onKey)
     document.addEventListener('pointerdown', onPointer)
@@ -32,32 +41,32 @@ export default function SessionMenu({ t, boardId, solved }) {
   return (
     <div ref={rootRef} className="sv-menu-root">
       <button
+        ref={triggerRef}
         onClick={() => (open ? close() : setOpen(true))}
         aria-label={s.menu}
-        aria-haspopup="menu"
         aria-expanded={open}
         className="sv-btn"
       >
         ⋯
       </button>
       {open && (
-        <div role="menu" className="sv-menu sv-dropdown">
+        <div className="sv-menu sv-dropdown">
           {confirming ? (
             <div style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
               <p style={{ margin: 0 }}>{s.leaveWarning}</p>
-              <button onClick={start} disabled={starting} className="sv-btn">
+              <button ref={confirmRef} onClick={start} disabled={starting} className="sv-btn">
                 {starting ? t.board.starting : t.board.start}
               </button>
-              <button onClick={() => setConfirming(false)} disabled={starting} className="sv-btn">
+              <button onClick={() => close(true)} disabled={starting} className="sv-btn">
                 {s.cancel}
               </button>
             </div>
           ) : (
             <>
-              <button role="menuitem" onClick={onNewSession} disabled={starting} className="sv-menuitem">
+              <button onClick={onNewSession} disabled={starting} className="sv-menuitem">
                 {starting ? t.board.starting : s.newOnBoard}
               </button>
-              <Link role="menuitem" to="/play" className="sv-menuitem">
+              <Link to="/play" className="sv-menuitem">
                 {s.toList}
               </Link>
             </>
