@@ -37,10 +37,12 @@ export const session = {
 // Stands in for the realtime server: accepts every join, and `push(state)` broadcasts a session state as the
 // database does. With `holdJoin`, the session channel is joined only on `join()`. `drop()` closes the socket, so
 // the client reconnects and joins again; until then `push` and `join` are null. `frames` holds the client's own
-// binary broadcasts (the Check flash) as text.
-export async function stubRealtime(page, { holdJoin = false } = {}) {
+// binary broadcasts (the Check flash) as text. `joins` counts the session channel's joins, and `presence(state)`
+// pushes the roster as `presence_state`. Leaves are ignored, unless `holdLeave` is set: then each is answered
+// only when its entry in `leaves` is called.
+export async function stubRealtime(page, { holdJoin = false, holdLeave = false } = {}) {
   const topic = `realtime:session-${SID}`
-  const server = { push: null, join: null, drop: null, frames: [] }
+  const server = { push: null, join: null, drop: null, frames: [], joins: 0, presence: null, leaves: [] }
   await page.routeWebSocket(/realtime/, (ws) => {
     server.drop = () => {
       server.push = server.join = null
@@ -54,8 +56,14 @@ export async function stubRealtime(page, { holdJoin = false } = {}) {
       if (typeof raw !== 'string') return void server.frames.push(raw.toString())
       const [join, ref, to, event] = JSON.parse(raw)
       if (event === 'heartbeat') return ok(null, ref, 'phoenix')
+      if (event === 'phx_leave') return holdLeave ? void server.leaves.push(() => ok(join, ref, to)) : undefined
       if (event !== 'phx_join') return
+      if (to === `realtime:presence:${SID}`) {
+        server.presence = (state) => send(null, null, to, 'presence_state', state)
+        return ok(join, ref, to)
+      }
       if (to !== topic) return ok(join, ref, to)
+      server.joins += 1
       server.push = (payload) => send(null, null, topic, 'broadcast', { type: 'broadcast', event: 'state', payload })
       server.join = () => ok(join, ref, to)
       if (!holdJoin) server.join()
@@ -161,9 +169,9 @@ const WRITES = {
 // - `hold(rpc, { times })`: the next `times` calls (all by default) wait unapplied until `release(rpc)`.
 // - `friend({ rpc, args })`: another player's write.
 // - `drop()`: closes the realtime socket, to force a rejoin.
-export async function stubSessionServer(page, { row: initial, size, holdJoin } = {}) {
+export async function stubSessionServer(page, { row: initial, size, holdJoin, holdLeave } = {}) {
   await stubBoard(page, size)
-  const realtime = await stubRealtime(page, { holdJoin })
+  const realtime = await stubRealtime(page, { holdJoin, holdLeave })
   let row = { ...session, ...initial }
   const calls = []
   const faults = {}

@@ -1,15 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from './supabaseClient'
+import { MAX_NAME, loses, nameError, norm, pickFree, parseIdentity, validName, clean } from './playerIdentity'
 
-export const MAX_NAME = 12
-
-const clean = (s) =>
-  String(s ?? '')
-    .trim()
-    .replace(/\s+/g, ' ')
-// Uniqueness is compared on this form, so "Dana" and "dana " are the same name.
-const norm = (s) => clean(s).toLowerCase()
-const validName = (s) => typeof s === 'string' && s.length >= 1 && s.length <= MAX_NAME && /^[\p{L}\p{N} ]+$/u.test(s)
+export { MAX_NAME }
 
 function newClientId() {
   try {
@@ -20,30 +13,17 @@ function newClientId() {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`
 }
 
-// Stored as JSON { name, clientId }. Older formats: { n, clientId } and a bare
-// number; both keep their number as the name. name is null until one has been
-// picked (first join).
+// name is null until one has been picked (first join).
 function loadIdentity(sessionId) {
-  let name = null
-  let clientId = null
+  let raw = null
   try {
-    const raw = localStorage.getItem(`player:${sessionId}`)
-    if (raw != null) {
-      const parsed = JSON.parse(raw)
-      if (typeof parsed === 'number') name = String(parsed)
-      else if (parsed && typeof parsed === 'object') {
-        name = typeof parsed.name === 'string' ? parsed.name : parsed.n != null ? String(parsed.n) : null
-        clientId = parsed.clientId
-      }
-    }
+    raw = localStorage.getItem(`player:${sessionId}`)
   } catch {
-    /* storage unavailable or corrupt: use a fresh identity */
+    /* storage unavailable: use a fresh identity */
   }
-  name = name == null ? null : clean(name)
-  if (!validName(name)) name = null
-  const upgraded = !clientId
-  if (upgraded) clientId = newClientId()
-  if (upgraded && name != null) saveIdentity(sessionId, { name, clientId })
+  const { name, clientId: stored } = parseIdentity(raw)
+  const clientId = stored || newClientId()
+  if (!stored && name != null) saveIdentity(sessionId, { name, clientId })
   return { name, clientId }
 }
 
@@ -53,13 +33,6 @@ function saveIdentity(sessionId, identity) {
   } catch {
     /* storage unavailable: identity just won't persist */
   }
-}
-
-// Random 1-99 as text, avoiding names already in use.
-function pickFree(taken) {
-  const free = []
-  for (let i = 1; i <= 99; i++) if (!taken.has(String(i))) free.push(String(i))
-  return free.length ? free[Math.floor(Math.random() * free.length)] : String(1 + Math.floor(Math.random() * 99))
 }
 
 // Live roster via Supabase Presence. Returns my name, the other members, a
@@ -108,7 +81,7 @@ export function usePlayers(sessionId) {
       const mine = mineRef.current
       let next = null
       if (mine == null) next = pickFree(taken)
-      else if (list.some((o) => norm(o.name) === norm(mine) && clientId > o.clientId)) {
+      else if (loses(mine, clientId, list)) {
         next = pickFree(taken)
         setNotice({ from: mine, to: next })
       }
@@ -138,12 +111,9 @@ export function usePlayers(sessionId) {
 
   const rename = useCallback(
     (raw) => {
+      const error = nameError(raw, mineRef.current, othersRef.current)
+      if (error) return error
       const next = clean(raw)
-      if (!next) return 'empty'
-      if (next.length > MAX_NAME) return 'long'
-      if (!validName(next)) return 'invalid'
-      if (norm(next) !== norm(mineRef.current) && othersRef.current.some((o) => norm(o.name) === norm(next)))
-        return 'taken'
       mineRef.current = next
       saveIdentity(sessionId, { name: next, clientId })
       setName(next)

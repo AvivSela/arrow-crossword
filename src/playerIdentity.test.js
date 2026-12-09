@@ -1,0 +1,93 @@
+import { describe, expect, it } from 'vitest'
+import { MAX_NAME, loses, nameError, parseIdentity, pickFree } from './playerIdentity'
+
+describe('parseIdentity', () => {
+  it('reads the current format', () => {
+    expect(parseIdentity(JSON.stringify({ name: 'דנה', clientId: 'c1' }))).toEqual({ name: 'דנה', clientId: 'c1' })
+  })
+
+  it('reads the older { n, clientId } format, keeping the number as the name', () => {
+    expect(parseIdentity(JSON.stringify({ n: 7, clientId: 'c1' }))).toEqual({ name: '7', clientId: 'c1' })
+  })
+
+  it('reads the oldest format, a bare number, with no clientId', () => {
+    expect(parseIdentity('42')).toEqual({ name: '42', clientId: null })
+  })
+
+  it('cleans spaces and drops an invalid name', () => {
+    expect(parseIdentity(JSON.stringify({ name: '  Dana   K ', clientId: 'c' })).name).toBe('Dana K')
+    expect(parseIdentity(JSON.stringify({ name: 'a!', clientId: 'c' })).name).toBeNull()
+    expect(parseIdentity(JSON.stringify({ name: 'x'.repeat(MAX_NAME + 1), clientId: 'c' })).name).toBeNull()
+  })
+
+  it('gives nulls for nothing stored, corrupt or unrelated JSON', () => {
+    const none = { name: null, clientId: null }
+    expect(parseIdentity(null)).toEqual(none)
+    expect(parseIdentity('{oops')).toEqual(none)
+    expect(parseIdentity('null')).toEqual(none)
+    expect(parseIdentity('"text"')).toEqual(none)
+  })
+})
+
+describe('loses (the clash tie-break)', () => {
+  const a = 'aaa'
+  const b = 'bbb'
+
+  it('makes exactly one of two clients with the same name give it up', () => {
+    expect(loses('Dana', b, [{ clientId: a, name: 'Dana' }])).toBe(true)
+    expect(loses('Dana', a, [{ clientId: b, name: 'Dana' }])).toBe(false)
+  })
+
+  it('compares names ignoring case and spacing', () => {
+    expect(loses('dana', b, [{ clientId: a, name: ' DANA ' }])).toBe(true)
+  })
+
+  it('does nothing without a name, without a clash, or against a different name', () => {
+    expect(loses(null, b, [{ clientId: a, name: 'Dana' }])).toBe(false)
+    expect(loses('Dana', b, [])).toBe(false)
+    expect(loses('Dana', b, [{ clientId: a, name: 'Ron' }])).toBe(false)
+  })
+})
+
+describe('nameError', () => {
+  const others = [{ clientId: 'x', name: 'Ron' }]
+
+  it('accepts a valid free name, and my own name in another case', () => {
+    expect(nameError('Dana', '7', others)).toBeNull()
+    expect(nameError('דנה 2', '7', others)).toBeNull()
+    expect(nameError('RON', 'ron', [])).toBeNull()
+  })
+
+  it('rejects an empty name', () => {
+    expect(nameError('', '7', others)).toBe('empty')
+    expect(nameError('   ', '7', others)).toBe('empty')
+    expect(nameError(null, '7', others)).toBe('empty')
+  })
+
+  it('rejects a name over the limit, and accepts exactly the limit', () => {
+    expect(nameError('x'.repeat(MAX_NAME + 1), '7', others)).toBe('long')
+    expect(nameError('x'.repeat(MAX_NAME), '7', others)).toBeNull()
+  })
+
+  it('rejects characters other than letters, digits and spaces', () => {
+    expect(nameError('a!', '7', others)).toBe('invalid')
+    expect(nameError('a_b', '7', others)).toBe('invalid')
+  })
+
+  it('rejects a name another player holds, ignoring case and spacing', () => {
+    expect(nameError('ron', '7', others)).toBe('taken')
+    expect(nameError(' Ron  ', '7', others)).toBe('taken')
+  })
+})
+
+describe('pickFree', () => {
+  it('avoids the taken numbers', () => {
+    const taken = new Set(Array.from({ length: 98 }, (_, i) => String(i + 1)))
+    expect(pickFree(taken)).toBe('99')
+  })
+
+  it('still answers when every number is taken', () => {
+    const taken = new Set(Array.from({ length: 99 }, (_, i) => String(i + 1)))
+    expect(Number(pickFree(taken))).toBeGreaterThanOrEqual(1)
+  })
+})
