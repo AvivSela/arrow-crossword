@@ -360,6 +360,9 @@ test.describe('the sticky header does not cover what the page jumps to', () => {
     await expect(page.getByRole('main').getByText('לוח', { exact: true })).toHaveCount(12)
     // eslint-disable-next-line no-undef -- the callback runs in the browser
     const scrollY = () => page.evaluate(() => window.scrollY)
+    // Late layout shifts (the page grows a few px after load) would otherwise nudge the scroll position
+    // through scroll anchoring, and the page scrolls smoothly (landing.css): neither is what this test guards.
+    await page.addStyleTag({ content: ':root { overflow-anchor: none; scroll-behavior: auto !important; }' })
     // eslint-disable-next-line no-undef -- the callback runs in the browser
     await page.evaluate(() => window.scrollTo(0, 400))
     const c = controls(page)

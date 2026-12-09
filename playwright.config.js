@@ -7,6 +7,9 @@ export default defineConfig({
   // Spreads the tests of one file over the workers, so a long file doesn't hold up the
   // run, and lets CI's --shard split by test rather than by file.
   fullyParallel: true,
+  // Locally, 75% of the cores (Playwright's default is 50%): 200 s -> 175 s on 6 cores. All cores
+  // is another 7% faster but crowds the machine. CI keeps the default.
+  workers: process.env.CI ? undefined : '75%',
   use: { baseURL: `http://localhost:${PORT}` },
   projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
   webServer: {
