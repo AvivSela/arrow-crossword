@@ -260,11 +260,23 @@ test('static meta: real title, description and Open Graph tags are in index.html
   for (const needle of ['name="description"', 'property="og:title"', 'name="twitter:card"', 'application/ld+json']) {
     expect(html).toContain(needle)
   }
+  // Every route is served this one file, so it can't name the address of any page.
+  expect(html).not.toContain('rel="canonical"')
+  expect(html).not.toContain('property="og:url"')
   const robots = await (await request.get('/robots.txt')).text()
   expect(robots).toContain('Disallow: /author')
   expect(robots).toContain('Disallow: /me\n')
   const sitemap = await (await request.get('/sitemap.xml')).text()
-  for (const path of ['/privacy', '/accessibility', '/contact']) expect(sitemap).toContain(path)
+  for (const path of ['/play', '/privacy', '/accessibility', '/contact']) expect(sitemap).toContain(path)
+})
+
+test('headings, paragraphs and lists keep the spacing and bullets of their classes', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('#features-title')).toHaveCSS('margin-bottom', '24px')
+  await page.goto('/privacy')
+  const list = page.locator('.lp-legal__list').first()
+  await expect(list).toHaveCSS('list-style-type', 'disc')
+  await expect(list).toHaveCSS('padding-inline-start', '24px')
 })
 
 for (const width of [320, 640]) {

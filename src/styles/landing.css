@@ -52,16 +52,13 @@
 .lp-page a {
   color: var(--navy);
 }
-.lp-page ul,
-.lp-page ol {
+/* :where() keeps these resets at zero specificity, so any class on the element wins. */
+:where(.lp-page ul, .lp-page ol) {
   list-style: none;
   margin: 0;
   padding: 0;
 }
-.lp-page h1,
-.lp-page h2,
-.lp-page h3,
-.lp-page p {
+:where(.lp-page h1, .lp-page h2, .lp-page h3, .lp-page p) {
   margin: 0;
 }
 
@@ -373,8 +370,7 @@
   gap: 32px;
   padding-top: clamp(32px, 6vw, 72px);
 }
-/* Spacing around the tilted title. `.lp-page p { margin: 0 }` outranks the bare .lp-lead/.lp-eyebrow/.lp-note
-   rules, so the hero sets its own. The -1.5deg rotation lifts one corner and the 8px hard shadow hangs below
+/* Spacing around the tilted title: more than the bare .lp-eyebrow/.lp-lead rules give. The -1.5deg rotation lifts one corner and the 8px hard shadow hangs below
    the box, which together reach ~17px past the layout box at the widest title; 40px / 28px leave >= 16px of
    visible clear space at every width (verified 320-1920px, he and en). */
 .lp-hero__text .lp-eyebrow {
