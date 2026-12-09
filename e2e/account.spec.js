@@ -457,7 +457,8 @@ test('a signed-in player can type', async ({ page }) => {
 })
 
 test('a sign-out that fails keeps the session and says so', async ({ page }) => {
-  test.slow() // supabase-js retries the refresh for about half a minute before giving up
+  // supabase-js retries the refresh for about half a minute before giving up; the clock skips that.
+  await page.clock.install()
   await fakeSignIn(page)
   await stubBoards(page)
   await page.goto('/play')
@@ -469,8 +470,10 @@ test('a sign-out that fails keeps the session and says so', async ({ page }) => 
     [storageKey, JSON.stringify(fakeSession({ expired: true }))]
   )
   await controls(page).signOut.click()
-  await expect(page.getByRole('banner').getByRole('alert')).toHaveText("We couldn't sign you out. Try again.", {
-    timeout: 60_000,
-  })
+  const alert = page.getByRole('banner').getByRole('alert')
+  await expect(async () => {
+    await page.clock.runFor(5000)
+    await expect(alert).toHaveText("We couldn't sign you out. Try again.", { timeout: 100 })
+  }).toPass()
   await expectSignedIn(page)
 })

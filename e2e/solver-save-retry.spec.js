@@ -225,14 +225,20 @@ test('a rejected write is rolled back, not retried, and the player is told', asy
 // Fails the first write and every read after it, until three retry rounds are behind: the next is 8 s away, so
 // a save much sooner than that was asked for by something else.
 async function failThreeRounds(page, server) {
+  const reads = () => calls(server, 'get_session').length - before
   server.fail('set_cell')
   server.fail('get_session', { times: Infinity })
   const before = calls(server, 'get_session').length
   await type(page, 1, 'ש')
-  await expect.poll(() => calls(server, 'get_session').length - before, { timeout: 12_000 }).toBe(3)
+  // The clock skips the waits between rounds, a step at a time so each round's reply can arrive.
+  await expect(async () => {
+    if (reads() < 3) await page.clock.runFor(500)
+    expect(reads()).toBe(3)
+  }).toPass({ intervals: [50] })
 }
 
 test('coming back online retries at once', async ({ page }) => {
+  await page.clock.install()
   const server = await open(page)
   await failThreeRounds(page, server)
   server.fail('get_session', { times: 0 })
@@ -241,6 +247,7 @@ test('coming back online retries at once', async ({ page }) => {
 })
 
 test('a realtime rejoin retries at once', async ({ page }) => {
+  await page.clock.install()
   const server = await open(page)
   await failThreeRounds(page, server)
   server.drop()
@@ -266,10 +273,14 @@ test('a cell has one request out at a time, and the latest letter is the one sav
 })
 
 test('a request that never answers is given up after the time limit and retried', async ({ page }) => {
+  await page.clock.install()
   const server = await open(page)
   server.hold('set_cell', { times: 1 })
   await type(page, 1, 'ש')
-  await expect(alert(page)).toContainText(RETRYING, { timeout: 15_000 })
+  await expect.poll(() => sent(server, 'set_cell')).toEqual(['ש'])
+  await page.clock.runFor(10_000)
+  await expect(alert(page)).toContainText(RETRYING)
+  await page.clock.runFor(1000)
   await expect.poll(() => server.row.filled_cells).toEqual({ '0,1': 'ש' })
   await expect(alert(page)).toHaveCount(0)
 })
