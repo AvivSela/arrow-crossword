@@ -222,10 +222,14 @@ test('coming back before the old channel has left still receives letters and the
       ? route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'application/json' }, body: '[]' })
       : route.fallback()
   )
+  // StrictMode's double mount has already left once.
+  const left = server.realtime.leaves.length
   await page.getByRole('button', { name: 'תפריט' }).click()
   await page.getByRole('link', { name: 'חזרה לחידות' }).click()
   await expect(page).toHaveURL(/\/play$/)
-  await expect.poll(() => server.realtime.leaves.length).toBeGreaterThan(0)
+  // The URL changes before React renders the new page: going back that early would never unmount the solver.
+  await expect(page.locator('.sv-grid')).toHaveCount(0)
+  await expect.poll(() => server.realtime.leaves.length).toBeGreaterThan(left)
 
   const before = server.realtime.joins
   // The leaves are still unanswered.
