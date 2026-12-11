@@ -192,8 +192,9 @@ function Editor({ row, initialBank, onReload }) {
     if (readOnly) return null
     const local = readLocal(id)
     if (!local?.dirty) return null
-    // A copy saved before boards had a description takes the server's.
-    const copy = { ...local, draft: { description: serverDraft.description, ...local.draft } }
+    // A copy saved before boards had a description or pictures takes the server's.
+    const { description, images } = serverDraft
+    const copy = { ...local, draft: { description, ...(images && { images }), ...local.draft } }
     return sameContent(copy.draft, serverDraft) ? null : copy
   })
   const [draft, setDraft] = useState(serverDraft)

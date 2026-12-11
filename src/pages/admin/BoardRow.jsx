@@ -38,6 +38,7 @@ function Pictures({ a, images }) {
           <a href={imageUrl(String(image?.src))} target="_blank" rel="noreferrer">
             <img src={imageUrl(String(image?.src))} alt={image?.alt || a.picture(i + 1)} />
           </a>
+          {typeof image?.alt === 'string' && <bdi>{image.alt}</bdi>}
         </li>
       ))}
     </ul>

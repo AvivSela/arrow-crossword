@@ -27,6 +27,10 @@
   padding: 0;
   list-style: none;
 }
+.ad-pictures li {
+  max-width: 120px;
+  overflow-wrap: anywhere;
+}
 .ad-pictures img {
   display: block;
   width: 120px;

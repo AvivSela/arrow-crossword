@@ -459,6 +459,10 @@
 .au-cell--block {
   background: var(--ink);
 }
+/* The question stays readable over the picture. */
+.au-cell--picture .au-clue {
+  background: color-mix(in srgb, var(--paper-light) 75%, transparent);
+}
 .au-cell--path {
   background: var(--sunshine);
 }

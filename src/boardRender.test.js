@@ -362,6 +362,15 @@ describe('pictures', () => {
     expect(at(0, 2).type).toBe('empty')
   })
 
+  it('keeps a picture whole over a block cell', () => {
+    const cells = [
+      [open, { role: 'block' }, open],
+      [open, open, open],
+    ]
+    const blocked = { ...board, cells }
+    expect(getCellInfo(blocked, analyzeBoard(blocked), 0, 1).type).toBe('image')
+  })
+
   it('refuses overlapping pictures', () => {
     const images = [...board.images, { r: 1, c: 1, src: 'b.webp' }]
     expect(() => analyzeBoard({ ...board, images })).toThrow('two images')

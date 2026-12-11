@@ -170,13 +170,13 @@ function clueInfo(placement, rtl) {
  * @returns {import('./types.js').CellInfo}
  */
 export function getCellInfo(board, analysis, r, c, { rtl = false } = {}) {
-  if (board.cells[r][c].role === 'block') return { type: 'block' }
-
   const key = cellKey(r, c)
+  const image = analysis.imageCells.get(key)
+  // A picture comes first: a block under it (the editor refuses one) must not tear it apart.
+  if (!image && board.cells[r][c].role === 'block') return { type: 'block' }
 
   const clues = (analysis.clueCells.get(key) ?? []).map((placement) => clueInfo(placement, rtl))
 
-  const image = analysis.imageCells.get(key)
   if (image) return { type: 'image', image, anchor: image.r === r && image.c === c, clues }
 
   if (clues.length > 0) return { type: 'clue', clues }
