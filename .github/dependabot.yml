@@ -14,6 +14,9 @@ updates:
     schedule:
       interval: weekly
     groups:
+      # The two must move together, major versions included, or npm ci fails.
+      react:
+        patterns: [react, react-dom]
       minor-and-patch:
         update-types: [minor, patch]
     ignore:
