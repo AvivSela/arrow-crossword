@@ -80,6 +80,8 @@ $env:VITE_SUPABASE_ANON_KEY = '...'
 ## Writing tests
 
 - Pick the cheapest level that can prove the behaviour: unit test, SQL check, then end-to-end.
+- For a new feature, unit test the rules. Add end-to-end tests only for the main paths and the main failure, and don't repeat there what a unit test already proves.
+- Run a layout check in several languages, pages or widths only where the layout can actually differ between them; every combination is another test.
 - See a new check fail for the right reason before making it pass. Reproduce a bug in a test before fixing it.
 - Cover the unhappy paths: boundary values, and for permissions the owner, another author and `anon`.
 - Keep tests deterministic: fixed fixtures, rolled-back SQL, every request stubbed, waits on visible state only.
