@@ -87,8 +87,14 @@ describe('boardToSql header comment', () => {
     }
   })
 
-  it('says that running the script lists the board', () => {
-    expect(boardToSql(draft)).toMatch(/^-- .*listed = true/m)
+  it('says that only the first run lists the board', () => {
+    expect(boardToSql(draft)).toMatch(/^-- .*listed = true.*\n-- .*again/m)
+  })
+
+  it('lists a new board, and leaves listed alone on a re-run', () => {
+    const [insert, update] = boardToSql(draft).split('on conflict (id) do update set')
+    expect(insert).toContain("'published',\n  true,")
+    expect(update).not.toContain('listed')
   })
 })
 
