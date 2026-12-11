@@ -8,8 +8,7 @@ export const clean = (s) =>
     .replace(/\s+/g, ' ')
 // Uniqueness is compared on this form, so "Dana" and "dana " are the same name.
 export const norm = (s) => clean(s).toLowerCase()
-export const validName = (s) =>
-  typeof s === 'string' && s.length >= 1 && s.length <= MAX_NAME && /^[\p{L}\p{N} ]+$/u.test(s)
+const validName = (s) => typeof s === 'string' && s.length >= 1 && s.length <= MAX_NAME && /^[\p{L}\p{N} ]+$/u.test(s)
 
 // Reads a stored identity. Stored as JSON { name, clientId }. Older formats: { n, clientId } and a bare number;
 // both keep their number as the name. Returns { name, clientId } with null for what is missing or invalid
@@ -32,6 +31,19 @@ export function parseIdentity(raw) {
   name = name == null ? null : clean(name)
   if (!validName(name)) name = null
   return { name, clientId: clientId || null }
+}
+
+// The other players in a Presence state. Anyone with the link can send presence, so ids and names are filtered here.
+// One entry per clientId: several tabs of the same browser share one.
+export function roster(presenceState, myClientId) {
+  const byId = new Map()
+  for (const metas of Object.values(presenceState)) {
+    for (const m of metas) {
+      if (typeof m.clientId !== 'string' || !m.clientId || m.clientId === myClientId || !validName(m.name)) continue
+      byId.set(m.clientId, { clientId: m.clientId, name: m.name })
+    }
+  }
+  return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name) || (a.clientId < b.clientId ? -1 : 1))
 }
 
 // Whether I must give up my name: another client holds it and has the smaller clientId. Exactly one of two clients

@@ -72,6 +72,13 @@ begin;
   exception when check_violation then null; end $$;
   -- DO (violates boards_limits_check)
 
+  do $$ begin
+    insert into boards (title, rows, cols, cells, placements)
+      values ('bad' || chr(1) || 'title', 1, 1, '[]', '[]');
+    raise exception 'UNEXPECTED SUCCESS: control character in a title accepted';
+  exception when check_violation then null; end $$;
+  -- DO (violates boards_limits_check)
+
   update boards set title = 't2' where title = 't';
   -- UPDATE 1 (own draft is editable); updated_at moves via boards_set_updated_at
 
@@ -1605,6 +1612,24 @@ begin;
     if n <> 0 then raise exception 'UNEXPECTED SUCCESS: a stored picture was changed'; end if;
   end $$;
   -- DO (no update policy: 0 rows)
+
+  reset role;
+  do $$ begin
+    if not exists (select 1 from storage.buckets
+                    where id = 'board-images' and file_size_limit = 307200
+                      and allowed_mime_types @> array['image/webp', 'image/jpeg']
+                      and allowed_mime_types <@ array['image/webp', 'image/jpeg']) then
+      raise exception 'board-images does not have the expected size and type limits';
+    end if;
+  end $$;
+  do $$ declare found text; begin
+    select string_agg(policyname || ' (' || cmd || ')', ', ') into found
+      from pg_policies
+     where schemaname = 'storage' and tablename = 'objects' and cmd in ('UPDATE', 'DELETE', 'ALL');
+    if found is not null then raise exception 'stored files can be changed or deleted: %', found; end if;
+  end $$;
+  -- DO, DO (300 KB, WebP or JPEG; no policy updates or deletes a file)
+  set local role authenticated;
 
   -- picture definitions (0021)
   insert into clue_bank (clue, answer, image)
