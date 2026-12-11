@@ -66,6 +66,47 @@ for (const lang of ['he', 'en']) {
   })
 }
 
+// Focus stays in one input, so this live line is all a screen reader hears of the cursor's square.
+test('the current square is announced: position in the word, letter, pencil', async ({ page }) => {
+  const server = await stubSessionServer(page)
+  await page.goto(URL)
+  const square = page.locator('p[aria-live="polite"].lp-sr')
+  await expect(square).toHaveText('')
+  await page.getByRole('button', { name: 'כוכב יום' }).click()
+  await expect(square).toHaveText('משבצת 1 מתוך 3, ריקה')
+  await page.keyboard.type('ש')
+  await expect(square).toHaveText('משבצת 2 מתוך 3, ריקה')
+  await page.keyboard.press('ArrowRight') // screen-right is back towards the first column
+  await expect(square).toHaveText('משבצת 1 מתוך 3, ש')
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('Alt+p')
+  await page.keyboard.type('מ')
+  await page.keyboard.press('ArrowRight')
+  await expect(square).toHaveText('משבצת 2 מתוך 3, מ בעיפרון')
+  server.friend({ rpc: 'set_cell', args: { p_key: '0,2', p_letter: 'ל' } })
+  await expect(square).toHaveText('משבצת 2 מתוך 3, ל')
+  await page.getByRole('button', { name: 'English' }).click()
+  await expect(square).toHaveText('Square 2 of 3, ל')
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'כוכב יום' }).click()
+  await expect(square).toHaveText('Square 3 of 3, empty')
+  await page.keyboard.type('ש')
+  await expect(square).toHaveText('Square 3 of 3, ש, pencil')
+})
+
+// A live region says nothing unless its content changes, and two words' squares can read the same.
+test('a move to a square that reads the same is announced again', async ({ page }) => {
+  await stubSessionServer(page, { size: { rows: 2, cols: 4 } })
+  await page.goto(URL)
+  const square = page.locator('p[aria-live="polite"].lp-sr')
+  await page.getByRole('button', { name: 'שורה 1' }).click()
+  await expect(square).toHaveText('משבצת 1 מתוך 3, ריקה')
+  const before = await square.locator('span').elementHandle()
+  await page.keyboard.press('Tab')
+  await expect.poll(() => before.evaluate((node) => node.isConnected)).toBe(false)
+  await expect(square).toHaveText('משבצת 1 מתוך 3, ריקה')
+})
+
 test('a rejected name is explained in the page language', async ({ page }) => {
   // A stored identity shows the name chip without waiting for presence.
   await page.addInitScript(
