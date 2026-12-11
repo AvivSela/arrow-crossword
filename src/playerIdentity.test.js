@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MAX_NAME, loses, nameError, parseIdentity, pickFree } from './playerIdentity'
+import { MAX_NAME, loses, nameError, parseIdentity, pickFree, roster } from './playerIdentity'
 
 describe('parseIdentity', () => {
   it('reads the current format', () => {
@@ -89,5 +89,39 @@ describe('pickFree', () => {
   it('still answers when every number is taken', () => {
     const taken = new Set(Array.from({ length: 99 }, (_, i) => String(i + 1)))
     expect(Number(pickFree(taken))).toBeGreaterThanOrEqual(1)
+  })
+})
+
+describe('roster', () => {
+  const state = (...metas) => Object.fromEntries(metas.map((m, i) => [`k${i}`, [m]]))
+
+  it('lists the others once each, sorted by name', () => {
+    const others = roster(
+      state(
+        { clientId: 'c2', name: 'רון' },
+        { clientId: 'c1', name: 'דנה' },
+        { clientId: 'c2', name: 'רון' },
+        { clientId: 'me', name: 'אני' }
+      ),
+      'me'
+    )
+    expect(others).toEqual([
+      { clientId: 'c1', name: 'דנה' },
+      { clientId: 'c2', name: 'רון' },
+    ])
+  })
+
+  it.each([
+    ['a bidi override', 'a\u202Eb'],
+    ['a direction mark', 'a\u200Fb'],
+    ['a control character', 'a\u0001b'],
+    ['markup', '<img>'],
+    ['too long', 'a'.repeat(MAX_NAME + 1)],
+    ['empty', ''],
+    ['a number', 7],
+    ['an object', { name: 'x' }],
+    ['missing', undefined],
+  ])('drops a name that is %s', (_, name) => {
+    expect(roster(state({ clientId: 'c1', name }), 'me')).toEqual([])
   })
 })

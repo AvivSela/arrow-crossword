@@ -22,6 +22,20 @@ export default [
       ...react.configs['jsx-runtime'].rules,
       'react/prop-types': 'off',
       'react/no-unescaped-entities': 'off',
+      // No raw HTML and no code from strings (src/lintRules.test.js keeps these on).
+      'react/no-danger': 'error',
+      'react/jsx-no-target-blank': 'error',
+      'no-eval': 'error',
+      'no-implied-eval': 'error',
+      'no-new-func': 'error',
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            'MemberExpression:matches([property.name=/^(innerHTML|outerHTML|insertAdjacentHTML)$/], [property.value=/^(innerHTML|outerHTML|insertAdjacentHTML)$/])',
+          message: 'Raw HTML is not allowed: render with React, or set textContent.',
+        },
+      ],
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
     },
   },
