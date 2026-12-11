@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../supabaseClient'
 import { AuthContext } from './useAuth'
 
-// Anonymous sessions (used by the solver) don't count as signed in.
+// Anonymous sessions don't count as signed in, as in the SQL policies. The app never creates one.
 const toUser = (session) => (session?.user && !session.user.is_anonymous ? session.user : null)
 
 export function AuthProvider({ children }) {
