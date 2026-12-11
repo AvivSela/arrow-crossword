@@ -107,3 +107,14 @@ jobs:
           overwrite: true
           path: test-results/
           if-no-files-found: ignore
+
+  # The one E2E check that branch protection requires: the shard checks are not
+  # reported under their own names when e2e is skipped (docs/adr/0032).
+  e2e-result:
+    needs: e2e
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: '[[ $RESULT == success || $RESULT == skipped ]]'
+        env:
+          RESULT: ${{ needs.e2e.result }}

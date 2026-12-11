@@ -37,3 +37,4 @@ Format: Status, Context, Decision, Consequences. Keep each under a page. File na
 | [0029](0029-secret-scan-in-ci.md) | Secrets are scanned in CI, not on commit | accepted; no longer on pushes to `main`, see 0030 |
 | [0030](0030-ci-on-pull-requests-only.md) | CI runs on pull requests only, and docs-only changes skip E2E | accepted |
 | [0031](0031-server-pulls-deploys.md) | The server pulls deploys; no self-hosted runner | accepted |
+| [0032](0032-main-takes-only-checked-pull-requests.md) | `main` takes only pull requests with passing checks | accepted |
