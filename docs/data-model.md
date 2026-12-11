@@ -75,7 +75,7 @@ A board holds pure geometry and cosmetics — no clue text, no letters.
 | `rows` / `cols` | number | Grid dimensions. Resizing rebuilds the `cells` array, preserving existing cells that still fit and defaulting new ones to `open`. |
 | `cells` | 2D array | Only two roles at this layer: `"block"` (unused, rendered solid) or `"open"` (available for a placement's path or clue position). No `"clue"` role here — whether an open cell is currently a clue-display cell is *derived* from the placements that reference it (see Derived rendering). |
 | `placements` | array | See the Placement schema. |
-| `images` | array | Picture clues, each covering 2×2 cells from its top-left `(r, c)`; `src` is a file name in the `board-images` bucket, `alt` optional (at most 100 characters). An answer from a picture is a placement whose `clueCellPos` is under it ([ADR 0025](adr/0025-picture-clues.md)). |
+| `images` | array | Picture clues, each covering 2×2 cells from its top-left `(r, c)`; `src` is a file name in the `board-images` bucket, `alt` optional (at most 100 characters). The picture is the clue: it has one placement whose `clueCellPos` is under it ([ADR 0026](adr/0026-one-answer-per-picture.md)). |
 
 Keeping `cells` this thin is deliberate: a cell's meaning (block, clue display, or part of an answer path) is fully determined by placements, so the board and the placements can never disagree about what a cell *is* — only about geometry, which is validated separately.
 
@@ -137,8 +137,8 @@ Implemented in `src/validateBoard.js` and run by the editor and `scripts/validat
 | `clue-in-path` | A clue cell is not also an answer cell | Error |
 | `description` | A string of at most 300 characters with no control or bidi-override characters | Error |
 | `clue-uncommitted` | With `requireClueId`: every placement has a `clueId` | Error |
-| `image-*` | Pictures: at most 6, inside the grid, on open cells, apart from each other and from every path, with a plain file name and `alt` | Error |
-| `image-unused` | A picture with no answers | Warning |
+| `image-*` | Pictures: at most 6, inside the grid, on open cells, apart from each other and from every path, with a plain file name and `alt`, and at most one answer each | Error |
+| `image-unused` | A picture with no answer | Error |
 | `clue-duplicate` | The same `clueId` used twice on a board | Warning |
 
 A clue whose `clueId` is no longer in the bank loads blank and is caught by `clue-text` and `answer-charset`. `validate-board.mjs --legacy` drops `answer-charset` errors, for the English `board-1`. Incremental scripts such as `supabase/boards/add_vertical_placement.sql` are skipped, because their result depends on existing rows; check those with `--board <id>` after running them.
@@ -152,7 +152,7 @@ Nothing about a cell's *displayed* role is stored on the cell itself — it is c
 ```
 for each cell (r, c):
   if cells[r][c].role == "block":        → render as a solid block
-  else if (r, c) is under a picture:      → part of the picture, with the arrows of the clues in that cell (no text)
+  else if (r, c) is under a picture:      → part of the picture, with the arrow of its clue if it starts there (no text)
   else if (r, c) matches some placement.clueCellPos:
                                           → render as a clue tile (split into stacked halves if 2 placements match),
                                             for each matching placement:

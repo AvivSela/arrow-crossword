@@ -1,5 +1,7 @@
 # 0025: Picture clues are board geometry
 
+Several answers per picture, each with a typed question, is superseded by [0026](0026-one-answer-per-picture.md); the rest stands.
+
 ## Context
 
 Some arrow crosswords use a picture, over a 2×2 block, as the clue. One picture can start several answers.

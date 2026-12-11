@@ -24,10 +24,11 @@ import {
   isAdjacent,
   MAX_CLUES_PER_CELL,
   MAX_SIZE,
+  pictureAt,
 } from '../../boardRender'
 import { validateBoard } from '../../validateBoard'
 import { toBoardRow } from '../../boardSql'
-import { checkClueInput, isEmptySlot, slotCounts } from '../../clueBankRules'
+import { checkClueInput, isEmptySlot, PICTURE_CLUE, slotCounts } from '../../clueBankRules'
 import { blankCells } from './boardCells'
 import BoardTextFields from './BoardTextFields'
 import { useAuthorCopy } from './authorCopy'
@@ -104,7 +105,11 @@ export default function BoardEditor({
     setCommitError(null)
     // Otherwise committing the same pair again would bring the offer back.
     if (undoPick.offered?.index === i) forgetPick()
-    patch(i, (p) => ({ ...unlink(p), snapshot: { ...p.snapshot, [field]: text } }))
+    patch(i, (p) => {
+      // A picture's clue has its fixed text, which an older local copy may lack.
+      const fixed = pictureAt(draft.images, p.clueCellPos.r, p.clueCellPos.c) && { clue: PICTURE_CLUE }
+      return { ...unlink(p), snapshot: { ...p.snapshot, [field]: text, ...fixed } }
+    })
   }
   const pick = (i, entry) => {
     setCommitError(null)
@@ -139,7 +144,13 @@ export default function BoardEditor({
     })
   }
 
-  const pictures = usePictures({ draft, latest: lastEmitted, emit, onUploadImage })
+  // A new picture's clue is selected, ready for its path and answer, unless another was picked during the upload.
+  const onAdded = (i) => {
+    setMode('clues')
+    setSel((current) => current ?? i)
+    forgetPick()
+  }
+  const pictures = usePictures({ draft, latest: lastEmitted, emit, onUploadImage, onAdded })
   const { uploading } = pictures
   useEffect(() => onUploading?.(uploading), [uploading, onUploading])
 
@@ -168,9 +179,11 @@ export default function BoardEditor({
     () => new Set((draft.images ?? []).flatMap((image) => imageCells(image).map((q) => cellKey(q.r, q.c)))),
     [draft.images]
   )
+  // Picture answers are not offered to text clues.
+  const textBank = useMemo(() => bank?.filter((entry) => entry.clue !== PICTURE_CLUE), [bank])
   const counts = useMemo(
-    () => (bank && !readOnly ? slotCounts(bank, draft.placements) : undefined),
-    [bank, readOnly, draft.placements]
+    () => (textBank && !readOnly ? slotCounts(textBank, draft.placements) : undefined),
+    [textBank, readOnly, draft.placements]
   )
   const selected = sel != null ? draft.placements[sel] : null
   const selKey = selected && pairKey(selected.snapshot)
@@ -187,6 +200,10 @@ export default function BoardEditor({
   )
 
   const cluesAt = (r, c) => draft.placements.flatMap((p, i) => (samePos(p.clueCellPos, { r, c }) ? [i] : []))
+  // The clue of a picture: it has one.
+  // (A draft from before ADR 0026 can have more; they are stepped through and the extras deleted.)
+  const pictureClues = (image) => imageCells(image).flatMap((q) => cluesAt(q.r, q.c))
+  const selectedPicture = selected && pictureAt(draft.images, selected.clueCellPos.r, selected.clueCellPos.c)
   const sharedCell = selected ? cluesAt(selected.clueCellPos.r, selected.clueCellPos.c) : []
   const patch = (i, fn) => emit({ ...draft, placements: draft.placements.map((p, j) => (j === i ? fn(p) : p)) })
 
@@ -195,9 +212,31 @@ export default function BoardEditor({
     if (phone && isEmptySlot(draft.placements[i])) setSheetOpen(true)
   }
 
+  // A clue appended to the draft, and selected.
+  const addClue = (clueCellPos, text = '') => {
+    emit({
+      ...draft,
+      placements: [...draft.placements, { clueCellPos, path: [], snapshot: { clue: text, answer: '' } }],
+    })
+    setSel(draft.placements.length)
+  }
+
+  // Selects the picture's clue, making it again if it was lost.
+  const selectPicture = (image, r, c) => {
+    setMode('clues')
+    const here = pictureClues(image)
+    if (here.length === 0) addClue({ r, c }, PICTURE_CLUE)
+    else select(here[(here.indexOf(sel) + 1) % here.length])
+  }
+
   function clickCell(r, c) {
     if (readOnly) return
-    if (mode === 'pictures') return pictures.clickCell(r, c)
+    const image = pictureAt(draft.images, r, c)
+    if (mode === 'pictures') {
+      if (image) return selectPicture(image, r, c)
+      setSel(null)
+      return pictures.add(r, c)
+    }
     if (mode === 'cells') {
       // A picture needs its four cells open; blocking one would only break it.
       if (pictureKeys.has(cellKey(r, c)) && draft.cells[r][c].role !== 'block') return
@@ -211,15 +250,25 @@ export default function BoardEditor({
     }
     if (draft.cells[r][c].role === 'block') return
 
+    if (image) return selectPicture(image, r, c)
+
     const here = cluesAt(r, c)
     if (selected) {
+      const free = here.length === 0 && !pictureKeys.has(cellKey(r, c))
+      // A picture's path may start beside any of its cells.
+      if (selectedPicture && selected.path.length === 0 && free) {
+        const start = imageCells(selectedPicture).find((q) => isAdjacent(q, { r, c }))
+        if (start) {
+          patch(sel, (p) => ({ ...p, clueCellPos: start, path: [{ r, c }] }))
+          return
+        }
+      }
       const last = selected.path[selected.path.length - 1]
       if (last && samePos(last, { r, c })) {
         patch(sel, (p) => ({ ...p, path: p.path.slice(0, -1) }))
         return
       }
       const from = last ?? selected.clueCellPos
-      const free = here.length === 0 && !pictureKeys.has(cellKey(r, c))
       if (isAdjacent(from, { r, c }) && !selected.path.some((q) => samePos(q, { r, c })) && free) {
         patch(sel, (p) => ({ ...p, path: [...p.path, { r, c }] }))
         return
@@ -229,13 +278,7 @@ export default function BoardEditor({
       select(here.length > 1 && here[0] === sel ? here[1] : here[0])
       return
     }
-    if (!pathKeys.has(cellKey(r, c))) {
-      emit({
-        ...draft,
-        placements: [...draft.placements, { clueCellPos: { r, c }, path: [], snapshot: { clue: '', answer: '' } }],
-      })
-      setSel(draft.placements.length)
-    }
+    if (!pathKeys.has(cellKey(r, c))) addClue({ r, c })
   }
 
   // Drag a clue to another cell. The target must be an open cell outside every
@@ -244,6 +287,8 @@ export default function BoardEditor({
   const canDrop = (pi, r, c) => {
     const p = draft.placements[pi]
     if (!p || draft.cells[r][c].role === 'block' || pathKeys.has(cellKey(r, c))) return false
+    // A picture's clue moves only with its picture.
+    if (pictureKeys.has(cellKey(r, c)) || pictureKeys.has(cellKey(p.clueCellPos.r, p.clueCellPos.c))) return false
     if (samePos(p.clueCellPos, { r, c })) return false
     return cluesAt(r, c).length < MAX_CLUES_PER_CELL
   }
@@ -258,7 +303,7 @@ export default function BoardEditor({
   }
 
   function addSecondClue(pos) {
-    if (readOnly || cluesAt(pos.r, pos.c).length >= MAX_CLUES_PER_CELL) return
+    if (readOnly || pictureKeys.has(cellKey(pos.r, pos.c)) || cluesAt(pos.r, pos.c).length >= MAX_CLUES_PER_CELL) return
     emit({
       ...draft,
       placements: [
@@ -294,9 +339,13 @@ export default function BoardEditor({
     const rr = Math.min(MAX_SIZE, Math.max(1, nextRows || 1))
     const cc = Math.min(MAX_SIZE, Math.max(1, nextCols || 1))
     const inside = (p) => p.r < rr && p.c < cc
-    const placements = draft.placements.filter((p) => inside(p.clueCellPos) && p.path.every(inside))
-    const dropped = draft.placements.length - placements.length
     const images = draft.images?.filter((image) => imageCells(image).every(inside))
+    // A picture's clue goes with it.
+    const lost = (draft.images ?? []).filter((image) => !images.includes(image)).flatMap(imageCells)
+    const placements = draft.placements.filter(
+      (p) => inside(p.clueCellPos) && p.path.every(inside) && !lost.some((q) => samePos(q, p.clueCellPos))
+    )
+    const dropped = draft.placements.length - placements.length
     const droppedImages = (draft.images?.length ?? 0) - (images?.length ?? 0)
     // Autosave follows and restoring the size does not bring the clues or pictures back, so ask first.
     if (droppedImages > 0) {
@@ -375,6 +424,8 @@ export default function BoardEditor({
           onCellClick={clickCell}
           onSelect={select}
           onMoveClue={moveClue}
+          canMovePicture={pictures.canMove}
+          onMovePicture={pictures.move}
           onAddSecondClue={addSecondClue}
         />
       </div>
@@ -412,9 +463,11 @@ export default function BoardEditor({
             selected={selected}
             index={sel}
             sharedCell={sharedCell}
+            onPicture={Boolean(selectedPicture)}
+            extra={Boolean(selectedPicture) && pictureClues(selectedPicture).length > 1}
             readOnly={readOnly}
             inputRef={clueInput}
-            bank={bank}
+            bank={textBank}
             lastUsed={lastUsed}
             pattern={pattern}
             usedHere={usedHere}
@@ -444,10 +497,12 @@ export default function BoardEditor({
         {onUploadImage && !readOnly && (
           <PicturePanel
             pictures={pictures}
-            active={mode === 'pictures'}
+            image={mode === 'clues' ? selectedPicture : undefined}
             onRemove={() => {
-              focusCell(pictures.selected)
-              pictures.remove()
+              focusCell(selected.clueCellPos)
+              pictures.remove(selectedPicture)
+              setSel(null)
+              forgetPick()
             }}
           />
         )}
