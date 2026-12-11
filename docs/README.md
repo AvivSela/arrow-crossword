@@ -13,6 +13,6 @@
 | [guides/secrets.md](guides/secrets.md) | Where are the credentials, how do I rotate them, and when may I add a package? |
 | [backlog.md](backlog.md) | What is waiting, and what might come later? |
 
-`quality-log.csv` is data, appended weekly by `scripts/quality-metrics.mjs`.
+`quality-log.csv` is data; the weekly rows are on the `quality-log` branch ([ADR 0032](adr/0032-main-takes-only-checked-pull-requests.md)).
 
 The code wins over these docs: if they disagree, fix the doc. Plans and notes in progress go in `.claude/plans/` (gitignored), not here.

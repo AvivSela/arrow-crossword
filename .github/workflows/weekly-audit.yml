@@ -1,7 +1,8 @@
 name: Weekly audit
 
 # Reports known vulnerabilities and outdated packages, and appends a row of quality
-# numbers to docs/quality-log.csv on main. Findings never fail the job: the accepted
+# numbers to docs/quality-log.csv on the quality-log branch (main takes only pull
+# requests, docs/adr/0032). Findings never fail the job: the accepted
 # ones are documented in docs/guides/testing.md ("CI and dependency audit").
 #
 # The job that runs package code is read-only. Only the `log` job can write, and it
@@ -67,8 +68,15 @@ jobs:
             echo '::error::The quality row is not in the expected format'
             exit 1
           fi
+          # The first run starts the branch from main.
+          if git ls-remote --exit-code origin refs/heads/quality-log >/dev/null; then
+            git fetch --depth=1 origin quality-log
+            git checkout -B quality-log FETCH_HEAD
+          else
+            git checkout -b quality-log
+          fi
           printf '%s\n' "$ROW" >> docs/quality-log.csv
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Append weekly quality metrics" docs/quality-log.csv
-          git push
+          git push origin quality-log
