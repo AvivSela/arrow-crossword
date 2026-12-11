@@ -10,7 +10,11 @@ export default defineConfig({
   // Locally, 75% of the cores (Playwright's default is 50%): 200 s -> 175 s on 6 cores. All cores
   // is another 7% faster but crowds the machine. CI keeps the default.
   workers: process.env.CI ? undefined : '75%',
-  use: { baseURL: `http://localhost:${PORT}` },
+  use: {
+    baseURL: `http://localhost:${PORT}`,
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
+  },
   projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
   webServer: {
     command: `npm run dev -- --port ${PORT} --strictPort`,

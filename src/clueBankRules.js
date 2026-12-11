@@ -1,4 +1,4 @@
-// Pure rules for clue bank entries (no Supabase import, so Node scripts can load it).
+// Pure rules for clue bank entries (no Supabase import).
 // They mirror the checks in 0005_clue_bank_owner.sql and validateBoard.js (clue-text,
 // answer-charset); the database stays the authority.
 

@@ -30,9 +30,9 @@ Run:
 | Tests matching a name | `npx playwright test -g "quota"` |
 | Watch in a browser window | `npx playwright test --headed` |
 | Interactive UI mode | `npx playwright test --ui` |
-| Open the HTML report | `npx playwright show-report` |
+| Open the HTML report | `npx playwright test --reporter=html` then `npx playwright show-report` |
 
-The suite starts its own dev server on port 5199 (`--strictPort`, so free that port if it fails to start) and stops it afterwards; you don't need `npm run dev`. To run the suite in two folders at once, give one of them another port: `E2E_PORT=5200 npm run test:e2e`. Failures leave traces and screenshots in `test-results/` (gitignored).
+The suite starts its own dev server on port 5199 (`--strictPort`, so free that port if it fails to start) and stops it afterwards; you don't need `npm run dev`. To run the suite in two folders at once, give one of them another port: `E2E_PORT=5200 npm run test:e2e`. Failures leave traces and screenshots in `test-results/` (gitignored; open a trace with `npx playwright show-trace <trace.zip>`). When an e2e shard fails in CI, its `test-results/` is uploaded to the run as `test-results-<shard>`.
 
 Helpers live in `e2e/helpers/auth.js`: `fakeSignIn(page)` writes the fake session, `stubSupabase(page, handlers)` answers the `boards` REST calls and aborts any other Supabase request, so an unstubbed call fails loudly. It and the solver stubs also mock the realtime WebSocket (it opens and never answers) unless `stubRealtime` takes over. In `e2e/helpers/solver.js`, `stubSessionServer(page, options)` keeps one session row, applies the solver RPCs as the SQL does (ignores and `revision` included), serves `get_session` and broadcasts through `stubRealtime`. It returns controls: `fail(rpc, { status, code, times, applied })` (`applied: true` = response lost), `hold(rpc)` and release, `friend(change)`, and `drop()` to force a realtime rejoin. `solver-save-retry.spec.js` and `session-server.spec.js` use it.
 
@@ -45,7 +45,6 @@ Limits: these check UI behaviour and request shape only, not RLS. Use the SQL an
 | `npm test` | Vitest (`src/**/*.test.js`): validation rules (a passing and a failing case per rule), the draft row mapping (`toRow`/`fromRow`/`forkRow`), `boardSql.js` output against `src/__fixtures__/author-golden.expected.txt`, rendering and the other pure modules |
 | `npm run test:coverage` | The same with coverage floors (`vite.config.js`) on the pure modules. Raise the floors when coverage rises; never lower them to make a build pass |
 | `npm run quality` | Lint, format check, typecheck, coverage, knip and build, stopping at the first failure |
-| `node scripts/clue-bank-checks.mjs` | Clue input rules and the search filter |
 | `node scripts/validate-board.mjs <file.sql\|file.json>...` | A board script against the validation rules before you paste it into Supabase (`--legacy` drops the Hebrew answer check for `board-1`) |
 
 Change the golden fixture only for an intended output change.
@@ -71,7 +70,7 @@ $env:VITE_SUPABASE_ANON_KEY = '...'
 | Command | What it checks |
 |---|---|
 | `node scripts/test-connection.mjs` | Connection works; fetches `board-1` (fails if that board is unpublished or removed, even when the connection is fine) |
-| `node scripts/rls-smoke.mjs` | Anon-key RLS: only published boards readable, board writes rejected, sessions can be created, written and read by id but not listed (fails until `0018`) or created prefilled, `publish_board`, `admin_boards` and `admin_moderate` rejected (each `SKIP` until deployed). Prints `PASS`/`FAIL` per check; leaves one session row behind |
+| `node scripts/rls-smoke.mjs` | Anon-key RLS: only published boards readable, board writes rejected, sessions can be created, written and read by id but not listed (fails until `0018`) or created prefilled, `publish_board`, `admin_boards`, `admin_moderate` and `set_board_text` rejected (each `SKIP` until deployed). Prints `PASS`/`FAIL` per check; leaves one session row behind |
 | `node scripts/validate-board.mjs --board <id>` | Validates a published board fetched from Supabase |
 
 ## 4. SQL policy checks

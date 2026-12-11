@@ -38,7 +38,10 @@ describe('checkClue', () => {
 
 describe('checkAnswer', () => {
   it('trims and accepts Hebrew', () => expect(checkAnswer(' שמש ')).toEqual({ value: 'שמש' }))
+  it('accepts a single letter', () => expect(checkAnswer('א')).toEqual({ value: 'א' }))
   it('rejects empty', () => expect(checkAnswer().error).toBeTruthy())
+  it('limits clues to 200 characters and answers to 30 letters', () =>
+    expect([MAX_CLUE_LENGTH, MAX_ANSWER_LENGTH]).toEqual([200, 30]))
   it('enforces the length limit', () => {
     expect(checkAnswer('א'.repeat(MAX_ANSWER_LENGTH)).value).toBeTruthy()
     expect(checkAnswer('א'.repeat(MAX_ANSWER_LENGTH + 1)).error).toBeTruthy()
@@ -60,6 +63,7 @@ describe('checkClueInput', () => {
   it('returns trimmed clue and answer', () => {
     expect(checkClueInput({ clue: ' רמז ', answer: ' שמש ' })).toEqual({ clue: 'רמז', answer: 'שמש' })
   })
+  it('rejects missing fields', () => expect(checkClueInput({}).error).toBeTruthy())
   it('reports the clue error first', () => {
     expect(checkClueInput({ clue: '', answer: 'abc' }).error).toMatch(/clue/i)
   })
@@ -222,6 +226,7 @@ describe('filterClues / pairKey', () => {
   it('returns all rows for a blank query', () => expect(filterClues(rows, '  ')).toBe(rows))
   it('matches clue case-insensitively', () => expect(filterClues(rows, ' sUn ')).toEqual([rows[0]]))
   it('matches answer', () => expect(filterClues(rows, 'ירח')).toEqual([rows[1]]))
+  it('matches part of an answer', () => expect(filterClues(rows, 'מש')).toEqual([rows[0]]))
   it('returns nothing for no match', () => expect(filterClues(rows, 'zzz')).toEqual([]))
 
   const found = (row, query) => filterClues([{ clue: '', answer: '', ...row }], query).length === 1
