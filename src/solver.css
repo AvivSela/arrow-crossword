@@ -185,26 +185,21 @@
 
 .sv-quad {
   position: relative;
-  display: flex;
-  flex-direction: column;
   direction: ltr;
+  /* Only holds an arrow; the picture's button is under it. */
+  pointer-events: none;
 }
 
-.sv-quad--side {
-  flex-direction: row;
-}
-
-.sv-quad__clue {
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
+.sv-picture__clue {
+  position: absolute;
+  inset: 0;
   padding: 0;
   border: 0;
   background: transparent;
   cursor: pointer;
 }
 
-.sv-quad__clue--active {
+.sv-picture__clue--active {
   /* Two tones, to show on dark and light pictures. */
   box-shadow:
     inset 0 0 0 3px var(--navy),

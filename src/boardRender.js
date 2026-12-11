@@ -47,6 +47,11 @@ export const MAX_SIZE = 21
 const IMAGE_SIZE = 2
 export const MAX_IMAGES = 6
 
+// The picture covering (r, c), if any.
+/** @type {(images: import("./types.js").BoardImage[] | undefined, r: number, c: number) => import("./types.js").BoardImage | undefined} */
+export const pictureAt = (images, r, c) =>
+  images?.find((image) => imageCells(image).some((q) => q.r === r && q.c === c))
+
 // The cells under a picture whose top-left cell is (r, c).
 /** @param {import('./types.js').Pos} pos @returns {import('./types.js').Pos[]} */
 export function imageCells({ r, c }) {

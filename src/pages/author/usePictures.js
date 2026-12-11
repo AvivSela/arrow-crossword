@@ -1,17 +1,20 @@
-// The editor's picture mode: choose a free area, pick a file, upload it and put it on the board; select a
-// picture to describe or remove it. `latest` reads the draft as it is now, since an upload takes a while.
+// The editor's pictures: upload one and put it on the board with its clue (the picture is the clue), then move,
+// describe, replace or remove it. `latest` reads the draft as it is now, since an upload takes a while.
 
 import { useEffect, useRef, useState } from 'react'
-import { imageCells } from '../../boardRender'
+import { imageCells, isAdjacent } from '../../boardRender'
+import { PICTURE_CLUE } from '../../clueBankRules'
 import { toMessage } from './messages'
-import { pictureArea } from './pictureArea'
+import { pictureArea, pictureFits } from './pictureArea'
 
-export function usePictures({ draft, latest, emit, onUploadImage }) {
-  const [selectedSrc, setSelectedSrc] = useState(null)
+const under = (image, pos) => imageCells(image).some((q) => q.r === pos.r && q.c === pos.c)
+
+// `onAdded(index)` selects the new picture's clue.
+export function usePictures({ draft, latest, emit, onUploadImage, onAdded }) {
   const [uploading, setUploading] = useState(false)
   const [message, setMessage] = useState(null)
   const input = useRef(null)
-  const target = useRef(null) // the cell the file is being chosen for
+  const target = useRef(null) // the cell, or the picture to replace, the file is being chosen for
   const mounted = useRef(true)
   useEffect(() => {
     mounted.current = true
@@ -29,14 +32,10 @@ export function usePictures({ draft, latest, emit, onUploadImage }) {
   }, [uploading])
 
   const images = draft.images ?? []
-  const selected = images.find((image) => image.src === selectedSrc) ?? null
 
-  function clickCell(r, c) {
+  function add(r, c) {
     if (uploading) return
     setMessage(null)
-    const here = images.find((image) => imageCells(image).some((q) => q.r === r && q.c === c))
-    setSelectedSrc(here?.src ?? null)
-    if (here) return
     if (!pictureArea(draft, r, c)) {
       setMessage({ key: 'imageSpace' })
       return
@@ -45,9 +44,9 @@ export function usePictures({ draft, latest, emit, onUploadImage }) {
     input.current.click()
   }
 
-  function replace() {
+  function replace(src) {
     setMessage(null)
-    target.current = { src: selected.src }
+    target.current = { src }
     input.current.click()
   }
 
@@ -74,7 +73,9 @@ export function usePictures({ draft, latest, emit, onUploadImage }) {
     }
     const area = pictureArea(now, r, c)
     if (!area) return setMessage({ key: 'imageSpace' })
-    emit({ ...now, images: [...(now.images ?? []), { ...area, src }] })
+    const clue = { clueCellPos: area, path: [], snapshot: { clue: PICTURE_CLUE, answer: '' } }
+    emit({ ...now, images: [...(now.images ?? []), { ...area, src }], placements: [...now.placements, clue] })
+    onAdded(now.placements.length)
   }
 
   async function choose(file) {
@@ -83,24 +84,47 @@ export function usePictures({ draft, latest, emit, onUploadImage }) {
     if (!mounted.current) return
     if (error) return setMessage(toMessage(error))
     place(src)
-    setSelectedSrc(src)
   }
 
-  const describe = (alt) =>
+  const describe = (image, alt) =>
     emit({
       ...draft,
-      images: images.map((image) => {
-        if (image !== selected) return image
-        const { alt: _, ...rest } = image
+      images: images.map((other) => {
+        if (other !== image) return other
+        const { alt: _, ...rest } = other
         return alt ? { ...rest, alt } : rest
       }),
     })
 
-  // Answers that start from it stay, as ordinary clues.
-  function remove() {
-    emit({ ...draft, images: images.filter((image) => image !== selected) })
-    setSelectedSrc(null)
+  const canMove = (image, anchor) => pictureFits(draft, anchor, image.src)
+
+  // The picture's clue moves with it. As for a text clue, a path that no longer starts beside it is cleared.
+  function move(image, anchor) {
+    if (!canMove(image, anchor)) return
+    const moved = { ...image, r: anchor.r, c: anchor.c }
+    emit({
+      ...draft,
+      images: images.map((other) => (other === image ? moved : other)),
+      placements: draft.placements.map((p) => {
+        if (!under(image, p.clueCellPos)) return p
+        const clueCellPos = {
+          r: p.clueCellPos.r + moved.r - image.r,
+          c: p.clueCellPos.c + moved.c - image.c,
+        }
+        const keeps = p.path.length > 0 && isAdjacent(clueCellPos, p.path[0]) && !p.path.some((q) => under(moved, q))
+        return { ...p, clueCellPos, path: keeps ? p.path : [] }
+      }),
+    })
   }
 
-  return { input, selected, uploading, message, clickCell, replace, choose, describe, remove }
+  // Its clue goes with it.
+  function remove(image) {
+    emit({
+      ...draft,
+      images: images.filter((other) => other !== image),
+      placements: draft.placements.filter((p) => !under(image, p.clueCellPos)),
+    })
+  }
+
+  return { input, uploading, message, add, replace, choose, describe, canMove, move, remove }
 }

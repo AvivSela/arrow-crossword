@@ -12,6 +12,7 @@ import {
   isSolved,
   layoutClues,
   normalizeLetter,
+  pictureAt,
 } from './boardRender'
 
 describe('gridPattern', () => {
@@ -341,6 +342,13 @@ describe('answers with spaces', () => {
 })
 
 describe('pictures', () => {
+  it('finds the picture covering a cell', () => {
+    const images = [{ r: 0, c: 0, src: 'u/a.webp' }]
+    expect(pictureAt(images, 1, 1)).toBe(images[0])
+    expect(pictureAt(images, 2, 0)).toBeUndefined()
+    expect(pictureAt(undefined, 0, 0)).toBeUndefined()
+  })
+
   const open = { role: 'open' }
   const answer = {
     clueCellPos: { r: 1, c: 1 },

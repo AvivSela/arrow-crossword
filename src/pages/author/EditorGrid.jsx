@@ -5,7 +5,15 @@
 
 import { useId, useState } from 'react'
 import { Arrow } from '../../components/Arrow'
-import { answerLetters, cellKey, getCellInfo, imageCells, layoutClues, normalizeLetter } from '../../boardRender'
+import {
+  answerLetters,
+  cellKey,
+  getCellInfo,
+  imageCells,
+  layoutClues,
+  normalizeLetter,
+  pictureAt,
+} from '../../boardRender'
 import { imageUrl } from '../../boardImages'
 import { cx } from '../../cx'
 import { useAuthorCopy } from './authorCopy'
@@ -24,6 +32,8 @@ const idToIndex = (id) => Number(id.slice(1)) - 1
 
 // Words for screen readers only. Cells and clues are named by their contents, so the visible text stays
 // part of each name; the grid itself announces the row and column.
+const samePos = (a, b) => a.r === b.r && a.c === b.c
+
 const Spoken = ({ children }) => <span className="lp-sr">{children}</span>
 
 // What a clue half without text shows: the number of bank clues that fit an empty slot, else a placeholder.
@@ -167,6 +177,39 @@ const pictureStyle = (image, r, c) => ({
   backgroundPosition: `${c === image.c ? '100%' : '0%'} ${r === image.r ? '0%' : '100%'}`,
 })
 
+// A quarter of a picture clue. The picture is the clue, so no text is drawn over it, only its answer's arrow.
+function pictureCell({ r, c, picture, here, info, ctx }) {
+  const { draft, sel, copy } = ctx
+  const selected = draft.placements[sel]
+  const isSelected = selected && imageCells(picture).some((q) => samePos(q, selected.clueCellPos))
+  return {
+    kind: cx(
+      'au-cell--picture',
+      r === picture.r ? 'au-cell--picture-top' : 'au-cell--picture-bottom',
+      c === picture.c ? 'au-cell--picture-right' : 'au-cell--picture-left',
+      isSelected && 'au-cell--picture-active'
+    ),
+    style: pictureStyle(picture, r, c),
+    content: (
+      <>
+        <Spoken>
+          {copy.picture}
+          {here.length > 0 && draft.placements[here[0]].path.length === 0 && ` ${copy.needsPath}`}
+        </Spoken>
+        {(info.clues ?? []).map((cl) => (
+          <Arrow
+            key={cl.placement.id}
+            entry={cl.arrowDirection}
+            turn={cl.turnDirection}
+            slot={0}
+            orientation="single"
+          />
+        ))}
+      </>
+    ),
+  }
+}
+
 // What one cell is: its class and what is in it.
 function describeCell(r, c, ctx) {
   const { draft, analysis, renderBoard, selPathOrder, cluesAt, copy } = ctx
@@ -174,21 +217,9 @@ function describeCell(r, c, ctx) {
 
   const info = analysis ? getCellInfo(renderBoard, analysis, r, c, { rtl: true }) : { type: 'empty' }
   const here = cluesAt(r, c)
-  const picture = draft.images?.find((image) => imageCells(image).some((q) => q.r === r && q.c === c))
-  if (here.length > 0) {
-    const cell = clueCell({ r, c, here, info, ctx })
-    if (!picture) return cell
-    return {
-      kind: cx(cell.kind, 'au-cell--picture'),
-      style: pictureStyle(picture, r, c),
-      content: (
-        <>
-          <Spoken>{copy.picture} </Spoken>
-          {cell.content}
-        </>
-      ),
-    }
-  }
+  const picture = pictureAt(draft.images, r, c)
+  if (picture) return pictureCell({ r, c, picture, here, info, ctx })
+  if (here.length > 0) return clueCell({ r, c, here, info, ctx })
 
   const order = selPathOrder.get(cellKey(r, c))
   const onPath = order !== undefined
@@ -200,9 +231,6 @@ function describeCell(r, c, ctx) {
       <Spoken>, {copy.pathStep(order)}</Spoken>
     </>
   )
-  if (picture)
-    return { kind: 'au-cell--picture', style: pictureStyle(picture, r, c), content: <Spoken>{copy.picture}</Spoken> }
-
   if (info.type !== 'answer')
     return {
       kind: onPath && 'au-cell--path',
@@ -246,12 +274,30 @@ export default function EditorGrid({
   onCellClick,
   onSelect,
   onMoveClue,
+  canMovePicture,
+  onMovePicture,
   onAddSecondClue,
 }) {
   const copy = useAuthorCopy().grid
   const keysId = useId()
   // Drag a clue to another cell (see canDrop/onMoveClue in the editor for the rules).
   const [dragging, setDragging] = useState(null)
+  // Drag a picture by any of its cells; `dr` and `dc` say which, so it lands where it is dropped.
+  const [held, setHeld] = useState(null)
+  const landing = (r, c) => ({ r: r - held.dr, c: c - held.dc })
+  const dragProps = (r, c) => {
+    const picture = !readOnly && mode !== 'cells' && pictureAt(draft.images, r, c)
+    if (!picture) return {}
+    return {
+      draggable: true,
+      onDragStart: (e) => {
+        e.dataTransfer.effectAllowed = 'move'
+        e.dataTransfer.setData('text/plain', picture.src)
+        setHeld({ picture, dr: r - picture.r, dc: c - picture.c })
+      },
+      onDragEnd: () => setHeld(null),
+    }
+  }
   // The one cell in the tab order; it follows focus.
   const [active, setActive] = useState({ r: 0, c: 0 })
   const at = { r: clamp(active.r, rows), c: clamp(active.c, cols) }
@@ -293,18 +339,20 @@ export default function EditorGrid({
   }
 
   const dropProps = (r, c) =>
-    readOnly || mode !== 'clues'
+    readOnly || mode === 'cells'
       ? {}
       : {
           onDragOver: (e) => {
-            if (dragging != null && canDrop(dragging, r, c)) {
+            if (held ? canMovePicture(held.picture, landing(r, c)) : dragging != null && canDrop(dragging, r, c)) {
               e.preventDefault()
               e.dataTransfer.dropEffect = 'move'
             }
           },
           onDrop: (e) => {
             e.preventDefault()
-            if (dragging != null) onMoveClue(dragging, r, c)
+            if (held) onMovePicture(held.picture, landing(r, c))
+            else if (dragging != null) onMoveClue(dragging, r, c)
+            setHeld(null)
             setDragging(null)
           },
         }
@@ -312,7 +360,11 @@ export default function EditorGrid({
   // One element per position whatever it holds, so focus stays put when a cell changes kind.
   const renderCell = (r, c) => {
     const { kind, content, style } = describeCell(r, c, ctx)
-    const cellProps = { onClick: readOnly ? undefined : () => onCellClick(r, c), ...dropProps(r, c) }
+    const cellProps = {
+      onClick: readOnly ? undefined : () => onCellClick(r, c),
+      ...dragProps(r, c),
+      ...dropProps(r, c),
+    }
     return (
       <div
         key={c}
