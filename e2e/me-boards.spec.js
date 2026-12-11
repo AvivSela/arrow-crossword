@@ -243,7 +243,8 @@ for (const [what, stubs, start] of [
     await start(page)
     await write.asked
     await navLink(page, 'Liked').click()
-    await expect(page).toHaveURL(`${ORIGIN}/me`)
+    // The URL changes before the old section is gone: only the new one on screen means the user has left.
+    await expect(page.getByText('No liked boards yet')).toBeVisible()
     const answered = page.waitForResponse((r) => r.url().includes('/rest/v1/boards') && r.request().method() === 'POST')
     write.release()
     await (await answered).finished()
