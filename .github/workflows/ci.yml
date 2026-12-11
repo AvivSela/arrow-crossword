@@ -3,15 +3,19 @@ name: CI
 # No secrets: the e2e suite stubs Supabase and the dummy env lives in
 # playwright.config.js / e2e/env.js.
 
-# Feature branches are checked through their pull request only, so a push to a
-# PR branch doesn't run everything twice.
+# Runs on pull requests only, to save the private repo's Actions minutes
+# (docs/adr/0030). Start it by hand from the Actions tab to check main.
 on:
-  push:
-    branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
+
+# A new push to a pull request cancels the run for the older commit.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   # Scans the full history of every branch (docs/adr/0029). A finding means: rotate
@@ -19,6 +23,8 @@ jobs:
   # version; bump it together with the checksum.
   secrets:
     runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.changes.outputs.code }}
     env:
       GITLEAKS_VERSION: 8.30.1
       GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
@@ -27,6 +33,16 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      # Decides for e2e, here so it costs no extra job. A pull request is checked
+      # out as a merge commit, so HEAD^1 is its base.
+      - name: Check whether only docs changed
+        id: changes
+        if: github.event_name == 'pull_request'
+        run: |
+          files=$(git diff --name-only --no-renames HEAD^1 HEAD)
+          if [[ -n $files ]] && ! grep -qvE '^docs/|\.md$' <<< "$files"; then
+            echo 'code=false' >> "$GITHUB_OUTPUT"
+          fi
       - name: Install gitleaks
         run: |
           archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
@@ -50,6 +66,9 @@ jobs:
       - run: npm run quality
 
   e2e:
+    needs: secrets
+    # Skipped only for a docs-only change; it still runs if the secrets job fails.
+    if: ${{ !cancelled() && needs.secrets.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
