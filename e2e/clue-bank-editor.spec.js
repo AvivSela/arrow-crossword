@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { CORS, fakeSignIn, stubSupabase, TEST_USER } from './helpers/auth.js'
+import { CORS, fakeSignIn, gate, stubSupabase, TEST_USER } from './helpers/auth.js'
 import { setLang } from './helpers/a11y.js'
 
 const open = { role: 'open' }
@@ -540,4 +540,48 @@ test('a bank save error shows under its own clue, not the next one selected', as
   await expect(page.getByRole('alert')).toHaveCount(0)
   await clueCells.nth(0).click()
   await expect(page.getByRole('alert')).toHaveText(LIMIT_MESSAGE)
+  // Only now is the error known to have arrived.
+  await clueCells.nth(1).click()
+  await expect(page.getByPlaceholder('clue', { exact: true })).toHaveValue('')
+  await expect(page.getByRole('alert')).toHaveCount(0)
 })
+
+for (const [outcome, reply, shown] of [
+  ['link', () => ({ status: 201, body: [sunClue] }), (page) => page.getByText('from bank')],
+  ['error', atLimit, (page) => page.getByRole('alert').filter({ hasText: LIMIT_MESSAGE })],
+]) {
+  test(`deleting an earlier clue during a bank save keeps its ${outcome} with the clue`, async ({ page }) => {
+    await fakeSignIn(page)
+    const two = [
+      { clueCellPos: { r: 0, c: 0 }, path },
+      { clueCellPos: { r: 1, c: 0 }, path: path.map((p) => ({ ...p, r: 1 })) },
+    ]
+    const post = gate(reply)
+    const stubs = draftStubs(two)
+    await stubSupabase(page, {
+      ...stubs,
+      list: () => ({
+        body: boardRow(two, {
+          rows: 2,
+          cells: [
+            [open, open, open, open],
+            [open, open, open, open],
+          ],
+        }),
+      }),
+      clues: { ...stubs.clues, POST: post.handler },
+    })
+    await page.goto('/author/b1')
+    const clueCells = page.getByRole('button', { name: /^Clue 1 of 1/ })
+    await clueCells.nth(1).click()
+    await page.getByPlaceholder('clue', { exact: true }).fill('כוכב יום')
+    await page.getByPlaceholder('answer', { exact: true }).fill('שמש')
+    await clueCells.nth(0).click()
+    await post.asked
+    await page.getByRole('button', { name: 'Delete clue' }).click()
+    await clueCells.nth(0).click()
+    await expect(page.getByText('Saving to bank…')).toBeVisible()
+    post.release()
+    await expect(shown(page)).toBeVisible()
+  })
+}
