@@ -53,7 +53,7 @@ test('a "Start" that resolves after the visitor left does not pull them into the
     route.request().method() === 'OPTIONS' ? route.fulfill({ status: 204, headers: CORS }) : insert.handler(route)
   )
   await page.goto('/b/b1')
-  await page.getByRole('button', { name: 'התחל משחק חדש' }).click()
+  await page.getByRole('button', { name: 'התחילו משחק חדש' }).click()
   await insert.asked
   await page.getByRole('link', { name: 'חזרה לתשבצים' }).click()
   await expect(page).toHaveURL(/\/play$/)

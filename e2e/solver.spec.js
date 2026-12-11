@@ -114,9 +114,9 @@ test('a rejected name is explained in the page language', async ({ page }) => {
     `player:${SID}`
   )
   await page.goto(URL)
-  await page.getByRole('button', { name: 'אתה 7, לחיצה לשינוי שם' }).click()
+  await page.getByRole('button', { name: 'אני 7, לחיצה לשינוי שם' }).click()
   await page.getByRole('textbox', { name: 'השם שלך' }).fill('!')
-  await page.getByRole('button', { name: 'שמור' }).click()
+  await page.getByRole('button', { name: 'שמירה' }).click()
   await expect(page.getByRole('alert')).toHaveText('אותיות, ספרות ורווחים בלבד')
   await page.getByRole('button', { name: 'English' }).click()
   await expect(page.getByRole('alert')).toHaveText('Letters, digits and spaces only')
@@ -161,7 +161,7 @@ test('an unknown session says so and offers a new game', async ({ page }) => {
   await stubSolver(page, { readSession: () => [] })
   await page.goto(URL)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('המשחק לא נמצא.')
-  await expect(page.getByRole('link', { name: 'התחל משחק חדש בלוח הזה' })).toHaveAttribute('href', '/b/b1')
+  await expect(page.getByRole('link', { name: 'התחילו משחק חדש בלוח הזה' })).toHaveAttribute('href', '/b/b1')
 })
 
 test('the zoom level only changes the cell width, with no horizontal page scroll at 320px', async ({ page }) => {
@@ -689,13 +689,13 @@ test('renaming returns focus to the name chip', async ({ page }) => {
     `player:${SID}`
   )
   await page.goto(URL)
-  const chip = page.getByRole('button', { name: 'אתה 7, לחיצה לשינוי שם' })
+  const chip = page.getByRole('button', { name: 'אני 7, לחיצה לשינוי שם' })
   for (const close of ['Escape', 'cancel', 'save']) {
     await chip.click()
     const box = page.getByRole('textbox', { name: 'השם שלך' })
     await expect(box).toBeFocused()
     if (close === 'Escape') await page.keyboard.press('Escape')
-    else await page.getByRole('button', { name: close === 'cancel' ? 'ביטול' : 'שמור' }).click()
+    else await page.getByRole('button', { name: close === 'cancel' ? 'ביטול' : 'שמירה' }).click()
     await expect(page.getByRole('button', { name: /לחיצה לשינוי שם/ })).toBeFocused()
   }
 })
