@@ -340,6 +340,7 @@ function Editor({ row, initialBank, onReload }) {
       if (halted.current) return false
       if (!dirty.current) return true
       await save()
+      if (failures.current) return false // leave the retry to its backoff
     }
     return !dirty.current && !halted.current
   }

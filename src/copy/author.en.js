@@ -88,7 +88,7 @@ const en = {
     rows: 'rows',
     cols: 'cols',
     errorCount: (n) => (n === 0 ? 'No errors' : n === 1 ? '1 error' : `${n} errors`),
-    status: { saved: 'Saved', saving: 'Saving…', retrying: 'Offline: retrying…', error: 'Save rejected' },
+    status: { saved: 'Saved', saving: 'Saving…', retrying: 'Not saved yet: retrying…', error: 'Save rejected' },
     restorable: 'Unsaved edits from this browser were found.',
     restore: 'Restore them',
     discard: 'Discard',

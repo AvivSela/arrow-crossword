@@ -513,6 +513,17 @@ test.describe('saving, restoring and publishing', () => {
     await expect(page.getByRole('alert')).toContainText('Could not re-read the board')
   })
 
+  test('confirming Publish while saves are failing tries only once', async ({ page }) => {
+    const failing = () => ({ status: 503, body: { code: 'PGRST002', message: 'schema cache' } })
+    const patches = await edit(page, board(1, 4, linked), { patch: failing })
+    const publish = page.getByRole('button', { name: 'Publish', exact: true })
+    await publish.click()
+    await title(page).fill('שינוי')
+    await publish.click()
+    await expect(publish).toBeDisabled() // the confirmation closed
+    expect(patches()).toHaveLength(1)
+  })
+
   test('a draft broken while the publish confirmation is open cannot be published', async ({ page }) => {
     await edit(page, board(1, 4, linked))
     await page.getByRole('button', { name: 'Publish', exact: true }).click()

@@ -87,7 +87,7 @@ const he = {
     rows: 'שורות',
     cols: 'עמודות',
     errorCount: (n) => (n === 0 ? 'אין שגיאות' : n === 1 ? 'שגיאה אחת' : `${n} שגיאות`),
-    status: { saved: 'נשמר', saving: 'שומר…', retrying: 'אין חיבור: מנסה שוב…', error: 'השמירה נדחתה' },
+    status: { saved: 'נשמר', saving: 'שומר…', retrying: 'עדיין לא נשמר: מנסה שוב…', error: 'השמירה נדחתה' },
     restorable: 'נמצאו בדפדפן הזה שינויים שלא נשמרו.',
     restore: 'שחזור',
     discard: 'ויתור עליהם',
