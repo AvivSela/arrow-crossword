@@ -112,6 +112,15 @@ describe('roster', () => {
   })
 
   it.each([
+    ['missing', undefined],
+    ['empty', ''],
+    ['a number', 7],
+    ['an object that cannot be made text', { toString: 0, valueOf: 0 }],
+  ])('drops a player whose clientId is %s', (_, clientId) => {
+    expect(roster(state({ clientId, name: 'דנה' }), 'me')).toEqual([])
+  })
+
+  it.each([
     ['a bidi override', 'a\u202Eb'],
     ['a direction mark', 'a\u200Fb'],
     ['a control character', 'a\u0001b'],

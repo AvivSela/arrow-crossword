@@ -1,8 +1,9 @@
 // Run after `vite build`: the dev-only local editor (/author/local) must not be in dist/.
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-const root = new URL('..', import.meta.url).pathname
+const root = fileURLToPath(new URL('..', import.meta.url))
 // Text only src/pages/AuthorPage.jsx has, kept as is by the minifier.
 const MARKER = 'Discard the current draft and start a new board?'
 

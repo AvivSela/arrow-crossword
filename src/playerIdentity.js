@@ -33,13 +33,14 @@ export function parseIdentity(raw) {
   return { name, clientId: clientId || null }
 }
 
-// The other players in a Presence state. Anyone with the link can send presence, so names are filtered here.
+// The other players in a Presence state. Anyone with the link can send presence, so ids and names are filtered here.
 // One entry per clientId: several tabs of the same browser share one.
 export function roster(presenceState, myClientId) {
   const byId = new Map()
   for (const metas of Object.values(presenceState)) {
     for (const m of metas) {
-      if (m.clientId !== myClientId && validName(m.name)) byId.set(m.clientId, { clientId: m.clientId, name: m.name })
+      if (typeof m.clientId !== 'string' || !m.clientId || m.clientId === myClientId || !validName(m.name)) continue
+      byId.set(m.clientId, { clientId: m.clientId, name: m.name })
     }
   }
   return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name) || (a.clientId < b.clientId ? -1 : 1))
