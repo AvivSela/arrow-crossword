@@ -12,7 +12,8 @@
 -- two real uids from Authentication -> Users (and keep the claims below in sync).
 -- refresh_snapshot (story B10) is created by 0009. The trigger that drops likes is created by 0014.
 -- The admin block needs 0015; the description block needs 0016; the session blocks need 0017 and 0018;
--- the clue quota block needs 0019; the picture block needs 0020 and 0021; the search_path block at the end needs 0022.
+-- the clue quota block needs 0019; the picture block needs 0020 and 0021; the search_path block needs 0022;
+-- the session write limit blocks (letter and key limits) need 0023.
 -- publish_board is created by 0003 (bank-only since 0008): before it exists the anon call fails with
 -- "function does not exist", afterwards with "permission denied"; both pass.
 
@@ -1332,7 +1333,7 @@ begin;
   ---------------------------------------------------------------- sessions are read by id only (0017, 0018)
   reset role;
   insert into boards (id, title, status, rows, cols, cells, placements) values
-    ('ses-pub',   'ses pub',   'published', 1, 1, '[[{"role":"open"}]]', '[]'),
+    ('ses-pub',   'ses pub',   'published', 1, 5, '[[{"role":"open"},{"role":"open"},{"role":"open"},{"role":"open"},{"role":"open"}]]', '[]'),
     ('ses-draft', 'ses draft', 'draft',     1, 1, '[[{"role":"open"}]]', '[]');
   -- INSERT 0 2
 
@@ -1473,6 +1474,31 @@ begin;
     end loop;
   end $$;
   -- DO (invalid cell key / letter must be a single character)
+
+  -- 0023: Hebrew letters only, keys inside the board, bounded arrays
+  do $$ declare stmt text; begin
+    foreach stmt in array array[
+      $q$select set_cell('00000000-0000-0000-0000-000000005e52', '0,1', 'a')$q$,
+      $q$select set_cell('00000000-0000-0000-0000-000000005e52', '0,1', '1')$q$,
+      $q$select set_pencil_cell('00000000-0000-0000-0000-000000005e52', '0,1', 'a')$q$,
+      $q$select set_cell('00000000-0000-0000-0000-000000005e52', '1,0', 'א')$q$,
+      $q$select set_cell('00000000-0000-0000-0000-000000005e52', '0,5', 'א')$q$,
+      $q$select set_cell('00000000-0000-0000-0000-000000005e52', '999,999', 'א')$q$,
+      $q$select set_pencil_cell('00000000-0000-0000-0000-000000005e52', '0,5', 'א')$q$,
+      $q$select set_checked_cells('00000000-0000-0000-0000-000000005e52', array['0,0', null], array['0,0'])$q$,
+      $q$select set_checked_cells('00000000-0000-0000-0000-000000005e52', array[]::text[], array[null]::text[])$q$,
+      $q$select set_checked_cells('00000000-0000-0000-0000-000000005e52', array['5,5'], array[]::text[])$q$,
+      $q$select set_checked_cells('00000000-0000-0000-0000-000000005e52', array[]::text[],
+           (select array_agg('0,0') from generate_series(1, 442)))$q$
+    ] loop
+      begin
+        execute stmt;
+        raise exception using errcode = 'XX000', message = 'UNEXPECTED SUCCESS: ' || stmt;
+      exception when raise_exception then null;
+      end;
+    end loop;
+  end $$;
+  -- DO (rejected)
 
   -- mark_completed stamps once; every later write is ignored (revision counts the updates)
   select set_pencil_cell('00000000-0000-0000-0000-000000005e52', '0,3', 'ד');
@@ -1687,6 +1713,49 @@ begin;
     raise exception 'UNEXPECTED SUCCESS: anon uploaded';
   exception when insufficient_privilege then null; end $$;
   -- DO
+
+  ---------------------------------------------------------------- session write limits that must still pass (0023)
+  reset role;
+  insert into boards (id, title, status, rows, cols, cells, placements) values
+    ('board-91', 'lim legacy', 'published', 1, 1, '[[{"role":"open"}]]', '[]'),
+    ('lim-tv',   'lim tv',     'published', 1, 1, '[[{"role":"open"}]]',
+     '[{"snapshot":{"clue":"x","answer":"TV","length":2}}]'),
+    ('lim-441',  'lim 441',    'published', 21, 21,
+     (select jsonb_agg((select jsonb_agg('{"role":"open"}'::jsonb) from generate_series(1, 21))) from generate_series(1, 21)),
+     '[]');
+  insert into solver_sessions (id, board_id) values
+    ('00000000-0000-0000-0000-000000005e61', 'board-91'),
+    ('00000000-0000-0000-0000-000000005e62', 'lim-tv'),
+    ('00000000-0000-0000-0000-000000005e63', 'lim-441');
+  -- INSERT 0 3, INSERT 0 3
+
+  select set_cell('00000000-0000-0000-0000-000000005e61', '0,0', 'a');      -- legacy board: a Latin letter
+  select set_cell('00000000-0000-0000-0000-000000005e62', '0,0', 'T');      -- a letter of the answer "TV"
+  select set_cell('00000000-0000-0000-0000-000000005e51', '0,4', 'ך');      -- final letter, last column
+  select set_pencil_cell('00000000-0000-0000-0000-000000005e51', '0,3', 'ת');
+  select set_checked_cells('00000000-0000-0000-0000-000000005e63',          -- exactly 441 keys, the board's whole grid
+    (select array_agg(r || ',' || c) from generate_series(0, 20) r, generate_series(0, 20) c),
+    (select array_agg(r || ',' || c) from generate_series(0, 20) r, generate_series(0, 20) c));
+  do $$ declare stmt text; begin
+    if (select filled_cells ->> '0,0' from get_session('00000000-0000-0000-0000-000000005e61')) <> 'a'
+       or (select filled_cells ->> '0,0' from get_session('00000000-0000-0000-0000-000000005e62')) <> 'T'
+       or (select filled_cells ->> '0,4' from get_session('00000000-0000-0000-0000-000000005e51')) <> 'ך'
+       or (select pencil_cells ->> '0,3' from get_session('00000000-0000-0000-0000-000000005e51')) <> 'ת' then
+      raise exception 'an allowed letter was not written';
+    end if;
+    foreach stmt in array array[
+      $q$select set_cell('00000000-0000-0000-0000-000000005e62', '0,0', 'X')$q$,   -- Latin, in no answer, not legacy
+      $q$select set_cell('00000000-0000-0000-0000-000000005e63', '0,21', 'א')$q$,   -- one column past the grid
+      $q$select set_cell('00000000-0000-0000-0000-000000005e63', '21,0', 'א')$q$
+    ] loop
+      begin
+        execute stmt;
+        raise exception using errcode = 'XX000', message = 'UNEXPECTED SUCCESS: ' || stmt;
+      exception when raise_exception then null;
+      end;
+    end loop;
+  end $$;
+  -- DO (allowed letters written; the three others rejected)
 
   reset role;
   -- Every security definer function in public has pg_temp as the last search_path entry (0022).

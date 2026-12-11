@@ -40,6 +40,7 @@ There is no Supabase CLI or migration runner ([ADR 0004](../adr/0004-sql-applied
 | `0020_board_images` | `boards.images`, the `board-images` bucket and its upload policy | Run **before** deploying. Re-run after re-running `0002`, `0015` or `0016` |
 | `0021_picture_definitions` | `clue_bank.image` and picture clues in `publish_board` | Run **before** deploying. Stops if a board has `boards.images`. Re-run after re-running `0008`, `0009` or `0019`. Once a picture clue exists, `0005` and `0012` must not be re-run |
 | `0022_session_search_path` | `pg_temp` last in the `search_path` of the session functions | No frontend deploy needed. Re-run after re-running `0000` or `0017` |
+| `0023_session_write_limits` | Session writes accept only a Hebrew letter (or empty) and a key inside the board's grid; bounded `set_checked_cells` arrays | No frontend deploy needed. Re-running `0000` restores the old bodies: re-run it after. A Latin letter is accepted on legacy `board-<n>` and when it occurs in an answer of the board |
 
 ## Operator queries
 
