@@ -94,6 +94,7 @@ $env:VITE_SUPABASE_ANON_KEY = '...'
 ## CI and dependency audit
 
 - Nothing runs on commit. CI (`.github/workflows/ci.yml`) runs `npm run quality` and `npm run test:e2e` on pull requests and on pushes to `main`; live and SQL checks stay manual. A push to `main` also deploys, without waiting for CI.
+- CI also scans the full history for secrets with gitleaks ([ADR 0029](../adr/0029-secret-scan-in-ci.md)). A finding means [rotating](secrets.md#rotating) the credential. Record a false positive's fingerprint in `.gitleaksignore`.
 - A weekly workflow reports `npm audit` and `npm outdated` and appends numbers to [`quality-log.csv`](../quality-log.csv) (`scripts/quality-metrics.mjs`).
 - Actions are pinned to commit SHAs and workflows get the least access they need ([ADR 0027](../adr/0027-least-privilege-ci.md)). Dependabot opens weekly update pull requests (`.github/dependabot.yml`).
 - Accept an audit finding only with a written reason here. The dev server is not limited to localhost (`vite.config.js` sets `server.host: true`). No findings were open on 2026-12-05.

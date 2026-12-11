@@ -43,6 +43,7 @@ Copy `.env.example` to `.env` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANO
 - Never add a user id to `solver_sessions`. Session rows are created only through `src/sessions.js`.
 - Nothing validates boards on write; malformed paths crash rendering.
 - UI text is in `src/copy/`, in Hebrew (the source) and English.
+- Only the publishable Supabase key belongs on this machine. Review a new dependency before adding it (`docs/guides/secrets.md`).
 
 ## Documentation
 
