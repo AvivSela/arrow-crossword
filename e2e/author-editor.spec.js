@@ -161,7 +161,7 @@ test.describe('keyboard', () => {
 
   test('the grid is one tab stop; arrows and Enter add a clue, draw its path and block a cell', async ({ page }) => {
     const patches = await edit(page, board(2, 3))
-    await page.getByRole('button', { name: 'Clues & paths' }).focus()
+    await page.getByRole('button', { name: 'Pictures' }).focus()
     await page.keyboard.press('Tab')
     await expect(cell(page, 0, 0)).toBeFocused()
 

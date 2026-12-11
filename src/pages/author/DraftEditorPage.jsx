@@ -11,6 +11,7 @@ import { supabase } from '../../supabaseClient'
 import { useAuth } from '../../auth/useAuth'
 import { fromRow, toRow } from '../../boardDrafts'
 import { findOrCreateClue, listAllForResolution } from '../../clueBank'
+import { uploadImage } from '../../boardImages'
 import { lastUsedById } from '../../clueBankRules'
 import { validateBoard } from '../../validateBoard'
 import { boardToSql, toBoardRow } from '../../boardSql'
@@ -433,6 +434,7 @@ function Editor({ row, initialBank, onReload }) {
       bank={bank}
       lastUsed={lastUsed}
       onCommitClue={commitClue}
+      onUploadImage={(file) => uploadImage(file, user.id)}
       requireClueId={!readOnly}
       notice={
         <DraftNotice

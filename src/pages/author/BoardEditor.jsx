@@ -11,7 +11,8 @@
 // `bank` (rows { id, clue, answer, archived_at }) enables the picker, `onCommitClue({ clue, answer })`
 // (async, resolves { data: row } or { error }) saves a typed pair to the bank, and `requireClueId`
 // makes an uncommitted placement a validation error. `lastUsed` (clue id -> timestamp) ranks the picker.
-// Without them it edits plain snapshots.
+// Without them it edits plain snapshots. `onUploadImage(file)` (async, resolves { data: src } or { error })
+// enables picture mode.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -35,6 +36,8 @@ import { BTN_GHOST } from './ui'
 import { cx } from '../../cx'
 import ClueForm from './ClueForm'
 import EditorGrid from './EditorGrid'
+import PicturePanel from './PicturePanel'
+import { usePictures } from './usePictures'
 import SizeInput from './SizeInput'
 import UndoToast from './UndoToast'
 import { useUndoPick } from './useUndoPick'
@@ -57,6 +60,7 @@ export default function BoardEditor({
   bank,
   lastUsed,
   onCommitClue,
+  onUploadImage,
   requireClueId = false,
   notice,
   textFields,
@@ -134,6 +138,8 @@ export default function BoardEditor({
     })
   }
 
+  const pictures = usePictures({ draft, latest: lastEmitted, emit, onUploadImage })
+
   const { rows, cols } = draft
   const board = useMemo(() => toBoardRow(draft), [draft])
   const { errors, warnings } = useMemo(() => validateBoard(board, { requireClueId }), [board, requireClueId])
@@ -188,6 +194,7 @@ export default function BoardEditor({
 
   function clickCell(r, c) {
     if (readOnly) return
+    if (mode === 'pictures') return pictures.clickCell(r, c)
     if (mode === 'cells') {
       // A picture needs its four cells open; blocking one would only break it.
       if (pictureKeys.has(cellKey(r, c)) && draft.cells[r][c].role !== 'block') return
@@ -332,6 +339,9 @@ export default function BoardEditor({
     </button>
   )
 
+  const clueHint = selected ? a.hintSelected : a.hintIdle
+  const hint = { cells: a.hintCells, clues: clueHint, pictures: a.hintPictures }[mode]
+
   return (
     <div className="au-editor" ref={root}>
       <div className="au-editor__head">
@@ -343,8 +353,9 @@ export default function BoardEditor({
         <div className="au-bar" role="group" aria-label={a.modes}>
           {modeButton('cells', a.cellsMode)}
           {modeButton('clues', a.cluesMode)}
+          {onUploadImage && modeButton('pictures', a.picturesMode)}
         </div>
-        <p className="au-hint">{mode === 'cells' ? a.hintCells : selected ? a.hintSelected : a.hintIdle}</p>
+        <p className="au-hint">{hint}</p>
         <EditorGrid
           draft={draft}
           rows={rows}
@@ -426,6 +437,8 @@ export default function BoardEditor({
             }}
           />
         )}
+
+        {onUploadImage && mode === 'pictures' && !readOnly && <PicturePanel pictures={pictures} />}
 
         <ValidationList errors={errors} warnings={warnings} />
 

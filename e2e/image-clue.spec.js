@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { fakeSignIn, stubSupabase, TEST_USER } from './helpers/auth.js'
+import { CORS, fakeSignIn, stubSupabase, TEST_USER } from './helpers/auth.js'
 import { SID, session, stubSolver } from './helpers/solver.js'
 
 // 3 x 4, with a picture over (0,0)-(1,1): one answer leaves it sideways from (0,1), one downwards from (1,0).
@@ -115,4 +115,51 @@ test('the editor draws a picture and keeps paths off it', async ({ page }) => {
   await expect(cell(1, 2).locator('.au-order')).toHaveText('2')
   await cell(1, 1).click()
   await expect(cell(1, 1).locator('.au-order')).toHaveCount(0)
+})
+
+test('the editor uploads a picture, describes it and removes it', async ({ page }) => {
+  const empty = {
+    ...board,
+    owner_id: TEST_USER.id,
+    status: 'draft',
+    listed: false,
+    images: [],
+    placements: [],
+    updated_at: '2026-01-01T00:00:00Z',
+  }
+  await fakeSignIn(page)
+  const seen = await stubSupabase(page, {
+    list: (req) => ({ body: req.headers().accept?.includes('vnd.pgrst.object') ? empty : [empty] }),
+    patch: () => ({ body: [{ updated_at: '2026-01-01T00:00:01Z' }] }),
+    clues: { GET: () => ({ body: [] }) },
+  })
+  const uploads = []
+  await page.route('**/storage/v1/object/board-images/**', (route) => {
+    if (route.request().method() === 'POST') uploads.push(route.request().url())
+    return route.fulfill({ json: { Key: 'k' }, headers: CORS })
+  })
+  await page.route('**/storage/v1/object/public/board-images/**', (route) =>
+    route.fulfill({ contentType: 'image/png', body: PIXEL })
+  )
+  const saved = () => seen.filter((r) => r.method === 'PATCH' && !r.table).at(-1)?.body.images
+  await page.goto('/author/b1')
+  await page.getByRole('button', { name: 'תמונות' }).click()
+
+  const chooser = page.waitForEvent('filechooser')
+  await page.locator('[data-cell="0-0"]').click()
+  await (await chooser).setFiles({ name: 'photo.png', mimeType: 'image/png', buffer: PIXEL })
+
+  await expect(page.locator('.au-cell--picture')).toHaveCount(4)
+  expect(uploads).toHaveLength(1)
+  expect(uploads[0]).toContain(`/board-images/${TEST_USER.id}/`)
+  await page.getByLabel('תיאור התמונה (לא חובה)').fill('נוף')
+  await expect
+    .poll(saved)
+    .toEqual([
+      { r: 0, c: 0, src: expect.stringMatching(new RegExp(`^${TEST_USER.id}/[0-9a-f-]{36}\\.webp$`)), alt: 'נוף' },
+    ])
+
+  await page.getByRole('button', { name: 'הסרת התמונה' }).click()
+  await expect(page.locator('.au-cell--picture')).toHaveCount(0)
+  await expect.poll(saved).toEqual([])
 })
