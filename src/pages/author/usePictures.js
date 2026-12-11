@@ -20,6 +20,14 @@ export function usePictures({ draft, latest, emit, onUploadImage }) {
     }
   }, [])
 
+  // Closing the tab now would lose the picture.
+  useEffect(() => {
+    if (!uploading) return
+    const warn = (e) => e.preventDefault()
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [uploading])
+
   const images = draft.images ?? []
   const selected = images.find((image) => image.src === selectedSrc) ?? null
 
@@ -37,24 +45,44 @@ export function usePictures({ draft, latest, emit, onUploadImage }) {
     input.current.click()
   }
 
+  function replace() {
+    setMessage(null)
+    target.current = { src: selected.src }
+    input.current.click()
+  }
+
+  // The upload can also throw (no memory for the canvas, an insecure origin).
+  async function upload(file) {
+    setUploading(true)
+    try {
+      return await onUploadImage(file)
+    } catch (error) {
+      console.error('picture upload failed', error)
+      return { error: { reason: 'imageRefused' } }
+    } finally {
+      if (mounted.current) setUploading(false)
+    }
+  }
+
+  // Puts the new file on the board as it is by now, which may differ from when the upload began.
+  function place(src) {
+    const now = latest.current
+    const { src: old, r, c } = target.current
+    if (old) {
+      // The description was of the old picture.
+      return emit({ ...now, images: now.images.map((i) => (i.src === old ? { r: i.r, c: i.c, src } : i)) })
+    }
+    const area = pictureArea(now, r, c)
+    if (!area) return setMessage({ key: 'imageSpace' })
+    emit({ ...now, images: [...(now.images ?? []), { ...area, src }] })
+  }
+
   async function choose(file) {
     if (!file) return
-    setUploading(true)
-    const { data: src, error } = await onUploadImage(file)
+    const { data: src, error } = await upload(file)
     if (!mounted.current) return
-    setUploading(false)
-    if (error) {
-      setMessage(toMessage(error))
-      return
-    }
-    // The board may have changed while the file was on its way.
-    const now = latest.current
-    const area = pictureArea(now, target.current.r, target.current.c)
-    if (!area) {
-      setMessage({ key: 'imageSpace' })
-      return
-    }
-    emit({ ...now, images: [...(now.images ?? []), { ...area, src }] })
+    if (error) return setMessage(toMessage(error))
+    place(src)
     setSelectedSrc(src)
   }
 
@@ -74,5 +102,5 @@ export function usePictures({ draft, latest, emit, onUploadImage }) {
     setSelectedSrc(null)
   }
 
-  return { input, selected, uploading, message, clickCell, choose, describe, remove }
+  return { input, selected, uploading, message, clickCell, replace, choose, describe, remove }
 }

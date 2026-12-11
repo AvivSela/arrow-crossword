@@ -1,4 +1,4 @@
-// The side panel of picture mode: upload state, and the selected picture's description and removal.
+// Upload state, in every mode, and in picture mode the selected picture's description, replacement and removal.
 
 import { MAX_ALT_LENGTH } from '../../validateBoard'
 import { useAuthorCopy } from './authorCopy'
@@ -7,7 +7,7 @@ import { BTN_GHOST } from './ui'
 
 const oneLine = (text) => text.replace(/[\r\n\t]/g, ' ')
 
-export default function PicturePanel({ pictures }) {
+export default function PicturePanel({ pictures, active, onRemove }) {
   const a = useAuthorCopy().editor
   const { input, selected, uploading, message } = pictures
   return (
@@ -27,7 +27,7 @@ export default function PicturePanel({ pictures }) {
         {uploading && a.uploading}
         {message && <Msg m={message} />}
       </p>
-      {selected && (
+      {active && selected && (
         <>
           <label className="au-field">
             {a.pictureAlt}
@@ -41,7 +41,10 @@ export default function PicturePanel({ pictures }) {
           </label>
           <p className="au-hint">{a.pictureAltHint}</p>
           <div className="au-bar">
-            <button type="button" onClick={pictures.remove} className={BTN_GHOST}>
+            <button type="button" onClick={pictures.replace} disabled={uploading} className={BTN_GHOST}>
+              {a.replacePicture}
+            </button>
+            <button type="button" onClick={onRemove} className={BTN_GHOST}>
               {a.removePicture}
             </button>
           </div>

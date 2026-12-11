@@ -12,7 +12,7 @@
 // (async, resolves { data: row } or { error }) saves a typed pair to the bank, and `requireClueId`
 // makes an uncommitted placement a validation error. `lastUsed` (clue id -> timestamp) ranks the picker.
 // Without them it edits plain snapshots. `onUploadImage(file)` (async, resolves { data: src } or { error })
-// enables picture mode.
+// enables picture mode, and `onUploading(busy)` reports an upload in progress.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -61,6 +61,7 @@ export default function BoardEditor({
   lastUsed,
   onCommitClue,
   onUploadImage,
+  onUploading,
   requireClueId = false,
   notice,
   textFields,
@@ -139,6 +140,8 @@ export default function BoardEditor({
   }
 
   const pictures = usePictures({ draft, latest: lastEmitted, emit, onUploadImage })
+  const { uploading } = pictures
+  useEffect(() => onUploading?.(uploading), [uploading, onUploading])
 
   const { rows, cols } = draft
   const board = useMemo(() => toBoardRow(draft), [draft])
@@ -438,7 +441,16 @@ export default function BoardEditor({
           />
         )}
 
-        {onUploadImage && mode === 'pictures' && !readOnly && <PicturePanel pictures={pictures} />}
+        {onUploadImage && !readOnly && (
+          <PicturePanel
+            pictures={pictures}
+            active={mode === 'pictures'}
+            onRemove={() => {
+              focusCell(pictures.selected)
+              pictures.remove()
+            }}
+          />
+        )}
 
         <ValidationList errors={errors} warnings={warnings} />
 

@@ -206,6 +206,7 @@ function Editor({ row, initialBank, onReload }) {
   const [confirmingPublish, setConfirmingPublish] = useState(false)
   const publishButton = useReturnFocus(confirmingPublish)
   const [publishing, setPublishing] = useState(false)
+  const [uploading, setUploading] = useState(false) // a picture on its way would miss the publish
   const [refreshing, setRefreshing] = useState('')
 
   // Owner of a published board: placements whose bank text no longer matches the frozen one.
@@ -392,7 +393,7 @@ function Editor({ row, initialBank, onReload }) {
   // Every placement must be in the bank before publishing; Copy SQL only needs a valid board.
   const { errors } = useMemo(() => validateBoard(board, { requireClueId: !readOnly }), [board, readOnly])
   const sqlErrors = errors.filter((e) => e.rule !== 'clue-uncommitted')
-  const publishBlocked = errors.length > 0 || status !== 'saved' || publishing || restorable != null
+  const publishBlocked = errors.length > 0 || status !== 'saved' || publishing || uploading || restorable != null
   const sql = useMemo(() => boardToSql(draft), [draft])
 
   async function fork() {
@@ -435,6 +436,7 @@ function Editor({ row, initialBank, onReload }) {
       lastUsed={lastUsed}
       onCommitClue={commitClue}
       onUploadImage={(file) => uploadImage(file, user.id)}
+      onUploading={setUploading}
       requireClueId={!readOnly}
       notice={
         <DraftNotice
@@ -478,7 +480,12 @@ function Editor({ row, initialBank, onReload }) {
           {confirmingPublish ? (
             <>
               <span>{e.publishWarning}</span>
-              <button type="button" onClick={publish} disabled={publishing || errors.length > 0} className={BTN}>
+              <button
+                type="button"
+                onClick={publish}
+                disabled={publishing || uploading || errors.length > 0}
+                className={BTN}
+              >
                 {publishing ? e.publishing : e.publish}
               </button>
               <button

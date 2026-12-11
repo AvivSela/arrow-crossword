@@ -81,6 +81,7 @@ const he = {
     pictureAlt: 'תיאור התמונה (לא חובה)',
     pictureAltHint: 'קוראי מסך מקריאים את התיאור לפותרים, ולכן לא כותבים בו את התשובה.',
     removePicture: 'הסרת התמונה',
+    replacePicture: 'החלפת התמונה',
     confirmShrink: (n) => `הקטנת הלוח תמחק הגדרות (${n}). להמשיך?`,
     confirmShrinkPictures: (clues, pictures) => `הקטנת הלוח תמחק תמונות (${pictures}) והגדרות (${clues}). להמשיך?`,
     rows: 'שורות',

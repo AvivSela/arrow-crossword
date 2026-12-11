@@ -159,7 +159,24 @@ test('the editor uploads a picture, describes it and removes it', async ({ page 
       { r: 0, c: 0, src: expect.stringMatching(new RegExp(`^${TEST_USER.id}/[0-9a-f-]{36}\\.webp$`)), alt: 'נוף' },
     ])
 
+  // A replacement keeps the place and drops the old description; Publish waits for it.
+  let release
+  const held = new Promise((resolve) => (release = resolve))
+  await page.route('**/storage/v1/object/board-images/**', async (route) => {
+    if (route.request().method() === 'POST') await held
+    return route.fallback()
+  })
+  const again = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'החלפת התמונה' }).click()
+  await (await again).setFiles({ name: 'other.png', mimeType: 'image/png', buffer: PIXEL })
+  await expect(page.getByRole('status').filter({ hasText: 'התמונה עולה' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'פרסום' })).toBeDisabled()
+  release()
+  await expect.poll(() => saved()?.[0]).toEqual({ r: 0, c: 0, src: expect.any(String) })
+  expect(uploads).toHaveLength(2)
+
   await page.getByRole('button', { name: 'הסרת התמונה' }).click()
+  await expect(page.locator('[data-cell="0-0"]')).toBeFocused()
   await expect(page.locator('.au-cell--picture')).toHaveCount(0)
   await expect.poll(saved).toEqual([])
 })

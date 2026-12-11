@@ -81,6 +81,7 @@ const en = {
     pictureAlt: 'Picture description (optional)',
     pictureAltHint: 'Screen readers read this to solvers, so leave the answer out.',
     removePicture: 'Remove picture',
+    replacePicture: 'Replace picture',
     confirmShrink: (n) => `Making the board smaller will delete clues (${n}). Continue?`,
     confirmShrinkPictures: (clues, pictures) =>
       `Making the board smaller will delete pictures (${pictures}) and clues (${clues}). Continue?`,
