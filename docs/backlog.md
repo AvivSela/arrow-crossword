@@ -11,6 +11,23 @@ Code for these is merged; the checks were not recorded as done when this list wa
 - Review the Hebrew and English legal texts, including the account and personal-area changes.
 - Decide whether take-downs need a removal reason.
 
+**Wording requests** (proposed 2026-12-11, not applied)
+
+- Privacy text (`legal.he.js`, `legal.en.js`): players can rename themselves, but it says the session name is a random number. Proposed start of the item, the rest unchanged; bump `updated`.
+  - he: `שם בפגישה: מספר שנבחר אוטומטית לכל משתתף, ואפשר להחליף אותו בשם לבחירתכם, שמשתתפים אחרים רואים.`
+  - en: `Session name: a number picked automatically for each participant, which you can change to a name of your choice that other participants see.`
+- Browser storage page, the `player:<session id>` item:
+  - he: `השם שלכם בפגישה (אקראי, או השם שבחרתם) ומזהה אקראי של הדפדפן`
+  - en: `your name in a session (random, or the one you chose) and a random browser id`
+- Accessibility statement, Check marks: they also have a striped bar, so colour is not the only signal.
+  - he: `בבדיקה (Check) אותיות שגויות מסומנות לכמה שניות בגוון אדום ובפס מפוספס, אבל קוראי מסך לא מודיעים על הסימון.`
+  - en: `When you use Check, wrong letters are marked for a few seconds by a red tint and a striped bar, but screen readers are not told about the mark.`
+- Accessibility statement, other players' changes: the current square is now announced.
+  - he: `בפותר אין הכרזות לקורא מסך כששחקן אחר משנה משבצת, חוץ מהמשבצת שבה אתם נמצאים.`
+  - en: `The solver does not announce another player's changes to a screen reader, except on the square you are on.`
+- Landing screenshot caption `together` (`he.js`): it promises a colour per player, but colours repeat. Drop the `[ASSUMPTION]` comment too.
+  - he: `שחקנים נוספים, לכל אחד תג משלו`
+
 **Live checks**
 
 - Admin: list a board and see it on `/play`; take it down and see its page not-found.
@@ -27,6 +44,7 @@ Code for these is merged; the checks were not recorded as done when this list wa
 - Clue picker save timing on iOS Safari ([ADR 0023](adr/0023-save-on-leaving-the-picker.md)): after typing in a field, tapping "Choose from bank", or blank space in the picker, saves nothing.
 - Solver on iOS Safari and Android Chrome with the keyboard open, portrait and landscape: the cursor cell and clue bar stay visible.
 - Solver square announcement with a screen reader in Hebrew and English: moving and typing say the square, a single Hebrew letter is pronounced properly, and moving to another word still reads its clue.
+- Typing on Android (suspected: letters composed by the keyboard are dropped, `handleInput` in `useSolverCursor.js`): in Chrome with Gboard set to Hebrew, type and delete letters, also with a tapped suggestion, swipe typing and SwiftKey. Note any letter missing, doubled or in the wrong square.
 - Pinch to zoom on both: browser page zoom doesn't interfere; no lasting blur (Safari, Firefox).
 - The 44px and 64px zoom levels and the scroll margin feel right.
 - Solver save retry: type offline and reconnect (letters saved, warning gone); the close prompt with a letter unsaved (iOS Safari often shows none; a background-killed tab gets none); leave and return while offline.
