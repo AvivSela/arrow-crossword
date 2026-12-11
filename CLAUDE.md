@@ -23,6 +23,11 @@ Only CI runs the full E2E suite: never run it locally, not even before a PR. `pl
 
 More in `docs/guides/testing.md`; Docker and deploy in `docs/guides/deploy.md`. A push to `main` deploys.
 
+## Working style
+
+- Do small and medium changes yourself, without subagents. Chains of execute, review and fix agents are for large epics, when asked.
+- Review once, just before the PR: `/code-review low` for small diffs, `medium` for data, RLS or session writes.
+
 ## Environment
 
 Copy `.env.example` to `.env` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. Vite reads `.env`; plain Node scripts don't.
