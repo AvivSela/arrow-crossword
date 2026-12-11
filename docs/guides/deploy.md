@@ -20,12 +20,21 @@ Known trade-off **[ASSUMPTION]**: unknown URLs also return `index.html` with sta
 
 ## docker-host (in use)
 
-`.github/workflows/deploy-docker-host.yml` runs on every push to `main` (and by hand from the Actions tab) on the home server's self-hosted runner. It does not wait for CI.
+The server pulls: a systemd timer on docker-host checks `main` every 5 minutes and deploys a new commit ([ADR 0031](../adr/0031-server-pulls-deploys.md)). It does not wait for CI. GitHub runs nothing on the server.
 
 1. Reads the `VITE_` values from `/srv/apps/crossword/build.env` on the server.
 2. Builds the [Docker](#docker) image, tagged with the first 8 characters of the commit and `latest`.
 3. Runs `docker compose -f /srv/apps/crossword/compose.yaml up -d --wait` (that file lives on the server, not in this repo).
-4. After a successful deploy, removes older images, keeping the last 5 commit tags.
+4. After a successful deploy, records the commit and removes older images, keeping the last 5 commit tags. A failed deploy is retried at the next check.
+
+**Install or update:** copy the `deploy/` folder to the server, run `sudo ./install.sh` there and follow what it prints. The server runs installed copies, so a change in `deploy/` takes effect only after this.
+
+| Task | Command on docker-host |
+| --- | --- |
+| Log | `journalctl -u crossword-deploy` |
+| Deploy now | `sudo systemctl start crossword-deploy` |
+| Redeploy the same commit | `sudo rm /var/lib/crossword-deploy/deployed`, then deploy now |
+| Pause | `sudo systemctl disable --now crossword-deploy.timer` |
 
 ## Supabase keep-alive
 

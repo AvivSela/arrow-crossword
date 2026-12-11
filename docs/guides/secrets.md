@@ -11,9 +11,9 @@
 | Database password | Supabase dashboard and the owner's password manager | Yes |
 | Google OAuth client secret | Google Cloud console and Supabase (Authentication, Providers) | Yes |
 | GitHub tokens and SSH keys | Each developer machine | Yes: a push to `main` deploys |
-| Self-hosted runner registration | The runner's folder on docker-host | Yes |
+| Deploy key (read-only) | `/var/lib/crossword-deploy/.ssh/` on docker-host | Yes |
 
-`build.env` is `640`, owned by the server's admin user with group `apps`. The runner (user `runner`) reads it through that group, so keep `apps` limited to those two.
+`build.env` is `640`, owned by the server's admin user with group `apps`. The deploy service (user `runner`) reads it through that group, so keep `apps` limited to those two.
 
 ## Developer machines and AI agents
 
@@ -27,13 +27,13 @@ Rotate when a value may have leaked (committed, logged, pasted, a lost machine) 
 
 | Credential | Steps | Check |
 | --- | --- | --- |
-| Publishable key | Supabase, Settings, API Keys: create a new key. Put it in `build.env`, the GitHub secret and local `.env` files. Run the `deploy-docker-host` workflow, then delete the old key. Tabs opened before the deploy need a reload | The site loads boards; run the `Supabase keep-alive` workflow |
+| Publishable key | Supabase, Settings, API Keys: create a new key. Put it in `build.env`, the GitHub secret and local `.env` files. Redeploy on docker-host ([deploy](deploy.md#docker-host-in-use)), then delete the old key. Tabs opened before the deploy need a reload | The site loads boards; run the `Supabase keep-alive` workflow |
 | Secret or `service_role` key | Supabase, Settings, API Keys: delete the secret key and create one only if something needs it. Keep the legacy `anon` and `service_role` keys disabled | The old key is refused |
 | Database password | Supabase, Database settings: reset it | The dashboard SQL editor still works |
 | Google OAuth client secret | Google Cloud, Credentials: add a new secret, paste it into Supabase, then delete the old one | A Google sign-in succeeds |
 | GitHub token | GitHub, Settings: revoke it, then `gh auth login` on the machine | `gh auth status` |
 | SSH key | GitHub, Settings, SSH keys: delete it, then add a new one | `ssh -T git@github.com` |
-| Runner registration | GitHub, repository Settings, Actions, Runners: remove the runner and register it again | A deploy run succeeds |
+| Deploy key | Delete it in the repository's Deploy keys and on docker-host, run `install.sh` again and add the new one | `sudo systemctl start crossword-deploy` succeeds |
 
 After a leak, also check the Supabase logs and the repository's recent commits and workflow runs.
 
