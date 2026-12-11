@@ -13,7 +13,7 @@ import { useAuth } from '../../auth/useAuth'
 import { fromRow, toRow } from '../../boardDrafts'
 import { findOrCreateClue, listAllForResolution } from '../../clueBank'
 import { uploadImage } from '../../boardImages'
-import { lastUsedById, PICTURE_CLUE } from '../../clueBankRules'
+import { lastUsedById } from '../../clueBankRules'
 import { validateBoard } from '../../validateBoard'
 import { boardToSql, toBoardRow } from '../../boardSql'
 import { LoadError, Loading, NotFound } from '../Message'
@@ -55,11 +55,7 @@ function readLocal(id) {
 }
 
 // Text the row cannot hold (a clue not yet in the bank): only the local copy keeps it.
-// A picture clue's fixed text is not typed text.
-const hasPendingText = (d) =>
-  d.placements.some(
-    (p) => p.clueId == null && (p.snapshot.answer || (p.snapshot.clue && p.snapshot.clue !== PICTURE_CLUE))
-  )
+const hasPendingText = (d) => d.placements.some((p) => p.clueId == null && (p.snapshot.clue || p.snapshot.answer))
 
 // `base` is the `updated_at` of the saved row the draft was edited from.
 function writeLocal(id, draft, dirty, base) {
@@ -198,9 +194,8 @@ function Editor({ row, initialBank, onReload }) {
     if (readOnly) return null
     const local = readLocal(id)
     if (!local?.dirty) return null
-    // A copy saved before boards had a description or pictures takes the server's.
-    const { description, images } = serverDraft
-    const copy = { ...local, draft: { description, ...(images && { images }), ...local.draft } }
+    // A copy saved before boards had a description takes the server's.
+    const copy = { ...local, draft: { description: serverDraft.description, ...local.draft } }
     return sameContent(copy.draft, serverDraft) ? null : copy
   })
   const [draft, setDraft] = useState(serverDraft)

@@ -585,3 +585,18 @@
   overflow-wrap: anywhere;
   text-align: start;
 }
+
+/* A picture definition: in the clue form, and small in the picker and the clue bank. */
+.au-picture {
+  width: min(100%, 220px);
+  aspect-ratio: 1;
+  object-fit: cover;
+  border: 1px solid var(--ink);
+}
+.au-thumb {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  object-fit: cover;
+  border: 1px solid var(--ink);
+}

@@ -6,8 +6,8 @@ import { answerLetters, FINALS, fitsPattern, gridPattern, normalizeAnswer } from
 
 export const MAX_CLUE_LENGTH = 200
 export const MAX_ANSWER_LENGTH = 30
-// The text of a picture's clue (ADR 0026): the picture is the clue, and the bank needs some text with the answer.
-export const PICTURE_CLUE = 'תמונה'
+// A picture's description, which screen readers read in place of it (ADR 0028).
+export const MAX_ALT_LENGTH = 100
 
 // Control characters and bidi overrides/isolates (U+202A-202E, U+2066-2069).
 // eslint-disable-next-line no-control-regex -- rejecting control characters is the point
@@ -16,11 +16,11 @@ const ANSWER_RE = /^[א-ת]+( [א-ת]+)*$/ // words separated by single spaces
 
 // Each returns the cleaned value (trimmed; runs of spaces in an answer become one) as { value } or { error, reason }: the problem in English, and a code
 // the author pages translate (copy/author.*.js, messages).
-export function checkClue(clue = '') {
+export function checkClue(clue = '', picture = false) {
   const c = clue.trim()
-  if (!c) return { error: 'Enter a clue.', reason: 'clueEmpty' }
-  if (c.length > MAX_CLUE_LENGTH)
-    return { error: `The clue is limited to ${MAX_CLUE_LENGTH} characters.`, reason: 'clueTooLong' }
+  if (!c && !picture) return { error: 'Enter a clue.', reason: 'clueEmpty' }
+  const max = picture ? MAX_ALT_LENGTH : MAX_CLUE_LENGTH
+  if (c.length > max) return { error: `The clue is limited to ${max} characters.`, reason: 'clueTooLong' }
   if (BAD_CLUE_CHARS.test(c))
     return { error: 'The clue contains control or bidi-override characters.', reason: 'clueBadChars' }
   return { value: c }
@@ -36,14 +36,17 @@ export function checkAnswer(answer = '') {
   return { value: a }
 }
 
-// Returns { clue, answer } trimmed, or { error, reason } for the first problem.
-/** @returns {{ clue: string, answer: string, error?: undefined, reason?: undefined } | { error: string, reason: string, clue?: undefined, answer?: undefined }} */
-export function checkClueInput({ clue, answer }) {
-  const c = checkClue(clue)
+// Returns { clue, answer, image? } trimmed, or { error, reason } for the first problem. With a picture the
+// clue is only its description, and may be empty.
+/** @returns {{ clue: string, answer: string, image?: string, error?: undefined, reason?: undefined } | { error: string, reason: string, clue?: undefined, answer?: undefined, image?: undefined }}
+ * @param {{ clue: string, answer: string, image?: string }} input
+ */
+export function checkClueInput({ clue, answer, image = undefined }) {
+  const c = checkClue(clue, Boolean(image))
   if (c.error) return c
   const a = checkAnswer(answer)
   if (a.error) return a
-  return { clue: c.value, answer: a.value }
+  return { clue: c.value, answer: a.value, ...(image && { image }) }
 }
 
 // Niqqud and cantillation marks (the maqaf, U+05BE, is punctuation and is not among them).
@@ -128,7 +131,7 @@ function emptyReason(active, sized, found, listed) {
 
 // A drawn path still waiting for a clue: not linked, and nothing typed in it.
 export const isEmptySlot = ({ path, clueId, snapshot }) =>
-  path.length > 0 && clueId == null && !snapshot.clue.trim() && !snapshot.answer.trim()
+  path.length > 0 && clueId == null && !snapshot.image && !snapshot.clue.trim() && !snapshot.answer.trim()
 
 // For each empty slot, by placement index: how many entries the picker lists for it.
 export function slotCounts(bank, placements) {
@@ -149,4 +152,4 @@ export function nextActive(ids, activeId, key) {
   return ids[next] ?? null
 }
 
-export const pairKey = ({ clue, answer }) => `${clue}\u0000${answer}`
+export const pairKey = ({ clue, answer, image = '' }) => `${clue}\u0000${answer}\u0000${image ?? ''}`

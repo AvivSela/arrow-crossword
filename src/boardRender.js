@@ -47,11 +47,6 @@ export const MAX_SIZE = 21
 const IMAGE_SIZE = 2
 export const MAX_IMAGES = 6
 
-// The picture covering (r, c), if any.
-/** @type {(images: import("./types.js").BoardImage[] | undefined, r: number, c: number) => import("./types.js").BoardImage | undefined} */
-export const pictureAt = (images, r, c) =>
-  images?.find((image) => imageCells(image).some((q) => q.r === r && q.c === c))
-
 // The cells under a picture whose top-left cell is (r, c).
 /** @param {import('./types.js').Pos} pos @returns {import('./types.js').Pos[]} */
 export function imageCells({ r, c }) {
@@ -60,6 +55,24 @@ export function imageCells({ r, c }) {
     c: c + (i % IMAGE_SIZE),
   }))
 }
+
+/**
+ * The picture definitions of these placements, as they lie on the board.
+ * @param {import('./types.js').Placement[]} placements
+ * @returns {import('./types.js').BoardImage[]}
+ */
+export function pictures(placements) {
+  return placements.flatMap((placement) => {
+    if (!placement.pictureAt) return []
+    const { image, clue } = placement.snapshot
+    return [{ ...placement.pictureAt, src: image ?? '', ...(clue && { alt: clue }), placement }]
+  })
+}
+
+// The picture covering (r, c), if any.
+/** @type {(placements: import('./types.js').Placement[], r: number, c: number) => import('./types.js').BoardImage | undefined} */
+export const pictureAt = (placements, r, c) =>
+  pictures(placements).find((image) => imageCells(image).some((q) => q.r === r && q.c === c))
 
 // direction() is pure path geometry (independent of how the board is drawn).
 // The board itself renders RTL (CSS `direction: rtl` mirrors the grid), so
@@ -78,7 +91,7 @@ export function displayArrow(dir, rtl) {
 // One pass over all placements, building lookup maps keyed by "r,c" so
 // getCellInfo doesn't rescan every placement for every cell.
 /**
- * @param {{ placements: import('./types.js').Placement[], images?: import('./types.js').BoardImage[] }} board
+ * @param {{ placements: import('./types.js').Placement[] }} board
  * @returns {import('./types.js').Analysis}
  */
 export function analyzeBoard(board) {
@@ -108,7 +121,7 @@ export function analyzeBoard(board) {
 
   /** @type {Map<string, import('./types.js').BoardImage>} */
   const images = new Map() // key -> the picture covering the cell
-  for (const image of board.images ?? []) {
+  for (const image of pictures(board.placements)) {
     for (const cell of imageCells(image)) {
       const key = cellKey(cell.r, cell.c)
       if (images.has(key)) throw new Error(`analyzeBoard(): two images cover cell ${key}`)

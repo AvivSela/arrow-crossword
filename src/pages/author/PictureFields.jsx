@@ -1,0 +1,62 @@
+// A picture definition in the clue form: the picture, its place on the board and its description.
+
+import { imageUrl } from '../../boardImages'
+import { MAX_ALT_LENGTH } from '../../clueBankRules'
+import { useAuthorCopy } from './authorCopy'
+import { BTN_GHOST } from './ui'
+
+const oneLine = (text) => text.replace(/[\r\n\t]/g, ' ')
+
+// Directions as seen on screen: logical column 0 is on the right.
+const MOVES = [
+  ['moveUp', -1, 0],
+  ['moveDown', 1, 0],
+  ['moveRight', 0, -1],
+  ['moveLeft', 0, 1],
+]
+
+export default function PictureFields({ placement, uploading, canMove, onMove, onReplace, onDescribe, onEnter }) {
+  const a = useAuthorCopy().editor
+  const { pictureAt, snapshot } = placement
+  return (
+    <>
+      {snapshot.image && <img className="au-picture" src={imageUrl(snapshot.image)} alt={snapshot.clue || a.picture} />}
+      <div className="au-bar">
+        {onReplace && (
+          <button type="button" onClick={onReplace} disabled={uploading} className={BTN_GHOST}>
+            {a.replacePicture}
+          </button>
+        )}
+      </div>
+      <div className="au-bar" role="group" aria-label={a.movePicture}>
+        {MOVES.map(([key, dr, dc]) => {
+          const to = { r: pictureAt.r + dr, c: pictureAt.c + dc }
+          return (
+            <button
+              type="button"
+              key={key}
+              aria-disabled={!canMove(to)}
+              onClick={() => onMove(to)}
+              className={BTN_GHOST}
+            >
+              {a[key]}
+            </button>
+          )
+        })}
+      </div>
+      <label className="au-field">
+        {a.pictureAlt}
+        <input
+          value={snapshot.clue}
+          dir="rtl"
+          lang="he"
+          maxLength={MAX_ALT_LENGTH}
+          onChange={(e) => onDescribe(oneLine(e.target.value))}
+          onKeyDown={(e) => e.key === 'Enter' && onEnter()}
+          className="au-input"
+        />
+      </label>
+      <p className="au-hint">{a.pictureAltHint}</p>
+    </>
+  )
+}

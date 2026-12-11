@@ -1,6 +1,6 @@
 # 0025: Picture clues are board geometry
 
-Several answers per picture, each with a typed question, is superseded by [0026](0026-one-answer-per-picture.md); the rest stands.
+Superseded by [0028](0028-picture-definitions.md); the add-only files stand.
 
 ## Context
 

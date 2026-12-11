@@ -132,10 +132,12 @@ begin
           new_pl := new_pl || jsonb_build_array(jsonb_build_object('clueCellPos', e -> 'clueCellPos', 'path', e -> 'path'));
         else
           insert into clue_bank (owner_id, clue, answer) values (b.owner_id, c, a)
-            on conflict (owner_id, clue, answer) do nothing;
+            on conflict do nothing;
           get diagnostics rc = row_count;
           n_new := n_new + rc;
-          select cb.id into cid from clue_bank cb where cb.owner_id = b.owner_id and cb.clue = c and cb.answer = a;
+          -- not a picture entry with that description (0021, absent on a first run)
+          select cb.id into cid from clue_bank cb
+           where cb.owner_id = b.owner_id and cb.clue = c and cb.answer = a and (to_jsonb(cb) ->> 'image') is null;
           new_pl := new_pl || jsonb_build_array(
             jsonb_build_object('clueCellPos', e -> 'clueCellPos', 'path', e -> 'path', 'clueId', cid));
         end if;

@@ -128,52 +128,60 @@ describe('description', () => {
 })
 
 describe('pictures', () => {
-  // 3 x 4: the picture covers (0,0)-(1,1); one answer leaves it from (0,1), one from (1,0) downwards.
-  const answers = [
+  // 3 x 4: the picture covers (0,0)-(1,1); its answer leaves it from (0,1).
+  const answer = (over = {}) =>
     placement({
       clueCellPos: { r: 0, c: 1 },
+      pictureAt: { r: 0, c: 0 },
       path: [
         { r: 0, c: 2 },
         { r: 0, c: 3 },
       ],
-      snapshot: { clue: 'מי', answer: 'אב' },
-    }),
+      snapshot: { clue: '', answer: 'אב', image: 'user-1/pic.webp' },
+      ...over,
+    })
+  const snapshot = (over) => ({ snapshot: { clue: '', answer: 'אב', image: 'user-1/pic.webp', ...over } })
+  const other = (over = {}) =>
     placement({
       id: 'p2',
-      clueCellPos: { r: 1, c: 0 },
+      clueCellPos: { r: 2, c: 0 },
       path: [
-        { r: 2, c: 0 },
         { r: 2, c: 1 },
+        { r: 2, c: 2 },
       ],
       snapshot: { clue: 'איפה', answer: 'גן' },
-    }),
-  ]
-  const image = (over = {}) => ({ r: 0, c: 0, src: 'user-1/pic.webp', ...over })
-  const withImages = (images, over = {}) => board({ rows: 3, placements: answers, images, ...over })
+      ...over,
+    })
+  const withPlacements = (...placements) => board({ rows: 3, placements })
 
-  it('a picture with one answer has no errors or warnings', () =>
-    expect(validateBoard(withImages([image()], { placements: [answers[0]] }))).toEqual({ errors: [], warnings: [] }))
-  fires('two answers', () => withImages([image()]), 'image-answers')
-  fires('no answer', () => withImages([image()], { placements: [] }), 'image-unused')
-  it('a pathless answer counts', () => {
-    const pending = { ...answers[0], path: [] }
-    const rules = validateBoard(withImages([image()], { placements: [pending] })).errors.map((e) => e.rule)
-    expect(rules).not.toContain('image-unused')
+  it('a picture clue has no errors or warnings, with or without a description', () => {
+    expect(validateBoard(withPlacements(answer()))).toEqual({ errors: [], warnings: [] })
+    expect(validateBoard(withPlacements(answer(snapshot({ clue: 'נוף' }))))).toEqual({ errors: [], warnings: [] })
   })
 
-  fires('outside the grid', () => withImages([image({ r: 2 })]), 'image-bounds')
-  fires('malformed position', () => withImages([image({ r: undefined })]), 'image-bounds')
-  fires('overlapping pictures', () => withImages([image(), image({ r: 1 })]), 'image-overlap')
-  fires('covering an answer path', () => withImages([image({ c: 2 })]), 'image-path')
-  fires('a URL as src', () => withImages([image({ src: 'https://example.com/a.webp' })]), 'image-src')
-  fires('a parent folder in src', () => withImages([image({ src: '../a.webp' })]), 'image-src')
-  fires('a long alt', () => withImages([image({ alt: 'א'.repeat(101) })]), 'image-alt')
-  fires('not an array', () => withImages({}), 'structure')
-  fires('seven pictures', () => withImages(Array(7).fill(image())), 'structure')
+  fires('outside the grid', () => withPlacements(answer({ pictureAt: { r: 2, c: 0 } })), 'image-bounds')
+  fires('no position', () => withPlacements(answer({ pictureAt: undefined })), 'image-bounds')
+  fires('no file', () => withPlacements(answer(snapshot({ image: undefined }))), 'image-src')
+  fires('a URL as the file', () => withPlacements(answer(snapshot({ image: 'https://a.test/a.webp' }))), 'image-src')
+  fires('a parent folder in the file', () => withPlacements(answer(snapshot({ image: '../a.webp' }))), 'image-src')
+  fires('a long description', () => withPlacements(answer(snapshot({ clue: 'א'.repeat(101) }))), 'image-alt')
+  fires('a clue cell off the picture', () => withPlacements(answer({ pictureAt: { r: 1, c: 0 } })), 'image-clue-cell')
+  fires('covering an answer path', () => withPlacements(answer({ pictureAt: { r: 0, c: 1 } })), 'image-path')
+  fires(
+    'another clue under it',
+    () => withPlacements(answer(), other({ clueCellPos: { r: 1, c: 1 }, path: [{ r: 2, c: 1 }] })),
+    'image-clue'
+  )
+  fires(
+    'overlapping pictures',
+    () => withPlacements(answer(), answer({ id: 'p2', pictureAt: { r: 1, c: 0 }, clueCellPos: { r: 1, c: 1 } })),
+    'image-overlap'
+  )
+  fires('seven pictures', () => withPlacements(...Array(7).fill(answer())), 'structure')
   fires(
     'over a block cell',
     () => {
-      const b = withImages([image()])
+      const b = withPlacements(answer())
       b.cells[1][1] = { role: 'block' }
       return b
     },

@@ -30,6 +30,7 @@ Format: Status, Context, Decision, Consequences. Keep each under a page. File na
 | [0022](0022-picker-slots-undo-sheet.md) | Empty slots show candidate counts, a pick can be undone, phones get a bottom sheet | accepted |
 | [0023](0023-save-on-leaving-the-picker.md) | A typed clue is saved when focus leaves the fields and the picker | accepted |
 | [0024](0024-component-tests-for-screen-states.md) | Screen states are tested as components, starting with `/admin` | accepted |
-| [0025](0025-picture-clues.md) | Picture clues are board geometry; their files are add-only | accepted, parts superseded by 0026 |
-| [0026](0026-one-answer-per-picture.md) | The picture is the clue, with one answer | accepted |
+| [0025](0025-picture-clues.md) | Picture clues are board geometry; their files are add-only | superseded by 0028, except its add-only files |
+| [0026](0026-one-answer-per-picture.md) | The picture is the clue, with one answer | superseded by 0028 |
 | [0027](0027-least-privilege-ci.md) | CI runs pinned code with the least access it needs | accepted |
+| [0028](0028-picture-definitions.md) | A clue's definition is text or a picture | accepted |

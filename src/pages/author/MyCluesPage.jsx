@@ -2,8 +2,16 @@
 // or archive it. The answer is read-only after creation (a different answer is a new clue).
 
 import { useEffect, useMemo, useState } from 'react'
+import { imageUrl } from '../../boardImages'
 import { archiveClue, findOrCreateClue, listClues, updateClueText } from '../../clueBank'
-import { checkAnswer, checkClue, filterClues, MAX_ANSWER_LENGTH, MAX_CLUE_LENGTH } from '../../clueBankRules'
+import {
+  checkAnswer,
+  checkClue,
+  filterClues,
+  MAX_ALT_LENGTH,
+  MAX_ANSWER_LENGTH,
+  MAX_CLUE_LENGTH,
+} from '../../clueBankRules'
 import { useAuthorCopy } from './authorCopy'
 import { toMessage } from './messages'
 import Msg from './Msg'
@@ -92,7 +100,7 @@ function ClueRow({ row, onChanged, onArchived }) {
     }
     setBusy(true)
     setError(null)
-    const { data, error: err } = await updateClueText(row.id, text)
+    const { data, error: err } = await updateClueText(row.id, text, Boolean(row.image))
     setBusy(false)
     if (err) {
       setError(toMessage(err))
@@ -168,12 +176,14 @@ function ClueRow({ row, onChanged, onArchived }) {
 
   return (
     <li className="lp-card lp-row">
+      {row.image && <img className="au-thumb" src={imageUrl(row.image)} alt={row.clue || a.form.pictureOption} />}
       {editing ? (
         <input
           value={text}
           disabled={busy}
           dir="auto"
           aria-label={a.clues.editLabel}
+          maxLength={row.image ? MAX_ALT_LENGTH : undefined}
           // eslint-disable-next-line jsx-a11y/no-autofocus -- inline edit input opens on a user click; focus is the expected result
           autoFocus
           onChange={(e) => setText(e.target.value)}

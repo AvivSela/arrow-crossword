@@ -1,4 +1,5 @@
-// The form for the selected placement: clue/answer text, bank status and picker, and path actions.
+// The form for the selected placement: its definition (text or picture) and answer, bank status and picker,
+// and path actions.
 // The editor owns the draft, the selection and the bank-commit state; only the picker's combobox state
 // lives here (the editor keys this form by selection, which resets it). On phones the picker moves into a
 // sheet and the two fields are plain inputs.
@@ -11,6 +12,7 @@ import BankPicker from './BankPicker'
 import { useBankCombobox } from './useBankCombobox'
 import Msg from './Msg'
 import PickerSheet from './PickerSheet'
+import PictureFields from './PictureFields'
 import { BTN_GHOST } from './ui'
 
 const EMPTY_BANK = []
@@ -19,8 +21,11 @@ export default function ClueForm({
   selected,
   index,
   sharedCell,
-  onPicture,
-  extra,
+  uploading,
+  onChoosePicture,
+  onRemovePicture,
+  canMovePicture,
+  onMovePicture,
   readOnly,
   inputRef,
   bank,
@@ -43,6 +48,7 @@ export default function ClueForm({
   onSheetClose,
 }) {
   const { form: a, clues } = useAuthorCopy()
+  const onPicture = Boolean(selected.pictureAt)
   const letterCount = answerLetters(selected.snapshot.answer).length
   // A link whose bank entry was not read has no text to show, so it is not reported as "from bank".
   const linked = selected.clueId != null && selected.snapshot.answer !== ''
@@ -72,7 +78,7 @@ export default function ClueForm({
   useEffect(() => {
     if (holdsFocus.current && !area.current.contains(document.activeElement)) leaveArea()
   })
-  const picking = Boolean(bank && onCommitClue && !readOnly && !onPicture)
+  const picking = Boolean(bank && onCommitClue && !readOnly)
   const suggesting = picking && !phone
   const textField = (field) => (
     <label className="au-field">
@@ -98,6 +104,18 @@ export default function ClueForm({
   )
   const action = (label, onClick) => (
     <button type="button" onClick={onClick} className={BTN_GHOST}>
+      {label}
+    </button>
+  )
+  // One of the two kinds of definition; pressing the other one changes it.
+  const kind = (label, pressed, onClick) => (
+    <button
+      type="button"
+      aria-pressed={pressed}
+      disabled={!pressed && !onClick}
+      onClick={pressed ? undefined : onClick}
+      className={cx(BTN_GHOST, 'au-toggle')}
+    >
       {label}
     </button>
   )
@@ -151,8 +169,25 @@ export default function ClueForm({
         onFocus={() => (holdsFocus.current = true)}
         onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && leaveArea()}
       >
-        {onPicture && <p className="au-hint">{a.pictureClue}</p>}
-        {!onPicture && textField('clue')}
+        {(onChoosePicture || onPicture) && (
+          <div className="au-bar" role="group" aria-label={a.definition}>
+            {kind(a.kindText, !onPicture, onRemovePicture)}
+            {kind(a.kindPicture, onPicture, onChoosePicture)}
+          </div>
+        )}
+        {onPicture ? (
+          <PictureFields
+            placement={selected}
+            uploading={uploading}
+            canMove={canMovePicture}
+            onMove={onMovePicture}
+            onReplace={onChoosePicture}
+            onDescribe={(text) => onEdit('clue', text)}
+            onEnter={onCommit}
+          />
+        ) : (
+          textField('clue')
+        )}
         {textField('answer')}
         <span className={cx('au-state', letterCount === selected.path.length ? 'au-state--ok' : 'au-state--bad')}>
           {a.letters(letterCount, selected.path.length)}
@@ -173,7 +208,7 @@ export default function ClueForm({
       </div>
       <div className="au-bar">
         {action(a.clearPath, onClearPath)}
-        {(!onPicture || extra) && action(a.deleteClue, onDelete)}
+        {action(a.deleteClue, onDelete)}
         {!onPicture && sharedCell.length < MAX_CLUES_PER_CELL && action(a.addSecond, onAddSecond)}
         {action(a.done, onDone)}
       </div>

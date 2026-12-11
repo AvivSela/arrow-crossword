@@ -42,11 +42,15 @@ function normalizeDraft(d) {
     rows: d.rows,
     cols: d.cols,
     cells: d.cells,
-    ...(Array.isArray(d.images) && { images: d.images }),
     placements: d.placements.map((p) => ({
       clueCellPos: p.clueCellPos,
       path: Array.isArray(p.path) ? p.path : [],
-      snapshot: { clue: String(p.snapshot?.clue ?? ''), answer: String(p.snapshot?.answer ?? '') },
+      ...(p.pictureAt && { pictureAt: p.pictureAt }),
+      snapshot: {
+        clue: String(p.snapshot?.clue ?? ''),
+        answer: String(p.snapshot?.answer ?? ''),
+        ...(typeof p.snapshot?.image === 'string' && { image: p.snapshot.image }),
+      },
     })),
   }
 }

@@ -192,43 +192,29 @@ describe('missing optional columns', () => {
   })
 })
 
-describe('pictures', () => {
-  const images = [{ r: 0, c: 0, src: 'u/a.webp' }]
-  const row = { id: 'b', title: 't', rows: 2, cols: 2, cells: [], placements: [], images }
+describe('picture definitions', () => {
+  const image = 'u/a.webp'
+  const placed = { clueCellPos: { r: 1, c: 1 }, path: [], pictureAt: { r: 0, c: 0 } }
+  const row = (p) => ({ ...draft, placements: [p] })
 
-  it('survive loading, saving and copying', () => {
-    assert.deepEqual(toRow(fromRow(row)).images, images)
-    assert.deepEqual(forkRow(row, new Map()).images, images)
+  it('reads the file from the bank and writes only the place back', () => {
+    const stored = { ...placed, clueId: 'c1' }
+    const read = fromRow(row(stored), new Map([['c1', { clue: '', answer: 'אב', image }]]))
+    assert.deepEqual(read.placements[0], { ...stored, snapshot: { clue: '', answer: 'אב', image } })
+    assert.deepEqual(toRow(read).placements[0], stored)
   })
 
-  it('are not written back to a row without the column', () => {
-    const { images: _, ...old } = row
-    assert.equal('images' in toRow(fromRow(old)), false)
-    assert.equal('images' in forkRow(old, new Map()), false)
-  })
-})
-
-describe('fromRow: pictures', () => {
-  it('gives a pending picture clue its fixed text', () => {
-    const row = {
-      ...draft,
-      images: [{ r: 0, c: 0, src: 'u/a.webp' }],
-      placements: [{ clueCellPos: { r: 1, c: 1 }, path: [] }],
-    }
-    assert.deepEqual(fromRow(row).placements[0].snapshot, { clue: 'תמונה', answer: '' })
+  it('keeps the file of a clue that is not in the bank yet', () => {
+    const pending = { ...placed, image }
+    const read = fromRow(row(pending))
+    assert.deepEqual(read.placements[0].snapshot, { clue: '', answer: '', image })
+    assert.deepEqual(toRow(read).placements[0], pending)
   })
 
-  it('unlinks a picture clue whose bank text was changed', () => {
-    const row = {
-      ...draft,
-      images: [{ r: 0, c: 0, src: 'u/a.webp' }],
-      placements: [{ clueCellPos: { r: 0, c: 0 }, path: [], clueId: 'c1' }],
-    }
-    const bank = new Map([['c1', { clue: 'מי', answer: 'אב' }]])
-    assert.deepEqual(fromRow(row, bank).placements[0], {
-      clueCellPos: { r: 0, c: 0 },
-      path: [],
-      snapshot: { clue: 'תמונה', answer: 'אב' },
-    })
+  it('copies a published picture clue with its place', () => {
+    const snapshot = { clue: '', answer: 'אב', image }
+    const published = row({ ...placed, id: 'p1', snapshot })
+    const copy = forkRow(published, new Map([[pairKey(snapshot), 'mine']]))
+    assert.deepEqual(copy.placements[0], { ...placed, clueId: 'mine' })
   })
 })

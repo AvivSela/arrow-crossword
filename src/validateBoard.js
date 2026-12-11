@@ -19,13 +19,13 @@ import {
   MAX_IMAGES,
   MAX_SIZE,
 } from './boardRender.js'
+import { MAX_ALT_LENGTH } from './clueBankRules.js'
 
 export const MAX_TITLE_LENGTH = 80
 export const MAX_DESCRIPTION_LENGTH = 300
 const MAX_PLACEMENTS = 150
 const MAX_CLUE_LENGTH = 200
 const MAX_ANSWER_LENGTH = 30
-export const MAX_ALT_LENGTH = 100
 // A storage object name: no scheme, no leading slash, no "..".
 const IMAGE_SRC_RE = /^[\w-]+(\/[\w-]+)*\.(webp|jpg|png)$/
 
@@ -173,12 +173,7 @@ export function validateBoard(board, { requireClueId = false } = {}) {
       return
     }
 
-    const clue = p.snapshot.clue
-    if (typeof clue !== 'string' || clue.trim().length < 1 || clue.trim().length > MAX_CLUE_LENGTH) {
-      err('clue-text', id, `snapshot.clue must be a string of 1-${MAX_CLUE_LENGTH} characters`)
-    } else if (BAD_CLUE_CHARS.test(clue)) {
-      err('clue-text', id, 'snapshot.clue contains control or bidi-override characters')
-    }
+    checkDefinition(p, (rule, message) => err(rule, id, message))
     const letters = answerLetters(answer)
     if (!ANSWER_RE.test(answer) || letters.length > MAX_ANSWER_LENGTH) {
       err(
@@ -201,7 +196,7 @@ export function validateBoard(board, { requireClueId = false } = {}) {
     }
   })
 
-  checkImages(board.images, { inBounds, cells, placements, pathCellKeys, err })
+  checkPictures(placements, { inBounds, cells, pathCellKeys, err })
 
   // A clue cell that is also an answer cell: the renderer shows the clue and
   // the answer tile is lost.
@@ -214,51 +209,61 @@ export function validateBoard(board, { requireClueId = false } = {}) {
   return { errors, warnings }
 }
 
-// Pictures sit on open cells, apart from each other and from every answer. Their cells may hold clue cells.
+// The definition: a clue text, or a picture with an optional description.
+/** @param {any} p @param {(rule: string, message: string) => void} err */
+function checkDefinition(p, err) {
+  const { clue, image } = p.snapshot
+  const picture = isPicture(p)
+  if (picture && (typeof image !== 'string' || !IMAGE_SRC_RE.test(image))) {
+    err('image-src', 'snapshot.image must be a file name in the board-images bucket')
+  }
+  const text = typeof clue === 'string' ? clue.trim() : null
+  if (picture && (text === null || text.length > MAX_ALT_LENGTH || BAD_CLUE_CHARS.test(text))) {
+    err('image-alt', `a picture's description must be a plain string of at most ${MAX_ALT_LENGTH} characters`)
+  } else if (!picture && (!text || text.length > MAX_CLUE_LENGTH)) {
+    err('clue-text', `snapshot.clue must be a string of 1-${MAX_CLUE_LENGTH} characters`)
+  } else if (!picture && BAD_CLUE_CHARS.test(clue)) {
+    err('clue-text', 'snapshot.clue contains control or bidi-override characters')
+  }
+}
+
+/** @param {any} p */
+const isPicture = (p) => p?.pictureAt != null || p?.snapshot?.image != null
+
+// A picture sits on open cells, apart from other pictures, answers and clues. Its own clue cell is under it.
 /**
- * @param {unknown} images
+ * @param {any[]} placements
  * @param {{
  *   inBounds: (p: any) => boolean,
  *   cells: any[][],
- *   placements: any[],
  *   pathCellKeys: Set<string>,
  *   err: (rule: string, placementId: string | undefined, message: string) => void,
  * }} board
  */
-function checkImages(images, { inBounds, cells, placements, pathCellKeys, err }) {
-  if (images == null) return
-  if (!Array.isArray(images)) {
-    err('structure', undefined, 'images must be an array')
-    return
-  }
-  if (images.length > MAX_IMAGES) {
-    err('structure', undefined, `${images.length} images, the maximum is ${MAX_IMAGES}`)
+function checkPictures(placements, { inBounds, cells, pathCellKeys, err }) {
+  const withPicture = placements.filter(isPicture)
+  if (withPicture.length > MAX_IMAGES) {
+    err('structure', undefined, `${withPicture.length} pictures, the maximum is ${MAX_IMAGES}`)
   }
   const covered = new Set()
-  images.forEach((image, i) => {
-    const name = `image ${i + 1}`
-    if (typeof image?.src !== 'string' || !IMAGE_SRC_RE.test(image.src)) {
-      err('image-src', undefined, `${name}: src must be a file name in the board-images bucket`)
-    }
-    const alt = image?.alt
-    if (alt != null && (typeof alt !== 'string' || alt.length > MAX_ALT_LENGTH || BAD_CLUE_CHARS.test(alt))) {
-      err('image-alt', undefined, `${name}: alt must be a plain string of at most ${MAX_ALT_LENGTH} characters`)
-    }
-    const area = isCoord(image) ? imageCells(image) : []
+  for (const p of withPicture) {
+    const id = p.id ?? `#${placements.indexOf(p)}`
+    const area = isCoord(p.pictureAt) ? imageCells(p.pictureAt) : []
     if (area.length === 0 || !area.every(inBounds)) {
-      err('image-bounds', undefined, `${name} does not fit inside the grid`)
-      return
+      err('image-bounds', id, 'the picture does not fit inside the grid')
+      continue
     }
     const keys = area.map(({ r, c }) => cellKey(r, c))
-    if (area.some(({ r, c }) => cells[r][c]?.role === 'block')) {
-      err('image-block', undefined, `${name} covers a block cell`)
+    /** @param {any} q */
+    const under = (q) => keys.includes(cellKey(q?.clueCellPos?.r, q?.clueCellPos?.c))
+    if (area.some(({ r, c }) => cells[r][c]?.role === 'block'))
+      err('image-block', id, 'the picture covers a block cell')
+    if (keys.some((key) => covered.has(key))) err('image-overlap', id, 'the picture overlaps another one')
+    if (keys.some((key) => pathCellKeys.has(key))) err('image-path', id, 'the picture covers an answer path')
+    if (!under(p)) err('image-clue-cell', id, 'clueCellPos is not under the picture')
+    if (placements.some((q) => q !== p && under(q))) {
+      err('image-clue', id, 'another clue starts from under the picture')
     }
-    if (keys.some((key) => covered.has(key))) err('image-overlap', undefined, `${name} overlaps another image`)
-    if (keys.some((key) => pathCellKeys.has(key))) err('image-path', undefined, `${name} covers an answer path`)
     keys.forEach((key) => covered.add(key))
-    // Counted from the placements, so that one still without a path counts too.
-    const answers = placements.filter((p) => keys.includes(cellKey(p?.clueCellPos?.r, p?.clueCellPos?.c))).length
-    if (answers > 1) err('image-answers', undefined, `${name} has ${answers} answers, the maximum is 1`)
-    if (answers === 0) err('image-unused', undefined, `${name} has no answer`)
-  })
+  }
 }

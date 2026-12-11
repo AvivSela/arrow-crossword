@@ -39,8 +39,8 @@ export function PictureCell({
           aria-current={selected ? 'true' : undefined}
           className={cx('sv-picture__clue', selected && 'sv-picture__clue--active')}
         >
-          <span className="lp-sr" lang="he">
-            {clue.placement.snapshot.clue}
+          <span className="lp-sr" lang={clue.placement.snapshot.clue ? 'he' : fallbackLang}>
+            {clue.placement.snapshot.clue || fallbackAlt}
           </span>
         </button>
       )}

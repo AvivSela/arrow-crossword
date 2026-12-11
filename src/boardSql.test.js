@@ -109,14 +109,14 @@ describe('toBoardRow clueId', () => {
 })
 
 describe('pictures in the SQL export', () => {
-  const images = [{ r: 0, c: 0, src: 'u/a.webp' }]
-
-  it('writes the column only for a draft that has it', () => {
-    expect(boardToSql(draft)).not.toContain('images')
-    const sql = boardToSql({ ...draft, images })
-    expect(sql).toContain('cells, placements, images)')
-    expect(sql).toContain('"src": "u/a.webp"')
-    expect(sql).toContain('images = excluded.images;')
-    expect(boardToSql({ ...draft, images: [] })).toContain("'[]'::jsonb")
+  it('keeps where a picture lies and its file', () => {
+    const picture = {
+      clueCellPos: { r: 0, c: 0 },
+      pictureAt: { r: 0, c: 0 },
+      path: [],
+      snapshot: { clue: '', answer: 'אב', image: 'u/a.webp' },
+    }
+    const row = toBoardRow({ ...draft, placements: [picture] })
+    expect(row.placements[0]).toMatchObject({ pictureAt: { r: 0, c: 0 }, snapshot: { image: 'u/a.webp' } })
   })
 })

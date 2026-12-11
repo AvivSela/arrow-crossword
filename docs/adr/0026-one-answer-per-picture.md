@@ -1,5 +1,7 @@
 # 0026: The picture is the clue
 
+Superseded by [0028](0028-picture-definitions.md).
+
 ## Context
 
 [0025](0025-picture-clues.md) let one picture start several answers, each with a typed question. The picture was a background, not a clue, and could not be moved.

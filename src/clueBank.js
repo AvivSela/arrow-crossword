@@ -34,15 +34,15 @@ export async function listAllForResolution() {
   return readAll(() => supabase.from('clue_bank').select('*'))
 }
 
-// Find-or-create for a list of { clue, answer } pairs; un-archives a reused entry.
+// Find-or-create for a list of { clue, answer, image? } entries; un-archives a reused entry.
 // Returns { data: rows in input order } or { error }. A plain upsert is not used: PostgREST
 // lists every payload column in DO UPDATE SET, and `answer` has no column UPDATE grant (0005).
 /**
- * @param {{ clue: string, answer: string }[]} pairs
+ * @param {{ clue: string, answer: string, image?: string }[]} pairs
  * @returns {Promise<{ data?: any[], error?: { message: string, code?: string, reason?: string } }>}
  */
 export async function findOrCreateClues(pairs) {
-  /** @type {{ clue: string, answer: string }[]} */
+  /** @type {{ clue: string, answer: string, image?: string }[]} */
   const checked = []
   for (const p of pairs) {
     const ok = checkClueInput(p)
@@ -83,15 +83,15 @@ export async function findOrCreateClues(pairs) {
   return first.error?.code === UNIQUE_VIOLATION ? attempt() : first
 }
 
-/** @param {{ clue: string, answer: string }} pair */
+/** @param {{ clue: string, answer: string, image?: string }} pair */
 export async function findOrCreateClue(pair) {
   const { data, error } = await findOrCreateClues([pair])
   return error ? { error } : { data: data?.[0] }
 }
 
-/** @param {string} id @param {string} clue */
-export async function updateClueText(id, clue) {
-  const ok = checkClue(clue)
+/** @param {string} id @param {string} clue @param {boolean} [picture] the text is a picture's description */
+export async function updateClueText(id, clue, picture = false) {
+  const ok = checkClue(clue, picture)
   if (ok.error) return { error: { message: ok.error, reason: ok.reason } }
   return supabase.from('clue_bank').update({ clue: ok.value }).eq('id', id).select('*').single()
 }

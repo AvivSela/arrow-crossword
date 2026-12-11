@@ -15,7 +15,7 @@ An author builds arrow-crossword boards and a solver plays a published one. Clue
 | Term | Meaning |
 | --- | --- |
 | Cell | One grid square, identified by `{r, c}`. Carries no clue text or letter of its own — only a role and cosmetics. |
-| Clue Bank entry | A reusable `{id, clue, answer}` triple, board-agnostic. |
+| Clue Bank entry | A reusable answer with its definition (a text or a picture), board-agnostic. |
 | Placement | One instance of a bank entry appearing on one board: a `clueId` plus the `path` of cells its answer occupies on that board. |
 | Path | An ordered list of `{r, c}` coordinates — the cells a placement's answer runs through, in order. |
 | Clue cell | The cell where a placement's clue text and direction arrow are displayed. Not itself part of the path. |
@@ -23,7 +23,7 @@ An author builds arrow-crossword boards and a solver plays a published one. Clue
 | Draft | Board status in which placements resolve their clue text/answer live from the author's Clue Bank. |
 | Published | Board status in which placements read from a frozen `snapshot` instead of the live bank. |
 | Removed | Board status after a moderator take-down: hidden from everyone but its owner. |
-| Snapshot | A copy of `{clue, answer, length}` written into a placement at publish time, decoupling the board from later bank edits. |
+| Snapshot | A copy of `{clue, answer, length, image?}` written into a placement at publish time, decoupling the board from later bank edits. |
 
 ## Data model: Clue Bank
 
@@ -33,7 +33,8 @@ Table `clue_bank`, private to its owner ([ADR 0003](adr/0003-immutable-clue-answ
 | --- | --- | --- |
 | `id` | string | Stable and server-generated. |
 | `owner_id` | uuid | Only the owner can read or write the row. |
-| `clue` | string | 1-200 trimmed characters, no control or bidi-override characters. Editable; drafts follow the change. |
+| `clue` | string | The definition: 1-200 trimmed characters, no control or bidi-override characters. Editable; drafts follow the change. With `image`, an optional description of at most 100, read by screen readers. |
+| `image` | string | A picture definition: a file name in the `board-images` bucket ([ADR 0028](adr/0028-picture-definitions.md)). **Immutable.** |
 | `answer` | string | 1-30 Hebrew letters, single spaces allowed between words. **Immutable.** |
 | `length` | number | Letters only (spaces excluded), derived by the database. |
 | `tags` | string\[\] | Column exists; the app does not use it. |
@@ -59,7 +60,6 @@ A board holds pure geometry and cosmetics — no clue text, no letters.
     [ {"role": "block"}, {"role": "open"}, {"role": "open"}, {"role": "open"}, {"role": "open"} ]
   ],
   "placements": [ "...see next section..." ],
-  "images": [ { "r": 0, "c": 0, "src": "<uid>/<uuid>.webp", "alt": "..." } ],
   "created_at": "2026-09-10T09:00:00Z",
   "updated_at": "2026-09-20T14:30:00Z"
 }
@@ -75,7 +75,6 @@ A board holds pure geometry and cosmetics — no clue text, no letters.
 | `rows` / `cols` | number | Grid dimensions. Resizing rebuilds the `cells` array, preserving existing cells that still fit and defaulting new ones to `open`. |
 | `cells` | 2D array | Only two roles at this layer: `"block"` (unused, rendered solid) or `"open"` (available for a placement's path or clue position). No `"clue"` role here — whether an open cell is currently a clue-display cell is *derived* from the placements that reference it (see Derived rendering). |
 | `placements` | array | See the Placement schema. |
-| `images` | array | Picture clues, each covering 2×2 cells from its top-left `(r, c)`; `src` is a file name in the `board-images` bucket, `alt` optional (at most 100 characters). The picture is the clue: it has one placement whose `clueCellPos` is under it ([ADR 0026](adr/0026-one-answer-per-picture.md)). |
 
 Keeping `cells` this thin is deliberate: a cell's meaning (block, clue display, or part of an answer path) is fully determined by placements, so the board and the placements can never disagree about what a cell *is* — only about geometry, which is validated separately.
 
@@ -104,7 +103,8 @@ A stored draft placement is only `{ clueCellPos, path, clueId }`, or `{ clueCell
 | `clueId` | string | Reference into the owner's Clue Bank. Resolved while `status: "draft"`; kept on published placements as provenance. |
 | `clueCellPos` | `{r, c}` | The single cell where this placement's clue text and arrow are displayed. A cell may host up to 2 placements' clues (rendered as two halves of the cell). Must be adjacent to `path[0]` (the direction from `clueCellPos` to `path[0]` is what the arrow points). |
 | `path` | `{r, c}`\[\] | Ordered cells the answer occupies, `path[0]` = first letter. Length must equal the number of letters in the answer. |
-| `snapshot` | object | Absent from a stored draft. Set to `{clue, answer, length}` at publish time; from then on rendering reads this instead of the live bank entry. |
+| `pictureAt` | `{r, c}` | Picture clues only: the top-left cell of the 2×2 picture; `clueCellPos` is one of its cells, and a pending one also keeps `image`. |
+| `snapshot` | object | Absent from a stored draft. Set to `{clue, answer, length, image?}` at publish time; from then on rendering reads this instead of the live bank entry. |
 
 **Why direction isn't stored per cell:** the arrow shown at `clueCellPos`, and the flow direction used for auto-advance while solving, are both *computed* from consecutive coordinates in `path` (and from `clueCellPos` → `path[0]`) rather than stored redundantly on each cell. This removes an entire class of bugs where a hand-set arrow disagrees with where the path actually goes — there is exactly one source of truth for geometry.
 
@@ -114,7 +114,7 @@ A stored draft placement is only `{ clueCellPos, path, clueId }`, or `{ clueCell
 
 **Draft:** each placement resolves `clueId` against the owner's bank. The editor holds the result as `snapshot: {clue, answer}`.
 
-**Publish** (`publish_board`): copies `{clue, answer, length}` into each `placement.snapshot`, assigns ids `p1..pN`, sets `status = 'published'` and leaves the board unlisted. Every placement needs a resolvable `clueId`. Rules other than clue text are checked by the editor only ([ADR 0016](adr/0016-thin-server-authoring.md)).
+**Publish** (`publish_board`): copies `{clue, answer, length, image?}` into each `placement.snapshot`, assigns ids `p1..pN`, sets `status = 'published'` and leaves the board unlisted. Every placement needs a resolvable `clueId`. Rules other than clue text are checked by the editor only ([ADR 0016](adr/0016-thin-server-authoring.md)).
 
 **After publishing**, all rendering reads the snapshot, so bank edits never reach solvers ([ADR 0001](adr/0001-snapshot-on-publish.md)). There is no unpublish or re-publish: to change a board, copy it. The two exceptions are the owner refreshing one clue's text (`refresh_snapshot`) and editing the title or description ([ADR 0012](adr/0012-published-board-text-editable.md)).
 
@@ -137,8 +137,7 @@ Implemented in `src/validateBoard.js` and run by the editor and `scripts/validat
 | `clue-in-path` | A clue cell is not also an answer cell | Error |
 | `description` | A string of at most 300 characters with no control or bidi-override characters | Error |
 | `clue-uncommitted` | With `requireClueId`: every placement has a `clueId` | Error |
-| `image-*` | Pictures: at most 6, inside the grid, on open cells, apart from each other and from every path, with a plain file name and `alt`, and at most one answer each | Error |
-| `image-unused` | A picture with no answer | Error |
+| `image-*` | Picture clues: at most 6, inside the grid, on open cells, apart from each other, from every path and from other clues, with their clue cell under them, a plain file name and a short description | Error |
 | `clue-duplicate` | The same `clueId` used twice on a board | Warning |
 
 A clue whose `clueId` is no longer in the bank loads blank and is caught by `clue-text` and `answer-charset`. `validate-board.mjs --legacy` drops `answer-charset` errors, for the English `board-1`. Incremental scripts such as `supabase/boards/add_vertical_placement.sql` are skipped, because their result depends on existing rows; check those with `--board <id>` after running them.

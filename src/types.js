@@ -14,9 +14,10 @@
  */
 
 /**
- * Frozen clue text. Drafts carry `{ clue, answer }` (fromRow, boardDrafts.js);
- * publish_board adds `length` (= path length).
- * @typedef {{ clue: string, answer: string, length?: number }} Snapshot
+ * Frozen clue. Drafts carry `{ clue, answer }` (fromRow, boardDrafts.js);
+ * publish_board adds `length` (= path length). With `image` (a name in the `board-images` bucket,
+ * never a URL) the definition is that picture, and `clue` its optional description.
+ * @typedef {{ clue: string, answer: string, image?: string, length?: number }} Snapshot
  */
 
 /**
@@ -29,18 +30,19 @@
  *   path: Pos[],
  *   snapshot: Snapshot,
  *   clueId?: string | null,
+ *   pictureAt?: Pos,
  * }} Placement
  */
 
 /**
  * A placement as stored in a draft row (toRow): the text lives in the clue bank.
- * @typedef {{ clueCellPos: Pos, path: Pos[], clueId?: string }} StoredPlacement
+ * @typedef {{ clueCellPos: Pos, path: Pos[], clueId?: string, pictureAt?: Pos, image?: string }} StoredPlacement
  */
 
 /**
- * A picture covering 2x2 cells, (r, c) being its top-left one (logical). `src` is a name in the
- * `board-images` bucket, never a URL. Answers start from it as ordinary placements.
- * @typedef {{ r: number, c: number, src: string, alt?: string }} BoardImage
+ * A picture definition as it lies on the board, derived from its placement: 2x2 cells with (r, c) the
+ * top-left one (logical). The placement's clue cell is one of them.
+ * @typedef {{ r: number, c: number, src: string, alt?: string, placement: Placement }} BoardImage
  */
 
 /**
@@ -54,7 +56,6 @@
  *   cols: number,
  *   cells: Cell[][],
  *   placements: Placement[],
- *   images?: BoardImage[],
  *   status?: 'draft' | 'published' | 'removed',
  *   listed?: boolean,
  * }} Board
@@ -63,7 +64,7 @@
 /**
  * The editor's working copy (fromRow output / toRow input): a Board without
  * server-only columns.
- * @typedef {Pick<Board, 'id' | 'title' | 'description' | 'rows' | 'cols' | 'cells' | 'placements' | 'images'>} Draft
+ * @typedef {Pick<Board, 'id' | 'title' | 'description' | 'rows' | 'cols' | 'cells' | 'placements'>} Draft
  */
 
 /** @typedef {'up' | 'down' | 'left' | 'right'} Direction */
