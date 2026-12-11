@@ -47,8 +47,8 @@ export function boardToSql(draft) {
 -- is the logical grid, c increasing to the right (■ = block):
 ${grid}
 -- Run this in the Supabase SQL editor (boards has no anon write policy).
--- Running it first lists the new board (listed = true).
--- Running it again leaves listed as it is, so an unlisted board stays unlisted.
+-- Running it first publishes and lists the new board (listed = true).
+-- A board that already exists keeps its status and listed: a taken-down board stays down, a draft stays a draft.
 
 insert into boards (id, title, description, status, listed, rows, cols, cells, placements)
 values (
@@ -64,7 +64,6 @@ values (
 on conflict (id) do update set
   title = excluded.title,
   description = excluded.description,
-  status = excluded.status,
   rows = excluded.rows,
   cols = excluded.cols,
   cells = excluded.cells,
