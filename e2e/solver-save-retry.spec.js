@@ -145,7 +145,7 @@ test('when one of the writes of a Reveal fails, the game is finished only after 
   server.hold('get_session')
   await cell(page, 1).click()
   await useMenu(page, 'חשיפה', 'מילה')
-  await page.getByRole('button', { name: 'חשוף', exact: true }).click()
+  await page.getByRole('button', { name: 'לחשוף', exact: true }).click()
   await expect(alert(page)).toContainText(SAVE_FAILED)
   await expect.poll(() => Object.keys(server.row.filled_cells).length).toBe(2)
   await page.waitForTimeout(500)

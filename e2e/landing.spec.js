@@ -108,7 +108,7 @@ test('the board page uses the site frame and reports a failed start', async ({ p
   await page.goto('/b/b1')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('לוח בדיקה')
   await expect(page.getByRole('contentinfo')).toBeVisible()
-  await page.getByRole('button', { name: 'התחל משחק חדש' }).click()
+  await page.getByRole('button', { name: 'התחילו משחק חדש' }).click()
   await expect(page.getByRole('alert')).toHaveText('לא הצלחנו להתחיל משחק. נסו שוב.')
   await expect(page).toHaveURL(/\/b\/b1$/)
 })
@@ -125,7 +125,7 @@ test('the board and game pages read published boards only, and a start sends onl
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('לוח בדיקה')
   const insert = page.waitForRequest((r) => r.url().includes('/rest/v1/solver_sessions') && r.method() === 'POST')
   const gameRead = boardRead()
-  await page.getByRole('button', { name: 'התחל משחק חדש' }).click()
+  await page.getByRole('button', { name: 'התחילו משחק חדש' }).click()
   // The column grant in 0017 rejects any other column.
   expect(Object.keys((await insert).postDataJSON()).sort()).toEqual(['board_id', 'filled_cells', 'id'])
   expect(status(await gameRead)).toBe('eq.published')
