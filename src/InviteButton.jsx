@@ -32,7 +32,7 @@ export default function InviteButton({ t, title }) {
       <button onClick={invite} className={cx('sv-btn sv-btn--primary', copied && 'sv-btn--copied')}>
         {copied ? t.solver.inviteCopied : t.solver.invite}
       </button>
-      <span role="status" className="lp-sr">
+      <span aria-live="polite" className="lp-sr">
         {copied ? t.solver.inviteCopied : ''}
       </span>
     </>

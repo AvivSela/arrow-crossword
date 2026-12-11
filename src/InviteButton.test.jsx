@@ -34,6 +34,8 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+const announced = () => document.querySelector('[aria-live]').textContent
+
 describe('InviteButton', () => {
   it('opens the share sheet with a message on a touch device', async () => {
     setPointer(true)
@@ -50,12 +52,12 @@ describe('InviteButton', () => {
     await click()
     expect(share).not.toHaveBeenCalled()
     expect(writeText).toHaveBeenCalledWith(url)
-    expect(screen.getByRole('status').textContent).toBe(en.solver.inviteCopied)
+    expect(announced()).toBe(en.solver.inviteCopied)
     act(() => vi.advanceTimersByTime(2999))
     expect(screen.getByRole('button').textContent).toBe(en.solver.inviteCopied)
     act(() => vi.advanceTimersByTime(1))
     expect(screen.getByRole('button').textContent).toBe(en.solver.invite)
-    expect(screen.getByRole('status').textContent).toBe('')
+    expect(announced()).toBe('')
   })
 
   it('gives a second click its full 3 seconds', async () => {
