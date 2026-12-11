@@ -32,7 +32,7 @@ Run:
 | Interactive UI mode | `npx playwright test --ui` |
 | Open the HTML report | `npx playwright show-report` |
 
-The suite starts its own dev server on port 5199 (`--strictPort`, so free that port if it fails to start) and stops it afterwards; you don't need `npm run dev`. Failures leave traces and screenshots in `test-results/` (gitignored).
+The suite starts its own dev server on port 5199 (`--strictPort`, so free that port if it fails to start) and stops it afterwards; you don't need `npm run dev`. To run the suite in two folders at once, give one of them another port: `E2E_PORT=5200 npm run test:e2e`. Failures leave traces and screenshots in `test-results/` (gitignored).
 
 Helpers live in `e2e/helpers/auth.js`: `fakeSignIn(page)` writes the fake session, `stubSupabase(page, handlers)` answers the `boards` REST calls and aborts any other Supabase request, so an unstubbed call fails loudly. It and the solver stubs also mock the realtime WebSocket (it opens and never answers) unless `stubRealtime` takes over. In `e2e/helpers/solver.js`, `stubSessionServer(page, options)` keeps one session row, applies the solver RPCs as the SQL does (ignores and `revision` included), serves `get_session` and broadcasts through `stubRealtime`. It returns controls: `fail(rpc, { status, code, times, applied })` (`applied: true` = response lost), `hold(rpc)` and release, `friend(change)`, and `drop()` to force a realtime rejoin. `solver-save-retry.spec.js` and `session-server.spec.js` use it.
 
