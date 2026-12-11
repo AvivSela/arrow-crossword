@@ -9,6 +9,14 @@ updates:
     groups:
       actions:
         patterns: ['*']
+  # Moves the digests pinned in the Dockerfile.
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      images:
+        patterns: ['*']
   - package-ecosystem: npm
     directory: /
     schedule:

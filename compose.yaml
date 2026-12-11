@@ -9,5 +9,5 @@ services:
         # Optional: set it in the shell to show the commit at the bottom of every page.
         VITE_COMMIT_SHA: ${VITE_COMMIT_SHA:-}
     ports:
-      - '${WEB_PORT:-8080}:80'
+      - '${WEB_PORT:-8080}:8080'
     restart: unless-stopped

@@ -52,6 +52,31 @@ jobs:
           tar -xzf "$archive" gitleaks
       - run: '"$RUNNER_TEMP/gitleaks" git --redact --no-banner --verbose --log-opts=--all .'
 
+  # Builds the image and fails on a fixable high or critical finding (docs/adr/0033).
+  # Dependabot does not see this version; bump it together with the checksum.
+  image-scan:
+    needs: secrets
+    # Skipped for a docs-only change, like e2e.
+    if: ${{ !cancelled() && needs.secrets.outputs.code != 'false' }}
+    runs-on: ubuntu-latest
+    env:
+      TRIVY_VERSION: 0.77.0
+      TRIVY_SHA256: c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Trivy
+        run: |
+          archive="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          cd "$RUNNER_TEMP"
+          curl -fsSLO "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/$archive"
+          echo "$TRIVY_SHA256  $archive" | sha256sum -c -
+          tar -xzf "$archive" trivy
+      - name: Build the image
+        run: docker build -t crossword:scan --build-arg VITE_SUPABASE_URL=https://example.invalid --build-arg VITE_SUPABASE_ANON_KEY=dummy .
+      - run: '"$RUNNER_TEMP/trivy" image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 crossword:scan'
+
   quality:
     runs-on: ubuntu-latest
     steps:

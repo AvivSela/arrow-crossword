@@ -1,0 +1,9 @@
+# nginx 1.30.6 in the pinned nginx-unprivileged image; the fix (1.30.7) is not in its package
+# repository yet. Each one is in a feature nginx.conf does not enable. Remove these lines when
+# Dependabot moves the digest to an image with nginx 1.30.7 or later (ADR 0033).
+CVE-2026-113425 # mail proxy: not used
+CVE-2026-121810 # HTTP/3: not enabled
+CVE-2026-123007 # HTTP/2: not enabled (plain HTTP, TLS is in front)
+CVE-2026-123633 # HTTP/2: not enabled
+CVE-2026-118899 # crafted TLS connection: no TLS here
+CVE-2026-123634 # resolver: no resolver directive
