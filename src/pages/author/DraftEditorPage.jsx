@@ -7,6 +7,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { isPermanentWrite } from '../../supabaseErrors.js'
 import { supabase } from '../../supabaseClient'
 import { useAuth } from '../../auth/useAuth'
 import { fromRow, toRow } from '../../boardDrafts'
@@ -237,19 +238,19 @@ function Editor({ row, initialBank, onReload }) {
     const sent = draftRef.current
     inFlight.current = true
     setStatus('saving')
-    const { data, error } = await supabase
+    const reply = await supabase
       .from('boards')
       .update(toRow(sent))
       .eq('id', id)
       .eq('updated_at', loadedAt.current)
       .select('updated_at')
+    const { data, error } = reply
     inFlight.current = false
     if (halted.current) return // an older local copy was restored meanwhile: the author decides what to save
 
     if (error) {
-      // No error code means the request never reached the server (offline): keep retrying.
-      // A code means the server refused it (e.g. empty title): wait for the next edit.
-      if (error.code) {
+      // The server refused it (e.g. empty title): wait for the next edit. Anything else may pass later: keep retrying.
+      if (isPermanentWrite(reply)) {
         failures.current = 0
         setDetail(error.message)
         setStatus('error')

@@ -66,7 +66,6 @@ Code for these is merged; the checks were not recorded as done when this list wa
 - Known limits of the writer ([ADR 0019](adr/0019-solver-writes-queued-in-the-tab.md)): a late broadcast older than our newest saved letter hides it until its own broadcast or a rejoin read; a retry read that beats a friend's broadcast lets our re-applied letter cover theirs until a repeat read, and a waiting mark may land on it; a permanently rejected `mark_completed` stays stopped (a re-solved board is not stamped, no warning); a retried check clear can erase a friend's newer mark; a timed-out request delivered late can land after a newer one; with realtime down, a first write ignored because a friend completed the session looks saved until the next rejoin; a stamp with an open dialog and a repeat read that keeps failing shows no warning
 - Accepted costs of the writer: an extra `get_session` when a friend's broadcast arrives while our write is out; reads are chained, so the solved dialog and stamp wait until our writes pause; a retry round can wait up to 30 s; the rejoin reads the session twice when writes are unsaved
 - Known skipped writer findings: a pencil letter behind an erase is silently ignored if a friend pens the cell; a failed pencil write may drop a mark with `checkFailed`; an extra `checkFailed` after a superseded check
-- `DraftEditorPage.jsx` autosave treats any error code as a refusal; use `isPermanentWrite` (`supabaseErrors.js`) so proxy pages and 5xx are retried
 
 ## Solver layout
 

@@ -395,6 +395,21 @@ test.describe('saving, restoring and publishing', () => {
     await expect.poll(() => sent).toEqual(['ראשון', 'שני'])
   })
 
+  test('a save answered with a server error is sent again, a refused one waits for the next edit', async ({ page }) => {
+    const replies = [
+      { status: 503, body: { code: 'PGRST002', message: 'schema cache' } },
+      { status: 200, body: [{ updated_at: '2026-01-02T00:00:00Z' }] },
+      { status: 400, body: { code: '23514', message: 'title check' } },
+    ]
+    const patches = await edit(page, board(1, 4), { patch: () => replies.shift() })
+    await title(page).fill('ראשון')
+    await expect.poll(() => patches().length, { timeout: 10_000 }).toBe(2)
+    await title(page).fill('שני')
+    await expect(page.getByText('title check')).toBeVisible()
+    await page.waitForTimeout(2500) // longer than the first retry delay
+    expect(patches()).toHaveLength(3)
+  })
+
   test('leaving while offline tries once, stops, and offers the edit on return', async ({ page }) => {
     await edit(page, board(1, 4))
     let attempts = 0
