@@ -65,7 +65,8 @@ declare
 begin
   perform session_check_keys(p_session_id, array[p_key]);
 
-  if coalesce(p_letter, '') = '' or p_letter ~ '^[א-ת]$' then return; end if;
+  -- Hebrew letters written as escapes (U+05D0 to U+05EA), so a paste with the wrong encoding cannot change the rule.
+  if coalesce(p_letter, '') = '' or p_letter ~ '^[\u05D0-\u05EA]$' then return; end if;
 
   select bd.id, bd.placements into b
     from solver_sessions s join boards bd on bd.id = s.board_id
