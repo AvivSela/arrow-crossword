@@ -42,6 +42,7 @@ function normalizeDraft(d) {
     rows: d.rows,
     cols: d.cols,
     cells: d.cells,
+    ...(Array.isArray(d.images) && { images: d.images }),
     placements: d.placements.map((p) => ({
       clueCellPos: p.clueCellPos,
       path: Array.isArray(p.path) ? p.path : [],

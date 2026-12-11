@@ -339,3 +339,31 @@ describe('answers with spaces', () => {
     expect(isSolved(board, { '0,1': 'ש', '0,2': 'מ', '0,3': 'ט', '0,4': 'ו' })).toBe(true)
   })
 })
+
+describe('pictures', () => {
+  const open = { role: 'open' }
+  const answer = {
+    clueCellPos: { r: 1, c: 1 },
+    path: [{ r: 1, c: 2 }],
+    snapshot: { clue: 'מי', answer: 'א' },
+  }
+  const board = {
+    cells: Array.from({ length: 2 }, () => [open, open, open]),
+    placements: [answer],
+    images: [{ r: 0, c: 0, src: 'a.webp' }],
+  }
+
+  it('covers four cells, anchored at the top-left, with arrows from the cells that start answers', () => {
+    const analysis = analyzeBoard(board)
+    const at = (r, c) => getCellInfo(board, analysis, r, c, { rtl: true })
+    expect(at(0, 0)).toMatchObject({ type: 'image', anchor: true, clues: [] })
+    expect(at(0, 1)).toMatchObject({ type: 'image', anchor: false, clues: [] })
+    expect(at(1, 1)).toMatchObject({ type: 'image', clues: [{ arrowDirection: 'left', placement: answer }] })
+    expect(at(0, 2).type).toBe('empty')
+  })
+
+  it('refuses overlapping pictures', () => {
+    const images = [...board.images, { r: 1, c: 1, src: 'b.webp' }]
+    expect(() => analyzeBoard({ ...board, images })).toThrow('two images')
+  })
+})

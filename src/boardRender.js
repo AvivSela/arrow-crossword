@@ -43,6 +43,19 @@ export const MAX_CLUES_PER_CELL = 2
 // Largest supported grid, per side.
 export const MAX_SIZE = 21
 
+// A picture clue covers IMAGE_SIZE x IMAGE_SIZE cells.
+const IMAGE_SIZE = 2
+export const MAX_IMAGES = 6
+
+// The cells under a picture whose top-left cell is (r, c).
+/** @param {import('./types.js').Pos} pos @returns {import('./types.js').Pos[]} */
+export function imageCells({ r, c }) {
+  return Array.from({ length: IMAGE_SIZE * IMAGE_SIZE }, (_, i) => ({
+    r: r + Math.floor(i / IMAGE_SIZE),
+    c: c + (i % IMAGE_SIZE),
+  }))
+}
+
 // direction() is pure path geometry (independent of how the board is drawn).
 // The board itself renders RTL (CSS `direction: rtl` mirrors the grid), so
 // the arrow shown to the solver needs its left/right flipped to match.
@@ -60,7 +73,7 @@ export function displayArrow(dir, rtl) {
 // One pass over all placements, building lookup maps keyed by "r,c" so
 // getCellInfo doesn't rescan every placement for every cell.
 /**
- * @param {{ placements: import('./types.js').Placement[] }} board
+ * @param {{ placements: import('./types.js').Placement[], images?: import('./types.js').BoardImage[] }} board
  * @returns {import('./types.js').Analysis}
  */
 export function analyzeBoard(board) {
@@ -88,7 +101,17 @@ export function analyzeBoard(board) {
     })
   }
 
-  return { clueCells, pathCells }
+  /** @type {Map<string, import('./types.js').BoardImage>} */
+  const images = new Map() // key -> the picture covering the cell
+  for (const image of board.images ?? []) {
+    for (const cell of imageCells(image)) {
+      const key = cellKey(cell.r, cell.c)
+      if (images.has(key)) throw new Error(`analyzeBoard(): two images cover cell ${key}`)
+      images.set(key, image)
+    }
+  }
+
+  return { clueCells, pathCells, imageCells: images }
 }
 
 // How a two-clue cell is divided, chosen so each clue's half sits next to its
@@ -121,6 +144,24 @@ export function layoutClues(clues) {
 }
 
 /**
+ * @param {import('./types.js').Placement} placement
+ * @param {boolean} rtl
+ * @returns {import('./types.js').ClueInfo}
+ */
+function clueInfo(placement, rtl) {
+  const entry = direction(placement.clueCellPos, placement.path[0])
+  const arrowDirection = displayArrow(entry, rtl)
+
+  // A path that changes direction right after its first cell gets a bent
+  // arrow (e.g. down-then-left). Like the entry direction, the turn is
+  // derived from path geometry rather than stored.
+  const next = placement.path.length > 1 ? direction(placement.path[0], placement.path[1]) : entry
+  const turnDirection = next !== entry ? displayArrow(next, rtl) : null
+
+  return { placement, arrowDirection, turnDirection }
+}
+
+/**
  * @param {{ cells: import('./types.js').Cell[][] }} board
  * @param {import('./types.js').Analysis} analysis
  * @param {number} r
@@ -133,23 +174,12 @@ export function getCellInfo(board, analysis, r, c, { rtl = false } = {}) {
 
   const key = cellKey(r, c)
 
-  const placements = analysis.clueCells.get(key)
-  if (placements) {
-    const clues = placements.map((placement) => {
-      const entry = direction(placement.clueCellPos, placement.path[0])
-      const arrowDirection = displayArrow(entry, rtl)
+  const clues = (analysis.clueCells.get(key) ?? []).map((placement) => clueInfo(placement, rtl))
 
-      // A path that changes direction right after its first cell gets a bent
-      // arrow (e.g. down-then-left). Like the entry direction, the turn is
-      // derived from path geometry rather than stored.
-      const next = placement.path.length > 1 ? direction(placement.path[0], placement.path[1]) : entry
-      const turnDirection = next !== entry ? displayArrow(next, rtl) : null
+  const image = analysis.imageCells.get(key)
+  if (image) return { type: 'image', image, anchor: image.r === r && image.c === c, clues }
 
-      return { placement, arrowDirection, turnDirection }
-    })
-
-    return { type: 'clue', clues }
-  }
+  if (clues.length > 0) return { type: 'clue', clues }
 
   const entries = analysis.pathCells.get(key)
   if (entries) return { type: 'answer', entries }

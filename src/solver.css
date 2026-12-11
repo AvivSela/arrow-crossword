@@ -166,6 +166,51 @@
   box-shadow: inset 0 0 0 3px var(--navy);
 }
 
+/* A picture over 2x2 cells; its quarters line up with them (the 1px is the grid gap). */
+.sv-picture {
+  grid-column: span 2;
+  grid-row: span 2;
+  display: grid;
+  grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
+  background: var(--clue-tint);
+}
+
+.sv-picture__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sv-quad {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  direction: ltr;
+}
+
+.sv-quad--side {
+  flex-direction: row;
+}
+
+.sv-quad__clue {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.sv-quad__clue--active {
+  /* Two tones, to show on dark and light pictures. */
+  box-shadow:
+    inset 0 0 0 3px var(--navy),
+    inset 0 0 0 5px var(--paper-light);
+}
+
 .sv-cell--answer {
   display: flex;
   align-items: center;
@@ -417,6 +462,10 @@
 
 .sv-map-clue {
   fill: var(--clue-tint);
+}
+
+.sv-map-image {
+  fill: var(--navy);
 }
 
 .sv-map-block {

@@ -12,7 +12,7 @@
 -- two real uids from Authentication -> Users (and keep the claims below in sync).
 -- refresh_snapshot (story B10) is created by 0009. The trigger that drops likes is created by 0014.
 -- The admin block needs 0015; the description block needs 0016; the session blocks need 0017 and 0018;
--- the clue quota block at the end needs 0019.
+-- the clue quota block needs 0019; the picture block at the end needs 0020.
 -- publish_board is created by 0003 (bank-only since 0008): before it exists the anon call fails with
 -- "function does not exist", afterwards with "permission denied"; both pass.
 
@@ -1565,6 +1565,54 @@ begin;
     get diagnostics n = row_count;
     if n <> 1 then raise exception 'over the limit, expected 1 row updated, got %', n; end if;
   end $$;
+  -- DO
+
+  ---------------------------------------------------------------- picture clues (0020)
+  reset role;
+  insert into auth.users (id) values ('00000000-0000-0000-0000-0000000000d4');
+  set local role authenticated;
+  select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000d4","role":"authenticated"}', true);
+
+  insert into boards (title, rows, cols, cells, placements, images)
+    values ('pic', 1, 1, '[[{"role":"open"}]]', '[]', '[]');
+  update boards set images = '[{"r":0,"c":0,"src":"a.webp"}]' where title = 'pic';
+  -- INSERT 0 1, UPDATE 1 (a draft's pictures are writable)
+
+  do $$ begin
+    update boards set images = '{}' where title = 'pic';
+    raise exception 'UNEXPECTED SUCCESS: images that is not an array accepted';
+  exception when check_violation then null; end $$;
+  do $$ begin
+    update boards set images = '[1,2,3,4,5,6,7]' where title = 'pic';
+    raise exception 'UNEXPECTED SUCCESS: seven images accepted';
+  exception when check_violation then null; end $$;
+  -- DO, DO
+
+  insert into storage.objects (bucket_id, name)
+    values ('board-images', '00000000-0000-0000-0000-0000000000d4/00000000-0000-0000-0000-000000000001.webp');
+  -- INSERT 0 1 (own folder)
+
+  do $$ begin
+    insert into storage.objects (bucket_id, name)
+      values ('board-images', '00000000-0000-0000-0000-0000000000b2/00000000-0000-0000-0000-000000000002.webp');
+    raise exception 'UNEXPECTED SUCCESS: upload into another author''s folder';
+  exception when insufficient_privilege then null; end $$;
+  -- DO
+
+  do $$ declare n int; begin
+    update storage.objects set name = name || 'x' where bucket_id = 'board-images';
+    get diagnostics n = row_count;
+    if n <> 0 then raise exception 'UNEXPECTED SUCCESS: a stored picture was changed'; end if;
+  end $$;
+  -- DO (no update policy: 0 rows)
+
+  set local role anon;
+  select set_config('request.jwt.claims', '{"role":"anon"}', true);
+  do $$ begin
+    insert into storage.objects (bucket_id, name)
+      values ('board-images', '00000000-0000-0000-0000-0000000000d4/00000000-0000-0000-0000-000000000003.webp');
+    raise exception 'UNEXPECTED SUCCESS: anon uploaded';
+  exception when insufficient_privilege then null; end $$;
   -- DO
 
 rollback;

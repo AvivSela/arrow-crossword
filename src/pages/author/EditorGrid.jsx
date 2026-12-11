@@ -91,7 +91,7 @@ function clueCell({ r, c, here, info, ctx }) {
   const { draft, cols, readOnly, mode, sel, copy, counts, onSelect, onAddSecondClue, setDragging } = ctx
   // Pathless (pending) clues aren't in `analysis`, so only some of the cell's
   // clues may have arrow info; the rest are drawn as tinted halves without one.
-  const arrows = new Map((info.type === 'clue' ? info.clues : []).map((cl) => [idToIndex(cl.placement.id), cl]))
+  const arrows = new Map((info.clues ?? []).map((cl) => [idToIndex(cl.placement.id), cl]))
   let halves = here.map((i) => ({ i, arrow: arrows.get(i) ?? null }))
   let orientation = halves.length > 1 ? 'stacked' : 'single'
   if (halves.length > 1 && halves.every((h) => h.arrow)) {

@@ -20,6 +20,20 @@
 .ad-desc {
   overflow-wrap: anywhere;
 }
+.ad-pictures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+.ad-pictures img {
+  display: block;
+  width: 120px;
+  height: 120px;
+  object-fit: cover;
+  border: 1px solid var(--ink);
+}
 .ad-clues {
   padding-inline-start: 24px;
   overflow-wrap: anywhere;

@@ -18,6 +18,7 @@ const he = {
   noOwner: 'אין',
   state: { listed: 'בקטלוג', unlisted: 'לא בקטלוג', removed: 'הוסר', waiting: 'ממתין לבדיקה' },
   noClues: 'אין הגדרות בלוח הזה.',
+  picture: (n) => `תמונה ${n}`,
   open: 'לדף הלוח',
   list: 'הוספה לקטלוג',
   keepListed: 'להשאיר בקטלוג',

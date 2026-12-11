@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { isStale, isWaiting, moderateBoard } from '../../admin'
+import { imageUrl } from '../../boardImages'
 import { cx } from '../../cx'
 import { useReturnFocus } from '../author/useReturnFocus'
 import { BTN, BTN_GHOST } from '../author/ui'
@@ -24,6 +25,22 @@ function Clues({ a, placements }) {
         </li>
       ))}
     </ol>
+  )
+}
+
+// Moderators review the pictures too; each opens at full size.
+function Pictures({ a, images }) {
+  if (!Array.isArray(images) || images.length === 0) return null
+  return (
+    <ul className="ad-pictures">
+      {images.map((image, i) => (
+        <li key={i}>
+          <a href={imageUrl(String(image?.src))} target="_blank" rel="noreferrer">
+            <img src={imageUrl(String(image?.src))} alt={image?.alt || a.picture(i + 1)} />
+          </a>
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -159,6 +176,7 @@ export default function BoardRow({ a, board, onChanged }) {
             </p>
           )}
           <Clues a={a} placements={board.placements} />
+          <Pictures a={a} images={board.images} />
           {!removed && <Actions a={a} board={board} onChanged={onChanged} />}
         </div>
       </details>

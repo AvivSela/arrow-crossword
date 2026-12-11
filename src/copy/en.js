@@ -137,6 +137,7 @@ const en = {
     finishRejected: "We couldn't save that the game is finished.",
     syncSaved: 'All changes saved.',
     cellPending: 'not saved yet',
+    picture: 'Picture clue',
     dismiss: 'Dismiss',
     solvedLine: 'Solved! ✓',
     inputLabel: 'Type the answer letter',
