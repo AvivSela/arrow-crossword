@@ -1,4 +1,4 @@
-# 0030: A picture's file is not bound to its owner's folder
+# 0033: A picture's file is not bound to its owner's folder
 
 ## Context
 

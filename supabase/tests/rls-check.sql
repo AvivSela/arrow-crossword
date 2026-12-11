@@ -11,8 +11,9 @@
 -- If the auth.users insert fails on a NOT NULL column, replace the two ids with
 -- two real uids from Authentication -> Users (and keep the claims below in sync).
 -- refresh_snapshot (story B10) is created by 0009. The trigger that drops likes is created by 0014.
--- The admin block needs 0015; the description block needs 0016; the session blocks need 0017 and 0018 (the letter and key limits, 0022);
--- the clue quota block needs 0019; the picture block at the end needs 0020 and 0021.
+-- The admin block needs 0015; the description block needs 0016; the session blocks need 0017 and 0018;
+-- the clue quota block needs 0019; the picture block needs 0020 and 0021; the search_path block needs 0022;
+-- the session write limit blocks (letter and key limits) need 0023.
 -- publish_board is created by 0003 (bank-only since 0008): before it exists the anon call fails with
 -- "function does not exist", afterwards with "permission denied"; both pass.
 
@@ -69,6 +70,13 @@ begin;
     insert into boards (title, rows, cols, cells, placements)
       values ('bad' || chr(8238) || 'title', 1, 1, '[]', '[]');
     raise exception 'UNEXPECTED SUCCESS: bidi-override title accepted';
+  exception when check_violation then null; end $$;
+  -- DO (violates boards_limits_check)
+
+  do $$ begin
+    insert into boards (title, rows, cols, cells, placements)
+      values ('bad' || chr(1) || 'title', 1, 1, '[]', '[]');
+    raise exception 'UNEXPECTED SUCCESS: control character in a title accepted';
   exception when check_violation then null; end $$;
   -- DO (violates boards_limits_check)
 
@@ -1467,7 +1475,7 @@ begin;
   end $$;
   -- DO (invalid cell key / letter must be a single character)
 
-  -- 0022: Hebrew letters only, keys inside the board, bounded arrays
+  -- 0023: Hebrew letters only, keys inside the board, bounded arrays
   do $$ declare stmt text; begin
     foreach stmt in array array[
       $q$select set_cell('00000000-0000-0000-0000-000000005e52', '0,1', 'a')$q$,
@@ -1631,6 +1639,24 @@ begin;
   end $$;
   -- DO (no update policy: 0 rows)
 
+  reset role;
+  do $$ begin
+    if not exists (select 1 from storage.buckets
+                    where id = 'board-images' and file_size_limit = 307200
+                      and allowed_mime_types @> array['image/webp', 'image/jpeg']
+                      and allowed_mime_types <@ array['image/webp', 'image/jpeg']) then
+      raise exception 'board-images does not have the expected size and type limits';
+    end if;
+  end $$;
+  do $$ declare found text; begin
+    select string_agg(policyname || ' (' || cmd || ')', ', ') into found
+      from pg_policies
+     where schemaname = 'storage' and tablename = 'objects' and cmd in ('UPDATE', 'DELETE', 'ALL');
+    if found is not null then raise exception 'stored files can be changed or deleted: %', found; end if;
+  end $$;
+  -- DO, DO (300 KB, WebP or JPEG; no policy updates or deletes a file)
+  set local role authenticated;
+
   -- picture definitions (0021)
   insert into clue_bank (clue, answer, image)
     values ('', 'אריה', '00000000-0000-0000-0000-0000000000d4/00000000-0000-0000-0000-000000000001.webp'),
@@ -1688,7 +1714,7 @@ begin;
   exception when insufficient_privilege then null; end $$;
   -- DO
 
-  ---------------------------------------------------------------- session write limits that must still pass (0022)
+  ---------------------------------------------------------------- session write limits that must still pass (0023)
   reset role;
   insert into boards (id, title, status, rows, cols, cells, placements) values
     ('board-91', 'lim legacy', 'published', 1, 1, '[[{"role":"open"}]]', '[]'),
@@ -1730,5 +1756,28 @@ begin;
     end loop;
   end $$;
   -- DO (allowed letters written; the three others rejected)
+
+  reset role;
+  -- Every security definer function in public has pg_temp as the last search_path entry (0022).
+  do $$ declare bad text; begin
+    select string_agg(p.proname, ', ') into bad
+      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public' and p.prosecdef
+       and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c
+                        where c like 'search_path=%' and c like '%, pg_temp');
+    if bad is not null then
+      raise exception 'security definer without pg_temp last in search_path: %', bad;
+    end if;
+  end $$;
+  -- solver_sessions_bump_revision is not security definer, but 0022 fixes it too.
+  do $$ begin
+    if not exists (select 1 from pg_proc p, unnest(p.proconfig) c
+                    where p.oid = 'public.solver_sessions_bump_revision()'::regprocedure
+                      and c like 'search_path=%' and c like '%, pg_temp') then
+      raise exception 'solver_sessions_bump_revision has no pg_temp last in search_path';
+    end if;
+  end $$;
+  -- DO
+  -- DO
 
 rollback;

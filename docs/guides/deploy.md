@@ -20,12 +20,21 @@ Known trade-off **[ASSUMPTION]**: unknown URLs also return `index.html` with sta
 
 ## docker-host (in use)
 
-`.github/workflows/deploy-docker-host.yml` runs on every push to `main` (and by hand from the Actions tab) on the home server's self-hosted runner. It does not wait for CI.
+The server pulls: a systemd timer on docker-host checks `main` every 5 minutes and deploys a new commit ([ADR 0031](../adr/0031-server-pulls-deploys.md)). It does not wait for CI. GitHub runs nothing on the server.
 
 1. Reads the `VITE_` values from `/srv/apps/crossword/build.env` on the server.
 2. Builds the [Docker](#docker) image, tagged with the first 8 characters of the commit and `latest`.
 3. Runs `docker compose -f /srv/apps/crossword/compose.yaml up -d --wait` (that file lives on the server, not in this repo).
-4. After a successful deploy, removes older images, keeping the last 5 commit tags.
+4. After a successful deploy, records the commit and removes older images, keeping the last 5 commit tags. A failed deploy is retried at the next check.
+
+**Install or update:** copy the `deploy/` folder to the server, run `sudo ./install.sh` there and follow what it prints. The server runs installed copies, so a change in `deploy/` takes effect only after this.
+
+| Task | Command on docker-host |
+| --- | --- |
+| Log | `journalctl -u crossword-deploy` |
+| Deploy now | `sudo systemctl start crossword-deploy` |
+| Redeploy the same commit | `sudo rm /var/lib/crossword-deploy/deployed`, then deploy now |
+| Pause | `sudo systemctl disable --now crossword-deploy.timer` |
 
 ## Supabase keep-alive
 
@@ -57,7 +66,7 @@ Known trade-off **[ASSUMPTION]**: unknown URLs also return `index.html` with sta
 - The two `VITE_` variables are read from the shell or `.env` and compiled in at build time, so changing them needs a rebuild, and each environment needs its own image.
 - Every page shows the first 8 characters of `VITE_COMMIT_SHA` in the bottom-left corner (full value on hover), or `dev` when it is unset. The docker-host workflow passes it and also stores it in the image label `org.opencontainers.image.revision`. With Compose, run `VITE_COMMIT_SHA=$(git rev-parse HEAD) docker compose up --build`; don't save it in `.env`, where it would go stale. Other hosts show `dev` unless you set it.
 - Without Compose: `docker build --build-arg VITE_SUPABASE_URL=... --build-arg VITE_SUPABASE_ANON_KEY=... -t crosswords .`
-- `nginx.conf` sets the SPA fallback, cache headers and security headers (no framing, `nosniff`, `Referrer-Policy`; `vercel.json` sets the same, Netlify and Cloudflare Pages have no config for them). It listens on plain HTTP, so put TLS in front of it for a public deployment.
+- `nginx.conf` sets the SPA fallback, cache headers and security headers (no framing, `nosniff`, `Referrer-Policy`; `vercel.json` sets the same, Netlify and Cloudflare Pages have no config for them). Its access log writes a session id as `-`, in the path and the Referer (the error log still quotes the request that failed); a proxy in front of the container, and Vercel, keep their own logs with the full path. It listens on plain HTTP, so put TLS in front of it for a public deployment.
 - Google sign-in returns to the page it started from (`/play`, `/me/boards`, an editor address and so on), so add the origin with `/**` (for example `https://example.com/**`) to the allowed redirect URLs in Supabase (Authentication, URL Configuration).
 
 ## Any other static host

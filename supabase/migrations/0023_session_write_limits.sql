@@ -11,7 +11,7 @@
 -- A malformed key or letter raises, even for an unknown or completed session; a well-formed write to
 -- such a session is still ignored. Existing data is not touched.
 --
--- Run by hand in the Supabase dashboard's SQL editor, after 0000 and 0017. No frontend deploy needed:
+-- Run by hand in the Supabase dashboard's SQL editor, after 0000, 0017 and 0022. No frontend deploy needed:
 -- the app sends only keys of its own board and treats the new errors as permanent.
 -- Idempotent: safe to run more than once. Re-running 0000 restores the old function bodies: re-run this after it.
 

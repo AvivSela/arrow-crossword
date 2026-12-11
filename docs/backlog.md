@@ -114,4 +114,4 @@ Code for these is merged; the checks were not recorded as done when this list wa
 - English version at `/en` with `hreflang`
 - Prerendering, if more pages need search or previews
 - Hero video, press kit, real testimonials once there are any
-- **Drop `boards.images`:** unused by the database since `0021` ([ADR 0030](adr/0030-picture-source-not-owner-bound.md)). Remove the frontend code that still reads it (`src/boardRender.js`, `validateBoard.js`, `boardImages.js`), then drop the column and `boards_images_check`.
+- **Drop `boards.images`:** unused by the database since `0021` ([ADR 0033](adr/0033-picture-source-not-owner-bound.md)). Remove the frontend code that still reads it (`src/boardRender.js`, `validateBoard.js`, `boardImages.js`), then drop the column and `boards_images_check`.

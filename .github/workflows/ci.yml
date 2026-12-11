@@ -3,17 +3,55 @@ name: CI
 # No secrets: the e2e suite stubs Supabase and the dummy env lives in
 # playwright.config.js / e2e/env.js.
 
-# Feature branches are checked through their pull request only, so a push to a
-# PR branch doesn't run everything twice.
+# Runs on pull requests only, to save the private repo's Actions minutes
+# (docs/adr/0030). Start it by hand from the Actions tab to check main.
 on:
-  push:
-    branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+# A new push to a pull request cancels the run for the older commit.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
+  # Scans the full history of every branch (docs/adr/0029). A finding means: rotate
+  # the credential first (docs/guides/secrets.md). Dependabot does not see this
+  # version; bump it together with the checksum.
+  secrets:
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.changes.outputs.code }}
+    env:
+      GITLEAKS_VERSION: 8.30.1
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # Decides for e2e, here so it costs no extra job. A pull request is checked
+      # out as a merge commit, so HEAD^1 is its base.
+      - name: Check whether only docs changed
+        id: changes
+        if: github.event_name == 'pull_request'
+        run: |
+          files=$(git diff --name-only --no-renames HEAD^1 HEAD)
+          if [[ -n $files ]] && ! grep -qvE '^docs/|\.md$' <<< "$files"; then
+            echo 'code=false' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Install gitleaks
+        run: |
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          cd "$RUNNER_TEMP"
+          curl -fsSLO "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$archive"
+          echo "$GITLEAKS_SHA256  $archive" | sha256sum -c -
+          tar -xzf "$archive" gitleaks
+      - run: '"$RUNNER_TEMP/gitleaks" git --redact --no-banner --verbose --log-opts=--all .'
+
   quality:
     runs-on: ubuntu-latest
     steps:
@@ -28,6 +66,9 @@ jobs:
       - run: npm run quality
 
   e2e:
+    needs: secrets
+    # Skipped only for a docs-only change; it still runs if the secrets job fails.
+    if: ${{ !cancelled() && needs.secrets.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -66,3 +107,14 @@ jobs:
           overwrite: true
           path: test-results/
           if-no-files-found: ignore
+
+  # The one E2E check that branch protection requires: the shard checks are not
+  # reported under their own names when e2e is skipped (docs/adr/0032).
+  e2e-result:
+    needs: e2e
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: '[[ $RESULT == success || $RESULT == skipped ]]'
+        env:
+          RESULT: ${{ needs.e2e.result }}

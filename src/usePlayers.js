@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from './supabaseClient'
-import { MAX_NAME, loses, nameError, norm, pickFree, parseIdentity, validName, clean } from './playerIdentity'
+import { MAX_NAME, loses, nameError, norm, pickFree, parseIdentity, roster, clean } from './playerIdentity'
 
 export { MAX_NAME }
 
@@ -61,20 +61,9 @@ export function usePlayers(sessionId) {
     const channel = supabase.channel(`presence:${sessionId}`, { config: { presence: { key: clientId } } })
     channelRef.current = channel
 
-    const readOthers = () => {
-      // One entry per clientId: several tabs of the same browser share one.
-      const byId = new Map()
-      for (const metas of Object.values(channel.presenceState())) {
-        for (const m of metas) {
-          if (m.clientId !== clientId && validName(m.name)) byId.set(m.clientId, { clientId: m.clientId, name: m.name })
-        }
-      }
-      return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name) || (a.clientId < b.clientId ? -1 : 1))
-    }
-
     const resolve = () => {
       if (cancelled) return
-      const list = readOthers()
+      const list = roster(channel.presenceState(), clientId)
       othersRef.current = list
       setOthers(list)
       const taken = new Set(list.map((o) => norm(o.name)))

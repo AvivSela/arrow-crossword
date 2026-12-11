@@ -21,12 +21,16 @@ Only CI runs the full E2E suite: never run it locally, not even before a PR. `pl
 - Locally, run only the specs for what you changed (`npx playwright test e2e/<file>.spec.js`); after a failure, `--last-failed`.
 - After opening the PR, read the full result from CI (`gh pr checks`).
 
-More in `docs/guides/testing.md`; Docker and deploy in `docs/guides/deploy.md`. A push to `main` deploys.
+More in `docs/guides/testing.md`; Docker and deploy in `docs/guides/deploy.md`. docker-host pulls and deploys `main`.
 
 ## Working style
 
 - Do small and medium changes yourself, without subagents. Chains of execute, review and fix agents are for large epics, when asked.
 - Review once, just before the PR: `/code-review low` for small diffs, `medium` for data, RLS or session writes.
+
+## Security tasks
+
+Unfixed weaknesses are tracked in the private repo `AvivSela/arrow-crossword-security` (`gh issue list -R AvivSela/arrow-crossword-security`). Never copy their details into this repo's code comments, commits, issues or PRs.
 
 ## Environment
 
@@ -43,6 +47,7 @@ Copy `.env.example` to `.env` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANO
 - Never add a user id to `solver_sessions`. Session rows are created only through `src/sessions.js`.
 - Nothing validates boards on write; malformed paths crash rendering.
 - UI text is in `src/copy/`, in Hebrew (the source) and English.
+- Only the publishable Supabase key belongs on this machine. Review a new dependency before adding it (`docs/guides/secrets.md`).
 
 ## Documentation
 
