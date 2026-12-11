@@ -13,7 +13,7 @@
 | GitHub tokens and SSH keys | Each developer machine | Yes: a push to `main` deploys |
 | Self-hosted runner registration | The runner's folder on docker-host | Yes |
 
-`build.env` is readable only by the user the runner runs as (mode `600`).
+`build.env` is `640`, owned by the server's admin user with group `apps`. The runner (user `runner`) reads it through that group, so keep `apps` limited to those two.
 
 ## Developer machines and AI agents
 
