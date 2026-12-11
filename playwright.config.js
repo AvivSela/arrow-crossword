@@ -1,6 +1,15 @@
 import { defineConfig } from '@playwright/test'
 import { SUPABASE_URL, SUPABASE_ANON_KEY, PORT } from './e2e/env.js'
 
+// Only CI runs the full suite: a Claude Code session has to name what it runs.
+const args = process.argv.slice(2)
+const narrowed = args.some((arg) => /\.spec\.js(:\d+)*$|^(-g|--grep|--last-failed|--list)/.test(arg))
+if (process.env.CLAUDECODE && !process.env.CI && args[0] === 'test' && !narrowed) {
+  throw new Error(
+    'The full e2e suite runs only in CI. Run the specs for your change: npx playwright test e2e/<file>.spec.js'
+  )
+}
+
 export default defineConfig({
   testDir: 'e2e',
   forbidOnly: !!process.env.CI,

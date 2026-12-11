@@ -16,11 +16,10 @@ Details are in `docs/` (index: `docs/README.md`): `architecture.md`, `data-model
 - `node scripts/validate-board.mjs <file>`: check a board before pasting it into Supabase
 - `node scripts/test-connection.mjs`, `node scripts/rls-smoke.mjs`: live checks; export the `VITE_` variables first
 
-E2E is slow, so run as little of it as proves the change:
+Only CI runs the full E2E suite: never run it locally, not even before a PR. `playwright.config.js` refuses it in Claude Code sessions. `npm run quality` does not include E2E.
 
-- While working, run only the specs for what you changed (`npx playwright test e2e/<file>.spec.js`); after a failure, `--last-failed`.
-- Run the full suite at most once, before opening a PR, in the background with output saved to a file. Read the file rather than rerunning. CI runs it again on the PR.
-- One full run per machine at a time. If `pgrep -af '^node .*playwright test'` shows another, leave the full suite to CI and say so.
+- Locally, run only the specs for what you changed (`npx playwright test e2e/<file>.spec.js`); after a failure, `--last-failed`.
+- After opening the PR, read the full result from CI (`gh pr checks`).
 
 More in `docs/guides/testing.md`; Docker and deploy in `docs/guides/deploy.md`. A push to `main` deploys.
 

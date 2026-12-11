@@ -25,7 +25,7 @@ Run:
 
 | Goal | Command |
 |---|---|
-| All e2e tests | `npm run test:e2e` |
+| All e2e tests (CI, or by hand; refused in Claude Code sessions) | `npm run test:e2e` |
 | One spec file | `npx playwright test e2e/me-boards.spec.js` |
 | Tests matching a name | `npx playwright test -g "quota"` |
 | Watch in a browser window | `npx playwright test --headed` |
