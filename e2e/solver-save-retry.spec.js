@@ -607,8 +607,27 @@ test('back in the session while writes keep failing, the letter is shown, marked
   await expect(alert(page)).toHaveCount(0)
 })
 
+// The Supabase requests not answered yet. Call before the page makes any.
+function trackRequests(page) {
+  const inFlight = new Set()
+  page.on('request', (r) => r.url().includes('.supabase.co/') && inFlight.add(r))
+  page.on('requestfinished', (r) => inFlight.delete(r))
+  page.on('requestfailed', (r) => inFlight.delete(r))
+  return inFlight
+}
+
+// Runs the page's clock on a second at a time, waiting after each for the requests to be answered. In one jump,
+// the app's 10 s limit on a request can pass before the stub's reply, which takes real time, arrives.
+async function runClock(page, inFlight, ms) {
+  for (let ran = 0; ran < ms; ran += 1000) {
+    await page.clock.runFor(1000)
+    await expect.poll(() => inFlight.size).toBe(0)
+  }
+}
+
 test('a letter erased after coming back is not written back by the writer left behind', async ({ page }) => {
   await page.clock.install()
+  const inFlight = trackRequests(page)
   const server = await openFailing(page)
   await leave(page)
   await comeBack(page)
@@ -616,9 +635,9 @@ test('a letter erased after coming back is not written back by the writer left b
   await page.keyboard.press('Backspace')
   server.fail('set_cell', { times: 0 })
   // Past the longest wait between retries, and again: a second writer would still hold the old letter.
-  await page.clock.runFor(35_000)
+  await runClock(page, inFlight, 35_000)
   await expect(pending(page)).toHaveCount(0)
-  await page.clock.runFor(35_000)
+  await runClock(page, inFlight, 35_000)
   expect(server.row.filled_cells).toEqual({})
   await expect(letters(page)).toHaveCount(0)
 })
