@@ -42,6 +42,12 @@ import ValidationList from './ValidationList'
 
 const samePos = (a, b) => a.r === b.r && a.c === b.c
 
+// Names a bank save by its text: a clue's place in the list shifts on delete, resize and undo.
+const pairKey = (snapshot) => {
+  const ok = checkClueInput(snapshot)
+  return ok.error ? null : `${ok.clue}\u0000${ok.answer}`
+}
+
 export default function BoardEditor({
   value: draft,
   onChange,
@@ -82,10 +88,10 @@ export default function BoardEditor({
 
   // Typing in the clue form unlinks the placement (it becomes pending); pressing Enter, or focus leaving the
   // fields and picker, with both fields valid commits the pair to the bank and links it. The old
-  // bank entry is never touched. The commit applies only if the placement still holds that text.
-  // Both belong to one placement index, so only that clue's form shows them.
-  const [commitError, setCommitError] = useState(null) // { i, error }
-  const [committing, setCommitting] = useState([]) // placement indexes with a commit in flight
+  // bank entry is never touched. The commit applies to the unlinked placements that still hold that text.
+  // Only the forms of clues with that text show its state.
+  const [commitError, setCommitError] = useState(null) // { key, error }
+  const [committing, setCommitting] = useState([]) // pair keys with a commit in flight
   const inFlight = useRef(new Set())
   const unlink = ({ clueId, ...rest }) => rest
   const editSnapshot = (i, field, text) => {
@@ -103,29 +109,26 @@ export default function BoardEditor({
     // Not `draft`: closing the picker's sheet can commit right after a pick, before the next render.
     const p = lastEmitted.current.placements[i]
     if (readOnly || !onCommitClue || !p || p.clueId != null) return
-    const ok = checkClueInput(p.snapshot)
-    if (ok.error) return
-    const key = `${i}:${ok.clue}\u0000${ok.answer}`
-    if (inFlight.current.has(key)) return
+    const key = pairKey(p.snapshot)
+    if (!key || inFlight.current.has(key)) return
     inFlight.current.add(key)
-    setCommitting([...inFlight.current].map((k) => parseInt(k, 10)))
+    setCommitting([...inFlight.current])
     setCommitError(null)
-    const { data, error } = await onCommitClue({ clue: ok.clue, answer: ok.answer })
+    const { clue, answer } = checkClueInput(p.snapshot)
+    const { data, error } = await onCommitClue({ clue, answer })
     inFlight.current.delete(key)
-    setCommitting([...inFlight.current].map((k) => parseInt(k, 10)))
+    setCommitting([...inFlight.current])
     if (error) {
-      setCommitError({ i, error: toMessage(error) })
+      setCommitError({ key, error: toMessage(error) })
       return
     }
     const latest = lastEmitted.current
-    const now = latest.placements[i]
-    if (!now || now.clueId != null) return
-    const held = checkClueInput(now.snapshot)
-    if (held.clue !== ok.clue || held.answer !== ok.answer) return
+    const waiting = (q) => q.clueId == null && pairKey(q.snapshot) === key
+    if (!latest.placements.some(waiting)) return
     emit({
       ...latest,
-      placements: latest.placements.map((q, j) =>
-        j === i ? { ...q, snapshot: { clue: data.clue, answer: data.answer }, clueId: data.id } : q
+      placements: latest.placements.map((q) =>
+        waiting(q) ? { ...q, snapshot: { clue: data.clue, answer: data.answer }, clueId: data.id } : q
       ),
     })
   }
@@ -156,6 +159,7 @@ export default function BoardEditor({
     [bank, readOnly, draft.placements]
   )
   const selected = sel != null ? draft.placements[sel] : null
+  const selKey = selected && pairKey(selected.snapshot)
   const selPathOrder = useMemo(
     () => new Map((selected?.path ?? []).map((q, i) => [cellKey(q.r, q.c), i + 1])),
     [selected]
@@ -278,14 +282,12 @@ export default function BoardEditor({
     if (dropped > 0 && !window.confirm(a.confirmShrink(dropped))) return false
     emit({ ...draft, rows: rr, cols: cc, cells: blankCells(rr, cc, draft.cells), placements })
     setSel(null)
-    setCommitError(null)
     forgetPick() // placement indexes may have shifted
   }
 
   function removeSelected() {
     emit({ ...draft, placements: draft.placements.filter((_, i) => i !== sel) })
     setSel(null)
-    setCommitError(null)
     forgetPick()
   }
 
@@ -388,8 +390,8 @@ export default function BoardEditor({
             onSheetOpen={() => setSheetOpen(true)}
             onSheetClose={() => setSheetOpen(false)}
             onCommitClue={onCommitClue}
-            committing={committing.includes(sel)}
-            commitError={commitError?.i === sel ? commitError.error : null}
+            committing={committing.includes(selKey)}
+            commitError={selKey && commitError?.key === selKey ? commitError.error : null}
             onEdit={(field, text) => editSnapshot(sel, field, text)}
             onCommit={() => commit(sel)}
             onPick={(entry) => pick(sel, entry)}
