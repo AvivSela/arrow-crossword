@@ -7,10 +7,10 @@ export default defineConfig({
   server: { host: true },
   test: {
     // Unit tests live next to the code; e2e/ is Playwright's.
-    include: ['src/**/*.test.js'],
+    include: ['src/**/*.test.{js,jsx}'],
     coverage: {
       provider: 'v8',
-      // The pure modules only; UI is covered by e2e. Floors are the reached numbers rounded down (see docs/guides/testing.md).
+      // The pure modules only; UI is covered by component and e2e tests. Floors are the reached numbers rounded down (see docs/guides/testing.md).
       include: [
         'src/validateBoard.js',
         'src/boardRender.js',

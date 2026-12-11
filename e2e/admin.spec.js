@@ -1,5 +1,5 @@
 // Catalog moderation (/admin) with stubbed functions: UI and request shape only, not who may call them
-// (supabase/tests/rls-check.sql).
+// (supabase/tests/rls-check.sql). The screen states are in src/pages/admin/AdminPage.test.jsx.
 
 import { test, expect } from '@playwright/test'
 import { CORS, fakeSignIn, stubSupabase } from './helpers/auth.js'
@@ -78,7 +78,6 @@ const panel = (page) => page.getByRole('tabpanel')
 const rows = (page) => panel(page).locator('li.ad-row')
 const expand = (page, title) => panel(page).getByText(title, { exact: true }).click()
 const row = (page, title) => rows(page).filter({ hasText: title })
-const buttons = (page, title) => row(page, title).getByRole('button')
 
 test.describe.configure({ mode: 'parallel' })
 test.beforeEach(({ page }) => setLang(page, 'en'))
@@ -93,12 +92,6 @@ test('signed out: a sign-in prompt and no request', async ({ page }) => {
   expect(asked).toBe(0)
 })
 
-test('not a moderator: not found', async ({ page }) => {
-  await open(page, { list: () => ({ status: 403, body: { code: '42501', message: 'not a moderator' } }) })
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Page not found.')
-  await expect(page.getByRole('tab')).toHaveCount(0)
-})
-
 test('a load error offers a retry', async ({ page }) => {
   let failing = true
   await open(page, {
@@ -108,44 +101,6 @@ test('a load error offers a retry', async ({ page }) => {
   failing = false
   await page.getByRole('button', { name: 'Retry' }).click()
   await expect(rows(page)).toHaveCount(2)
-})
-
-test('empty lists say so', async ({ page }) => {
-  await open(page, { list: () => ({ body: [] }) })
-  await expect(page.getByRole('tab', { name: 'Queue (0)' })).toBeVisible()
-  await expect(panel(page)).toHaveText('Nothing is waiting for review.')
-  await page.getByRole('tab', { name: 'All boards' }).click()
-  await expect(panel(page)).toHaveText('No published boards yet.')
-})
-
-test('the queue holds the unreviewed boards, oldest first; all boards are newest first', async ({ page }) => {
-  await open(page)
-  await expect(page.getByRole('tab', { selected: true })).toHaveText('Queue (2)')
-  await expect(rows(page).locator('.ad-title')).toHaveText([OLDER.title, NEWER.title])
-  await page.getByRole('tab', { name: 'All boards' }).click()
-  await expect(rows(page).locator('.ad-title')).toHaveText([NEWER.title, OLDER.title, LISTED.title, REMOVED.title])
-  await expect(row(page, REMOVED.title)).toContainText('removed')
-  await expect(row(page, REMOVED.title)).toContainText('Author none')
-})
-
-test('a row expands to its clues, the board link and the actions its state allows', async ({ page }) => {
-  await open(page)
-  await expect(page.getByText('clue of new')).toBeHidden()
-  await expand(page, NEWER.title)
-  await expect(row(page, NEWER.title)).toContainText('clue of new')
-  await expect(row(page, NEWER.title)).toContainText('שמש')
-  await expect(row(page, NEWER.title).getByRole('link', { name: 'Open board page' })).toHaveAttribute('href', '/b/new')
-  await expect(buttons(page, NEWER.title)).toHaveText(['List', 'Keep unlisted', 'Take down'])
-  await expand(page, OLDER.title)
-  await expect(buttons(page, OLDER.title)).toHaveText(['Keep listed', 'Unlist', 'Take down'])
-
-  await page.getByRole('tab', { name: 'All boards' }).click()
-  await expand(page, LISTED.title)
-  await expect(buttons(page, LISTED.title)).toHaveText(['Unlist', 'Take down'])
-  await expand(page, REMOVED.title)
-  await expect(row(page, REMOVED.title)).toContainText('clue of gone')
-  await expect(buttons(page, REMOVED.title)).toHaveCount(0)
-  await expect(row(page, REMOVED.title).getByRole('link')).toHaveCount(0)
 })
 
 for (const [label, action] of [
@@ -170,111 +125,9 @@ for (const [label, action] of [
   })
 }
 
-test('take-down needs the confirmation', async ({ page }) => {
-  const decisions = await open(page)
-  await expand(page, NEWER.title)
-  const takeDown = row(page, NEWER.title).getByRole('button', { name: 'Take down' })
-  await takeDown.click()
-  await expect(row(page, NEWER.title)).toContainText('its likes are deleted for good')
-  await expect(row(page, NEWER.title).getByRole('button', { name: 'Cancel' })).toBeFocused()
-  await row(page, NEWER.title).getByRole('button', { name: 'Cancel' }).click()
-  await expect(takeDown).toBeFocused()
-  expect(decisions).toEqual([])
-  await takeDown.click()
-  await takeDown.click()
-  await expect.poll(() => decisions.map((d) => d.p_action)).toEqual(['remove'])
-})
-
-test('a stale board says so and offers to reload the list', async ({ page }) => {
-  let boards = BOARDS
-  await open(page, {
-    list: () => ({ body: boards }),
-    moderate: () => ({ status: 400, body: { code: 'P0001', message: 'the board changed; reload' } }),
-  })
-  await expand(page, NEWER.title)
-  await row(page, NEWER.title).getByRole('button', { name: 'List', exact: true }).click()
-  await expect(page.getByRole('alert')).toContainText('The board changed since this list was loaded.')
-  boards = [{ ...NEWER, listed: true }]
-  await page.getByRole('button', { name: 'Reload the list' }).click()
-  await expect(page.getByRole('alert')).toHaveCount(0)
-  await expect(panel(page)).toBeFocused()
-  await expect(buttons(page, NEWER.title)).toHaveText(['Keep listed', 'Unlist', 'Take down'])
-})
-
-test('a failed reload keeps the list, and the decision is not reported as lost', async ({ page }) => {
-  let failing = false
-  await open(page, {
-    list: () => (failing ? { status: 500, body: { message: 'stubbed failure' } } : { body: BOARDS }),
-    moderate: () => ((failing = true), { body: null }),
-  })
-  await expand(page, NEWER.title)
-  await row(page, NEWER.title).getByRole('button', { name: 'List', exact: true }).click()
-  await expect(page.getByRole('alert')).toContainText("Couldn't reload the list")
-  await expect(rows(page)).toHaveCount(2)
-  const reload = page.getByRole('button', { name: 'Reload the list' })
-  await reload.click()
-  await expect(reload).toBeFocused()
-  failing = false
-  await reload.click()
-  await expect(page.getByRole('alert')).toHaveCount(0)
-  await expect(panel(page)).toBeFocused()
-})
-
-test('an older reload that arrives last is ignored', async ({ page }) => {
-  await fakeSignIn(page)
-  await stubAdmin(page)
-  let calls = 0
-  let release
-  const held = new Promise((resolve) => (release = resolve))
-  let decided = 0
-  await page.route('**/rest/v1/rpc/admin_boards', async (route) => {
-    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS })
-    // the load after the first decision still holds the second board, and is answered last
-    const first = decided === 1 && !calls++
-    const body = decided === 0 ? BOARDS : first ? [OLDER] : []
-    if (first) await held
-    await route.fulfill({ headers: { ...CORS, 'content-type': 'application/json' }, body: JSON.stringify(body) })
-  })
-  page.on('request', (r) => r.method() === 'POST' && r.url().endsWith('/admin_moderate') && decided++)
-  await page.goto('/admin')
-  await expand(page, NEWER.title)
-  await expand(page, OLDER.title)
-  await row(page, NEWER.title).getByRole('button', { name: 'List', exact: true }).click()
-  await expect.poll(() => calls).toBe(1)
-  await row(page, OLDER.title).getByRole('button', { name: 'Unlist' }).click()
-  await expect(rows(page)).toHaveCount(0)
-  const late = page.waitForResponse('**/rest/v1/rpc/admin_boards')
-  release()
-  await late
-  await page.waitForLoadState('networkidle')
-  await expect(rows(page)).toHaveCount(0)
-})
-
 test('a cut-off list says how much was loaded', async ({ page }) => {
   await open(page, { list: () => ({ body: BOARDS, total: 1200 }) })
   await expect(page.getByRole('status').filter({ hasText: 'Only 4 of 1200 boards' })).toBeVisible()
-})
-
-test('a stale error goes once another tab has reloaded the board', async ({ page }) => {
-  let boards = BOARDS
-  let stale = true
-  await open(page, {
-    list: () => ({ body: boards }),
-    moderate: () => {
-      if (stale) return ((stale = false), { status: 400, body: { message: 'the board changed; reload' } })
-      boards = [{ ...NEWER, updated_at: '2026-12-02T00:00:00+00:00' }]
-      return { body: null }
-    },
-  })
-  await expand(page, NEWER.title)
-  await row(page, NEWER.title).getByRole('button', { name: 'List', exact: true }).click()
-  await expect(page.getByRole('alert')).toBeVisible()
-  await page.getByRole('tab', { name: 'All boards' }).click()
-  await expand(page, NEWER.title)
-  await row(page, NEWER.title).getByRole('button', { name: 'List', exact: true }).click()
-  await page.getByRole('tab', { name: /Queue/ }).click()
-  await expect(rows(page)).toHaveCount(1)
-  await expect(page.getByRole('alert')).toHaveCount(0)
 })
 
 test('a failed action shows the server message and can be tried again', async ({ page }) => {
@@ -285,20 +138,6 @@ test('a failed action shows the server message and can be tried again', async ({
   await expect(page.getByRole('alert')).toContainText('stubbed failure')
   await expect(list).toBeEnabled()
   await expect(list).toBeFocused()
-})
-
-test('a broken board still expands and can be taken down', async ({ page }) => {
-  const broken = board('bad', 'Broken board', {
-    placements: [null, 7, { path: 'zzz', clueCellPos: null }, { snapshot: { clue: { nested: true } } }],
-  })
-  const decisions = await open(page, { list: () => ({ body: [broken, board('empty', 'Empty', { placements: {} })] }) })
-  await expand(page, broken.title)
-  await expect(row(page, broken.title).locator('.ad-clues li')).toHaveCount(4)
-  await row(page, broken.title).getByRole('button', { name: 'Take down' }).click()
-  await row(page, broken.title).getByRole('button', { name: 'Take down' }).click()
-  await expect.poll(() => decisions.map((d) => d.p_board_id)).toEqual(['bad'])
-  await expand(page, 'Empty')
-  await expect(row(page, 'Empty')).toContainText('This board has no clues.')
 })
 
 for (const lang of ['he', 'en']) {

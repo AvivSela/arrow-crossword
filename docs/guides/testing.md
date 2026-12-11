@@ -42,7 +42,7 @@ Limits: these check UI behaviour and request shape only, not RLS. Use the SQL an
 
 | Command | What it guards |
 |---|---|
-| `npm test` | Vitest (`src/**/*.test.js`): validation rules (a passing and a failing case per rule), the draft row mapping (`toRow`/`fromRow`/`forkRow`), `boardSql.js` output against `src/__fixtures__/author-golden.expected.txt`, rendering and the other pure modules |
+| `npm test` | Vitest (`src/**/*.test.js`): validation rules (a passing and a failing case per rule), the draft row mapping (`toRow`/`fromRow`/`forkRow`), `boardSql.js` output against `src/__fixtures__/author-golden.expected.txt`, rendering and the other pure modules. Pilot: component tests (`*.test.jsx`, jsdom and Testing Library) for the screen states of `/admin`; no layout, so layout, keyboard and request headers stay end-to-end |
 | `npm run test:coverage` | The same with coverage floors (`vite.config.js`) on the pure modules. Raise the floors when coverage rises; never lower them to make a build pass |
 | `npm run quality` | Lint, format check, typecheck, coverage, knip and build, stopping at the first failure |
 | `node scripts/validate-board.mjs <file.sql\|file.json>...` | A board script against the validation rules before you paste it into Supabase (`--legacy` drops the Hebrew answer check for `board-1`) |
