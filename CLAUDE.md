@@ -28,6 +28,10 @@ More in `docs/guides/testing.md`; Docker and deploy in `docs/guides/deploy.md`. 
 - Do small and medium changes yourself, without subagents. Chains of execute, review and fix agents are for large epics, when asked.
 - Review once, just before the PR: `/code-review low` for small diffs, `medium` for data, RLS or session writes.
 
+## Security tasks
+
+Unfixed weaknesses are tracked in the private repo `AvivSela/arrow-crossword-security` (`gh issue list -R AvivSela/arrow-crossword-security`). Never copy their details into this repo's code comments, commits, issues or PRs.
+
 ## Environment
 
 Copy `.env.example` to `.env` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. Vite reads `.env`; plain Node scripts don't.
