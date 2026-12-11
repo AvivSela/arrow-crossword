@@ -21,6 +21,10 @@ RUN npm run build
 FROM nginxinc/nginx-unprivileged:stable-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
 ARG VITE_COMMIT_SHA
 LABEL org.opencontainers.image.revision="$VITE_COMMIT_SHA"
+# The pinned image can lag behind fixed Alpine packages; take them at build time (ADR 0033).
+USER root
+RUN apk upgrade --no-cache
+USER 101
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 8080
