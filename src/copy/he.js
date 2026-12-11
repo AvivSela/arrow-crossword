@@ -15,6 +15,7 @@ const he = {
     mine: 'האזור שלי',
     signOut: 'התנתקות',
     signOutFailed: 'לא הצלחנו להתנתק. נסו שוב.',
+    signInFailed: 'ההתחברות לא הושלמה. נסו שוב.',
   },
   me: {
     title: 'האזור שלי',

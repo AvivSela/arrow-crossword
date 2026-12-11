@@ -14,6 +14,7 @@ const en = {
     mine: 'My page',
     signOut: 'Sign out',
     signOutFailed: "We couldn't sign you out. Try again.",
+    signInFailed: 'Sign-in was not completed. Try again.',
   },
   me: {
     title: 'My page',
