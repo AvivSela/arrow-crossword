@@ -25,7 +25,7 @@ export const MAX_DESCRIPTION_LENGTH = 300
 const MAX_PLACEMENTS = 150
 const MAX_CLUE_LENGTH = 200
 const MAX_ANSWER_LENGTH = 30
-const MAX_ALT_LENGTH = 100
+export const MAX_ALT_LENGTH = 100
 // A storage object name: no scheme, no leading slash, no "..".
 const IMAGE_SRC_RE = /^[\w-]+(\/[\w-]+)*\.(webp|jpg|png)$/
 

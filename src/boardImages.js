@@ -4,6 +4,59 @@
 import { supabase } from './supabaseClient'
 
 const BUCKET = 'board-images'
+const MAX_SIDE = 600
+const MAX_BYTES = 300 * 1024 // the bucket's limit (migration 0020)
+const QUALITIES = [0.85, 0.7, 0.5]
+
+/** @param {HTMLCanvasElement} canvas @param {string} type @param {number} quality @returns {Promise<Blob | null>} */
+const toBlob = (canvas, type, quality) => new Promise((resolve) => canvas.toBlob(resolve, type, quality))
+
+// The middle square of the file, at most MAX_SIDE wide. Drawing it again also drops the photo's metadata
+// (location included). Returns null for a file the browser cannot decode.
+/** @param {Blob} file */
+async function squarePicture(file) {
+  const bitmap = await createImageBitmap(file).catch(() => null)
+  if (!bitmap) return null
+  const side = Math.min(bitmap.width, bitmap.height)
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = Math.min(side, MAX_SIDE)
+  const context = /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d'))
+  context.fillStyle = '#fff' // JPEG has no transparency
+  context.fillRect(0, 0, canvas.width, canvas.height)
+  const x = (bitmap.width - side) / 2
+  const y = (bitmap.height - side) / 2
+  context.drawImage(bitmap, x, y, side, side, 0, 0, canvas.width, canvas.height)
+  bitmap.close()
+  return canvas
+}
+
+// WebP where the browser can write it (Safari answers with a PNG), else JPEG.
+/** @param {HTMLCanvasElement} canvas */
+async function encode(canvas) {
+  for (const quality of QUALITIES) {
+    let blob = await toBlob(canvas, 'image/webp', quality)
+    if (blob?.type !== 'image/webp') blob = await toBlob(canvas, 'image/jpeg', quality)
+    if (blob && blob.size <= MAX_BYTES) return blob
+  }
+  return null
+}
+
+// Adds a file under the author's own folder; files are never replaced. Resolves { data: src } or
+// { error }, where `error.reason` is a key of the author copy's messages.
+/** @param {Blob} file @param {string} userId */
+export async function uploadImage(file, userId) {
+  const canvas = await squarePicture(file)
+  if (!canvas) return { error: { reason: 'imageType' } }
+  const blob = await encode(canvas)
+  if (!blob) return { error: { reason: 'imageTooBig' } }
+  const src = `${userId}/${crypto.randomUUID()}.${blob.type === 'image/webp' ? 'webp' : 'jpg'}`
+  const { error } = await supabase.storage
+    .from(BUCKET)
+    .upload(src, blob, { contentType: blob.type, cacheControl: '31536000' })
+  if (!error) return { data: src }
+  console.error('picture upload failed', error)
+  return { error: { reason: 'imageRefused' } }
+}
 
 /** @param {string} src an object name, as stored in `boards.images` */
 export function imageUrl(src) {

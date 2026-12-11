@@ -56,7 +56,7 @@ A clue cell can hold two clues (two placements sharing a `clueCellPos`): `analyz
 
 Stacking rule: `.sv-cell` must not get `z-index`, `transform`, `opacity` below 1, `filter` or `isolation`, and the cursor cell draws its ring as an inset shadow. Otherwise a cell paints over the arrowhead that reaches into it from the clue cell.
 
-**Picture clues** ([ADR 0025](adr/0025-picture-clues.md), migration `0020`): `board.images` cover 2x2 cells. `getCellInfo` returns `image` for those cells, and the grid draws one `PictureCell` (`src/components/PictureCell.jsx`) spanning them, whose quarters hold the arrows and a button per answer; the question shows in the clue bar. `src/boardImages.js` is the only caller of Storage. The editor draws existing pictures (each cell its quarter) and keeps paths, blocks and shrinking off them; it can't add or remove them yet.
+**Picture clues** ([ADR 0025](adr/0025-picture-clues.md), migration `0020`): `board.images` cover 2x2 cells. `getCellInfo` returns `image` for those cells, and the grid draws one `PictureCell` (`src/components/PictureCell.jsx`) spanning them, whose quarters hold the arrows and a button per answer; the question shows in the clue bar. `src/boardImages.js` is the only caller of Storage. In the editor, the "Pictures" mode (`usePictures.js`, `PicturePanel.jsx`; server drafts only) places, describes and removes them; `uploadImage` crops to a square, re-encodes at most 600px (dropping photo metadata) and adds the file under the author's folder. The grid draws each cell's quarter and keeps paths, blocks and shrinking off pictures.
 
 ## Accounts and likes
 
