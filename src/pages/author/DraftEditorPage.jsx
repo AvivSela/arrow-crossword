@@ -13,7 +13,7 @@ import { useAuth } from '../../auth/useAuth'
 import { fromRow, toRow } from '../../boardDrafts'
 import { findOrCreateClue, listAllForResolution } from '../../clueBank'
 import { uploadImage } from '../../boardImages'
-import { lastUsedById } from '../../clueBankRules'
+import { lastUsedById, PICTURE_CLUE } from '../../clueBankRules'
 import { validateBoard } from '../../validateBoard'
 import { boardToSql, toBoardRow } from '../../boardSql'
 import { LoadError, Loading, NotFound } from '../Message'
@@ -55,7 +55,11 @@ function readLocal(id) {
 }
 
 // Text the row cannot hold (a clue not yet in the bank): only the local copy keeps it.
-const hasPendingText = (d) => d.placements.some((p) => p.clueId == null && (p.snapshot.clue || p.snapshot.answer))
+// A picture clue's fixed text is not typed text.
+const hasPendingText = (d) =>
+  d.placements.some(
+    (p) => p.clueId == null && (p.snapshot.answer || (p.snapshot.clue && p.snapshot.clue !== PICTURE_CLUE))
+  )
 
 // `base` is the `updated_at` of the saved row the draft was edited from.
 function writeLocal(id, draft, dirty, base) {

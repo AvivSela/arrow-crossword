@@ -20,6 +20,7 @@ export default function ClueForm({
   index,
   sharedCell,
   onPicture,
+  extra,
   readOnly,
   inputRef,
   bank,
@@ -172,7 +173,7 @@ export default function ClueForm({
       </div>
       <div className="au-bar">
         {action(a.clearPath, onClearPath)}
-        {!onPicture && action(a.deleteClue, onDelete)}
+        {(!onPicture || extra) && action(a.deleteClue, onDelete)}
         {!onPicture && sharedCell.length < MAX_CLUES_PER_CELL && action(a.addSecond, onAddSecond)}
         {action(a.done, onDone)}
       </div>

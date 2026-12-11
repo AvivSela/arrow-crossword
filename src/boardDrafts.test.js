@@ -217,4 +217,18 @@ describe('fromRow: pictures', () => {
     }
     assert.deepEqual(fromRow(row).placements[0].snapshot, { clue: 'תמונה', answer: '' })
   })
+
+  it('unlinks a picture clue whose bank text was changed', () => {
+    const row = {
+      ...draft,
+      images: [{ r: 0, c: 0, src: 'u/a.webp' }],
+      placements: [{ clueCellPos: { r: 0, c: 0 }, path: [], clueId: 'c1' }],
+    }
+    const bank = new Map([['c1', { clue: 'מי', answer: 'אב' }]])
+    assert.deepEqual(fromRow(row, bank).placements[0], {
+      clueCellPos: { r: 0, c: 0 },
+      path: [],
+      snapshot: { clue: 'תמונה', answer: 'אב' },
+    })
+  })
 })

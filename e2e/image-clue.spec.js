@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { CORS, fakeSignIn, stubSupabase, TEST_USER } from './helpers/auth.js'
-import { SID, session, stubSolver } from './helpers/solver.js'
+import { SID, stubSessionServer } from './helpers/solver.js'
 
 // 3 x 4, with a picture over (0,0)-(1,1): its answer leaves it sideways from (0,1).
 const open = { role: 'open' }
@@ -34,13 +34,13 @@ const PIXEL = Buffer.from(
 
 test.describe('solving', () => {
   test.beforeEach(async ({ page }) => {
-    await stubSolver(page)
+    // It keeps what is typed; a fixed session would clear the letters when it is read again.
+    await stubSessionServer(page)
     // Registered after the stubs, so these take priority.
     await page.route('**/rest/v1/boards*', (route) => route.fulfill({ json: board }))
     await page.route('**/storage/v1/object/public/board-images/**', (route) =>
       route.fulfill({ contentType: 'image/png', body: PIXEL })
     )
-    await page.route('**/rest/v1/rpc/get_session', (route) => route.fulfill({ json: [session] }))
     await page.goto(`/b/b1/s/${SID}`)
   })
 

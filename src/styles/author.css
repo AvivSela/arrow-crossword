@@ -35,7 +35,8 @@
 }
 
 /* disabled buttons lie flat instead of showing the homepage's "wait" cursor */
-.lp-page button.au-btn:disabled {
+.lp-page button.au-btn:disabled,
+.lp-page button.au-btn[aria-disabled='true'] {
   cursor: not-allowed;
   opacity: 1;
   color: var(--ink-soft);

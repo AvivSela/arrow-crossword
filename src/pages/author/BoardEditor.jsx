@@ -144,10 +144,10 @@ export default function BoardEditor({
     })
   }
 
-  // A new picture's clue is selected, ready for its path and answer.
+  // A new picture's clue is selected, ready for its path and answer, unless another was picked during the upload.
   const onAdded = (i) => {
     setMode('clues')
-    setSel(i)
+    setSel((current) => current ?? i)
     forgetPick()
   }
   const pictures = usePictures({ draft, latest: lastEmitted, emit, onUploadImage, onAdded })
@@ -201,7 +201,8 @@ export default function BoardEditor({
 
   const cluesAt = (r, c) => draft.placements.flatMap((p, i) => (samePos(p.clueCellPos, { r, c }) ? [i] : []))
   // The clue of a picture: it has one.
-  const pictureClue = (image) => imageCells(image).flatMap((q) => cluesAt(q.r, q.c))[0]
+  // (A draft from before ADR 0026 can have more; they are stepped through and the extras deleted.)
+  const pictureClues = (image) => imageCells(image).flatMap((q) => cluesAt(q.r, q.c))
   const selectedPicture = selected && pictureAt(draft.images, selected.clueCellPos.r, selected.clueCellPos.c)
   const sharedCell = selected ? cluesAt(selected.clueCellPos.r, selected.clueCellPos.c) : []
   const patch = (i, fn) => emit({ ...draft, placements: draft.placements.map((p, j) => (j === i ? fn(p) : p)) })
@@ -223,15 +224,19 @@ export default function BoardEditor({
   // Selects the picture's clue, making it again if it was lost.
   const selectPicture = (image, r, c) => {
     setMode('clues')
-    const i = pictureClue(image)
-    if (i === undefined) addClue({ r, c }, PICTURE_CLUE)
-    else select(i)
+    const here = pictureClues(image)
+    if (here.length === 0) addClue({ r, c }, PICTURE_CLUE)
+    else select(here[(here.indexOf(sel) + 1) % here.length])
   }
 
   function clickCell(r, c) {
     if (readOnly) return
     const image = pictureAt(draft.images, r, c)
-    if (mode === 'pictures') return image ? selectPicture(image, r, c) : pictures.add(r, c)
+    if (mode === 'pictures') {
+      if (image) return selectPicture(image, r, c)
+      setSel(null)
+      return pictures.add(r, c)
+    }
     if (mode === 'cells') {
       // A picture needs its four cells open; blocking one would only break it.
       if (pictureKeys.has(cellKey(r, c)) && draft.cells[r][c].role !== 'block') return
@@ -459,6 +464,7 @@ export default function BoardEditor({
             index={sel}
             sharedCell={sharedCell}
             onPicture={Boolean(selectedPicture)}
+            extra={Boolean(selectedPicture) && pictureClues(selectedPicture).length > 1}
             readOnly={readOnly}
             inputRef={clueInput}
             bank={textBank}

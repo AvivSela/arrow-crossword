@@ -34,7 +34,11 @@ export function fromRow(row, bank) {
       const base = { clueCellPos: p.clueCellPos, path: p.path }
       const text = p.snapshot ?? (p.clueId != null ? bank?.get(p.clueId) : null)
       // A picture's clue text is fixed, so a pending one, which the row does not keep, gets it back.
-      const fallback = pictureAt(row.images, p.clueCellPos.r, p.clueCellPos.c) ? PICTURE_CLUE : ''
+      const onPicture = pictureAt(row.images, p.clueCellPos.r, p.clueCellPos.c)
+      const fallback = onPicture ? PICTURE_CLUE : ''
+      // A bank entry reworded since: unlink, so that saving the answer again links the fixed text.
+      if (onPicture && !p.snapshot && text && text.clue !== PICTURE_CLUE)
+        return { ...base, snapshot: { clue: PICTURE_CLUE, answer: text.answer } }
       return {
         ...base,
         snapshot: { clue: text?.clue ?? fallback, answer: text?.answer ?? '' },

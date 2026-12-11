@@ -155,6 +155,11 @@ describe('pictures', () => {
     expect(validateBoard(withImages([image()], { placements: [answers[0]] }))).toEqual({ errors: [], warnings: [] }))
   fires('two answers', () => withImages([image()]), 'image-answers')
   fires('no answer', () => withImages([image()], { placements: [] }), 'image-unused')
+  it('a pathless answer counts', () => {
+    const pending = { ...answers[0], path: [] }
+    const rules = validateBoard(withImages([image()], { placements: [pending] })).errors.map((e) => e.rule)
+    expect(rules).not.toContain('image-unused')
+  })
 
   fires('outside the grid', () => withImages([image({ r: 2 })]), 'image-bounds')
   fires('malformed position', () => withImages([image({ r: undefined })]), 'image-bounds')

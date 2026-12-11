@@ -201,7 +201,7 @@ export function validateBoard(board, { requireClueId = false } = {}) {
     }
   })
 
-  checkImages(board.images, { inBounds, cells, pathCellKeys, clueCellCount, err })
+  checkImages(board.images, { inBounds, cells, placements, pathCellKeys, err })
 
   // A clue cell that is also an answer cell: the renderer shows the clue and
   // the answer tile is lost.
@@ -220,12 +220,12 @@ export function validateBoard(board, { requireClueId = false } = {}) {
  * @param {{
  *   inBounds: (p: any) => boolean,
  *   cells: any[][],
+ *   placements: any[],
  *   pathCellKeys: Set<string>,
- *   clueCellCount: Map<string, number>,
  *   err: (rule: string, placementId: string | undefined, message: string) => void,
  * }} board
  */
-function checkImages(images, { inBounds, cells, pathCellKeys, clueCellCount, err }) {
+function checkImages(images, { inBounds, cells, placements, pathCellKeys, err }) {
   if (images == null) return
   if (!Array.isArray(images)) {
     err('structure', undefined, 'images must be an array')
@@ -256,7 +256,8 @@ function checkImages(images, { inBounds, cells, pathCellKeys, clueCellCount, err
     if (keys.some((key) => covered.has(key))) err('image-overlap', undefined, `${name} overlaps another image`)
     if (keys.some((key) => pathCellKeys.has(key))) err('image-path', undefined, `${name} covers an answer path`)
     keys.forEach((key) => covered.add(key))
-    const answers = keys.reduce((sum, key) => sum + (clueCellCount.get(key) ?? 0), 0)
+    // Counted from the placements, so that one still without a path counts too.
+    const answers = placements.filter((p) => keys.includes(cellKey(p?.clueCellPos?.r, p?.clueCellPos?.c))).length
     if (answers > 1) err('image-answers', undefined, `${name} has ${answers} answers, the maximum is 1`)
     if (answers === 0) err('image-unused', undefined, `${name} has no answer`)
   })
