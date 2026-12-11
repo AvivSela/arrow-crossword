@@ -34,4 +34,5 @@ Format: Status, Context, Decision, Consequences. Keep each under a page. File na
 | [0026](0026-one-answer-per-picture.md) | The picture is the clue, with one answer | superseded by 0028 |
 | [0027](0027-least-privilege-ci.md) | CI runs pinned code with the least access it needs | accepted |
 | [0028](0028-picture-definitions.md) | A clue's definition is text or a picture | accepted |
-| [0029](0029-secret-scan-in-ci.md) | Secrets are scanned in CI, not on commit | accepted |
+| [0029](0029-secret-scan-in-ci.md) | Secrets are scanned in CI, not on commit | accepted; no longer on pushes to `main`, see 0030 |
+| [0030](0030-ci-on-pull-requests-only.md) | CI runs on pull requests only, and docs-only changes skip E2E | accepted |
