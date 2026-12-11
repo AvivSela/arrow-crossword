@@ -2,14 +2,17 @@
 -- Before: set_cell and set_pencil_cell took any single character and any key up to 999,999 until the
 -- size constraint refused more; set_checked_cells took arrays of any length, null elements included.
 -- After:
---   * a letter is one Hebrew letter (א-ת) or empty (empty still erases); the legacy English boards
---     `board-<n>` keep accepting a single Latin letter;
---   * a key must lie inside the session's board (row < boards.rows, column < boards.cols);
+--   * a letter is one Hebrew letter (א-ת) or empty (empty still erases). A letter outside that is
+--     accepted only on a legacy `board-<n>` (one Latin letter) or when it occurs in an answer of the
+--     board, so a board with an answer such as "TV" stays completable;
+--   * a key must lie inside the board's grid (row < number of rows in `cells`, column < length of its
+--     first row; `boards.rows` and `boards.cols` are not validated on write, so they are not used);
 --   * set_checked_cells refuses null elements and more than 441 keys (the largest board, 21x21).
--- A write to an unknown or completed session is still ignored. Existing data is not touched.
+-- A malformed key or letter raises, even for an unknown or completed session; a well-formed write to
+-- such a session is still ignored. Existing data is not touched.
 --
 -- Run by hand in the Supabase dashboard's SQL editor, after 0000 and 0017. No frontend deploy needed:
--- the app only sends Hebrew letters and keys of its own board, and treats the new errors as permanent.
+-- the app sends only keys of its own board and treats the new errors as permanent.
 -- Idempotent: safe to run more than once. Re-running 0000 restores the old function bodies: re-run this after it.
 
 do $$
@@ -19,7 +22,37 @@ begin
   end if;
 end $$;
 
--- One check for all three RPCs. p_letter null means "no letter to check" (checked-cell marks).
+-- Keys: well formed, and inside the session's board. One lookup for any number of keys.
+create or replace function session_check_keys(p_session_id uuid, p_keys text[])
+returns void
+language plpgsql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  r int;
+  c int;
+begin
+  if exists (select 1 from unnest(p_keys) k where k is null or k !~ '^[0-9]{1,3},[0-9]{1,3}$') then
+    raise exception 'invalid cell key: %',
+      (select k from unnest(p_keys) k where k is null or k !~ '^[0-9]{1,3},[0-9]{1,3}$' limit 1);
+  end if;
+
+  select jsonb_array_length(bd.cells), jsonb_array_length(bd.cells -> 0) into r, c
+    from solver_sessions s join boards bd on bd.id = s.board_id
+   where s.id = p_session_id;
+  if not found then return; end if;                 -- unknown session: the write is ignored anyway
+
+  if exists (select 1 from unnest(p_keys) k
+              where split_part(k, ',', 1)::int >= r or split_part(k, ',', 2)::int >= c) then
+    raise exception 'cell key outside the board';
+  end if;
+end;
+$$;
+revoke execute on function session_check_keys(uuid, text[]) from public, anon, authenticated;
+
+-- One key and its letter (null or empty: no letter to check).
 create or replace function session_check_cell(p_session_id uuid, p_key text, p_letter text)
 returns void
 language plpgsql
@@ -30,24 +63,21 @@ as $$
 declare
   b record;
 begin
-  if p_key is null or p_key !~ '^[0-9]{1,3},[0-9]{1,3}$' then
-    raise exception 'invalid cell key: %', p_key;
-  end if;
+  perform session_check_keys(p_session_id, array[p_key]);
 
-  select bd.id, bd.rows, bd.cols into b
+  if coalesce(p_letter, '') = '' or p_letter ~ '^[א-ת]$' then return; end if;
+
+  select bd.id, bd.placements into b
     from solver_sessions s join boards bd on bd.id = s.board_id
    where s.id = p_session_id;
-  if not found then return; end if;                 -- unknown session: the write is ignored anyway
+  if not found then return; end if;
 
-  if split_part(p_key, ',', 1)::int >= b.rows or split_part(p_key, ',', 2)::int >= b.cols then
-    raise exception 'cell key outside the board: %', p_key;
+  if (b.id ~ '^board-[0-9]+$' and p_letter ~ '^[A-Za-z]$')
+     or exists (select 1 from jsonb_array_elements(b.placements) e
+                 where strpos(coalesce(e -> 'snapshot' ->> 'answer', e ->> 'answer', ''), p_letter) > 0) then
+    return;
   end if;
-
-  if coalesce(p_letter, '') <> ''
-     and p_letter !~ '^[א-ת]$'
-     and not (b.id ~ '^board-[0-9]+$' and p_letter ~ '^[A-Za-z]$') then
-    raise exception 'letter must be a Hebrew letter';
-  end if;
+  raise exception 'letter must be a Hebrew letter';
 end;
 $$;
 revoke execute on function session_check_cell(uuid, text, text) from public, anon, authenticated;
@@ -113,15 +143,11 @@ language plpgsql
 security definer
 set search_path = public, pg_temp
 as $$
-declare
-  k text;
 begin
   if coalesce(cardinality(p_keys), 0) > 441 or coalesce(cardinality(p_scope), 0) > 441 then
     raise exception 'too many cells';
   end if;
-  foreach k in array coalesce(p_keys, '{}') || coalesce(p_scope, '{}') loop
-    perform session_check_cell(p_session_id, k, null);   -- a null element fails the key check
-  end loop;
+  perform session_check_keys(p_session_id, coalesce(p_keys, '{}') || coalesce(p_scope, '{}'));
 
   update solver_sessions
      set checked_cells  = (checked_cells - coalesce(p_scope, '{}'))

@@ -1490,7 +1490,7 @@ begin;
       end;
     end loop;
   end $$;
-  -- DO (rejected; an empty letter still erases and a Hebrew letter is accepted, both used above)
+  -- DO (rejected)
 
   -- mark_completed stamps once; every later write is ignored (revision counts the updates)
   select set_pencil_cell('00000000-0000-0000-0000-000000005e52', '0,3', 'ד');
@@ -1687,5 +1687,48 @@ begin;
     raise exception 'UNEXPECTED SUCCESS: anon uploaded';
   exception when insufficient_privilege then null; end $$;
   -- DO
+
+  ---------------------------------------------------------------- session write limits that must still pass (0022)
+  reset role;
+  insert into boards (id, title, status, rows, cols, cells, placements) values
+    ('board-91', 'lim legacy', 'published', 1, 1, '[[{"role":"open"}]]', '[]'),
+    ('lim-tv',   'lim tv',     'published', 1, 1, '[[{"role":"open"}]]',
+     '[{"snapshot":{"clue":"x","answer":"TV","length":2}}]'),
+    ('lim-441',  'lim 441',    'published', 21, 21,
+     (select jsonb_agg((select jsonb_agg('{"role":"open"}'::jsonb) from generate_series(1, 21))) from generate_series(1, 21)),
+     '[]');
+  insert into solver_sessions (id, board_id) values
+    ('00000000-0000-0000-0000-000000005e61', 'board-91'),
+    ('00000000-0000-0000-0000-000000005e62', 'lim-tv'),
+    ('00000000-0000-0000-0000-000000005e63', 'lim-441');
+  -- INSERT 0 3, INSERT 0 3
+
+  select set_cell('00000000-0000-0000-0000-000000005e61', '0,0', 'a');      -- legacy board: a Latin letter
+  select set_cell('00000000-0000-0000-0000-000000005e62', '0,0', 'T');      -- a letter of the answer "TV"
+  select set_cell('00000000-0000-0000-0000-000000005e51', '0,4', 'ך');      -- final letter, last column
+  select set_pencil_cell('00000000-0000-0000-0000-000000005e51', '0,3', 'ת');
+  select set_checked_cells('00000000-0000-0000-0000-000000005e63',          -- exactly 441 keys, the board's whole grid
+    (select array_agg(r || ',' || c) from generate_series(0, 20) r, generate_series(0, 20) c),
+    (select array_agg(r || ',' || c) from generate_series(0, 20) r, generate_series(0, 20) c));
+  do $$ declare stmt text; begin
+    if (select filled_cells ->> '0,0' from get_session('00000000-0000-0000-0000-000000005e61')) <> 'a'
+       or (select filled_cells ->> '0,0' from get_session('00000000-0000-0000-0000-000000005e62')) <> 'T'
+       or (select filled_cells ->> '0,4' from get_session('00000000-0000-0000-0000-000000005e51')) <> 'ך'
+       or (select pencil_cells ->> '0,3' from get_session('00000000-0000-0000-0000-000000005e51')) <> 'ת' then
+      raise exception 'an allowed letter was not written';
+    end if;
+    foreach stmt in array array[
+      $q$select set_cell('00000000-0000-0000-0000-000000005e62', '0,0', 'X')$q$,   -- Latin, in no answer, not legacy
+      $q$select set_cell('00000000-0000-0000-0000-000000005e63', '0,21', 'א')$q$,   -- one column past the grid
+      $q$select set_cell('00000000-0000-0000-0000-000000005e63', '21,0', 'א')$q$
+    ] loop
+      begin
+        execute stmt;
+        raise exception using errcode = 'XX000', message = 'UNEXPECTED SUCCESS: ' || stmt;
+      exception when raise_exception then null;
+      end;
+    end loop;
+  end $$;
+  -- DO (allowed letters written; the three others rejected)
 
 rollback;
