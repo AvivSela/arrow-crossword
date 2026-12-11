@@ -24,7 +24,7 @@ The server pulls: a systemd timer on docker-host checks `main` every 5 minutes a
 
 1. Reads the `VITE_` values from `/srv/apps/crossword/build.env` on the server.
 2. Builds the [Docker](#docker) image, tagged with the first 8 characters of the commit and `latest`.
-3. Runs `docker compose -f /srv/apps/crossword/compose.yaml up -d --wait` (that file lives on the server, not in this repo).
+3. Runs `docker compose -f /srv/apps/crossword/compose.yaml up -d --wait` (that file lives on the server, not in this repo; its port mapping must target container port 8080, for example `80:8080`).
 4. After a successful deploy, records the commit and removes older images, keeping the last 5 commit tags. A failed deploy is retried at the next check.
 
 **Install or update:** copy the `deploy/` folder to the server, run `sudo ./install.sh` there and follow what it prints. The server runs installed copies, so a change in `deploy/` takes effect only after this.
@@ -61,7 +61,8 @@ The server pulls: a systemd timer on docker-host checks `main` every 5 minutes a
 
 ## Docker
 
-- `docker compose up --build` serves the app on `http://localhost:8080` (set `WEB_PORT` to change it). Files: `Dockerfile`, `compose.yaml`, `nginx.conf`, `.dockerignore`.
+- `docker compose up --build` serves the app on `http://localhost:8080` (set `WEB_PORT` to change the host port; the container listens on 8080). Files: `Dockerfile`, `compose.yaml`, `nginx.conf`, `.dockerignore`.
+- Both base images are pinned by digest (Dependabot moves them). The web server is `nginx-unprivileged`: it runs as uid 101, listens on 8080, hides its version, and the image has a healthcheck, so `up -d --wait` waits for it. CI builds the image and scans it with Trivy ([ADR 0033](../adr/0033-pinned-unprivileged-image.md)).
 - Frontend only: the container talks to the hosted Supabase project.
 - The two `VITE_` variables are read from the shell or `.env` and compiled in at build time, so changing them needs a rebuild, and each environment needs its own image.
 - Every page shows the first 8 characters of `VITE_COMMIT_SHA` in the bottom-left corner (full value on hover), or `dev` when it is unset. The docker-host workflow passes it and also stores it in the image label `org.opencontainers.image.revision`. With Compose, run `VITE_COMMIT_SHA=$(git rev-parse HEAD) docker compose up --build`; don't save it in `.env`, where it would go stale. Other hosts show `dev` unless you set it.

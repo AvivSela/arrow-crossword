@@ -23,6 +23,10 @@ docker build -t "crossword:${SHA::8}" -t crossword:latest \
   --build-arg VITE_SUPABASE_URL --build-arg VITE_SUPABASE_ANON_KEY \
   --build-arg VITE_COMMIT_SHA="$SHA" "$SRC"
 docker compose -f "$APP/compose.yaml" up -d --wait
+# The container's own healthcheck cannot see a wrong host port mapping (the image listens on 8080,
+# ADR 0033). Fail before recording the SHA, so the next check retries.
+HOST_PORT=$(docker compose -f "$APP/compose.yaml" port web 8080) || { echo "web publishes no port for container port 8080" >&2; exit 1; }
+curl -fsS --max-time 5 -o /dev/null "http://127.0.0.1:${HOST_PORT##*:}/healthz"
 echo "$SHA" >"$STATE/deployed"
 echo "Deployed $SHA"
 
