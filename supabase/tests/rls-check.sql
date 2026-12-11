@@ -12,7 +12,7 @@
 -- two real uids from Authentication -> Users (and keep the claims below in sync).
 -- refresh_snapshot (story B10) is created by 0009. The trigger that drops likes is created by 0014.
 -- The admin block needs 0015; the description block needs 0016; the session blocks need 0017 and 0018;
--- the clue quota block needs 0019; the picture block at the end needs 0020.
+-- the clue quota block needs 0019; the picture block at the end needs 0020 and 0021.
 -- publish_board is created by 0003 (bank-only since 0008): before it exists the anon call fails with
 -- "function does not exist", afterwards with "permission denied"; both pass.
 
@@ -278,12 +278,12 @@ begin;
     insert into clue_bank (clue, answer) values ('פרי אדום', 'תפוח');
     raise exception 'UNEXPECTED SUCCESS: duplicate pair inserted';
   exception when unique_violation then null; end $$;
-  -- DO (violates clue_bank_owner_clue_answer_key)
+  -- DO (violates clue_bank_owner_pair_key)
 
   do $$ declare first_id text; again_id text; n int; begin
     select id into first_id from clue_bank where answer = 'תפוח';
     insert into clue_bank (clue, answer) values ('  פרי אדום ', 'תפוח')
-      on conflict (owner_id, clue, answer) do update set archived_at = null
+      on conflict (owner_id, clue, answer, (coalesce(image, ''))) do update set archived_at = null
       returning id into again_id;
     if again_id is distinct from first_id then raise exception 'upsert returned %, expected %', again_id, first_id; end if;
     select count(*) into n from clue_bank where answer = 'תפוח';
@@ -443,7 +443,7 @@ begin;
 
   do $$ declare r clue_bank%rowtype; begin
     insert into clue_bank (clue, answer) values ('פרי אדום', 'תפוח')
-      on conflict (owner_id, clue, answer) do update set archived_at = null
+      on conflict (owner_id, clue, answer, (coalesce(image, ''))) do update set archived_at = null
       returning * into r;
     if r.archived_at is not null then raise exception 'upsert did not un-archive'; end if;
   end $$;
@@ -1541,7 +1541,7 @@ begin;
   update clue_bank set archived_at = now() where clue = 'quota 2';
   do $$ declare r clue_bank%rowtype; begin
     insert into clue_bank (clue, answer) values ('  quota 2 ', 'אב')
-      on conflict (owner_id, clue, answer) do update set archived_at = null
+      on conflict (owner_id, clue, answer, (coalesce(image, ''))) do update set archived_at = null
       returning * into r;
     if r.clue <> 'quota 2' or r.archived_at is not null then
       raise exception 'upsert at the limit returned [%], archived %', r.clue, r.archived_at; end if;
@@ -1550,7 +1550,7 @@ begin;
     insert into clue_bank (clue, answer) values ('quota 2', 'אב');
     raise exception 'UNEXPECTED SUCCESS: duplicate pair inserted at the limit';
   exception when unique_violation then null; end $$;
-  -- UPDATE 1, DO, DO (violates clue_bank_owner_clue_answer_key)
+  -- UPDATE 1, DO, DO (violates clue_bank_owner_pair_key)
 
   -- an author already over the limit can still edit and un-archive
   reset role;
@@ -1605,6 +1605,54 @@ begin;
     if n <> 0 then raise exception 'UNEXPECTED SUCCESS: a stored picture was changed'; end if;
   end $$;
   -- DO (no update policy: 0 rows)
+
+  -- picture definitions (0021)
+  insert into clue_bank (clue, answer, image)
+    values ('', 'אריה', '00000000-0000-0000-0000-0000000000d4/00000000-0000-0000-0000-000000000001.webp'),
+           ('', 'אריה', '00000000-0000-0000-0000-0000000000d4/00000000-0000-0000-0000-000000000004.webp');
+  -- INSERT 0 2 (two pictures may share an empty description and an answer)
+
+  do $$ begin
+    insert into clue_bank (clue, answer) values ('', 'אריה');
+    raise exception 'UNEXPECTED SUCCESS: an empty text clue';
+  exception when check_violation then null; end $$;
+  do $$ begin
+    insert into clue_bank (clue, answer, image) values ('', 'אריה', 'https://example.com/a.webp');
+    raise exception 'UNEXPECTED SUCCESS: a URL as a picture';
+  exception when check_violation then null; end $$;
+  do $$ begin
+    update clue_bank set image = null where image is not null;
+    raise exception 'UNEXPECTED SUCCESS: a clue''s picture was changed';
+  exception when insufficient_privilege then null; end $$;
+  -- DO, DO, DO
+
+  insert into boards (title, rows, cols, cells, placements)
+    select 'pic-clue', 3, 3,
+           '[[{"role":"open"},{"role":"open"},{"role":"open"}],[{"role":"open"},{"role":"open"},{"role":"open"}],[{"role":"open"},{"role":"open"},{"role":"open"}]]',
+           jsonb_build_array(jsonb_build_object(
+             'clueCellPos', '{"r":0,"c":0}'::jsonb, 'path', '[{"r":2,"c":0}]'::jsonb, 'clueId', id))
+      from clue_bank where image like '%000000000001.webp';
+  -- INSERT 0 1 (a picture clue that does not say where its picture is)
+
+  do $$ begin
+    perform publish_board((select id from boards where title = 'pic-clue'));
+    raise exception 'UNEXPECTED SUCCESS: published a picture clue with no place';
+  exception when others then
+    if sqlerrm <> 'a picture clue and its place on the board do not match' then raise; end if;
+  end $$;
+  -- DO
+
+  update boards set placements = jsonb_set(placements, '{0,pictureAt}', '{"r":0,"c":0}') where title = 'pic-clue';
+  do $$ declare p jsonb; begin
+    perform publish_board((select id from boards where title = 'pic-clue'));
+    select placements -> 0 into p from boards where title = 'pic-clue';
+    if p -> 'pictureAt' is distinct from '{"r":0,"c":0}'::jsonb
+       or p -> 'snapshot' ->> 'image' not like '%000000000001.webp'
+       or p -> 'snapshot' ->> 'clue' <> '' then
+      raise exception 'published picture clue is wrong: %', p;
+    end if;
+  end $$;
+  -- UPDATE 1, DO
 
   set local role anon;
   select set_config('request.jwt.claims', '{"role":"anon"}', true);

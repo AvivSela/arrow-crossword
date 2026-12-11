@@ -12,7 +12,7 @@
 // (async, resolves { data: row } or { error }) saves a typed pair to the bank, and `requireClueId`
 // makes an uncommitted placement a validation error. `lastUsed` (clue id -> timestamp) ranks the picker.
 // Without them it edits plain snapshots. `onUploadImage(file)` (async, resolves { data: src } or { error })
-// enables picture mode, and `onUploading(busy)` reports an upload in progress.
+// lets a definition be a picture, and `onUploading(busy)` reports an upload in progress.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -25,10 +25,11 @@ import {
   MAX_CLUES_PER_CELL,
   MAX_SIZE,
   pictureAt,
+  pictures,
 } from '../../boardRender'
 import { validateBoard } from '../../validateBoard'
 import { toBoardRow } from '../../boardSql'
-import { checkClueInput, isEmptySlot, PICTURE_CLUE, slotCounts } from '../../clueBankRules'
+import { checkClueInput, isEmptySlot, pairKey, slotCounts } from '../../clueBankRules'
 import { blankCells } from './boardCells'
 import BoardTextFields from './BoardTextFields'
 import { useAuthorCopy } from './authorCopy'
@@ -37,8 +38,9 @@ import { BTN_GHOST } from './ui'
 import { cx } from '../../cx'
 import ClueForm from './ClueForm'
 import EditorGrid from './EditorGrid'
-import PicturePanel from './PicturePanel'
-import { usePictures } from './usePictures'
+import PictureUpload from './PictureUpload'
+import { pictureFits, pictureArea } from './pictureArea'
+import { usePictureUpload } from './usePictureUpload'
 import SizeInput from './SizeInput'
 import UndoToast from './UndoToast'
 import { useUndoPick } from './useUndoPick'
@@ -48,9 +50,9 @@ import ValidationList from './ValidationList'
 const samePos = (a, b) => a.r === b.r && a.c === b.c
 
 // Names a bank save by its text: a clue's place in the list shifts on delete, resize and undo.
-const pairKey = (snapshot) => {
+const entryKey = (snapshot) => {
   const ok = checkClueInput(snapshot)
-  return ok.error ? null : `${ok.clue}\u0000${ok.answer}`
+  return ok.error ? null : pairKey(ok)
 }
 
 export default function BoardEditor({
@@ -105,28 +107,30 @@ export default function BoardEditor({
     setCommitError(null)
     // Otherwise committing the same pair again would bring the offer back.
     if (undoPick.offered?.index === i) forgetPick()
-    patch(i, (p) => {
-      // A picture's clue has its fixed text, which an older local copy may lack.
-      const fixed = pictureAt(draft.images, p.clueCellPos.r, p.clueCellPos.c) && { clue: PICTURE_CLUE }
-      return { ...unlink(p), snapshot: { ...p.snapshot, [field]: text, ...fixed } }
-    })
+    patch(i, (p) => ({ ...unlink(p), snapshot: { ...p.snapshot, [field]: text } }))
   }
+  // A bank entry brings its definition: a picture needs room around the clue cell, text gives the room back.
   const pick = (i, entry) => {
     setCommitError(null)
+    const { pictureAt: at, ...rest } = draft.placements[i]
+    const area = entry.image ? (at ?? pictureArea(draft, i)) : null
+    if (entry.image && !area) return upload.noRoom()
+    upload.setMessage(null)
     undoPick.remember(i, entry)
-    patch(i, (p) => ({ ...p, snapshot: { clue: entry.clue, answer: entry.answer }, clueId: entry.id }))
+    const snapshot = { clue: entry.clue, answer: entry.answer, ...(entry.image && { image: entry.image }) }
+    patch(i, () => ({ ...rest, ...(area && { pictureAt: area }), snapshot, clueId: entry.id }))
   }
   async function commit(i) {
     // Not `draft`: closing the picker's sheet can commit right after a pick, before the next render.
     const p = lastEmitted.current.placements[i]
     if (readOnly || !onCommitClue || !p || p.clueId != null) return
-    const key = pairKey(p.snapshot)
+    const key = entryKey(p.snapshot)
     if (!key || inFlight.current.has(key)) return
     inFlight.current.add(key)
     setCommitting([...inFlight.current])
     setCommitError(null)
-    const { clue, answer } = checkClueInput(p.snapshot)
-    const { data, error } = await onCommitClue({ clue, answer })
+    const { clue, answer, image } = checkClueInput(p.snapshot)
+    const { data, error } = await onCommitClue({ clue, answer, ...(image && { image }) })
     inFlight.current.delete(key)
     setCommitting([...inFlight.current])
     if (error) {
@@ -134,24 +138,25 @@ export default function BoardEditor({
       return
     }
     const latest = lastEmitted.current
-    const waiting = (q) => q.clueId == null && pairKey(q.snapshot) === key
+    const waiting = (q) => q.clueId == null && entryKey(q.snapshot) === key
     if (!latest.placements.some(waiting)) return
     emit({
       ...latest,
       placements: latest.placements.map((q) =>
-        waiting(q) ? { ...q, snapshot: { clue: data.clue, answer: data.answer }, clueId: data.id } : q
+        waiting(q)
+          ? {
+              ...q,
+              snapshot: { clue: data.clue, answer: data.answer, ...(data.image && { image: data.image }) },
+              clueId: data.id,
+            }
+          : q
       ),
     })
   }
 
-  // A new picture's clue is selected, ready for its path and answer, unless another was picked during the upload.
-  const onAdded = (i) => {
-    setMode('clues')
-    setSel((current) => current ?? i)
-    forgetPick()
-  }
-  const pictures = usePictures({ draft, latest: lastEmitted, emit, onUploadImage, onAdded })
-  const { uploading } = pictures
+  // The answer may be typed already, and no field loses focus to save it.
+  const upload = usePictureUpload({ latest: lastEmitted, emit, onUploadImage, onPlaced: commit })
+  const { uploading } = upload
   useEffect(() => onUploading?.(uploading), [uploading, onUploading])
 
   const { rows, cols } = draft
@@ -176,17 +181,15 @@ export default function BoardEditor({
     [board]
   )
   const pictureKeys = useMemo(
-    () => new Set((draft.images ?? []).flatMap((image) => imageCells(image).map((q) => cellKey(q.r, q.c)))),
-    [draft.images]
+    () => new Set(pictures(draft.placements).flatMap((image) => imageCells(image).map((q) => cellKey(q.r, q.c)))),
+    [draft.placements]
   )
-  // Picture answers are not offered to text clues.
-  const textBank = useMemo(() => bank?.filter((entry) => entry.clue !== PICTURE_CLUE), [bank])
   const counts = useMemo(
-    () => (textBank && !readOnly ? slotCounts(textBank, draft.placements) : undefined),
-    [textBank, readOnly, draft.placements]
+    () => (bank && !readOnly ? slotCounts(bank, draft.placements) : undefined),
+    [bank, readOnly, draft.placements]
   )
   const selected = sel != null ? draft.placements[sel] : null
-  const selKey = selected && pairKey(selected.snapshot)
+  const selKey = selected && entryKey(selected.snapshot)
   const selPathOrder = useMemo(
     () => new Map((selected?.path ?? []).map((q, i) => [cellKey(q.r, q.c), i + 1])),
     [selected]
@@ -200,10 +203,6 @@ export default function BoardEditor({
   )
 
   const cluesAt = (r, c) => draft.placements.flatMap((p, i) => (samePos(p.clueCellPos, { r, c }) ? [i] : []))
-  // The clue of a picture: it has one.
-  // (A draft from before ADR 0026 can have more; they are stepped through and the extras deleted.)
-  const pictureClues = (image) => imageCells(image).flatMap((q) => cluesAt(q.r, q.c))
-  const selectedPicture = selected && pictureAt(draft.images, selected.clueCellPos.r, selected.clueCellPos.c)
   const sharedCell = selected ? cluesAt(selected.clueCellPos.r, selected.clueCellPos.c) : []
   const patch = (i, fn) => emit({ ...draft, placements: draft.placements.map((p, j) => (j === i ? fn(p) : p)) })
 
@@ -213,30 +212,16 @@ export default function BoardEditor({
   }
 
   // A clue appended to the draft, and selected.
-  const addClue = (clueCellPos, text = '') => {
+  const addClue = (clueCellPos) => {
     emit({
       ...draft,
-      placements: [...draft.placements, { clueCellPos, path: [], snapshot: { clue: text, answer: '' } }],
+      placements: [...draft.placements, { clueCellPos, path: [], snapshot: { clue: '', answer: '' } }],
     })
     setSel(draft.placements.length)
   }
 
-  // Selects the picture's clue, making it again if it was lost.
-  const selectPicture = (image, r, c) => {
-    setMode('clues')
-    const here = pictureClues(image)
-    if (here.length === 0) addClue({ r, c }, PICTURE_CLUE)
-    else select(here[(here.indexOf(sel) + 1) % here.length])
-  }
-
   function clickCell(r, c) {
     if (readOnly) return
-    const image = pictureAt(draft.images, r, c)
-    if (mode === 'pictures') {
-      if (image) return selectPicture(image, r, c)
-      setSel(null)
-      return pictures.add(r, c)
-    }
     if (mode === 'cells') {
       // A picture needs its four cells open; blocking one would only break it.
       if (pictureKeys.has(cellKey(r, c)) && draft.cells[r][c].role !== 'block') return
@@ -250,14 +235,15 @@ export default function BoardEditor({
     }
     if (draft.cells[r][c].role === 'block') return
 
-    if (image) return selectPicture(image, r, c)
+    const image = pictureAt(draft.placements, r, c)
+    if (image) return select(draft.placements.indexOf(image.placement))
 
     const here = cluesAt(r, c)
     if (selected) {
       const free = here.length === 0 && !pictureKeys.has(cellKey(r, c))
       // A picture's path may start beside any of its cells.
-      if (selectedPicture && selected.path.length === 0 && free) {
-        const start = imageCells(selectedPicture).find((q) => isAdjacent(q, { r, c }))
+      if (selected.pictureAt && selected.path.length === 0 && free) {
+        const start = imageCells(selected.pictureAt).find((q) => isAdjacent(q, { r, c }))
         if (start) {
           patch(sel, (p) => ({ ...p, clueCellPos: start, path: [{ r, c }] }))
           return
@@ -302,6 +288,28 @@ export default function BoardEditor({
     setSel(pi)
   }
 
+  // A picture moves with its clue. As for a text clue, a path that no longer starts beside it is cleared.
+  const canMovePicture = (i, anchor) => pictureFits(draft, anchor, i)
+  function movePicture(i, anchor) {
+    if (readOnly || !canMovePicture(i, anchor)) return
+    const { clueCellPos, pictureAt: from, path } = draft.placements[i]
+    const to = { r: clueCellPos.r + anchor.r - from.r, c: clueCellPos.c + anchor.c - from.c }
+    const under = (q) => imageCells(anchor).some((cell) => samePos(cell, q))
+    const keeps = path.length > 0 && isAdjacent(to, path[0]) && !path.some(under)
+    patch(i, (p) => ({ ...p, clueCellPos: to, pictureAt: anchor, path: keeps ? path : [] }))
+    setSel(i)
+  }
+
+  // Back to a text definition: the answer and the path stay.
+  function removePicture(i) {
+    setCommitError(null)
+    upload.setMessage(null)
+    patch(i, ({ pictureAt: _, ...p }) => {
+      const { image: __, ...snapshot } = p.snapshot
+      return { ...unlink(p), snapshot: { ...snapshot, clue: '' } }
+    })
+  }
+
   function addSecondClue(pos) {
     if (readOnly || pictureKeys.has(cellKey(pos.r, pos.c)) || cluesAt(pos.r, pos.c).length >= MAX_CLUES_PER_CELL) return
     emit({
@@ -318,7 +326,14 @@ export default function BoardEditor({
   // Taking a pick back restores the text and the link, never the path.
   function takeBack() {
     const { index, before } = undoPick.offered
-    patch(index, (p) => ({ ...unlink(p), ...before }))
+    // The cells the picture gave up may be taken by now.
+    const at = before.pictureAt
+    const covered = (q) => imageCells(at).some((cell) => samePos(cell, q))
+    if (at && (!pictureFits(draft, at, index) || draft.placements[index].path.some(covered))) {
+      forgetPick()
+      return upload.noRoom()
+    }
+    patch(index, ({ pictureAt: _, ...p }) => ({ ...unlink(p), ...before }))
     forgetPick()
     setMode('clues')
     setSel(index)
@@ -339,25 +354,18 @@ export default function BoardEditor({
     const rr = Math.min(MAX_SIZE, Math.max(1, nextRows || 1))
     const cc = Math.min(MAX_SIZE, Math.max(1, nextCols || 1))
     const inside = (p) => p.r < rr && p.c < cc
-    const images = draft.images?.filter((image) => imageCells(image).every(inside))
-    // A picture's clue goes with it.
-    const lost = (draft.images ?? []).filter((image) => !images.includes(image)).flatMap(imageCells)
     const placements = draft.placements.filter(
-      (p) => inside(p.clueCellPos) && p.path.every(inside) && !lost.some((q) => samePos(q, p.clueCellPos))
+      (p) => inside(p.clueCellPos) && p.path.every(inside) && (!p.pictureAt || imageCells(p.pictureAt).every(inside))
     )
     const dropped = draft.placements.length - placements.length
-    const droppedImages = (draft.images?.length ?? 0) - (images?.length ?? 0)
-    // Autosave follows and restoring the size does not bring the clues or pictures back, so ask first.
-    if (droppedImages > 0) {
-      if (!window.confirm(a.confirmShrinkPictures(dropped, droppedImages))) return false
-    } else if (dropped > 0 && !window.confirm(a.confirmShrink(dropped))) return false
+    // Autosave follows and restoring the size does not bring the clues back, so ask first.
+    if (dropped > 0 && !window.confirm(a.confirmShrink(dropped))) return false
     emit({
       ...draft,
       rows: rr,
       cols: cc,
       cells: blankCells(rr, cc, draft.cells),
       placements,
-      ...(images && { images }),
     })
     setSel(null)
     forgetPick() // placement indexes may have shifted
@@ -392,7 +400,7 @@ export default function BoardEditor({
   )
 
   const clueHint = selected ? a.hintSelected : a.hintIdle
-  const hint = { cells: a.hintCells, clues: clueHint, pictures: a.hintPictures }[mode]
+  const hint = { cells: a.hintCells, clues: clueHint }[mode]
 
   return (
     <div className="au-editor" ref={root}>
@@ -405,7 +413,6 @@ export default function BoardEditor({
         <div className="au-bar" role="group" aria-label={a.modes}>
           {modeButton('cells', a.cellsMode)}
           {modeButton('clues', a.cluesMode)}
-          {onUploadImage && modeButton('pictures', a.picturesMode)}
         </div>
         <p className="au-hint">{hint}</p>
         <EditorGrid
@@ -424,8 +431,8 @@ export default function BoardEditor({
           onCellClick={clickCell}
           onSelect={select}
           onMoveClue={moveClue}
-          canMovePicture={pictures.canMove}
-          onMovePicture={pictures.move}
+          canMovePicture={canMovePicture}
+          onMovePicture={movePicture}
           onAddSecondClue={addSecondClue}
         />
       </div>
@@ -463,11 +470,14 @@ export default function BoardEditor({
             selected={selected}
             index={sel}
             sharedCell={sharedCell}
-            onPicture={Boolean(selectedPicture)}
-            extra={Boolean(selectedPicture) && pictureClues(selectedPicture).length > 1}
+            uploading={uploading}
+            onChoosePicture={onUploadImage && (() => upload.choose(sel))}
+            onRemovePicture={() => removePicture(sel)}
+            canMovePicture={(anchor) => canMovePicture(sel, anchor)}
+            onMovePicture={(anchor) => movePicture(sel, anchor)}
             readOnly={readOnly}
             inputRef={clueInput}
-            bank={textBank}
+            bank={bank}
             lastUsed={lastUsed}
             pattern={pattern}
             usedHere={usedHere}
@@ -494,18 +504,7 @@ export default function BoardEditor({
           />
         )}
 
-        {onUploadImage && !readOnly && (
-          <PicturePanel
-            pictures={pictures}
-            image={mode === 'clues' ? selectedPicture : undefined}
-            onRemove={() => {
-              focusCell(selected.clueCellPos)
-              pictures.remove(selectedPicture)
-              setSel(null)
-              forgetPick()
-            }}
-          />
-        )}
+        {onUploadImage && !readOnly && <PictureUpload upload={upload} />}
 
         <ValidationList errors={errors} warnings={warnings} />
 

@@ -5,15 +5,7 @@
 
 import { useId, useState } from 'react'
 import { Arrow } from '../../components/Arrow'
-import {
-  answerLetters,
-  cellKey,
-  getCellInfo,
-  imageCells,
-  layoutClues,
-  normalizeLetter,
-  pictureAt,
-} from '../../boardRender'
+import { answerLetters, cellKey, getCellInfo, layoutClues, normalizeLetter, pictureAt } from '../../boardRender'
 import { imageUrl } from '../../boardImages'
 import { cx } from '../../cx'
 import { useAuthorCopy } from './authorCopy'
@@ -32,8 +24,6 @@ const idToIndex = (id) => Number(id.slice(1)) - 1
 
 // Words for screen readers only. Cells and clues are named by their contents, so the visible text stays
 // part of each name; the grid itself announces the row and column.
-const samePos = (a, b) => a.r === b.r && a.c === b.c
-
 const Spoken = ({ children }) => <span className="lp-sr">{children}</span>
 
 // What a clue half without text shows: the number of bank clues that fit an empty slot, else a placeholder.
@@ -181,7 +171,7 @@ const pictureStyle = (image, r, c) => ({
 function pictureCell({ r, c, picture, here, info, ctx }) {
   const { draft, sel, copy } = ctx
   const selected = draft.placements[sel]
-  const isSelected = selected && imageCells(picture).some((q) => samePos(q, selected.clueCellPos))
+  const isSelected = selected != null && picture.placement === selected
   return {
     kind: cx(
       'au-cell--picture',
@@ -217,7 +207,7 @@ function describeCell(r, c, ctx) {
 
   const info = analysis ? getCellInfo(renderBoard, analysis, r, c, { rtl: true }) : { type: 'empty' }
   const here = cluesAt(r, c)
-  const picture = pictureAt(draft.images, r, c)
+  const picture = pictureAt(draft.placements, r, c)
   if (picture) return pictureCell({ r, c, picture, here, info, ctx })
   if (here.length > 0) return clueCell({ r, c, here, info, ctx })
 
@@ -286,14 +276,15 @@ export default function EditorGrid({
   const [held, setHeld] = useState(null)
   const landing = (r, c) => ({ r: r - held.dr, c: c - held.dc })
   const dragProps = (r, c) => {
-    const picture = !readOnly && mode !== 'cells' && pictureAt(draft.images, r, c)
+    const picture = !readOnly && mode !== 'cells' && pictureAt(draft.placements, r, c)
     if (!picture) return {}
     return {
       draggable: true,
       onDragStart: (e) => {
         e.dataTransfer.effectAllowed = 'move'
         e.dataTransfer.setData('text/plain', picture.src)
-        setHeld({ picture, dr: r - picture.r, dc: c - picture.c })
+        const index = draft.placements.indexOf(picture.placement)
+        setHeld({ index, dr: r - picture.r, dc: c - picture.c })
       },
       onDragEnd: () => setHeld(null),
     }
@@ -343,14 +334,14 @@ export default function EditorGrid({
       ? {}
       : {
           onDragOver: (e) => {
-            if (held ? canMovePicture(held.picture, landing(r, c)) : dragging != null && canDrop(dragging, r, c)) {
+            if (held ? canMovePicture(held.index, landing(r, c)) : dragging != null && canDrop(dragging, r, c)) {
               e.preventDefault()
               e.dataTransfer.dropEffect = 'move'
             }
           },
           onDrop: (e) => {
             e.preventDefault()
-            if (held) onMovePicture(held.picture, landing(r, c))
+            if (held) onMovePicture(held.index, landing(r, c))
             else if (dragging != null) onMoveClue(dragging, r, c)
             setHeld(null)
             setDragging(null)

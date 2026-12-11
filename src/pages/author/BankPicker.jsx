@@ -1,6 +1,7 @@
 // The author's bank clues that fit the selected path (any length before one is drawn), with a search box.
 
 import { useRef } from 'react'
+import { imageUrl } from '../../boardImages'
 import { normalizeLetter } from '../../boardRender'
 import { cx } from '../../cx'
 import { keepFocus } from '../../useSolverCursor'
@@ -103,7 +104,11 @@ export default function BankPicker({ combobox, length, pattern, onWriteNew }) {
             lang="he"
             className={cx('au-option', !fits && 'au-option--clash')}
           >
-            <bdi className="au-option__clue">{c.clue}</bdi>
+            {c.image ? (
+              <img className="au-thumb" src={imageUrl(c.image)} alt={c.clue || a.pictureOption} />
+            ) : (
+              <bdi className="au-option__clue">{c.clue}</bdi>
+            )}
             <Answer answer={c.answer} pattern={pattern} />
             {used && <span className="lp-badge">{a.used}</span>}
             {!fits && <span className="lp-badge">{a.clash}</span>}

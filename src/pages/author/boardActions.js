@@ -14,7 +14,10 @@ export async function forkBoard(boardId) {
   if (readError) return { error: toMessage(readError) }
   const pairs = [
     ...new Map(
-      source.placements.map((p) => [pairKey(p.snapshot), { clue: p.snapshot.clue, answer: p.snapshot.answer }])
+      source.placements.map((p) => {
+        const { clue, answer, image } = p.snapshot
+        return [pairKey(p.snapshot), { clue, answer, ...(image && { image }) }]
+      })
     ).values(),
   ]
   const { data: rows, error: bankError } = await findOrCreateClues(pairs)

@@ -18,7 +18,15 @@ function Clues({ a, placements }) {
     <ol className="ad-clues">
       {placements.map((p, i) => (
         <li key={i}>
-          <bdi>{text(p?.snapshot?.clue)}</bdi>
+          {typeof p?.snapshot?.image === 'string' ? (
+            <span>
+              <Picture alt={a.picture(i + 1)} src={imageUrl(p.snapshot.image)} />
+              {/* Screen reader users hear the description, so it is reviewed too. */}
+              {typeof p.snapshot.clue === 'string' && <bdi> {p.snapshot.clue}</bdi>}
+            </span>
+          ) : (
+            <bdi>{text(p?.snapshot?.clue)}</bdi>
+          )}
           <strong>
             <bdi>{text(p?.snapshot?.answer)}</bdi>
           </strong>
@@ -29,19 +37,11 @@ function Clues({ a, placements }) {
 }
 
 // Moderators review the pictures too; each opens at full size.
-function Pictures({ a, images }) {
-  if (!Array.isArray(images) || images.length === 0) return null
+function Picture({ src, alt }) {
   return (
-    <ul className="ad-pictures">
-      {images.map((image, i) => (
-        <li key={i}>
-          <a href={imageUrl(String(image?.src))} target="_blank" rel="noreferrer">
-            <img src={imageUrl(String(image?.src))} alt={image?.alt || a.picture(i + 1)} />
-          </a>
-          {typeof image?.alt === 'string' && <bdi>{image.alt}</bdi>}
-        </li>
-      ))}
-    </ul>
+    <a className="ad-picture" href={src} target="_blank" rel="noreferrer">
+      <img src={src} alt={alt} />
+    </a>
   )
 }
 
@@ -177,7 +177,6 @@ export default function BoardRow({ a, board, onChanged }) {
             </p>
           )}
           <Clues a={a} placements={board.placements} />
-          <Pictures a={a} images={board.images} />
           {!removed && <Actions a={a} board={board} onChanged={onChanged} />}
         </div>
       </details>

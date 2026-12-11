@@ -13,6 +13,7 @@ import {
   layoutClues,
   normalizeLetter,
   pictureAt,
+  pictures,
 } from './boardRender'
 
 describe('gridPattern', () => {
@@ -342,26 +343,24 @@ describe('answers with spaces', () => {
 })
 
 describe('pictures', () => {
-  it('finds the picture covering a cell', () => {
-    const images = [{ r: 0, c: 0, src: 'u/a.webp' }]
-    expect(pictureAt(images, 1, 1)).toBe(images[0])
-    expect(pictureAt(images, 2, 0)).toBeUndefined()
-    expect(pictureAt(undefined, 0, 0)).toBeUndefined()
-  })
-
   const open = { role: 'open' }
   const answer = {
     clueCellPos: { r: 1, c: 1 },
+    pictureAt: { r: 0, c: 0 },
     path: [{ r: 1, c: 2 }],
-    snapshot: { clue: 'מי', answer: 'א' },
+    snapshot: { clue: '', answer: 'א', image: 'u/a.webp' },
   }
-  const board = {
-    cells: Array.from({ length: 2 }, () => [open, open, open]),
-    placements: [answer],
-    images: [{ r: 0, c: 0, src: 'a.webp' }],
-  }
+  const board = { cells: Array.from({ length: 2 }, () => [open, open, open]), placements: [answer] }
 
-  it('covers four cells, anchored at the top-left, with arrows from the cells that start answers', () => {
+  it('derives them from the placements', () => {
+    expect(pictures(board.placements)).toEqual([{ r: 0, c: 0, src: 'u/a.webp', placement: answer }])
+    const described = { ...answer, snapshot: { clue: 'נוף', answer: 'א' } }
+    expect(pictures([described])[0]).toMatchObject({ src: '', alt: 'נוף' })
+    expect(pictureAt(board.placements, 1, 1)?.placement).toBe(answer)
+    expect(pictureAt(board.placements, 1, 2)).toBeUndefined()
+  })
+
+  it('covers four cells, anchored at the top-left, with the arrow in the clue cell', () => {
     const analysis = analyzeBoard(board)
     const at = (r, c) => getCellInfo(board, analysis, r, c, { rtl: true })
     expect(at(0, 0)).toMatchObject({ type: 'image', anchor: true, clues: [] })
@@ -380,7 +379,7 @@ describe('pictures', () => {
   })
 
   it('refuses overlapping pictures', () => {
-    const images = [...board.images, { r: 1, c: 1, src: 'b.webp' }]
-    expect(() => analyzeBoard({ ...board, images })).toThrow('two images')
+    const other = { ...answer, clueCellPos: { r: 1, c: 2 }, pictureAt: { r: 1, c: 1 }, path: [{ r: 0, c: 2 }] }
+    expect(() => analyzeBoard({ ...board, placements: [answer, other] })).toThrow('two images')
   })
 })

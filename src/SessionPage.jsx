@@ -15,11 +15,23 @@ import { OverviewMapHost } from './components/OverviewMapHost'
 import { SolverToolbar } from './components/SolverToolbar'
 import { SyncNotice } from './components/SyncNotice'
 import { cx } from './cx'
+import { imageUrl } from './boardImages'
 import { sectionFor } from './sectionColor'
 import { DEFAULT_ZOOM, stepZoom } from './zoomLevels'
 import { usePinchZoom } from './usePinchZoom'
 import { useZoomLevel } from './useZoomLevel'
 import './solver.css'
+
+// The selected answer's definition in the clue bar: its text, or its picture with the description.
+function CluebarDefinition({ snapshot, fallback }) {
+  if (!snapshot.image) return <span lang="he">{snapshot.clue}</span>
+  return (
+    <>
+      <img className="sv-cluebar-picture" src={imageUrl(snapshot.image)} alt="" />
+      {snapshot.clue ? <span lang="he">{snapshot.clue}</span> : <span>{fallback}</span>}
+    </>
+  )
+}
 
 // Keyed on the URL ids so navigating to another session remounts with fresh state.
 export default function SessionPage() {
@@ -197,7 +209,7 @@ function Solver({ boardId, sessionId }) {
                   {activePlacement.path.filter((_, i) => filled[keyAt(activePlacement, i)]).length}/
                   {activePlacement.path.length}
                 </span>
-                <span lang="he">{activePlacement.snapshot.clue}</span>
+                <CluebarDefinition snapshot={activePlacement.snapshot} fallback={s.picture} />
               </>
             ) : (
               <span className="sv-cluebar-hint" dir={t.dir}>

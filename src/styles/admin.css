@@ -20,22 +20,11 @@
 .ad-desc {
   overflow-wrap: anywhere;
 }
-.ad-pictures {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 0;
-  list-style: none;
-}
-.ad-pictures li {
-  max-width: 120px;
-  overflow-wrap: anywhere;
-}
-.ad-pictures img {
-  display: block;
-  width: 120px;
-  height: 120px;
+.ad-picture img {
+  width: 96px;
+  height: 96px;
   object-fit: cover;
+  vertical-align: middle;
   border: 1px solid var(--ink);
 }
 .ad-clues {

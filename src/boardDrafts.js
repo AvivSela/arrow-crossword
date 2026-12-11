@@ -2,14 +2,14 @@
 // Maps between a `boards` row and the editor's draft. Pure (no Supabase import) so
 // src/boardDrafts.test.js can run it under plain Node.
 //
-// Stored draft placement: { clueCellPos, path, clueId } (text lives in the clue bank), or
+// Stored draft placement: { clueCellPos, path, clueId } (the definition lives in the clue bank), or
 // { clueCellPos, path } while the clue is still pending (uncommitted text is not on the server).
-// Editor placement:       { clueCellPos, path, snapshot: { clue, answer }, clueId? }.
+// A picture clue adds `pictureAt`, and keeps `image` while pending, so that its file is not lost.
+// Editor placement:       { clueCellPos, path, snapshot: { clue, answer, image? }, clueId?, pictureAt? }.
 // A published row's placements already carry `snapshot`, so fromRow reads those too
 // (that is how a published board opens read-only).
 
-import { pictureAt } from './boardRender.js'
-import { pairKey, PICTURE_CLUE } from './clueBankRules.js'
+import { pairKey } from './clueBankRules.js'
 
 // `bank` is a Map of clue id -> { clue, answer }. A stored clueId that is not in it
 // (or no bank at all) loads blank, so the usual clue errors flag it, and keeps the id:
@@ -17,7 +17,7 @@ import { pairKey, PICTURE_CLUE } from './clueBankRules.js'
 // A snapshot (published row) wins over the bank; its clueId is kept so that Copy SQL does not drop it.
 /**
  * @param {any} row a `boards` row
- * @param {Map<string, { clue: string, answer: string }> | null | undefined} [bank]
+ * @param {Map<string, { clue: string, answer: string, image?: string | null }> | null | undefined} [bank]
  * @returns {import('./types.js').Draft}
  */
 export function fromRow(row, bank) {
@@ -28,20 +28,13 @@ export function fromRow(row, bank) {
     rows: row.rows,
     cols: row.cols,
     cells: row.cells,
-    // Absent only on a database without 0020, where the column must not be written back.
-    ...(row.images && { images: row.images }),
     placements: (row.placements ?? []).map((/** @type {any} */ p) => {
-      const base = { clueCellPos: p.clueCellPos, path: p.path }
+      const base = { clueCellPos: p.clueCellPos, path: p.path, ...(p.pictureAt && { pictureAt: p.pictureAt }) }
       const text = p.snapshot ?? (p.clueId != null ? bank?.get(p.clueId) : null)
-      // A picture's clue text is fixed, so a pending one, which the row does not keep, gets it back.
-      const onPicture = pictureAt(row.images, p.clueCellPos.r, p.clueCellPos.c)
-      const fallback = onPicture ? PICTURE_CLUE : ''
-      // A bank entry reworded since: unlink, so that saving the answer again links the fixed text.
-      if (onPicture && !p.snapshot && text && text.clue !== PICTURE_CLUE)
-        return { ...base, snapshot: { clue: PICTURE_CLUE, answer: text.answer } }
+      const image = text?.image ?? p.image
       return {
         ...base,
-        snapshot: { clue: text?.clue ?? fallback, answer: text?.answer ?? '' },
+        snapshot: { clue: text?.clue ?? '', answer: text?.answer ?? '', ...(image && { image }) },
         ...(p.clueId != null && { clueId: p.clueId }),
       }
     }),
@@ -59,12 +52,11 @@ export function toRow(draft) {
     rows: draft.rows,
     cols: draft.cols,
     cells: draft.cells,
-    ...(draft.images && { images: draft.images }),
-    placements: draft.placements.map((p) =>
-      p.clueId != null
-        ? { clueCellPos: p.clueCellPos, path: p.path, clueId: p.clueId }
-        : { clueCellPos: p.clueCellPos, path: p.path }
-    ),
+    placements: draft.placements.map((p) => {
+      const base = { clueCellPos: p.clueCellPos, path: p.path, ...(p.pictureAt && { pictureAt: p.pictureAt }) }
+      if (p.clueId != null) return { ...base, clueId: p.clueId }
+      return { ...base, ...(p.snapshot.image && { image: p.snapshot.image }) }
+    }),
   }
 }
 
@@ -82,12 +74,11 @@ export function forkRow(publishedRow, idByPair) {
     rows: publishedRow.rows,
     cols: publishedRow.cols,
     cells: publishedRow.cells,
-    // The copy points at the same files, which are never changed or deleted by the app.
-    ...(publishedRow.images && { images: publishedRow.images }),
     placements: publishedRow.placements.map((/** @type {any} */ p) => {
       const clueId = idByPair.get(pairKey(p.snapshot))
       if (clueId == null) throw new Error(`no clue bank id for "${p.snapshot.clue}" / "${p.snapshot.answer}"`)
-      return { clueCellPos: p.clueCellPos, path: p.path, clueId }
+      // A copy of a picture clue points at the same file, which the app never changes or deletes.
+      return { clueCellPos: p.clueCellPos, path: p.path, ...(p.pictureAt && { pictureAt: p.pictureAt }), clueId }
     }),
   }
 }

@@ -183,6 +183,14 @@
   object-fit: cover;
 }
 
+.sv-cluebar-picture {
+  width: 2.5em;
+  height: 2.5em;
+  margin-inline-end: 0.5em;
+  vertical-align: middle;
+  object-fit: cover;
+}
+
 .sv-quad {
   position: relative;
   direction: ltr;
