@@ -12,7 +12,7 @@
 -- two real uids from Authentication -> Users (and keep the claims below in sync).
 -- refresh_snapshot (story B10) is created by 0009. The trigger that drops likes is created by 0014.
 -- The admin block needs 0015; the description block needs 0016; the session blocks need 0017 and 0018;
--- the clue quota block needs 0019; the picture block at the end needs 0020 and 0021.
+-- the clue quota block needs 0019; the picture block needs 0020 and 0021; the search_path block at the end needs 0022.
 -- publish_board is created by 0003 (bank-only since 0008): before it exists the anon call fails with
 -- "function does not exist", afterwards with "permission denied"; both pass.
 
@@ -1686,6 +1686,29 @@ begin;
       values ('board-images', '00000000-0000-0000-0000-0000000000d4/00000000-0000-0000-0000-000000000003.webp');
     raise exception 'UNEXPECTED SUCCESS: anon uploaded';
   exception when insufficient_privilege then null; end $$;
+  -- DO
+
+  reset role;
+  -- Every security definer function in public has pg_temp as the last search_path entry (0022).
+  do $$ declare bad text; begin
+    select string_agg(p.proname, ', ') into bad
+      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public' and p.prosecdef
+       and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c
+                        where c like 'search_path=%' and c like '%, pg_temp');
+    if bad is not null then
+      raise exception 'security definer without pg_temp last in search_path: %', bad;
+    end if;
+  end $$;
+  -- solver_sessions_bump_revision is not security definer, but 0022 fixes it too.
+  do $$ begin
+    if not exists (select 1 from pg_proc p, unnest(p.proconfig) c
+                    where p.oid = 'public.solver_sessions_bump_revision()'::regprocedure
+                      and c like 'search_path=%' and c like '%, pg_temp') then
+      raise exception 'solver_sessions_bump_revision has no pg_temp last in search_path';
+    end if;
+  end $$;
+  -- DO
   -- DO
 
 rollback;
