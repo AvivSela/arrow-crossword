@@ -32,3 +32,4 @@ Format: Status, Context, Decision, Consequences. Keep each under a page. File na
 | [0024](0024-component-tests-for-screen-states.md) | Screen states are tested as components, starting with `/admin` | accepted |
 | [0025](0025-picture-clues.md) | Picture clues are board geometry; their files are add-only | accepted, parts superseded by 0026 |
 | [0026](0026-one-answer-per-picture.md) | The picture is the clue, with one answer | accepted |
+| [0027](0027-least-privilege-ci.md) | CI runs pinned code with the least access it needs | accepted |
