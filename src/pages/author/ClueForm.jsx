@@ -19,6 +19,7 @@ export default function ClueForm({
   selected,
   index,
   sharedCell,
+  onPicture,
   readOnly,
   inputRef,
   bank,
@@ -70,14 +71,14 @@ export default function ClueForm({
   useEffect(() => {
     if (holdsFocus.current && !area.current.contains(document.activeElement)) leaveArea()
   })
-  const picking = Boolean(bank && onCommitClue && !readOnly)
+  const picking = Boolean(bank && onCommitClue && !readOnly && !onPicture)
   const suggesting = picking && !phone
-  const textField = (field, ref) => (
+  const textField = (field) => (
     <label className="au-field">
       {clues[field]}
       <input
         {...(suggesting && combobox.inputProps(field))}
-        ref={ref}
+        ref={field === 'clue' ? inputRef : undefined}
         value={selected.snapshot[field]}
         dir="rtl"
         lang="he"
@@ -149,7 +150,8 @@ export default function ClueForm({
         onFocus={() => (holdsFocus.current = true)}
         onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && leaveArea()}
       >
-        {textField('clue', inputRef)}
+        {onPicture && <p className="au-hint">{a.pictureClue}</p>}
+        {!onPicture && textField('clue')}
         {textField('answer')}
         <span className={cx('au-state', letterCount === selected.path.length ? 'au-state--ok' : 'au-state--bad')}>
           {a.letters(letterCount, selected.path.length)}
@@ -170,8 +172,8 @@ export default function ClueForm({
       </div>
       <div className="au-bar">
         {action(a.clearPath, onClearPath)}
-        {action(a.deleteClue, onDelete)}
-        {sharedCell.length < MAX_CLUES_PER_CELL && action(a.addSecond, onAddSecond)}
+        {!onPicture && action(a.deleteClue, onDelete)}
+        {!onPicture && sharedCell.length < MAX_CLUES_PER_CELL && action(a.addSecond, onAddSecond)}
         {action(a.done, onDone)}
       </div>
       {sharedCell.length >= MAX_CLUES_PER_CELL && <span className="au-hint">{a.cellFull}</span>}

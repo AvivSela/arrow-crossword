@@ -6,6 +6,8 @@ import { answerLetters, FINALS, fitsPattern, gridPattern, normalizeAnswer } from
 
 export const MAX_CLUE_LENGTH = 200
 export const MAX_ANSWER_LENGTH = 30
+// The text of a picture's clue (ADR 0026): the picture is the clue, and the bank needs some text with the answer.
+export const PICTURE_CLUE = 'תמונה'
 
 // Control characters and bidi overrides/isolates (U+202A-202E, U+2066-2069).
 // eslint-disable-next-line no-control-regex -- rejecting control characters is the point

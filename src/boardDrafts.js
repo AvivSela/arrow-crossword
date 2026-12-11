@@ -8,7 +8,8 @@
 // A published row's placements already carry `snapshot`, so fromRow reads those too
 // (that is how a published board opens read-only).
 
-import { pairKey } from './clueBankRules.js'
+import { pictureAt } from './boardRender.js'
+import { pairKey, PICTURE_CLUE } from './clueBankRules.js'
 
 // `bank` is a Map of clue id -> { clue, answer }. A stored clueId that is not in it
 // (or no bank at all) loads blank, so the usual clue errors flag it, and keeps the id:
@@ -32,9 +33,11 @@ export function fromRow(row, bank) {
     placements: (row.placements ?? []).map((/** @type {any} */ p) => {
       const base = { clueCellPos: p.clueCellPos, path: p.path }
       const text = p.snapshot ?? (p.clueId != null ? bank?.get(p.clueId) : null)
+      // A picture's clue text is fixed, so a pending one, which the row does not keep, gets it back.
+      const fallback = pictureAt(row.images, p.clueCellPos.r, p.clueCellPos.c) ? PICTURE_CLUE : ''
       return {
         ...base,
-        snapshot: { clue: text?.clue ?? '', answer: text?.answer ?? '' },
+        snapshot: { clue: text?.clue ?? fallback, answer: text?.answer ?? '' },
         ...(p.clueId != null && { clueId: p.clueId }),
       }
     }),

@@ -459,9 +459,33 @@
 .au-cell--block {
   background: var(--ink);
 }
-/* The question stays readable over the picture. */
-.au-cell--picture .au-clue {
-  background: color-mix(in srgb, var(--paper-light) 75%, transparent);
+.au-cell--picture {
+  position: relative;
+  cursor: grab;
+}
+/* The four quarters read as one picture: no lines between them, and the selection rings only its edge.
+   --x and --y point from a quarter's outer edges inwards. Column 0 of the picture is its right half. */
+.au-cell--picture-top {
+  --y: 1px;
+  border-bottom-color: transparent;
+}
+.au-cell--picture-bottom {
+  --y: -1px;
+}
+.au-cell--picture-right {
+  --x: -1px;
+  border-left-color: transparent;
+}
+.au-cell--picture-left {
+  --x: 1px;
+}
+/* Two tones, to show on dark and light pictures. */
+.au-cell--picture-active {
+  box-shadow:
+    inset calc(var(--x) * 3) 0 0 var(--navy),
+    inset 0 calc(var(--y) * 3) 0 var(--navy),
+    inset calc(var(--x) * 5) 0 0 var(--paper-light),
+    inset 0 calc(var(--y) * 5) 0 var(--paper-light);
 }
 .au-cell--path {
   background: var(--sunshine);

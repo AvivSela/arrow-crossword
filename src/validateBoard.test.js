@@ -151,12 +151,10 @@ describe('pictures', () => {
   const image = (over = {}) => ({ r: 0, c: 0, src: 'user-1/pic.webp', ...over })
   const withImages = (images, over = {}) => board({ rows: 3, placements: answers, images, ...over })
 
-  it('a picture with two answers has no errors or warnings', () =>
-    expect(validateBoard(withImages([image()]))).toEqual({ errors: [], warnings: [] }))
-  it('a picture with no answers is a warning', () =>
-    expect(validateBoard(withImages([image()], { placements: [] })).warnings.map((w) => w.rule)).toEqual([
-      'image-unused',
-    ]))
+  it('a picture with one answer has no errors or warnings', () =>
+    expect(validateBoard(withImages([image()], { placements: [answers[0]] }))).toEqual({ errors: [], warnings: [] }))
+  fires('two answers', () => withImages([image()]), 'image-answers')
+  fires('no answer', () => withImages([image()], { placements: [] }), 'image-unused')
 
   fires('outside the grid', () => withImages([image({ r: 2 })]), 'image-bounds')
   fires('malformed position', () => withImages([image({ r: undefined })]), 'image-bounds')

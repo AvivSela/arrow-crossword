@@ -1,10 +1,10 @@
-import { getCellInfo, imageCells, layoutClues } from '../boardRender'
+import { getCellInfo, imageCells } from '../boardRender'
 import { imageUrl } from '../boardImages'
 import { Arrow } from './Arrow'
 import { cx } from '../cx'
 
-// A picture clue in the solver grid: the image over 2x2 cells, split into quarters that behave like clue
-// cells without text. Each answer's question is the button's name and shows in the clue bar.
+// A picture clue in the solver grid: the image over 2x2 cells, all of it one button for its answer. The
+// arrow sits in the quarter the answer leaves from, and the question shows in the clue bar.
 export function PictureCell({
   board,
   analysis,
@@ -15,6 +15,13 @@ export function PictureCell({
   onSelectPlacement,
   keepFocus,
 }) {
+  const quads = imageCells(image).map(({ r, c }) => ({
+    r,
+    c,
+    clues: getCellInfo(board, analysis, r, c, { rtl: true }).clues,
+  }))
+  const [clue] = quads.flatMap((q) => q.clues)
+  const selected = clue != null && active?.pid === clue.placement.id
   return (
     <div className="sv-cell sv-picture">
       <img
@@ -24,37 +31,33 @@ export function PictureCell({
         lang={image.alt ? 'he' : fallbackLang}
         draggable={false}
       />
-      {imageCells(image).map(({ r, c }) => {
-        const { orientation, clues } = layoutClues(getCellInfo(board, analysis, r, c, { rtl: true }).clues)
-        return (
-          <div key={`${r}-${c}`} className={cx('sv-quad', orientation === 'side' && 'sv-quad--side')}>
-            {clues.map((clue) => (
-              <button
-                type="button"
-                key={clue.placement.id}
-                onMouseDown={keepFocus}
-                onClick={() => onSelectPlacement(clue.placement)}
-                aria-current={active?.pid === clue.placement.id ? 'true' : undefined}
-                className={cx('sv-quad__clue', active?.pid === clue.placement.id && 'sv-quad__clue--active')}
-              >
-                <span className="lp-sr" lang="he">
-                  {clue.placement.snapshot.clue}
-                </span>
-              </button>
-            ))}
-            {clues.map((clue, i) => (
-              <Arrow
-                key={clue.placement.id}
-                entry={clue.arrowDirection}
-                turn={clue.turnDirection}
-                slot={i}
-                orientation={orientation}
-                inset={0.5}
-              />
-            ))}
-          </div>
-        )
-      })}
+      {clue && (
+        <button
+          type="button"
+          onMouseDown={keepFocus}
+          onClick={() => onSelectPlacement(clue.placement)}
+          aria-current={selected ? 'true' : undefined}
+          className={cx('sv-picture__clue', selected && 'sv-picture__clue--active')}
+        >
+          <span className="lp-sr" lang="he">
+            {clue.placement.snapshot.clue}
+          </span>
+        </button>
+      )}
+      {quads.map(({ r, c, clues }) => (
+        <div key={`${r}-${c}`} className="sv-quad">
+          {clues.map((q) => (
+            <Arrow
+              key={q.placement.id}
+              entry={q.arrowDirection}
+              turn={q.turnDirection}
+              slot={0}
+              orientation="single"
+              inset={0.5}
+            />
+          ))}
+        </div>
+      ))}
     </div>
   )
 }

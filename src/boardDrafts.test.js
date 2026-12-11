@@ -207,3 +207,14 @@ describe('pictures', () => {
     assert.equal('images' in forkRow(old, new Map()), false)
   })
 })
+
+describe('fromRow: pictures', () => {
+  it('gives a pending picture clue its fixed text', () => {
+    const row = {
+      ...draft,
+      images: [{ r: 0, c: 0, src: 'u/a.webp' }],
+      placements: [{ clueCellPos: { r: 1, c: 1 }, path: [] }],
+    }
+    assert.deepEqual(fromRow(row).placements[0].snapshot, { clue: 'תמונה', answer: '' })
+  })
+})
