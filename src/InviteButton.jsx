@@ -1,15 +1,17 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { cx } from './cx'
 
-// Native share sheet on phones (WhatsApp etc.); clipboard copy elsewhere.
+// Native share sheet on touch devices (WhatsApp etc.); clipboard copy elsewhere, where the sheet gets in the way.
 export default function InviteButton({ t, title }) {
   const [copied, setCopied] = useState(false)
+  const timer = useRef(null)
+  useEffect(() => () => clearTimeout(timer.current), [])
 
   const invite = async () => {
     const url = window.location.href
-    if (navigator.share) {
+    if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
       try {
-        await navigator.share({ title, url })
+        await navigator.share({ title, text: t.solver.inviteMessage(title), url })
         return
       } catch (err) {
         if (err.name === 'AbortError') return // user closed the sheet
@@ -18,15 +20,21 @@ export default function InviteButton({ t, title }) {
     try {
       await navigator.clipboard.writeText(url)
       setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
+      clearTimeout(timer.current)
+      timer.current = setTimeout(() => setCopied(false), 3000)
     } catch {
       window.prompt(t.board.copyPrompt, url)
     }
   }
 
   return (
-    <button onClick={invite} className={cx('sv-btn sv-btn--primary', copied && 'sv-btn--copied')}>
-      {copied ? t.solver.inviteCopied : t.solver.invite}
-    </button>
+    <>
+      <button onClick={invite} className={cx('sv-btn sv-btn--primary', copied && 'sv-btn--copied')}>
+        {copied ? t.solver.inviteCopied : t.solver.invite}
+      </button>
+      <span role="status" className="lp-sr">
+        {copied ? t.solver.inviteCopied : ''}
+      </span>
+    </>
   )
 }
