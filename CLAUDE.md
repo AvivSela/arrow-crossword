@@ -35,7 +35,7 @@ Copy `.env.example` to `.env` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANO
 ## Rules
 
 - SQL is run by hand in the Supabase SQL editor. Write it as a file in `supabase/` and ask the user to run it; never assume it has run (`docs/guides/database-changes.md`).
-- `src/supabaseClient.js` is the only Supabase client. `src/clueBank.js`, `src/likes.js` and `src/admin.js` are the only callers of the clue bank, likes and admin RPCs.
+- `src/supabaseClient.js` is the only Supabase client. `src/clueBank.js`, `src/likes.js` and `src/admin.js` are the only callers of the clue bank, likes and admin RPCs. `src/boardImages.js` is the only caller of Storage.
 - Board coordinates are stored logically and mirrored only for display. Never "fix" path data to match the screen.
 - Arrows and cell roles are derived from paths, never stored.
 - Published boards read only `placement.snapshot`.

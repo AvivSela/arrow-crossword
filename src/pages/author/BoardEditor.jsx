@@ -19,6 +19,7 @@ import {
   cellKey,
   getCellInfo,
   gridPattern,
+  imageCells,
   isAdjacent,
   MAX_CLUES_PER_CELL,
   MAX_SIZE,
@@ -154,6 +155,10 @@ export default function BoardEditor({
     () => new Set(board.placements.flatMap((p) => p.path.map((q) => cellKey(q.r, q.c)))),
     [board]
   )
+  const pictureKeys = useMemo(
+    () => new Set((draft.images ?? []).flatMap((image) => imageCells(image).map((q) => cellKey(q.r, q.c)))),
+    [draft.images]
+  )
   const counts = useMemo(
     () => (bank && !readOnly ? slotCounts(bank, draft.placements) : undefined),
     [bank, readOnly, draft.placements]
@@ -184,6 +189,8 @@ export default function BoardEditor({
   function clickCell(r, c) {
     if (readOnly) return
     if (mode === 'cells') {
+      // A picture needs its four cells open; blocking one would only break it.
+      if (pictureKeys.has(cellKey(r, c)) && draft.cells[r][c].role !== 'block') return
       emit({
         ...draft,
         cells: draft.cells.map((row, rr) =>
@@ -202,7 +209,8 @@ export default function BoardEditor({
         return
       }
       const from = last ?? selected.clueCellPos
-      if (isAdjacent(from, { r, c }) && !selected.path.some((q) => samePos(q, { r, c })) && here.length === 0) {
+      const free = here.length === 0 && !pictureKeys.has(cellKey(r, c))
+      if (isAdjacent(from, { r, c }) && !selected.path.some((q) => samePos(q, { r, c })) && free) {
         patch(sel, (p) => ({ ...p, path: [...p.path, { r, c }] }))
         return
       }
@@ -278,9 +286,20 @@ export default function BoardEditor({
     const inside = (p) => p.r < rr && p.c < cc
     const placements = draft.placements.filter((p) => inside(p.clueCellPos) && p.path.every(inside))
     const dropped = draft.placements.length - placements.length
-    // Autosave follows and restoring the size does not bring the clues back, so ask first.
-    if (dropped > 0 && !window.confirm(a.confirmShrink(dropped))) return false
-    emit({ ...draft, rows: rr, cols: cc, cells: blankCells(rr, cc, draft.cells), placements })
+    const images = draft.images?.filter((image) => imageCells(image).every(inside))
+    const droppedImages = (draft.images?.length ?? 0) - (images?.length ?? 0)
+    // Autosave follows and restoring the size does not bring the clues or pictures back, so ask first.
+    if (droppedImages > 0) {
+      if (!window.confirm(a.confirmShrinkPictures(dropped, droppedImages))) return false
+    } else if (dropped > 0 && !window.confirm(a.confirmShrink(dropped))) return false
+    emit({
+      ...draft,
+      rows: rr,
+      cols: cc,
+      cells: blankCells(rr, cc, draft.cells),
+      placements,
+      ...(images && { images }),
+    })
     setSel(null)
     forgetPick() // placement indexes may have shifted
   }

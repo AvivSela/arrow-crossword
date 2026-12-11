@@ -30,3 +30,4 @@ Format: Status, Context, Decision, Consequences. Keep each under a page. File na
 | [0022](0022-picker-slots-undo-sheet.md) | Empty slots show candidate counts, a pick can be undone, phones get a bottom sheet | accepted |
 | [0023](0023-save-on-leaving-the-picker.md) | A typed clue is saved when focus leaves the fields and the picker | accepted |
 | [0024](0024-component-tests-for-screen-states.md) | Screen states are tested as components, starting with `/admin` | accepted |
+| [0025](0025-picture-clues.md) | Picture clues are board geometry; their files are add-only | accepted |

@@ -18,6 +18,7 @@ const en = {
   noOwner: 'none',
   state: { listed: 'listed', unlisted: 'unlisted', removed: 'removed', waiting: 'waiting for review' },
   noClues: 'This board has no clues.',
+  picture: (n) => `Picture ${n}`,
   open: 'Open board page',
   list: 'List',
   keepListed: 'Keep listed',

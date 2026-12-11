@@ -1,5 +1,6 @@
 import { cellKey, getCellInfo, layoutClues } from '../boardRender'
 import { Arrow } from './Arrow'
+import { PictureCell } from './PictureCell'
 import { fitClues } from '../fitClues'
 import { cx } from '../cx'
 
@@ -17,6 +18,7 @@ export function Grid({
   pendingCells = [],
   pendingText,
   pendingLang,
+  pictureText,
   flash,
   onSelectPlacement,
   onSelectCell,
@@ -32,6 +34,24 @@ export function Grid({
           const key = `${r}-${c}`
 
           if (info.type === 'block') return <div key={key} className="sv-cell sv-cell--block" />
+
+          if (info.type === 'image') {
+            // One element spans the whole picture, so the cells under it render nothing.
+            if (!info.anchor) return null
+            return (
+              <PictureCell
+                key={key}
+                board={board}
+                analysis={analysis}
+                image={info.image}
+                active={active}
+                fallbackAlt={pictureText}
+                fallbackLang={pendingLang}
+                onSelectPlacement={onSelectPlacement}
+                keepFocus={keepFocus}
+              />
+            )
+          }
 
           if (info.type === 'clue') {
             const { orientation, clues } = layoutClues(info.clues)

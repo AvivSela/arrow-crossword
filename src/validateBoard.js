@@ -9,13 +9,25 @@
 // `clueId` rules: a repeated clueId is the clue-duplicate warning; with
 // { requireClueId: true } a placement without one is the clue-uncommitted error.
 
-import { answerLetters, cellKey, claimLetters, isAdjacent, MAX_CLUES_PER_CELL, MAX_SIZE } from './boardRender.js'
+import {
+  answerLetters,
+  cellKey,
+  claimLetters,
+  imageCells,
+  isAdjacent,
+  MAX_CLUES_PER_CELL,
+  MAX_IMAGES,
+  MAX_SIZE,
+} from './boardRender.js'
 
 export const MAX_TITLE_LENGTH = 80
 export const MAX_DESCRIPTION_LENGTH = 300
 const MAX_PLACEMENTS = 150
 const MAX_CLUE_LENGTH = 200
 const MAX_ANSWER_LENGTH = 30
+const MAX_ALT_LENGTH = 100
+// A storage object name: no scheme, no leading slash, no "..".
+const IMAGE_SRC_RE = /^[\w-]+(\/[\w-]+)*\.(webp|jpg|png)$/
 
 /** @param {any} p */
 const isCoord = (p) => p != null && Number.isInteger(p.r) && Number.isInteger(p.c)
@@ -189,6 +201,8 @@ export function validateBoard(board, { requireClueId = false } = {}) {
     }
   })
 
+  checkImages(board.images, { inBounds, cells, pathCellKeys, clueCellCount, err, warnings })
+
   // A clue cell that is also an answer cell: the renderer shows the clue and
   // the answer tile is lost.
   for (const { id, pos } of clueCells) {
@@ -198,4 +212,53 @@ export function validateBoard(board, { requireClueId = false } = {}) {
   }
 
   return { errors, warnings }
+}
+
+// Pictures sit on open cells, apart from each other and from every answer. Their cells may hold clue cells.
+/**
+ * @param {unknown} images
+ * @param {{
+ *   inBounds: (p: any) => boolean,
+ *   cells: any[][],
+ *   pathCellKeys: Set<string>,
+ *   clueCellCount: Map<string, number>,
+ *   err: (rule: string, placementId: string | undefined, message: string) => void,
+ *   warnings: import('./types.js').Issue[],
+ * }} board
+ */
+function checkImages(images, { inBounds, cells, pathCellKeys, clueCellCount, err, warnings }) {
+  if (images == null) return
+  if (!Array.isArray(images)) {
+    err('structure', undefined, 'images must be an array')
+    return
+  }
+  if (images.length > MAX_IMAGES) {
+    err('structure', undefined, `${images.length} images, the maximum is ${MAX_IMAGES}`)
+  }
+  const covered = new Set()
+  images.forEach((image, i) => {
+    const name = `image ${i + 1}`
+    if (typeof image?.src !== 'string' || !IMAGE_SRC_RE.test(image.src)) {
+      err('image-src', undefined, `${name}: src must be a file name in the board-images bucket`)
+    }
+    const alt = image?.alt
+    if (alt != null && (typeof alt !== 'string' || alt.length > MAX_ALT_LENGTH || BAD_CLUE_CHARS.test(alt))) {
+      err('image-alt', undefined, `${name}: alt must be a plain string of at most ${MAX_ALT_LENGTH} characters`)
+    }
+    const area = isCoord(image) ? imageCells(image) : []
+    if (area.length === 0 || !area.every(inBounds)) {
+      err('image-bounds', undefined, `${name} does not fit inside the grid`)
+      return
+    }
+    const keys = area.map(({ r, c }) => cellKey(r, c))
+    if (area.some(({ r, c }) => cells[r][c]?.role === 'block')) {
+      err('image-block', undefined, `${name} covers a block cell`)
+    }
+    if (keys.some((key) => covered.has(key))) err('image-overlap', undefined, `${name} overlaps another image`)
+    if (keys.some((key) => pathCellKeys.has(key))) err('image-path', undefined, `${name} covers an answer path`)
+    keys.forEach((key) => covered.add(key))
+    if (!keys.some((key) => clueCellCount.has(key))) {
+      warnings.push({ rule: 'image-unused', placementId: undefined, message: `${name} has no answers` })
+    }
+  })
 }

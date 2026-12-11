@@ -131,6 +131,7 @@ const he = {
     finishRejected: 'לא הצלחנו לשמור את סיום המשחק.',
     syncSaved: 'כל השינויים נשמרו.',
     cellPending: 'טרם נשמר',
+    picture: 'תמונת רמז',
     dismiss: 'סגירה',
     solvedLine: 'פתרתם! ✓',
     inputLabel: 'הקלידו אות לתשובה',

@@ -90,6 +90,13 @@ Code for these is merged; the checks were not recorded as done when this list wa
 
 - Show a message when Google sign-in returns with `?error=` (sign-up off, or sign-in cancelled)
 
+## Picture clues
+
+- Editor: a "Pictures" mode (upload, remove, alt text; paths and dragged clues kept off pictures)
+- Enlarge a picture on small screens
+- Clean up files no board uses
+- Account deletion: remove the user's `board-images` folder (copies of their boards may point at it); review the privacy and terms texts for uploads
+
 ## Authoring and data model
 
 - Dev editor: load an existing board; move or reorder clues without redrawing the path

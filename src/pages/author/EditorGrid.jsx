@@ -5,7 +5,8 @@
 
 import { useId, useState } from 'react'
 import { Arrow } from '../../components/Arrow'
-import { answerLetters, cellKey, getCellInfo, layoutClues, normalizeLetter } from '../../boardRender'
+import { answerLetters, cellKey, getCellInfo, imageCells, layoutClues, normalizeLetter } from '../../boardRender'
+import { imageUrl } from '../../boardImages'
 import { cx } from '../../cx'
 import { useAuthorCopy } from './authorCopy'
 
@@ -91,7 +92,7 @@ function clueCell({ r, c, here, info, ctx }) {
   const { draft, cols, readOnly, mode, sel, copy, counts, onSelect, onAddSecondClue, setDragging } = ctx
   // Pathless (pending) clues aren't in `analysis`, so only some of the cell's
   // clues may have arrow info; the rest are drawn as tinted halves without one.
-  const arrows = new Map((info.type === 'clue' ? info.clues : []).map((cl) => [idToIndex(cl.placement.id), cl]))
+  const arrows = new Map((info.clues ?? []).map((cl) => [idToIndex(cl.placement.id), cl]))
   let halves = here.map((i) => ({ i, arrow: arrows.get(i) ?? null }))
   let orientation = halves.length > 1 ? 'stacked' : 'single'
   if (halves.length > 1 && halves.every((h) => h.arrow)) {
@@ -159,6 +160,13 @@ function clueCell({ r, c, here, info, ctx }) {
   }
 }
 
+// A cell's quarter of its picture. Column 0 of the picture is its right half, as in the grid.
+const pictureStyle = (image, r, c) => ({
+  backgroundImage: `url("${imageUrl(image.src)}")`,
+  backgroundSize: '200% 200%',
+  backgroundPosition: `${c === image.c ? '100%' : '0%'} ${r === image.r ? '0%' : '100%'}`,
+})
+
 // What one cell is: its class and what is in it.
 function describeCell(r, c, ctx) {
   const { draft, analysis, renderBoard, selPathOrder, cluesAt, copy } = ctx
@@ -166,7 +174,21 @@ function describeCell(r, c, ctx) {
 
   const info = analysis ? getCellInfo(renderBoard, analysis, r, c, { rtl: true }) : { type: 'empty' }
   const here = cluesAt(r, c)
-  if (here.length > 0) return clueCell({ r, c, here, info, ctx })
+  const picture = draft.images?.find((image) => imageCells(image).some((q) => q.r === r && q.c === c))
+  if (here.length > 0) {
+    const cell = clueCell({ r, c, here, info, ctx })
+    if (!picture) return cell
+    return {
+      kind: cx(cell.kind, 'au-cell--picture'),
+      style: pictureStyle(picture, r, c),
+      content: (
+        <>
+          <Spoken>{copy.picture} </Spoken>
+          {cell.content}
+        </>
+      ),
+    }
+  }
 
   const order = selPathOrder.get(cellKey(r, c))
   const onPath = order !== undefined
@@ -178,6 +200,9 @@ function describeCell(r, c, ctx) {
       <Spoken>, {copy.pathStep(order)}</Spoken>
     </>
   )
+  if (picture)
+    return { kind: 'au-cell--picture', style: pictureStyle(picture, r, c), content: <Spoken>{copy.picture}</Spoken> }
+
   if (info.type !== 'answer')
     return {
       kind: onPath && 'au-cell--path',
@@ -286,7 +311,7 @@ export default function EditorGrid({
 
   // One element per position whatever it holds, so focus stays put when a cell changes kind.
   const renderCell = (r, c) => {
-    const { kind, content } = describeCell(r, c, ctx)
+    const { kind, content, style } = describeCell(r, c, ctx)
     const cellProps = { onClick: readOnly ? undefined : () => onCellClick(r, c), ...dropProps(r, c) }
     return (
       <div
@@ -295,6 +320,7 @@ export default function EditorGrid({
         data-cell={`${r}-${c}`}
         tabIndex={r === at.r && c === at.c ? 0 : -1}
         className={cx('au-cell', kind)}
+        style={style}
         onFocus={() => setActive({ r, c })}
         {...cellProps}
       >

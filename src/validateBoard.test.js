@@ -126,3 +126,54 @@ describe('description', () => {
     expect(errorsFor(5)).toContain('description')
   })
 })
+
+describe('pictures', () => {
+  // 3 x 4: the picture covers (0,0)-(1,1); one answer leaves it from (0,1), one from (1,0) downwards.
+  const answers = [
+    placement({
+      clueCellPos: { r: 0, c: 1 },
+      path: [
+        { r: 0, c: 2 },
+        { r: 0, c: 3 },
+      ],
+      snapshot: { clue: 'מי', answer: 'אב' },
+    }),
+    placement({
+      id: 'p2',
+      clueCellPos: { r: 1, c: 0 },
+      path: [
+        { r: 2, c: 0 },
+        { r: 2, c: 1 },
+      ],
+      snapshot: { clue: 'איפה', answer: 'גן' },
+    }),
+  ]
+  const image = (over = {}) => ({ r: 0, c: 0, src: 'user-1/pic.webp', ...over })
+  const withImages = (images, over = {}) => board({ rows: 3, placements: answers, images, ...over })
+
+  it('a picture with two answers has no errors or warnings', () =>
+    expect(validateBoard(withImages([image()]))).toEqual({ errors: [], warnings: [] }))
+  it('a picture with no answers is a warning', () =>
+    expect(validateBoard(withImages([image()], { placements: [] })).warnings.map((w) => w.rule)).toEqual([
+      'image-unused',
+    ]))
+
+  fires('outside the grid', () => withImages([image({ r: 2 })]), 'image-bounds')
+  fires('malformed position', () => withImages([image({ r: undefined })]), 'image-bounds')
+  fires('overlapping pictures', () => withImages([image(), image({ r: 1 })]), 'image-overlap')
+  fires('covering an answer path', () => withImages([image({ c: 2 })]), 'image-path')
+  fires('a URL as src', () => withImages([image({ src: 'https://example.com/a.webp' })]), 'image-src')
+  fires('a parent folder in src', () => withImages([image({ src: '../a.webp' })]), 'image-src')
+  fires('a long alt', () => withImages([image({ alt: 'א'.repeat(101) })]), 'image-alt')
+  fires('not an array', () => withImages({}), 'structure')
+  fires('seven pictures', () => withImages(Array(7).fill(image())), 'structure')
+  fires(
+    'over a block cell',
+    () => {
+      const b = withImages([image()])
+      b.cells[1][1] = { role: 'block' }
+      return b
+    },
+    'image-block'
+  )
+})

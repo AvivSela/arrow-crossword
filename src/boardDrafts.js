@@ -27,6 +27,8 @@ export function fromRow(row, bank) {
     rows: row.rows,
     cols: row.cols,
     cells: row.cells,
+    // Absent only on a database without 0020, where the column must not be written back.
+    ...(row.images && { images: row.images }),
     placements: (row.placements ?? []).map((/** @type {any} */ p) => {
       const base = { clueCellPos: p.clueCellPos, path: p.path }
       const text = p.snapshot ?? (p.clueId != null ? bank?.get(p.clueId) : null)
@@ -50,6 +52,7 @@ export function toRow(draft) {
     rows: draft.rows,
     cols: draft.cols,
     cells: draft.cells,
+    ...(draft.images && { images: draft.images }),
     placements: draft.placements.map((p) =>
       p.clueId != null
         ? { clueCellPos: p.clueCellPos, path: p.path, clueId: p.clueId }
@@ -72,6 +75,8 @@ export function forkRow(publishedRow, idByPair) {
     rows: publishedRow.rows,
     cols: publishedRow.cols,
     cells: publishedRow.cells,
+    // The copy points at the same files, which are never changed or deleted by the app.
+    ...(publishedRow.images && { images: publishedRow.images }),
     placements: publishedRow.placements.map((/** @type {any} */ p) => {
       const clueId = idByPair.get(pairKey(p.snapshot))
       if (clueId == null) throw new Error(`no clue bank id for "${p.snapshot.clue}" / "${p.snapshot.answer}"`)

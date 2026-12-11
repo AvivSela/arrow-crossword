@@ -8,12 +8,12 @@ const MAX_W = 96
 const MAX_H = 48
 const DRAG_MIN = 4 // px a finger must travel before a press becomes a drag
 
-// The cells of the map as three SVG paths (one per tone), mirrored like the grid (column 0 at the right).
+// The cells of the map as SVG paths (one per tone), mirrored like the grid (column 0 at the right).
 // Memoised on the board and the filled letters, so scrolling only moves the viewport rectangle.
 const Cells = memo(function Cells({ board, analysis, filled }) {
   const { rows, cols } = board
   const base = useMemo(() => {
-    const out = { block: '', clue: '', answer: '' }
+    const out = { block: '', clue: '', answer: '', image: '' }
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         const type = getCellInfo(board, analysis, r, c, { rtl: true }).type
@@ -34,6 +34,7 @@ const Cells = memo(function Cells({ board, analysis, filled }) {
     <>
       <path className="sv-map-answer" d={base.answer} />
       <path className="sv-map-clue" d={base.clue} />
+      <path className="sv-map-image" d={base.image} />
       <path className="sv-map-block" d={base.block} />
       <path className="sv-map-filled" d={done} />
     </>

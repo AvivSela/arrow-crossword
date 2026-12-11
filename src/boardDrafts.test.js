@@ -191,3 +191,19 @@ describe('missing optional columns', () => {
     assert.equal(forkRow({ ...old, placements: [] }, new Map()).description, '')
   })
 })
+
+describe('pictures', () => {
+  const images = [{ r: 0, c: 0, src: 'u/a.webp' }]
+  const row = { id: 'b', title: 't', rows: 2, cols: 2, cells: [], placements: [], images }
+
+  it('survive loading, saving and copying', () => {
+    assert.deepEqual(toRow(fromRow(row)).images, images)
+    assert.deepEqual(forkRow(row, new Map()).images, images)
+  })
+
+  it('are not written back to a row without the column', () => {
+    const { images: _, ...old } = row
+    assert.equal('images' in toRow(fromRow(old)), false)
+    assert.equal('images' in forkRow(old, new Map()), false)
+  })
+})

@@ -74,6 +74,8 @@ const en = {
     savingText: 'Saving…',
     textReview: 'Saving a change sends the board back to the moderators for review.',
     confirmShrink: (n) => `Making the board smaller will delete clues (${n}). Continue?`,
+    confirmShrinkPictures: (clues, pictures) =>
+      `Making the board smaller will delete pictures (${pictures}) and clues (${clues}). Continue?`,
     rows: 'rows',
     cols: 'cols',
     errorCount: (n) => (n === 0 ? 'No errors' : n === 1 ? '1 error' : `${n} errors`),
@@ -107,6 +109,7 @@ const en = {
     note: 'Drawn right-to-left like the solver: column 0 is the right edge. Keyboard: arrows move between cells, Enter or Space acts as a click.',
     block: 'block',
     empty: 'empty',
+    picture: 'picture',
     letter: 'answer letter',
     noLetter: 'answer cell',
     noText: 'empty',

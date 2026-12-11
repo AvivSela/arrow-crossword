@@ -38,6 +38,12 @@
  */
 
 /**
+ * A picture covering 2x2 cells, (r, c) being its top-left one (logical). `src` is a name in the
+ * `board-images` bucket, never a URL. Answers start from it as ordinary placements.
+ * @typedef {{ r: number, c: number, src: string, alt?: string }} BoardImage
+ */
+
+/**
  * A board as the solver consumes it (analyzeBoard reads `placements`,
  * getCellInfo reads `cells`). `status`/`listed` come from the `boards` row.
  * @typedef {{
@@ -48,6 +54,7 @@
  *   cols: number,
  *   cells: Cell[][],
  *   placements: Placement[],
+ *   images?: BoardImage[],
  *   status?: 'draft' | 'published' | 'removed',
  *   listed?: boolean,
  * }} Board
@@ -56,7 +63,7 @@
 /**
  * The editor's working copy (fromRow output / toRow input): a Board without
  * server-only columns.
- * @typedef {Pick<Board, 'id' | 'title' | 'description' | 'rows' | 'cols' | 'cells' | 'placements'>} Draft
+ * @typedef {Pick<Board, 'id' | 'title' | 'description' | 'rows' | 'cols' | 'cells' | 'placements' | 'images'>} Draft
  */
 
 /** @typedef {'up' | 'down' | 'left' | 'right'} Direction */
@@ -66,6 +73,7 @@
  * @typedef {{
  *   clueCells: Map<string, Placement[]>,
  *   pathCells: Map<string, { placement: Placement, index: number }[]>,
+ *   imageCells: Map<string, BoardImage>,
  * }} Analysis
  */
 
@@ -79,6 +87,7 @@
  * @typedef {{ type: 'block' }
  *   | { type: 'clue', clues: ClueInfo[] }
  *   | { type: 'answer', entries: { placement: Placement, index: number }[] }
+ *   | { type: 'image', image: BoardImage, anchor: boolean, clues: ClueInfo[] }
  *   | { type: 'empty' }} CellInfo
  */
 
