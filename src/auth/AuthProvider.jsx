@@ -5,9 +5,30 @@ import { AuthContext } from './useAuth'
 // Anonymous sessions don't count as signed in, as in the SQL policies. The app never creates one.
 const toUser = (session) => (session?.user && !session.user.is_anonymous ? session.user : null)
 
+// Google sends a sign-in that did not happen (cancelled, or sign-up off) back with the reason in the address.
+const ERROR_KEYS = ['error', 'error_code', 'error_description']
+const hasError = (params) => new URLSearchParams(params).has('error')
+const failedSignInPath = () => {
+  const { pathname, search, hash } = window.location
+  return hasError(search) || hasError(hash.slice(1)) ? pathname : null
+}
+
+// So that a reload or a shared link does not report it again.
+function removeSignInError() {
+  const url = new URL(window.location.href)
+  ERROR_KEYS.forEach((key) => url.searchParams.delete(key))
+  if (hasError(url.hash.slice(1))) url.hash = ''
+  window.history.replaceState(window.history.state, '', url)
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
+  // Read once, before the address is cleaned. Only that page reports it.
+  const [signInFailedAt] = useState(failedSignInPath)
+  useEffect(() => {
+    if (signInFailedAt !== null) removeSignInError()
+  }, [signInFailedAt])
 
   useEffect(() => {
     let active = true
@@ -29,6 +50,7 @@ export function AuthProvider({ children }) {
     () => ({
       user,
       loading,
+      signInFailedAt,
       signIn: () =>
         supabase.auth.signInWithOAuth({
           provider: 'google',
@@ -37,7 +59,7 @@ export function AuthProvider({ children }) {
         }),
       signOut: () => supabase.auth.signOut(),
     }),
-    [user, loading]
+    [user, loading, signInFailedAt]
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

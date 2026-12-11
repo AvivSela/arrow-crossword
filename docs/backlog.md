@@ -85,10 +85,6 @@ Code for these is merged; the checks were not recorded as done when this list wa
 - Session expiry, about 90 days idle, soft first
 - Rate limit session creation; decide whether to delete old idle sessions, whose ids could be listed before migration `0018`
 
-## Accounts
-
-- Show a message when Google sign-in returns with `?error=` (sign-up off, or sign-in cancelled)
-
 ## Picture clues
 
 - Live check of the editor's picture upload (Safari too, which encodes JPEG): upload, publish, solve, copy
@@ -98,13 +94,12 @@ Code for these is merged; the checks were not recorded as done when this list wa
 
 ## Authoring and data model
 
-- Dev editor: load an existing board; move or reorder clues without redrawing the path
+- Editor: move a clue together with its path, or reorder clues, without redrawing
 - Draw a straight path in one click
 - Validation enforced on write, server-side
 - Candidate validator rules: open cells on no path, a path visiting a cell twice, duplicate answers on one board, the answer appearing in its clue
 - Dual intersection: a warning, an opt-in flag or an error ([data model](data-model.md#validation-rules))
 - Clue metadata (tags, difficulty, category, dialect); several phrasings per answer
-- Suggest bank entries that fit a gap by length
 - Multi-language support
 - Which boards use a clue
 

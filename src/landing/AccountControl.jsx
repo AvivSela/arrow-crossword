@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import { watchWrite } from '../supabaseErrors'
 
 // Optional sign-in in the header (ADR 0009). It never shows the user's name, email or photo.
 export default function AccountControl({ t }) {
-  const { user, loading, signIn, signOut } = useAuth()
+  const { user, loading, signInFailedAt, signIn, signOut } = useAuth()
+  const { pathname } = useLocation()
   const signInButton = useRef(null)
   // Set only by pressing "Sign out" here: a session that ends elsewhere must not move focus.
   const signingOut = useRef(false)
@@ -54,9 +55,16 @@ export default function AccountControl({ t }) {
           </span>
         </>
       ) : (
-        <button type="button" ref={signInButton} className="lp-account__btn" onClick={signIn}>
-          {t.account.signIn}
-        </button>
+        <span className="lp-account__out">
+          <button type="button" ref={signInButton} className="lp-account__btn" onClick={signIn}>
+            {t.account.signIn}
+          </button>
+          {signInFailedAt === pathname && (
+            <span role="alert" className="lp-account__error">
+              {t.account.signInFailed}
+            </span>
+          )}
+        </span>
       )}
     </div>
   )
