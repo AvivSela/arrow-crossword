@@ -11,7 +11,7 @@
 -- If the auth.users insert fails on a NOT NULL column, replace the two ids with
 -- two real uids from Authentication -> Users (and keep the claims below in sync).
 -- refresh_snapshot (story B10) is created by 0009. The trigger that drops likes is created by 0014.
--- The admin block needs 0015; the description block needs 0016; the session blocks need 0017 and 0018;
+-- The admin block needs 0015; the description block needs 0016; the session blocks need 0017 and 0018 (the letter and key limits, 0022);
 -- the clue quota block needs 0019; the picture block at the end needs 0020 and 0021.
 -- publish_board is created by 0003 (bank-only since 0008): before it exists the anon call fails with
 -- "function does not exist", afterwards with "permission denied"; both pass.
@@ -1325,7 +1325,7 @@ begin;
   ---------------------------------------------------------------- sessions are read by id only (0017, 0018)
   reset role;
   insert into boards (id, title, status, rows, cols, cells, placements) values
-    ('ses-pub',   'ses pub',   'published', 1, 1, '[[{"role":"open"}]]', '[]'),
+    ('ses-pub',   'ses pub',   'published', 1, 5, '[[{"role":"open"},{"role":"open"},{"role":"open"},{"role":"open"},{"role":"open"}]]', '[]'),
     ('ses-draft', 'ses draft', 'draft',     1, 1, '[[{"role":"open"}]]', '[]');
   -- INSERT 0 2
 
@@ -1466,6 +1466,31 @@ begin;
     end loop;
   end $$;
   -- DO (invalid cell key / letter must be a single character)
+
+  -- 0022: Hebrew letters only, keys inside the board, bounded arrays
+  do $$ declare stmt text; begin
+    foreach stmt in array array[
+      $q$select set_cell('00000000-0000-0000-0000-000000005e52', '0,1', 'a')$q$,
+      $q$select set_cell('00000000-0000-0000-0000-000000005e52', '0,1', '1')$q$,
+      $q$select set_pencil_cell('00000000-0000-0000-0000-000000005e52', '0,1', 'a')$q$,
+      $q$select set_cell('00000000-0000-0000-0000-000000005e52', '1,0', 'א')$q$,
+      $q$select set_cell('00000000-0000-0000-0000-000000005e52', '0,5', 'א')$q$,
+      $q$select set_cell('00000000-0000-0000-0000-000000005e52', '999,999', 'א')$q$,
+      $q$select set_pencil_cell('00000000-0000-0000-0000-000000005e52', '0,5', 'א')$q$,
+      $q$select set_checked_cells('00000000-0000-0000-0000-000000005e52', array['0,0', null], array['0,0'])$q$,
+      $q$select set_checked_cells('00000000-0000-0000-0000-000000005e52', array[]::text[], array[null]::text[])$q$,
+      $q$select set_checked_cells('00000000-0000-0000-0000-000000005e52', array['5,5'], array[]::text[])$q$,
+      $q$select set_checked_cells('00000000-0000-0000-0000-000000005e52', array[]::text[],
+           (select array_agg('0,0') from generate_series(1, 442)))$q$
+    ] loop
+      begin
+        execute stmt;
+        raise exception using errcode = 'XX000', message = 'UNEXPECTED SUCCESS: ' || stmt;
+      exception when raise_exception then null;
+      end;
+    end loop;
+  end $$;
+  -- DO (rejected; an empty letter still erases and a Hebrew letter is accepted, both used above)
 
   -- mark_completed stamps once; every later write is ignored (revision counts the updates)
   select set_pencil_cell('00000000-0000-0000-0000-000000005e52', '0,3', 'ד');

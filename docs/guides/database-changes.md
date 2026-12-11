@@ -8,7 +8,7 @@ There is no Supabase CLI or migration runner ([ADR 0004](../adr/0004-sql-applied
 
 | Folder | Contents |
 | --- | --- |
-| `supabase/migrations/` | `0000`-`0021`, run in number order |
+| `supabase/migrations/` | `0000`-`0022`, run in number order |
 | `supabase/boards/` | One-off board scripts; use them as templates. `boards` has no anon write policy, so the app can't do this |
 | `supabase/history/` | The original session scripts, now included in `0000` |
 | `supabase/tests/` | SQL checks to paste into the same editor |
@@ -39,6 +39,7 @@ There is no Supabase CLI or migration runner ([ADR 0004](../adr/0004-sql-applied
 | `0019_clue_bank_quota` | 10,000 clues per author, archived ones included | No frontend deploy needed; rows already over the limit are kept |
 | `0020_board_images` | `boards.images`, the `board-images` bucket and its upload policy | Run **before** deploying. Re-run after re-running `0002`, `0015` or `0016` |
 | `0021_picture_definitions` | `clue_bank.image` and picture clues in `publish_board` | Run **before** deploying. Stops if a board has `boards.images`. Re-run after re-running `0008`, `0009` or `0019`. Once a picture clue exists, `0005` and `0012` must not be re-run |
+| `0022_session_write_limits` | Session writes accept only a Hebrew letter (or empty) and a key inside the board; bounded `set_checked_cells` arrays | No frontend deploy needed. Re-running `0000` restores the old bodies: re-run it after. Legacy `board-<n>` keep Latin letters |
 
 ## Operator queries
 
