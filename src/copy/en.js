@@ -140,6 +140,8 @@ const en = {
     dismiss: 'Dismiss',
     solvedLine: 'Solved! ✓',
     inputLabel: 'Type the answer letter',
+    square: (n, of, letter, pencil) =>
+      `Square ${n} of ${of}, ${letter ? `${letter}${pencil ? ', pencil' : ''}` : 'empty'}`,
     pencil: 'Pencil',
     pencilTitle: 'Pencil mode (Alt+P)',
     zoom: 'Zoom',

@@ -134,6 +134,8 @@ const he = {
     dismiss: 'סגירה',
     solvedLine: 'פתרתם! ✓',
     inputLabel: 'הקלידו אות לתשובה',
+    square: (n, of, letter, pencil) =>
+      `משבצת ${n} מתוך ${of}, ${letter ? `${letter}${pencil ? ' בעיפרון' : ''}` : 'ריקה'}`,
     pencil: 'עיפרון',
     pencilTitle: 'מצב עיפרון (Alt+P)',
     zoom: 'זום',

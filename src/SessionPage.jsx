@@ -105,6 +105,11 @@ function Solver({ boardId, sessionId }) {
     }
     const { rows, cols } = board
     const section = sectionFor(board)
+    // Focus stays in one input whatever the square, so a live line says where the cursor is.
+    const here = activePlacement && keyAt(activePlacement, active.i)
+    const squareText = here
+      ? s.square(active.i + 1, activePlacement.path.length, filled[here] || session.pencil[here], !filled[here])
+      : ''
 
     return (
       <div
@@ -220,6 +225,10 @@ function Solver({ boardId, sessionId }) {
             />
           )}
         </div>
+        <p className="lp-sr" aria-live="polite" aria-atomic="true">
+          {/* A new node for each square, so one that reads like the last is announced too. */}
+          {squareText && <span key={`${active.pid}:${active.i}`}>{squareText}</span>}
+        </p>
         {/* The puzzle is Hebrew whatever the page language: a wide grid starts scrolled to column 0. */}
         <div className="sv-scroll" dir="rtl" lang="he" ref={setScroller}>
           <div className="sv-frame" ref={setFrame} data-zoom={zoom} style={{ '--cols': cols }}>
