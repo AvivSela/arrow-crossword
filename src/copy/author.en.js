@@ -181,6 +181,8 @@ const en = {
     clueLimit: "You have reached the limit of 10,000 clues in your bank. New clues can't be added.",
     boardLimit: 'You have reached the limit of 50 boards. Delete a draft to make room.',
     rereadFailed: 'Could not re-read the board; try again',
+    publishInvalid:
+      'The server refused to publish this board because its grid is not valid. Fix it in the editor and try again:',
     flushFailed: 'Could not save the latest edits; fix that before publishing',
     imageType: 'This file could not be read as a picture.',
     imageTooBig: 'The picture is too large even after resizing. Try another one.',

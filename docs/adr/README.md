@@ -21,7 +21,7 @@ Format: Status, Context, Decision, Consequences. Keep each under a page. File na
 | [0013](0013-fonts-woff2-hebrew-latin.md) | Self-hosted fonts ship as `woff2`, Hebrew and Latin only | accepted |
 | [0014](0014-sessions-read-by-id.md) | A session is read by its id; sync is broadcast by the database | accepted |
 | [0015](0015-shared-sessions-link-is-the-secret.md) | Shared sessions: the link is the secret; no accounts, no reset | accepted |
-| [0016](0016-thin-server-authoring.md) | Open authoring on a thin server: unlisted by default, publish locks, change by copy | accepted |
+| [0016](0016-thin-server-authoring.md) | Open authoring on a thin server: unlisted by default, publish locks, change by copy | accepted; editor-only puzzle checks superseded by 0037 |
 | [0017](0017-solver-zoom-levels.md) | Solver zoom is three discrete levels, laid out by CSS | accepted |
 | [0018](0018-optional-accounts-private-likes.md) | Accounts only add memory; likes are private; sessions carry no user | accepted |
 | [0019](0019-solver-writes-queued-in-the-tab.md) | Solver writes are queued and retried in the tab; the screen shows saved state plus pending writes | accepted |
@@ -44,3 +44,4 @@ Format: Status, Context, Decision, Consequences. Keep each under a page. File na
 | [0036](0036-sign-up-closed.md) | Sign-up is closed; accounts are opened by hand | accepted |
 | [0037](0037-unlist-on-text-change.md) | A listed board leaves the list when its text changes | accepted |
 | [0038](0038-content-security-policy.md) | A strict Content-Security-Policy, HSTS at the proxy | accepted |
+| [0039](0039-server-validates-board-structure.md) | The server checks board structure when a board is published | accepted |

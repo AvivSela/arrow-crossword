@@ -1,6 +1,6 @@
 # 0016: Open authoring on a thin server: unlisted by default, publish locks, change by copy
 
-> **Status:** accepted (implemented). Written 2026-12-05 from the authoring design of 2026-10-14. Moderation is [0010](0010-admin-moderation-page.md); title and description edits are [0012](0012-published-board-text-editable.md).
+> **Status:** accepted (implemented). Written 2026-12-05 from the authoring design of 2026-10-14. Board structure is now also checked by the server ([0039](0039-server-validates-board-structure.md)). Moderation is [0010](0010-admin-moderation-page.md); title and description edits are [0012](0012-published-board-text-editable.md).
 
 ## Context
 
