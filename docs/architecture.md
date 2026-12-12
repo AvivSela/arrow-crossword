@@ -89,7 +89,7 @@ The server rules ([ADR 0016](adr/0016-thin-server-authoring.md)); the migrations
 
 ### Supabase dashboard settings
 
-These are not in the repo. Google sign-in on, Email off, anonymous sign-ins off. Google does not restrict who may sign in for the basic scopes, so the gate is "Allow new users to sign up". Redirect URLs include the production origin and `http://localhost:5173`, each with `/**`. Realtime must allow public channels ([ADR 0014](adr/0014-sessions-read-by-id.md)).
+These are not in the repo. Google sign-in on, Email off, anonymous sign-ins off. Google does not restrict who may sign in for the basic scopes, so the gate is "Allow new users to sign up", which is off ([ADR 0034](adr/0034-sign-up-closed.md)). Redirect URLs include the production origin and `http://localhost:5173`, each with `/**`. Realtime must allow public channels ([ADR 0014](adr/0014-sessions-read-by-id.md)).
 
 ## Catalog moderation
 
