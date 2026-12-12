@@ -43,3 +43,4 @@ Format: Status, Context, Decision, Consequences. Keep each under a page. File na
 | [0035](0035-picture-source-not-owner-bound.md) | A picture's file is not bound to its owner's folder | accepted |
 | [0036](0036-sign-up-closed.md) | Sign-up is closed; accounts are opened by hand | accepted |
 | [0037](0037-unlist-on-text-change.md) | A listed board leaves the list when its text changes | accepted |
+| [0038](0038-content-security-policy.md) | A strict Content-Security-Policy, HSTS at the proxy | accepted |
