@@ -39,3 +39,4 @@ Format: Status, Context, Decision, Consequences. Keep each under a page. File na
 | [0031](0031-server-pulls-deploys.md) | The server pulls deploys; no self-hosted runner | accepted |
 | [0032](0032-main-takes-only-checked-pull-requests.md) | `main` takes only pull requests with passing checks | accepted |
 | [0033](0033-picture-source-not-owner-bound.md) | A picture's file is not bound to its owner's folder | accepted |
+| [0034](0034-sign-up-closed.md) | Sign-up is closed; accounts are opened by hand | accepted |
