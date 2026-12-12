@@ -1,6 +1,6 @@
 # 0034: Sign-up is closed; accounts are opened by hand
 
-> **Status:** accepted. Written 2026-12-11 for the access review (security tracker, C2).
+> **Status:** accepted. Written 2026-12-11 for the access review.
 
 ## Context
 
