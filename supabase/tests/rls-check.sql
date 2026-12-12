@@ -681,6 +681,11 @@ begin;
   -- returns the claims json
 
   -- AC1: the owner refreshes p1; only snapshot.clue of p1 changes
+  reset role;
+  update boards set listed = true, reviewed_at = now() where id = current_setting('test.b_bank');
+  set local role authenticated;
+  select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
+  -- returns the claims json
   select refresh_snapshot(current_setting('test.b_bank'), 'p1');
   -- 1 row (void)
 

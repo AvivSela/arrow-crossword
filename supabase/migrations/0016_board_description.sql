@@ -26,7 +26,8 @@ grant insert (description), update (description) on boards to authenticated;
 
 -- 2. set_board_text -----------------------------------------------------------
 -- The only way to change a published board's title or description (drafts are written
--- directly). A change sends the board back to the review queue; `listed` is unchanged.
+-- directly). A change sends the board back to the review queue. 0025 replaces this body
+-- and also unlists the board: re-run 0025 after re-running this file.
 create or replace function set_board_text(p_board_id text, p_title text, p_description text)
 returns void
 language plpgsql security definer set search_path = public, pg_temp
