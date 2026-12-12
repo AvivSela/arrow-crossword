@@ -1612,7 +1612,7 @@ begin;
 
   reset role;
   do $$ begin
-    if exists (select 1 from information_schema.columns where table_name = 'boards' and column_name = 'images') then
+    if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'boards' and column_name = 'images') then
       raise exception 'boards.images still exists (0024)';
     end if;
   end $$;

@@ -19,6 +19,7 @@ begin
   if found is not null then
     raise exception 'boards with pictures in the old format: %. Nothing was changed.', found;
   end if;
+exception when undefined_column then null; -- boards.images is dropped (0024)
 end $$;
 
 -- 1. clue_bank.image: a file in the board-images bucket. For a picture, `clue` is its optional
