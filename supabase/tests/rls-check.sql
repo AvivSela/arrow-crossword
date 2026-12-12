@@ -1489,7 +1489,7 @@ begin;
       $q$select set_checked_cells('00000000-0000-0000-0000-000000005e52', array[]::text[], array[null]::text[])$q$,
       $q$select set_checked_cells('00000000-0000-0000-0000-000000005e52', array['5,5'], array[]::text[])$q$,
       $q$select set_checked_cells('00000000-0000-0000-0000-000000005e52', array[]::text[],
-           (select array_agg('0,0') from generate_series(1, 442)))$q$
+           (select array_agg('0,0'::text) from generate_series(1, 442)))$q$
     ] loop
       begin
         execute stmt;
