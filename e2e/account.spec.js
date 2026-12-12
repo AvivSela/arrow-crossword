@@ -142,6 +142,21 @@ test('sign-out updates the header without a reload', async ({ page }) => {
   await expect(page).toHaveURL(`${ORIGIN}/play`)
 })
 
+test('sign-out deletes local drafts and keeps preferences', async ({ page }) => {
+  await fakeSignIn(page)
+  await stubBoards(page)
+  await page.goto('/play')
+  await page.evaluate(() => {
+    localStorage.setItem('author:draft:x', JSON.stringify({ draft: {}, dirty: false }))
+    localStorage.setItem('landing:lang', 'en')
+  })
+  await controls(page).signOut.click()
+  await expectSignedOut(page)
+  const keys = await page.evaluate(() => Object.keys(localStorage))
+  expect(keys.filter((k) => k.startsWith('author:draft'))).toEqual([])
+  expect(keys).toContain('landing:lang')
+})
+
 for (const [from, expected] of [
   ['/', '/'],
   ['/play', '/play'],

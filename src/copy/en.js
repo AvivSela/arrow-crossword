@@ -13,6 +13,10 @@ const en = {
     signIn: 'Sign in with Google',
     mine: 'My page',
     signOut: 'Sign out',
+    draftWarning:
+      'Some drafts have edits that are not saved to your account. Signing out deletes them from this browser.',
+    signOutAnyway: 'Sign out anyway',
+    cancel: 'Cancel',
     signOutFailed: "We couldn't sign you out. Try again.",
     signInFailed: 'Sign-in was not completed. Try again.',
   },

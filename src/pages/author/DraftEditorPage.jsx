@@ -16,6 +16,7 @@ import { uploadImage } from '../../boardImages'
 import { lastUsedById } from '../../clueBankRules'
 import { validateBoard } from '../../validateBoard'
 import { boardToSql, toBoardRow } from '../../boardSql'
+import { canWriteDrafts, DRAFT_PREFIX } from '../../localDrafts'
 import { LoadError, Loading, NotFound } from '../Message'
 import { useAuthorCopy } from './authorCopy'
 import BoardEditor from './BoardEditor'
@@ -39,7 +40,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const closing = new Map()
 const owner = new Map()
 
-const localKey = (id) => `author:draft:${id}`
+const localKey = (id) => `${DRAFT_PREFIX}${id}`
 // toRow omits a pending placement's text, so compare the working snapshots as well.
 const sameContent = (a, b) =>
   JSON.stringify([toRow(a), a.placements.map((p) => p.snapshot)]) ===
@@ -59,6 +60,7 @@ const hasPendingText = (d) => d.placements.some((p) => p.clueId == null && (p.sn
 
 // `base` is the `updated_at` of the saved row the draft was edited from.
 function writeLocal(id, draft, dirty, base) {
+  if (!canWriteDrafts()) return // signed out: the copies were deleted on purpose
   try {
     localStorage.setItem(localKey(id), JSON.stringify({ draft, dirty, base }))
   } catch {
