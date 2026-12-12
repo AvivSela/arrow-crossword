@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
+import { hasUnsavedDrafts } from '../localDrafts'
 import { watchWrite } from '../supabaseErrors'
 
 // Optional sign-in in the header (ADR 0009). It never shows the user's name, email or photo.
@@ -12,8 +13,11 @@ export default function AccountControl({ t }) {
   const signingOut = useRef(false)
 
   const [failed, setFailed] = useState(false)
+  // Drafts with unsaved edits are deleted on sign-out: ask first.
+  const [confirming, setConfirming] = useState(false)
   // A message about a failed sign-out is over once the session has ended.
   if (failed && !user) setFailed(false)
+  if (confirming && !user) setConfirming(false)
 
   useEffect(() => {
     if (!signingOut.current) return
@@ -28,6 +32,7 @@ export default function AccountControl({ t }) {
   }, [user, failed])
 
   function leave() {
+    setConfirming(false)
     signingOut.current = true
     setFailed(false)
     // supabase-js returns an error and keeps the session if it cannot refresh an expired token first.
@@ -44,9 +49,31 @@ export default function AccountControl({ t }) {
             {t.account.mine}
           </Link>
           <span className="lp-account__out">
-            <button type="button" className="lp-account__btn" onClick={leave}>
-              {t.account.signOut}
-            </button>
+            {confirming ? (
+              <>
+                <span role="alert">{t.account.draftWarning}</span>
+                <button type="button" className="lp-account__btn" onClick={leave}>
+                  {t.account.signOutAnyway}
+                </button>
+                <button
+                  type="button"
+                  // eslint-disable-next-line jsx-a11y/no-autofocus -- opens on a user click; focus the safe choice
+                  autoFocus
+                  className="lp-account__btn"
+                  onClick={() => setConfirming(false)}
+                >
+                  {t.account.cancel}
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                className="lp-account__btn"
+                onClick={() => (hasUnsavedDrafts() ? setConfirming(true) : leave())}
+              >
+                {t.account.signOut}
+              </button>
+            )}
             {failed && (
               <span role="alert" className="lp-account__error">
                 {t.account.signOutFailed}

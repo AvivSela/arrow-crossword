@@ -180,7 +180,7 @@ const legalEn = {
           '`landing:lang`: the page language you chose (Hebrew or English).',
           '`solver:zoom:v1`: the board zoom level on this device.',
           'If you sign in: the Supabase sign-in token (`sb-…-auth-token`) and, during sign-in, temporary keys that start the same way and end in `code-verifier`. They may remain in the browser if sign-in is not completed. [REVIEW]',
-          'Puzzle authors: draft copies (`author:draft` and `author:draft:<board id>`).',
+          'Puzzle authors: draft copies (`author:draft` and `author:draft:<board id>`). They are deleted when you sign out.',
         ],
       },
       {

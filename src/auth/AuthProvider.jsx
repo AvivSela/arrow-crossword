@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { allowDrafts, clearDrafts } from '../localDrafts'
 import { supabase } from '../supabaseClient'
 import { AuthContext } from './useAuth'
 
@@ -37,7 +38,10 @@ export function AuthProvider({ children }) {
       setUser(toUser(data.session))
       setLoading(false)
     })
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      // Whatever ended the session (button, revoked, other tab): the next person must not read the drafts.
+      if (event === 'SIGNED_OUT') clearDrafts()
+      else if (session) allowDrafts()
       setUser(toUser(session))
     })
     return () => {
