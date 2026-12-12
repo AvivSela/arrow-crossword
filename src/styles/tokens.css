@@ -1,3 +1,8 @@
+body {
+  margin: 0;
+  font-family: 'Heebo', sans-serif;
+}
+
 :root {
   --paper: #f6f0e2;
   --paper-light: #fbf8f0;
