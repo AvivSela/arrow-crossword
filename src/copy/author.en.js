@@ -72,7 +72,8 @@ const en = {
     description: 'short description (optional)',
     saveText: 'Save title and description',
     savingText: 'Saving…',
-    textReview: 'Saving a change sends the board back to the moderators for review.',
+    textReview:
+      'Saving a change sends the board back to the moderators for review. A listed board leaves the public list until they approve it.',
     movePicture: 'Move the picture',
     moveUp: 'Up',
     moveDown: 'Down',

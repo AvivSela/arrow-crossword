@@ -1,4 +1,4 @@
-# 0037: A strict Content-Security-Policy, HSTS at the proxy
+# 0038: A strict Content-Security-Policy, HSTS at the proxy
 
 > **Status:** accepted. Written 2026-12-12 for security checklist item F8.
 

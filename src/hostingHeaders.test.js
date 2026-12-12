@@ -53,7 +53,7 @@ describe('security headers', () => {
     const all = headers.find((h) => h.source === '/(.*)').headers
     expect(Object.fromEntries(all.map((h) => [h.key, h.value]))).toEqual({
       ...HEADERS,
-      // The container serves plain HTTP behind a TLS proxy, which sets HSTS there (ADR 0037).
+      // The container serves plain HTTP behind a TLS proxy, which sets HSTS there (ADR 0038).
       'Strict-Transport-Security': 'max-age=31536000',
     })
   })

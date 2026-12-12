@@ -127,7 +127,8 @@ begin
 end $$;
 
 -- The 0009 function plus one assignment: reviewed_at = null sends the board back to the
--- review queue. `listed` is unchanged.
+-- review queue. 0025 replaces this function and also unlists the board: re-run 0025 after
+-- re-running this file.
 create or replace function refresh_snapshot(p_board_id text, p_placement_id text)
 returns void
 language plpgsql security definer set search_path = public, pg_temp

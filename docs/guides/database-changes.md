@@ -8,7 +8,7 @@ There is no Supabase CLI or migration runner ([ADR 0004](../adr/0004-sql-applied
 
 | Folder | Contents |
 | --- | --- |
-| `supabase/migrations/` | `0000`-`0024`, run in number order |
+| `supabase/migrations/` | `0000`-`0025`, run in number order |
 | `supabase/boards/` | One-off board scripts; use them as templates. `boards` has no anon write policy, so the app can't do this |
 | `supabase/history/` | The original session scripts, now included in `0000` |
 | `supabase/tests/` | SQL checks to paste into the same editor: `rls-check.sql` after a policy change, `access-check.sql` to review accounts and moderators |
@@ -42,6 +42,7 @@ There is no Supabase CLI or migration runner ([ADR 0004](../adr/0004-sql-applied
 | `0022_session_search_path` | `pg_temp` last in the `search_path` of the session functions | No frontend deploy needed. Re-run after re-running `0000` or `0017` |
 | `0023_session_write_limits` | Session writes accept only a Hebrew letter (or empty) and a key inside the board's grid; bounded `set_checked_cells` arrays | No frontend deploy needed. Re-running `0000` restores the old bodies: re-run it after. A Latin letter is accepted on legacy `board-<n>` and when it occurs in an answer of the board |
 | `0024_drop_boards_images` | Drops `boards.images` and its check; `admin_boards()` no longer returns `images` | No frontend deploy needed. Stops if a board still has `images`. Re-running `0020` re-adds the column: re-run `0024` after |
+| `0025_unlist_on_text_change` | `set_board_text` and `refresh_snapshot` also unlist the board when text changes | No frontend deploy needed. Re-run after re-running `0009`, `0015` or `0016` |
 
 ## Operator queries
 

@@ -13,7 +13,7 @@
 -- refresh_snapshot (story B10) is created by 0009. The trigger that drops likes is created by 0014.
 -- The admin block needs 0015; the description block needs 0016; the session blocks need 0017 and 0018;
 -- the clue quota block needs 0019; the picture block needs 0020, 0021 and 0024; the search_path block needs 0022;
--- the session write limit blocks (letter and key limits) need 0023.
+-- the session write limit blocks (letter and key limits) need 0023; the unlist-on-change checks need 0025.
 -- publish_board is created by 0003 (bank-only since 0008): before it exists the anon call fails with
 -- "function does not exist", afterwards with "permission denied"; both pass.
 
@@ -681,6 +681,11 @@ begin;
   -- returns the claims json
 
   -- AC1: the owner refreshes p1; only snapshot.clue of p1 changes
+  reset role;
+  update boards set listed = true, reviewed_at = now() where id = current_setting('test.b_bank');
+  set local role authenticated;
+  select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
+  -- returns the claims json
   select refresh_snapshot(current_setting('test.b_bank'), 'p1');
   -- 1 row (void)
 
@@ -694,9 +699,33 @@ begin;
   end $$;
   -- DO (only placements[0].snapshot.clue changed; p2, answer, length, path, clueId, ids intact)
 
+  -- 0025: the changed clue sent the board back to the queue and off the list
+  reset role;
+  do $$ declare b boards%rowtype; begin
+    select * into b from boards where id = current_setting('test.b_bank');
+    if b.reviewed_at is not null or b.listed then
+      raise exception 'changed clue left the board reviewed or listed'; end if;
+  end $$;
+  -- DO (queued, unlisted)
+  update boards set listed = true, reviewed_at = now() where id = current_setting('test.b_bank');
+  set local role authenticated;
+  select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
+  -- returns the claims json
+
   -- AC1: p2 (archived bank entry, text unchanged) refreshes as a no-op
   select refresh_snapshot(current_setting('test.b_bank'), 'p2');
   -- 1 row (void)
+
+  reset role;
+  do $$ declare b boards%rowtype; begin
+    select * into b from boards where id = current_setting('test.b_bank');
+    if b.reviewed_at is null or not b.listed then
+      raise exception 'an unchanged clue requeued or unlisted the board'; end if;
+  end $$;
+  -- DO (still reviewed and listed)
+  set local role authenticated;
+  select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
+  -- returns the claims json
 
   -- AC4: the session is untouched
   do $$ begin
@@ -1180,7 +1209,7 @@ begin;
   end $$;
   -- DO (each action applied and logged once)
 
-  -- refresh_snapshot sends a reviewed board back to the queue and keeps it listed
+  -- refresh_snapshot sends a reviewed board back to the queue and unlists it (0025)
   set local role authenticated;
   select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000e5","role":"authenticated"}', true);
   -- returns the claims json
@@ -1191,9 +1220,9 @@ begin;
   do $$ declare b boards%rowtype; begin
     select * into b from boards where id = 'adm-refresh';
     if b.reviewed_at is not null then raise exception 'refreshed board still reviewed'; end if;
-    if not b.listed then raise exception 'refreshed board was unlisted'; end if;
+    if b.listed then raise exception 'refreshed board is still listed'; end if;
   end $$;
-  -- DO (reviewed_at null, still listed)
+  -- DO (reviewed_at null, unlisted)
 
   -- and a moderator who loaded it before the refresh cannot decide
   set local role authenticated;
@@ -1285,14 +1314,16 @@ begin;
   end $$;
   -- DO, DO (UPDATE 0; three refusals with their messages)
 
-  -- unchanged text does not requeue
+  -- unchanged text does not requeue or unlist
   select set_board_text('desc-pub', ' desc-pub ', '');
   reset role;
   do $$ begin
     if (select reviewed_at from boards where id = 'desc-pub') is null then
       raise exception 'unchanged text requeued the board'; end if;
+    if not (select listed from boards where id = 'desc-pub') then
+      raise exception 'unchanged text unlisted the board'; end if;
   end $$;
-  -- DO (still reviewed)
+  -- DO (still reviewed and listed)
 
   set local role authenticated;
   select set_board_text('desc-pub', ' New title ', ' New description ');
@@ -1302,9 +1333,9 @@ begin;
     if b.title <> 'New title' or b.description <> 'New description' then
       raise exception 'text not saved trimmed: [%] [%]', b.title, b.description; end if;
     if b.reviewed_at is not null then raise exception 'changed board still reviewed'; end if;
-    if not b.listed then raise exception 'changed board was unlisted'; end if;
+    if b.listed then raise exception 'changed board is still listed'; end if;
   end $$;
-  -- DO (saved, back in the queue, still listed)
+  -- DO (saved, back in the queue, unlisted (0025))
 
   -- another author, an anonymous JWT with the owner's uid, and anon are refused
   set local role authenticated;
