@@ -98,7 +98,7 @@ These are not in the repo. Google sign-in on, Email off, anonymous sign-ins off.
 - Moderators are equal rows in `admins` (by user id). `admins` and `moderation_log` have row-level security with no policies and no grants; the linter notices about that, and about executable `security definer` functions, are expected.
 - The queue is every published board with `reviewed_at` null: new boards, and boards whose clue text, title or description changed. Any decision sets `reviewed_at`. Authors cannot write it.
 - `admin_boards()` never returns drafts, emails or Google names.
-- A change to a listed board's title, description or clue text unlists it until a moderator decides ([ADR 0035](adr/0035-unlist-on-text-change.md)). Accepted limits: nothing notifies moderators; SQL-editor changes are not logged; no paging (the queue is returned first); a removed board's author can still read and copy it; sessions on a removed board can still be written through the API; moderators should use 2-step verification, which the app cannot enforce; authors see "removed" without a reason.
+- A change to a listed board's title, description or clue text unlists it until a moderator decides ([ADR 0037](adr/0037-unlist-on-text-change.md)). Accepted limits: nothing notifies moderators; SQL-editor changes are not logged; no paging (the queue is returned first); a removed board's author can still read and copy it; sessions on a removed board can still be written through the API; moderators should use 2-step verification, which the app cannot enforce; authors see "removed" without a reason.
 
 ## Validation
 

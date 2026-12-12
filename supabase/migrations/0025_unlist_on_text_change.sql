@@ -1,8 +1,8 @@
 -- A listed board leaves the public list when its owner changes its text. See
--- docs/adr/0035-unlist-on-text-change.md.
+-- docs/adr/0037-unlist-on-text-change.md.
 --
 -- Run by hand in the Supabase dashboard's SQL editor (no CLI/migration runner),
--- after 0023. Idempotent: safe to run more than once.
+-- after 0024. Idempotent: safe to run more than once.
 --
 -- Replaces set_board_text from 0016 and refresh_snapshot from 0015: re-run this file
 -- after re-running 0009, 0015 or 0016. Each function is the earlier body plus

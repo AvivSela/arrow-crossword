@@ -8,7 +8,7 @@ There is no Supabase CLI or migration runner ([ADR 0004](../adr/0004-sql-applied
 
 | Folder | Contents |
 | --- | --- |
-| `supabase/migrations/` | `0000`-`0024`, run in number order |
+| `supabase/migrations/` | `0000`-`0025`, run in number order |
 | `supabase/boards/` | One-off board scripts; use them as templates. `boards` has no anon write policy, so the app can't do this |
 | `supabase/history/` | The original session scripts, now included in `0000` |
 | `supabase/tests/` | SQL checks to paste into the same editor: `rls-check.sql` after a policy change, `access-check.sql` to review accounts and moderators |
@@ -19,7 +19,7 @@ There is no Supabase CLI or migration runner ([ADR 0004](../adr/0004-sql-applied
 | --- | --- | --- |
 | `0000_base_schema` | Rebuilds `boards`, `solver_sessions` and the solver RPCs on a fresh project | Columns compared with the live schema on 2026-11-01; constraints, policies, indexes and function bodies were not. Re-running it reopens session reads: re-run `0017`, `0018` and `0022` |
 | `0001_create_clue_bank` | Original clue bank | Open read; superseded by `0005` |
-| `0002_boards_authoring` | Ownership, limits, grants, RLS, quota | Its 15x15 limit is superseded by `0004`. Re-running it fails once a board is larger than that; otherwise re-run `0004`, `0011`, `0016` and `0020` |
+| `0002_boards_authoring` | Ownership, limits, grants, RLS, quota | Its 15x15 limit is superseded by `0004`. Re-running it fails once a board is larger than that; otherwise re-run `0004`, `0011`, `0016`, `0020` and `0024` |
 | `0003_publish_board` | `publish_board` | Function replaced by `0006` and `0008`. Re-running it requires re-running `0008` |
 | `0004_raise_max_board_size` | 21x21 limit | |
 | `0005_clue_bank_owner` | Private per-author bank, immutable answer, unique per owner | Read its header first if the bank has rows |
@@ -32,16 +32,17 @@ There is no Supabase CLI or migration runner ([ADR 0004](../adr/0004-sql-applied
 | `0012_answer_spaces` | Spaces in answers; `length` counts letters | Re-run after re-running `0005` |
 | `0013_board_likes` | `board_likes`, RLS, 500-like limit | |
 | `0014_likes_follow_publication` | Deletes likes when a board stops being published | |
-| `0015_admin` | Moderation: `reviewed_at`, `admins`, `moderation_log`, admin functions | Re-run after re-running `0009`; then re-run `0016` and `0020` |
-| `0016_board_description` | `description` and `set_board_text` | Run before deploying a frontend that reads the column. Re-run after re-running `0002` or `0015`; then re-run `0020` |
+| `0015_admin` | Moderation: `reviewed_at`, `admins`, `moderation_log`, admin functions | Re-run after re-running `0009`; then re-run `0016`, `0020` and `0024` |
+| `0016_board_description` | `description` and `set_board_text` | Run before deploying a frontend that reads the column. Re-run after re-running `0002` or `0015`; then re-run `0020` and `0024` |
 | `0017_session_rpc_broadcast` | `get_session`, change broadcast, stricter session inserts | Run **before** deploying the frontend that calls `get_session`. Re-running it requires re-running `0022` |
 | `0018_close_session_reads` | Removes direct select, update and delete on sessions | Run **after** that deploy; tabs on the old frontend need a reload |
 | `0019_clue_bank_quota` | 10,000 clues per author, archived ones included | No frontend deploy needed; rows already over the limit are kept |
-| `0020_board_images` | `boards.images`, the `board-images` bucket and its upload policy | Run **before** deploying. Re-run after re-running `0002`, `0015` or `0016` |
-| `0021_picture_definitions` | `clue_bank.image` and picture clues in `publish_board` | Run **before** deploying. Stops if a board has `boards.images`. Re-run after re-running `0008`, `0009` or `0019`. Once a picture clue exists, `0005` and `0012` must not be re-run |
+| `0020_board_images` | `boards.images`, the `board-images` bucket and its upload policy | Run **before** deploying. Re-run after re-running `0002`, `0015` or `0016`; `0024` then drops `boards.images` again |
+| `0021_picture_definitions` | `clue_bank.image` and picture clues in `publish_board` | Run **before** deploying. Stops if a board has `boards.images` (skipped once `0024` dropped it). Re-run after re-running `0008`, `0009` or `0019`. Once a picture clue exists, `0005` and `0012` must not be re-run |
 | `0022_session_search_path` | `pg_temp` last in the `search_path` of the session functions | No frontend deploy needed. Re-run after re-running `0000` or `0017` |
 | `0023_session_write_limits` | Session writes accept only a Hebrew letter (or empty) and a key inside the board's grid; bounded `set_checked_cells` arrays | No frontend deploy needed. Re-running `0000` restores the old bodies: re-run it after. A Latin letter is accepted on legacy `board-<n>` and when it occurs in an answer of the board |
-| `0024_unlist_on_text_change` | `set_board_text` and `refresh_snapshot` also unlist the board when text changes | No frontend deploy needed. Re-run after re-running `0009`, `0015` or `0016` |
+| `0024_drop_boards_images` | Drops `boards.images` and its check; `admin_boards()` no longer returns `images` | No frontend deploy needed. Stops if a board still has `images`. Re-running `0020` re-adds the column: re-run `0024` after |
+| `0025_unlist_on_text_change` | `set_board_text` and `refresh_snapshot` also unlist the board when text changes | No frontend deploy needed. Re-run after re-running `0009`, `0015` or `0016` |
 
 ## Operator queries
 
