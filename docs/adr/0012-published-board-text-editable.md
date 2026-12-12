@@ -1,6 +1,6 @@
 # 0012: A published board's title and description stay editable
 
-> **Status:** accepted (implemented).
+> **Status:** accepted (implemented). The rule that `listed` is unchanged is superseded by [ADR 0037](0037-unlist-on-text-change.md).
 
 **Context.** Boards gain an optional short description. Publishing froze the whole board, so a typo in a title, or adding a description to an already published board, meant publishing a copy: a new link, and the likes and sessions stay on the old board.
 

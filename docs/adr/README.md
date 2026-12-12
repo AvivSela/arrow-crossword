@@ -17,7 +17,7 @@ Format: Status, Context, Decision, Consequences. Keep each under a page. File na
 | [0009](0009-auth-on-public-pages.md) | Optional sign-in on the public pages; one auth provider, none on the game page | accepted |
 | [0010](0010-admin-moderation-page.md) | Admin page for catalog moderation | accepted |
 | [0011](0011-one-personal-area.md) | One personal area at `/me`; the editor stays under `/author` | accepted |
-| [0012](0012-published-board-text-editable.md) | A published board's title and description stay editable; a change is reviewed again | accepted |
+| [0012](0012-published-board-text-editable.md) | A published board's title and description stay editable; a change is reviewed again | accepted; `listed` rule superseded by 0037 |
 | [0013](0013-fonts-woff2-hebrew-latin.md) | Self-hosted fonts ship as `woff2`, Hebrew and Latin only | accepted |
 | [0014](0014-sessions-read-by-id.md) | A session is read by its id; sync is broadcast by the database | accepted |
 | [0015](0015-shared-sessions-link-is-the-secret.md) | Shared sessions: the link is the secret; no accounts, no reset | accepted |
@@ -42,3 +42,4 @@ Format: Status, Context, Decision, Consequences. Keep each under a page. File na
 | [0034](0034-clear-drafts-on-sign-out.md) | Clear local draft copies on sign-out | accepted |
 | [0035](0035-picture-source-not-owner-bound.md) | A picture's file is not bound to its owner's folder | accepted |
 | [0036](0036-sign-up-closed.md) | Sign-up is closed; accounts are opened by hand | accepted |
+| [0037](0037-unlist-on-text-change.md) | A listed board leaves the list when its text changes | accepted |
