@@ -58,7 +58,7 @@ export async function uploadImage(file, userId) {
   return { error: { reason: 'imageRefused' } }
 }
 
-/** @param {string} src an object name, as stored in `boards.images` */
+/** @param {string} src an object name, as stored in `clue_bank.image` and `snapshot.image` */
 export function imageUrl(src) {
   return supabase.storage.from(BUCKET).getPublicUrl(src).data.publicUrl
 }

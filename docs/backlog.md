@@ -113,4 +113,7 @@ Code for these is merged; the checks were not recorded as done when this list wa
 - English version at `/en` with `hreflang`
 - Prerendering, if more pages need search or previews
 - Hero video, press kit, real testimonials once there are any
-- **Drop `boards.images`:** unused by the database since `0021` ([ADR 0035](adr/0035-picture-source-not-owner-bound.md)). Remove the frontend code that still reads it (`src/boardRender.js`, `validateBoard.js`, `boardImages.js`), then drop the column and `boards_images_check`.
+
+## Tests
+
+- `e2e/navigation.spec.js`, the late "Start" test: it ends with a fixed 200 ms wait and failed twice in CI on a stale base. If it fails again, replace the wait with a real signal.

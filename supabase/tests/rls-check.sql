@@ -12,7 +12,7 @@
 -- two real uids from Authentication -> Users (and keep the claims below in sync).
 -- refresh_snapshot (story B10) is created by 0009. The trigger that drops likes is created by 0014.
 -- The admin block needs 0015; the description block needs 0016; the session blocks need 0017 and 0018;
--- the clue quota block needs 0019; the picture block needs 0020 and 0021; the search_path block needs 0022;
+-- the clue quota block needs 0019; the picture block needs 0020, 0021 and 0024; the search_path block needs 0022;
 -- the session write limit blocks (letter and key limits) need 0023.
 -- publish_board is created by 0003 (bank-only since 0008): before it exists the anon call fails with
 -- "function does not exist", afterwards with "permission denied"; both pass.
@@ -1606,20 +1606,19 @@ begin;
   set local role authenticated;
   select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000d4","role":"authenticated"}', true);
 
-  insert into boards (title, rows, cols, cells, placements, images)
-    values ('pic', 1, 1, '[[{"role":"open"}]]', '[]', '[]');
-  update boards set images = '[{"r":0,"c":0,"src":"a.webp"}]' where title = 'pic';
-  -- INSERT 0 1, UPDATE 1 (a draft's pictures are writable)
+  insert into boards (title, rows, cols, cells, placements)
+    values ('pic', 1, 1, '[[{"role":"open"}]]', '[]');
+  -- INSERT 0 1
 
+  reset role;
   do $$ begin
-    update boards set images = '{}' where title = 'pic';
-    raise exception 'UNEXPECTED SUCCESS: images that is not an array accepted';
-  exception when check_violation then null; end $$;
-  do $$ begin
-    update boards set images = '[1,2,3,4,5,6,7]' where title = 'pic';
-    raise exception 'UNEXPECTED SUCCESS: seven images accepted';
-  exception when check_violation then null; end $$;
-  -- DO, DO
+    if exists (select 1 from information_schema.columns where table_name = 'boards' and column_name = 'images') then
+      raise exception 'boards.images still exists (0024)';
+    end if;
+  end $$;
+  -- DO (needs 0024)
+  set local role authenticated;
+  select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000d4","role":"authenticated"}', true);
 
   insert into storage.objects (bucket_id, name)
     values ('board-images', '00000000-0000-0000-0000-0000000000d4/00000000-0000-0000-0000-000000000001.webp');
