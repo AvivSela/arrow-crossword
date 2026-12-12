@@ -114,13 +114,13 @@ A stored draft placement is only `{ clueCellPos, path, clueId }`, or `{ clueCell
 
 **Draft:** each placement resolves `clueId` against the owner's bank. The editor holds the result as `snapshot: {clue, answer}`.
 
-**Publish** (`publish_board`): copies `{clue, answer, length, image?}` into each `placement.snapshot`, assigns ids `p1..pN`, sets `status = 'published'` and leaves the board unlisted. Every placement needs a resolvable `clueId`. Rules other than clue text are checked by the editor only ([ADR 0016](adr/0016-thin-server-authoring.md)).
+**Publish** (`publish_board`): copies `{clue, answer, length, image?}` into each `placement.snapshot`, assigns ids `p1..pN`, sets `status = 'published'` and leaves the board unlisted. Every placement needs a resolvable `clueId`. The structural rules below are also checked here and refuse the publish with `invalid board: <rule>: ...` ([ADR 0039](adr/0039-server-validates-board-structure.md)); the rest are checked by the editor only ([ADR 0016](adr/0016-thin-server-authoring.md)).
 
 **After publishing**, all rendering reads the snapshot, so bank edits never reach solvers ([ADR 0001](adr/0001-snapshot-on-publish.md)). There is no unpublish or re-publish: to change a board, copy it. The two exceptions are the owner refreshing one clue's text (`refresh_snapshot`) and editing the title or description ([ADR 0012](adr/0012-published-board-text-editable.md)).
 
 ## Validation rules
 
-Implemented in `src/validateBoard.js` and run by the editor and `scripts/validate-board.mjs`. Errors block publishing in the editor; nothing is enforced on write.
+Implemented in `src/validateBoard.js` and run by the editor and `scripts/validate-board.mjs`. Errors block publishing in the editor. The server enforces the structural rules (`structure`, `in-bounds`, `blocked-cell`, `adjacency`, `length-match`, `crossing-agreement`, `clue-cell-capacity`, `clue-in-path`) only inside `publish_board` ([ADR 0039](adr/0039-server-validates-board-structure.md)); nothing is enforced on write.
 
 | Rule | Check | Severity |
 | --- | --- | --- |

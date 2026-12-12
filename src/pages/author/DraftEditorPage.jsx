@@ -22,7 +22,7 @@ import { useAuthorCopy } from './authorCopy'
 import BoardEditor from './BoardEditor'
 import PublishedTextForm from './PublishedTextForm'
 import { forkBoard } from './boardActions'
-import { toMessage } from './messages'
+import { publishMessage, toMessage } from './messages'
 import Msg from './Msg'
 import { useNavigateWhileMounted } from './useNavigateWhileMounted'
 import { useReturnFocus } from './useReturnFocus'
@@ -363,7 +363,7 @@ function Editor({ row, initialBank, onReload }) {
     setConfirmingPublish(false)
     setPublishing(false)
     if (error.message.includes('only a draft can be published')) onReload()
-    else setMessage(toMessage(error))
+    else setMessage(publishMessage(error))
   }
 
   function reload() {

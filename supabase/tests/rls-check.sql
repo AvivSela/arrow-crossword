@@ -13,7 +13,7 @@
 -- refresh_snapshot (story B10) is created by 0009. The trigger that drops likes is created by 0014.
 -- The admin block needs 0015; the description block needs 0016; the session blocks need 0017 and 0018;
 -- the clue quota block needs 0019; the picture block needs 0020, 0021 and 0024; the search_path block needs 0022;
--- the session write limit blocks (letter and key limits) need 0023; the unlist-on-change checks need 0025.
+-- the session write limit blocks (letter and key limits) need 0023; the unlist-on-change checks need 0025; the board structure block needs 0026.
 -- publish_board is created by 0003 (bank-only since 0008): before it exists the anon call fails with
 -- "function does not exist", afterwards with "permission denied"; both pass.
 
@@ -1711,7 +1711,7 @@ begin;
     select 'pic-clue', 3, 3,
            '[[{"role":"open"},{"role":"open"},{"role":"open"}],[{"role":"open"},{"role":"open"},{"role":"open"}],[{"role":"open"},{"role":"open"},{"role":"open"}]]',
            jsonb_build_array(jsonb_build_object(
-             'clueCellPos', '{"r":0,"c":0}'::jsonb, 'path', '[{"r":2,"c":0}]'::jsonb, 'clueId', id))
+             'clueCellPos', '{"r":1,"c":1}'::jsonb, 'path', '[{"r":1,"c":2},{"r":2,"c":2},{"r":2,"c":1},{"r":2,"c":0}]'::jsonb, 'clueId', id))
       from clue_bank where image like '%000000000001.webp';
   -- INSERT 0 1 (a picture clue that does not say where its picture is)
 
@@ -1809,5 +1809,59 @@ begin;
   end $$;
   -- DO
   -- DO
+
+
+  ---------------------------------------------------------------- board structure (0026)
+  -- Needs 0026. A owns the bank rows c1 ('שמש') and c2 ('דג') from above. Each board below has a
+  -- geometry fault the editor would catch; publish_board must refuse it, and the board stays a draft.
+  reset role;
+  set local role authenticated;
+  select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
+  -- returns the claims json
+
+  insert into boards (title, rows, cols, cells, placements)
+    select t.title, t.rows, t.cols, coalesce(t.cells, grid.cells),
+           ('[{"clueCellPos":' || t.clue || ',"path":' || t.path || ',"clueId":"' || current_setting(t.bank) || '"}' || t.extra || ']')::jsonb
+      from (values
+        ('s-bounds',   2, 4, null::jsonb,                                     '{"r":0,"c":0}', '[{"r":0,"c":1},{"r":0,"c":2},{"r":0,"c":4}]', 'test.c1', ''),
+        ('s-block',    2, 4, '[[{"role":"open"},{"role":"open"},{"role":"block"},{"role":"open"}],[{"role":"open"},{"role":"open"},{"role":"open"},{"role":"open"}]]',
+                                                                                '{"r":0,"c":0}', '[{"r":0,"c":1},{"r":0,"c":2},{"r":0,"c":3}]', 'test.c1', ''),
+        ('s-adjacent', 2, 4, null::jsonb,                                     '{"r":0,"c":0}', '[{"r":0,"c":1},{"r":1,"c":2},{"r":1,"c":3}]', 'test.c1', ''),
+        ('s-cells',    2, 4, '[[{"role":"open"},{"role":"open"},{"role":"open"},{"role":"open"}]]',
+                                                                                '{"r":0,"c":0}', '[{"r":0,"c":1},{"r":0,"c":2},{"r":0,"c":3}]', 'test.c1', ''),
+        ('s-length',   2, 4, null::jsonb,                                     '{"r":0,"c":0}', '[{"r":0,"c":1},{"r":0,"c":2},{"r":0,"c":3}]', 'test.c2', ''),
+        ('s-start',    2, 4, null::jsonb,                                     '{"r":1,"c":0}', '[{"r":0,"c":1},{"r":0,"c":2},{"r":0,"c":3}]', 'test.c1', ''),
+        ('s-cross',    2, 4, null::jsonb,                                     '{"r":0,"c":0}', '[{"r":0,"c":1},{"r":0,"c":2},{"r":0,"c":3}]', 'test.c1',
+         (',{"clueCellPos":{"r":1,"c":0},"path":[{"r":1,"c":1},{"r":0,"c":1}],"clueId":"' || current_setting('test.c2') || '"}'))
+      ) as t(title, rows, cols, cells, clue, path, bank, extra),
+      lateral (select jsonb_agg(q.line) as cells
+                 from (select jsonb_agg('{"role":"open"}'::jsonb) as line
+                         from generate_series(1, t.cols) g, generate_series(1, t.rows) h group by h) q) grid;
+  -- INSERT 0 7
+
+  do $$ declare t record; begin
+    for t in select * from (values
+        ('s-bounds', 'in-bounds'), ('s-block', 'blocked-cell'), ('s-adjacent', 'adjacency'),
+        ('s-cells', 'structure'), ('s-length', 'length-match'), ('s-start', 'adjacency'),
+        ('s-cross', 'crossing-agreement')) v(title, rule)
+    loop
+      begin
+        perform publish_board((select id from boards where title = t.title));
+        raise exception 'UNEXPECTED SUCCESS: % was published', t.title;
+      exception when sqlstate '22023' then
+        if sqlerrm not like 'invalid board: %' || t.rule || ': %' then
+          raise exception 'wrong error for %: %', t.title, sqlerrm;
+        end if;
+      end;
+      if (select status from boards where title = t.title) <> 'draft' then
+        raise exception '% is no longer a draft', t.title;
+      end if;
+    end loop;
+  end $$;
+  -- DO (each refused with "invalid board: <rule>: ...", all still drafts)
+
+  -- the sound board of the bank block published above
+  select count(*) from boards where title = 'b3-bank' and status = 'published';
+  -- 1
 
 rollback;
