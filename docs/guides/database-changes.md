@@ -8,10 +8,10 @@ There is no Supabase CLI or migration runner ([ADR 0004](../adr/0004-sql-applied
 
 | Folder | Contents |
 | --- | --- |
-| `supabase/migrations/` | `0000`-`0022`, run in number order |
+| `supabase/migrations/` | `0000`-`0023`, run in number order |
 | `supabase/boards/` | One-off board scripts; use them as templates. `boards` has no anon write policy, so the app can't do this |
 | `supabase/history/` | The original session scripts, now included in `0000` |
-| `supabase/tests/` | SQL checks to paste into the same editor |
+| `supabase/tests/` | SQL checks to paste into the same editor: `rls-check.sql` after a policy change, `access-check.sql` to review accounts and moderators |
 
 ## Migrations
 
@@ -43,6 +43,8 @@ There is no Supabase CLI or migration runner ([ADR 0004](../adr/0004-sql-applied
 | `0023_session_write_limits` | Session writes accept only a Hebrew letter (or empty) and a key inside the board's grid; bounded `set_checked_cells` arrays | No frontend deploy needed. Re-running `0000` restores the old bodies: re-run it after. A Latin letter is accepted on legacy `board-<n>` and when it occurs in an answer of the board |
 
 ## Operator queries
+
+Sign-up is off ([ADR 0034](../adr/0034-sign-up-closed.md)). To open an account for a new author or moderator: turn on "Allow new users to sign up" (Authentication, sign-in settings), have them sign in with Google once, turn it off again, and run `supabase/tests/access-check.sql` to see that no one else got in.
 
 Add a moderator (they must have signed in once; no row back means no such user):
 

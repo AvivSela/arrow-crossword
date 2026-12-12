@@ -33,7 +33,6 @@ Code for these is merged; the checks were not recorded as done when this list wa
 - Admin: list a board and see it on `/play`; take it down and see its page not-found.
 - Personal area: redirect URLs cover production and `localhost` with `/**`; a real Google round trip from `/me/boards` and `/me/clues` returns to the same page; create, publish and copy a board; an old `/author` bookmark lands on "My boards"; review the changed Hebrew texts.
 - Accounts (recommended): rehearse [account deletion](guides/account-deletion.md) with a throwaway account.
-- Decide the "Allow new users to sign up" setting before inviting authors.
 - Confirm every expected comment in `supabase/tests/rls-check.sql` for the publish block.
 - Claim the legacy boards, if not done: `update boards set owner_id = '<your-auth-uid>' where id in ('board-1','board-2','board-3');` then check they show in "My boards" and can be copied, and that a removed board no longer loads signed out.
 
