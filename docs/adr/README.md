@@ -38,5 +38,7 @@ Format: Status, Context, Decision, Consequences. Keep each under a page. File na
 | [0030](0030-ci-on-pull-requests-only.md) | CI runs on pull requests only, and docs-only changes skip E2E | accepted |
 | [0031](0031-server-pulls-deploys.md) | The server pulls deploys; no self-hosted runner | accepted |
 | [0032](0032-main-takes-only-checked-pull-requests.md) | `main` takes only pull requests with passing checks | accepted |
-| [0033](0033-picture-source-not-owner-bound.md) | A picture's file is not bound to its owner's folder | accepted |
-| [0034](0034-sign-up-closed.md) | Sign-up is closed; accounts are opened by hand | accepted |
+| [0033](0033-pinned-unprivileged-image.md) | The web image is pinned, unprivileged and scanned | accepted |
+| [0034](0034-clear-drafts-on-sign-out.md) | Clear local draft copies on sign-out | accepted |
+| [0035](0035-picture-source-not-owner-bound.md) | A picture's file is not bound to its owner's folder | accepted |
+| [0036](0036-sign-up-closed.md) | Sign-up is closed; accounts are opened by hand | accepted |

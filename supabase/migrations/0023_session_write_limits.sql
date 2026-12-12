@@ -1,4 +1,4 @@
--- Session writes accept only real board input (security tracker F9).
+-- Session writes accept only real board input.
 -- Before: set_cell and set_pencil_cell took any single character and any key up to 999,999 until the
 -- size constraint refused more; set_checked_cells took arrays of any length, null elements included.
 -- After:

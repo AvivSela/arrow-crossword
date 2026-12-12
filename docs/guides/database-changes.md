@@ -44,7 +44,7 @@ There is no Supabase CLI or migration runner ([ADR 0004](../adr/0004-sql-applied
 
 ## Operator queries
 
-Sign-up is off ([ADR 0034](../adr/0034-sign-up-closed.md)). To open an account for a new author or moderator: turn on "Allow new users to sign up" (Authentication, sign-in settings), have them sign in with Google once, turn it off again, and run `supabase/tests/access-check.sql` to see that no one else got in.
+Sign-up is off ([ADR 0036](../adr/0036-sign-up-closed.md)). To open an account for a new author or moderator: turn on "Allow new users to sign up" (Authentication, sign-in settings), have them sign in with Google once, turn it off again, and run `supabase/tests/access-check.sql` to see that no one else got in.
 
 Add a moderator (they must have signed in once; no row back means no such user):
 
