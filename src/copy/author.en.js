@@ -72,7 +72,8 @@ const en = {
     description: 'short description (optional)',
     saveText: 'Save title and description',
     savingText: 'Saving…',
-    textReview: 'Saving a change sends the board back to the moderators for review.',
+    textReview:
+      'Saving a change removes the board from the public list and sends it back to the moderators for review.',
     movePicture: 'Move the picture',
     moveUp: 'Up',
     moveDown: 'Down',
@@ -100,7 +101,7 @@ const en = {
     otherReadOnly: (status) => `This board is ${status}: read-only.`,
     staleClue: (n) => `Clue ${n}:`,
     staleDiffers: 'differs from your bank',
-    refresh: 'Refresh clue text',
+    refresh: 'Refresh clue text (unlists the board until reviewed)',
     publishWarning:
       'Publishing locks the grid and clues; to change them later you edit a copy. The title and description stay editable. The board will be unlisted: only people with the link can play.',
     publish: 'Publish',
