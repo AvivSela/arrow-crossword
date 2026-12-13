@@ -30,8 +30,8 @@ Code for these is merged; the checks were not recorded as done when this list wa
 
 **Live checks**
 
-- Run `0028` in the SQL editor (on a project whose drafts `0007` converted, it deletes their backup), then `supabase/tests/grants-check.sql`: every row should say `ok` on a project created with automatic table exposure off (an older one can show extra table privileges).
-- Session limits: run `0027` in the SQL editor, then `supabase/tests/rls-check.sql`; a day later check that both cleanup jobs succeeded ([operator queries](guides/database-changes.md#operator-queries)).
+- Run `0029` in the SQL editor, then `supabase/tests/grants-check.sql`: every row should say `ok`.
+- Session limits: check that the `expire-idle-sessions` job has succeeded ([operator queries](guides/database-changes.md#operator-queries)).
 - Admin: list a board and see it on `/play`; take it down and see its page not-found.
 - Personal area: redirect URLs cover production and `localhost` with `/**`; a real Google round trip from `/me/boards` and `/me/clues` returns to the same page; create, publish and copy a board; an old `/author` bookmark lands on "My boards"; review the changed Hebrew texts.
 - Accounts (recommended): rehearse [account deletion](guides/account-deletion.md) with a throwaway account.
