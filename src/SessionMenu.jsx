@@ -71,7 +71,7 @@ export default function SessionMenu({ t, boardId, solved }) {
               </Link>
             </>
           )}
-          {failed && <p style={{ margin: 0, padding: '0 12px 12px' }}>{t.board.startFailed}</p>}
+          {failed && <p style={{ margin: 0, padding: '0 12px 12px' }}>{t.board[failed]}</p>}
         </div>
       )}
     </div>

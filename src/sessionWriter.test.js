@@ -1,7 +1,7 @@
 // The session writer: sending, the confirmed state, time limits and retry rounds.
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { setup, OK, DOWN } from './sessionWriterHarness.js'
+import { setup, OK, DOWN, BUSY } from './sessionWriterHarness.js'
 import { A, B, server, done } from './writeQueueHarness.js'
 
 beforeEach(() => vi.useFakeTimers())
@@ -28,6 +28,39 @@ describe('before the session has loaded', () => {
     s.writer.receive({ filled_cells: { [A]: 'א' }, completed_at: null, revision: 0 })
     expect(s.view().ready).toBe(true)
     expect(s.view().cells).toMatchObject({ filled_cells: { [A]: 'א' }, pencil_cells: {}, checked_cells: {} })
+  })
+})
+
+describe('a session deleted on the server', () => {
+  it('is reported as gone when a read finds no row, not when the read fails', async () => {
+    const s = setup()
+    s.writer.refresh()
+    await s.down('get_session')
+    expect(s.view().gone).toBe(false)
+    await s.wait(1000)
+    await s.answer('get_session', { data: null, error: null, status: 200 })
+    expect(s.view().gone).toBe(true)
+  })
+})
+
+describe('a server that limits writes', () => {
+  it('keeps the letter, says it is throttled, and retries until it is saved', async () => {
+    const s = setup()
+    s.writer.writeLetter(A, 'א')
+    await s.answer('set_cell', BUSY)
+    expect(s.view()).toMatchObject({ warning: true, throttled: true, notices: [] })
+    expect(s.view().cells.filled_cells).toEqual({ [A]: 'א' })
+    await s.wait(1000)
+    await s.read()
+    await s.ok('set_cell')
+    expect(s.view()).toMatchObject({ warning: false, throttled: false })
+    expect(s.view().cells.filled_cells).toEqual({ [A]: 'א' })
+  })
+  it('does not call an ordinary failure throttling', async () => {
+    const s = setup()
+    s.writer.writeLetter(A, 'א')
+    await s.down('set_cell')
+    expect(s.view()).toMatchObject({ warning: true, throttled: false })
   })
 })
 

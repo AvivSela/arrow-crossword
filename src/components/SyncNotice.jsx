@@ -11,7 +11,7 @@ const TEXT = {
 
 // What could not be saved: a warning while saves are failing, and notices that stay until closed.
 // A hidden status says once that everything is saved when the warning goes away.
-export function SyncNotice({ t, warning, notices, onDismiss, keepFocus }) {
+export function SyncNotice({ t, warning, throttled, notices, onDismiss, keepFocus }) {
   const s = t.solver
   const [wasWarned, setWasWarned] = useState(false)
   const [saved, setSaved] = useState(false)
@@ -28,7 +28,7 @@ export function SyncNotice({ t, warning, notices, onDismiss, keepFocus }) {
         <div role="alert" className="sv-warning">
           {warning && (
             <p>
-              <span aria-hidden="true">⚠</span> {s.syncError}
+              <span aria-hidden="true">⚠</span> {throttled ? s.syncThrottled : s.syncError}
             </p>
           )}
           {notices.map((notice) => (

@@ -20,7 +20,7 @@ Format: Status, Context, Decision, Consequences. Keep each under a page. File na
 | [0012](0012-published-board-text-editable.md) | A published board's title and description stay editable; a change is reviewed again | accepted; `listed` rule superseded by 0037 |
 | [0013](0013-fonts-woff2-hebrew-latin.md) | Self-hosted fonts ship as `woff2`, Hebrew and Latin only | accepted |
 | [0014](0014-sessions-read-by-id.md) | A session is read by its id; sync is broadcast by the database | accepted; use of the sent state superseded by 0040 |
-| [0015](0015-shared-sessions-link-is-the-secret.md) | Shared sessions: the link is the secret; no accounts, no reset | accepted |
+| [0015](0015-shared-sessions-link-is-the-secret.md) | Shared sessions: the link is the secret; no accounts, no reset | accepted; no expiry superseded by 0041 |
 | [0016](0016-thin-server-authoring.md) | Open authoring on a thin server: unlisted by default, publish locks, change by copy | accepted; editor-only puzzle checks superseded by 0037 |
 | [0017](0017-solver-zoom-levels.md) | Solver zoom is three discrete levels, laid out by CSS | accepted |
 | [0018](0018-optional-accounts-private-likes.md) | Accounts only add memory; likes are private; sessions carry no user | accepted |
@@ -46,3 +46,4 @@ Format: Status, Context, Decision, Consequences. Keep each under a page. File na
 | [0038](0038-content-security-policy.md) | A strict Content-Security-Policy, HSTS at the proxy | accepted |
 | [0039](0039-server-validates-board-structure.md) | The server checks board structure when a board is published | accepted |
 | [0040](0040-broadcast-is-a-signal.md) | A session broadcast is a signal to read the session again | accepted |
+| [0041](0041-rate-limits-and-session-expiry.md) | Sessions are rate limited in the database and expire after 90 idle days | accepted |

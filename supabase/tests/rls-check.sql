@@ -13,7 +13,8 @@
 -- refresh_snapshot (story B10) is created by 0009. The trigger that drops likes is created by 0014.
 -- The admin block needs 0015; the description block needs 0016; the session blocks need 0017 and 0018;
 -- the clue quota block needs 0019; the picture block needs 0020, 0021 and 0024; the search_path block needs 0022;
--- the session write limit blocks (letter and key limits) need 0023; the unlist-on-change checks need 0025; the board structure block needs 0026.
+-- the session write limit blocks (letter and key limits) need 0023; the unlist-on-change checks need 0025; the board structure block needs 0026;
+-- the rate limit block needs 0027.
 -- publish_board is created by 0003 (bank-only since 0008): before it exists the anon call fails with
 -- "function does not exist", afterwards with "permission denied"; both pass.
 
@@ -1863,5 +1864,123 @@ begin;
   -- the sound board of the bank block published above
   select count(*) from boards where title = 'b3-bank' and status = 'published';
   -- 1
+
+  ---------------------------------------------------------------- rate limits (0027)
+  -- Only calls with request headers are limited, so everything above ran unlimited.
+  reset role;
+  insert into boards (id, title, status, rows, cols, cells, placements) values
+    ('lim-pub', 'lim pub', 'published', 1, 5, '[[{"role":"open"},{"role":"open"},{"role":"open"},{"role":"open"},{"role":"open"}]]', '[]');
+  -- INSERT 0 1
+  -- Real traffic must not count here; the rollback brings the counters back. Run at a quiet moment:
+  -- creating sessions waits until the script ends.
+  delete from rate_limits;
+
+  set local role anon;
+  select set_config('request.jwt.claims', '{"role":"anon"}', true);
+  select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.1"}', true);
+  do $$ declare n int := 0; begin
+    for i in 1..1000 loop
+      begin
+        insert into solver_sessions (board_id) values ('lim-pub');
+        n := n + 1;
+      exception when sqlstate 'PT429' then null;
+      end;
+    end loop;
+    if n <> 10 then raise exception '% of 1000 sessions were created', n; end if;
+  end $$;
+  -- DO (10 created, the other 990 refused)
+
+  -- another client is not affected; an IPv6 client is counted by its /64
+  do $$ begin
+    perform set_config('request.headers', '{"cf-connecting-ip":"2001:db8::1"}', true);
+    for i in 1..10 loop
+      insert into solver_sessions (board_id) values ('lim-pub');
+    end loop;
+    perform set_config('request.headers', '{"cf-connecting-ip":"2001:db8::2"}', true);
+    begin
+      insert into solver_sessions (board_id) values ('lim-pub');
+      raise exception 'UNEXPECTED SUCCESS: a second address of the same /64 was not limited';
+    exception when sqlstate 'PT429' then null;
+    end;
+    perform set_config('request.headers', '{"cf-connecting-ip":"2001:db8:0:1::1"}', true);
+    insert into solver_sessions (board_id) values ('lim-pub');
+  end $$;
+  -- DO
+
+  -- the total per day holds for a client that has created nothing
+  reset role;
+  do $$ begin
+    update rate_limits set hits = 500 where bucket = 'new:all-day';
+    if not found then raise exception 'no daily counter'; end if;
+  end $$;
+  set local role anon;
+  select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.2"}', true);
+  do $$ begin
+    insert into solver_sessions (board_id) values ('lim-pub');
+    raise exception 'UNEXPECTED SUCCESS: over the daily total';
+  exception when sqlstate 'PT429' then null; end $$;
+  -- DO
+
+  -- writes: far more than a board's worth is accepted in one minute, then the session is limited
+  select set_config('request.headers', '', true);
+  insert into solver_sessions (id, board_id, filled_cells) values
+    ('00000000-0000-0000-0000-000000001171', 'lim-pub', '{}'),
+    ('00000000-0000-0000-0000-000000001172', 'lim-pub', '{}');
+  select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.3"}', true);
+  do $$ begin
+    for i in 1..1200 loop
+      perform set_cell('00000000-0000-0000-0000-000000001171', '0,' || (i % 5), 'א');
+    end loop;
+    begin
+      perform set_cell('00000000-0000-0000-0000-000000001171', '0,0', 'ב');
+      raise exception 'UNEXPECTED SUCCESS: write 1201 in a minute';
+    exception when sqlstate 'PT429' then null;
+    end;
+    -- another session of the same client still takes writes
+    perform set_cell('00000000-0000-0000-0000-000000001172', '0,0', 'א');
+  end $$;
+  -- DO (1200 accepted, then refused)
+
+  -- and a client is limited across sessions
+  reset role;
+  do $$ begin
+    update rate_limits set hits = 2400 where bucket like 'write:client:%';
+    if not found then raise exception 'no write counter'; end if;
+  end $$;
+  set local role anon;
+  do $$ begin
+    perform set_cell('00000000-0000-0000-0000-000000001172', '0,1', 'א');
+    raise exception 'UNEXPECTED SUCCESS: over the per-client write limit';
+  exception when sqlstate 'PT429' then null; end $$;
+  -- DO
+
+  -- the counters are closed to API roles
+  do $$ declare stmt text; begin
+    foreach stmt in array array[
+      'select count(*) from rate_limits',
+      'delete from rate_limits',
+      'select salt from rate_limit_salt',
+      'select rate_limit_hit(''x'', 1, interval ''1 minute'')',
+      'select rate_limit_client()'
+    ] loop
+      begin
+        execute stmt;
+        raise exception 'UNEXPECTED SUCCESS: %', stmt;
+      exception when insufficient_privilege then null;
+      end;
+    end loop;
+  end $$;
+  -- DO (permission denied)
+
+  reset role;
+  select set_config('request.headers', '', true);
+  do $$ declare n int; begin
+    if exists (select 1 from rate_limits where bucket like '%203.0.113%' or bucket like '%2001:db8%') then
+      raise exception 'an address is stored unhashed'; end if;
+    select count(*) into n from cron.job
+     where jobname in ('expire-idle-sessions', 'prune-rate-limits') and active;
+    if n <> 2 then raise exception 'expected 2 cleanup jobs, found %', n; end if;
+  end $$;
+  -- DO
 
 rollback;

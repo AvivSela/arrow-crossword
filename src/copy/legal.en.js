@@ -4,7 +4,7 @@ import { CONTACT_EMAIL, GAME_NAME_EN, OPERATOR_ADDRESS, OPERATOR_NAME } from '..
 // [REVIEW] = needs a lawyer; [ASSUMPTION] = not verified in the code.
 const legalEn = {
   updatedLabel: 'Last updated',
-  updated: '2026-12-04 [REVIEW: real effective date]',
+  updated: '2026-12-13 [REVIEW: real effective date]',
   draftNote:
     'Draft: this text has not been reviewed by a professional. Clauses marked [REVIEW] need legal review before launch.',
   privacy: {
@@ -58,7 +58,8 @@ const legalEn = {
         id: 'retention',
         h: 'How long data is kept',
         p: [
-          'For session rows, the code currently has no automatic deletion and no user-initiated deletion: they are kept until the operator removes them. [REVIEW: set a retention period we can actually honor and state it here]',
+          'A session is deleted automatically after 90 days in which nothing was typed or changed in it, solved games included. There is no user-initiated deletion. [REVIEW]',
+          'To prevent abuse we count how many sessions and changes come from each IP address. Only a scrambled (hashed) form of the address is stored, and it is deleted within two days. [REVIEW]',
           'Account data (account details, liked boards, drafts and clue bank) is kept until you ask us to delete your account. You can remove a like by unliking, and delete a draft under “My boards” (/me/boards). [REVIEW]',
         ],
       },

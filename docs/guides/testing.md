@@ -72,6 +72,7 @@ $env:VITE_SUPABASE_ANON_KEY = '...'
 | `node scripts/test-connection.mjs` | Connection works; fetches `board-1` (fails if that board is unpublished or removed, even when the connection is fine) |
 | `node scripts/rls-smoke.mjs` | Anon-key RLS: only published boards readable, board writes rejected, sessions can be created, written and read by id but not listed (fails until `0018`) or created prefilled, `publish_board`, `admin_boards`, `admin_moderate` and `set_board_text` rejected (each `SKIP` until deployed). Prints `PASS`/`FAIL` per check; leaves one session row behind |
 | `node scripts/validate-board.mjs --board <id>` | Validates a published board fetched from Supabase |
+| `node scripts/session-limit-check.mjs` | The rate limits of `0027`, on a **test project only**: reads `TEST_SUPABASE_URL` / `TEST_SUPABASE_ANON_KEY`, fires 1,000 session inserts, tries forged client headers and leaves some rows behind. Needs one published board there, and prints one query to run afterwards |
 
 ## 4. SQL policy checks
 

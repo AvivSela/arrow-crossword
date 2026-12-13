@@ -174,6 +174,7 @@ function Solver({ boardId, sessionId }) {
         <SyncNotice
           t={t}
           warning={session.warning}
+          throttled={session.throttled}
           notices={session.notices}
           onDismiss={(notice) => {
             session.dismissNotice(notice)

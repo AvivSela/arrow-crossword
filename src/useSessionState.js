@@ -156,7 +156,8 @@ export function useSessionState(boardId, sessionId) {
   const right = Object.keys(flash).filter((k) => analysis && (!filled[k] || filled[k] === expectedLetter(analysis, k)))
 
   return {
-    status,
+    // A row that expired under an open page is not found: writes to it would be silently ignored.
+    status: snapshot.gone ? 'no-session' : status,
     retry,
     board,
     analysis,
@@ -167,6 +168,7 @@ export function useSessionState(boardId, sessionId) {
     flash: Object.fromEntries(right.map((k) => [k, true])),
     solved,
     warning: snapshot.warning,
+    throttled: snapshot.throttled,
     pendingCells: snapshot.pendingCells,
     notices: snapshot.notices,
     dismissNotice: writer.dismiss,

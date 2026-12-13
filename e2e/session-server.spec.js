@@ -63,6 +63,13 @@ test('a Check that finds a right letter, which the app announces over the socket
   await expect(page.locator('.sv-letter')).toHaveText(['ש', 'מ'])
 })
 
+test('a session deleted while the page is open shows as not found on the next rejoin', async ({ page }) => {
+  const server = await open(page)
+  server.remove()
+  server.drop()
+  await expect(page.getByText('המשחק לא נמצא.')).toBeVisible({ timeout: 15000 })
+})
+
 test('the writes change the row as the SQL does', async ({ page }) => {
   const server = await open(page, { row: { pencil_cells: { '0,1': 'א' }, checked_cells: { '0,1': true } } })
 
