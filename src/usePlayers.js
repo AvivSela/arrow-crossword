@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from './supabaseClient'
-import { MAX_NAME, loses, nameError, norm, pickFree, parseIdentity, roster, clean } from './playerIdentity'
+import { MAX_NAME, nameError, norm, pickFree, parseIdentity, resolveClash, roster, clean } from './playerIdentity'
 
 export { MAX_NAME }
 
@@ -38,6 +38,7 @@ function saveIdentity(sessionId, identity) {
 // Live roster via Supabase Presence. Returns my name, the other members, a
 // rename(name) that returns an error code (or null), and a notice { from, to }
 // set when my name was taken away by a clash. The page turns both into text.
+// A name given by a clash lasts for this visit only; the stored one is kept.
 export function usePlayers(sessionId) {
   const [identity] = useState(() => loadIdentity(sessionId))
   const [name, setName] = useState(identity.name)
@@ -49,6 +50,8 @@ export function usePlayers(sessionId) {
   const subscribedRef = useRef(false)
   const mineRef = useRef(identity.name)
   const othersRef = useRef([])
+  // Counts over the whole visit, so rejoining the channel does not reset it.
+  const clashRenamesRef = useRef(0)
 
   const publish = useCallback(() => {
     if (subscribedRef.current && mineRef.current != null) {
@@ -66,20 +69,21 @@ export function usePlayers(sessionId) {
       const list = roster(channel.presenceState(), clientId)
       othersRef.current = list
       setOthers(list)
-      const taken = new Set(list.map((o) => norm(o.name)))
       const mine = mineRef.current
-      let next = null
-      if (mine == null) next = pickFree(taken)
-      else if (loses(mine, clientId, list)) {
-        next = pickFree(taken)
+      let next
+      if (mine == null) {
+        // The first pick needs some name even when every number is taken.
+        next = pickFree(new Set(list.map((o) => norm(o.name)))) ?? pickFree(new Set())
+        saveIdentity(sessionId, { name: next, clientId })
+      } else {
+        next = resolveClash(mine, clientId, list, clashRenamesRef.current)
+        if (next == null) return
+        clashRenamesRef.current += 1
         setNotice({ from: mine, to: next })
       }
-      if (next != null) {
-        mineRef.current = next
-        saveIdentity(sessionId, { name: next, clientId })
-        setName(next)
-        publish()
-      }
+      mineRef.current = next
+      setName(next)
+      publish()
     }
 
     channel.on('presence', { event: 'sync' }, resolve).subscribe((status) => {
