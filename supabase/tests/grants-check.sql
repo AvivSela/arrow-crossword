@@ -5,8 +5,6 @@
 -- It returns one list, problems first. Pass: every row says `ok`.
 --   UNEXPECTED  the role holds a grant that is not in the list below
 --   MISSING     a grant in the list below is not there
--- The list is for a project created with "Automatically expose new tables" off. One created with it on
--- can report extra table privileges as UNEXPECTED.
 -- A migration that changes a grant changes the list in the same commit.
 --
 -- `anon` is a signed-out visitor, `authenticated` a signed-in one; a grant to PUBLIC shows as `PUBLIC`
