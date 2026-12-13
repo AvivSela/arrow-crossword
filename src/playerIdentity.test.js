@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { MAX_NAME, loses, nameError, parseIdentity, pickFree, roster } from './playerIdentity'
+import {
+  MAX_CLASH_RENAMES,
+  MAX_NAME,
+  MAX_PLAYERS,
+  loses,
+  nameError,
+  parseIdentity,
+  pickFree,
+  resolveClash,
+  roster,
+} from './playerIdentity'
 
 describe('parseIdentity', () => {
   it('reads the current format', () => {
@@ -86,9 +96,37 @@ describe('pickFree', () => {
     expect(pickFree(taken)).toBe('99')
   })
 
-  it('still answers when every number is taken', () => {
+  it('says so when every number is taken', () => {
     const taken = new Set(Array.from({ length: 99 }, (_, i) => String(i + 1)))
-    expect(Number(pickFree(taken))).toBeGreaterThanOrEqual(1)
+    expect(pickFree(taken)).toBeNull()
+  })
+})
+
+describe('resolveClash', () => {
+  const holder = (name) => [{ clientId: 'aaa', name }]
+
+  it('renames exactly one of two players with the same name, to a free number', () => {
+    const next = resolveClash('5', 'bbb', holder('5'), 0)
+    expect(next).not.toBeNull()
+    expect(next).not.toBe('5')
+    expect(resolveClash('5', 'aaa', [{ clientId: 'bbb', name: '5' }], 0)).toBeNull()
+  })
+
+  it('keeps the name when no number is free', () => {
+    const others = Array.from({ length: 99 }, (_, i) => ({ clientId: 'aaa', name: String(i + 1) }))
+    expect(resolveClash('5', 'bbb', others, 0)).toBeNull()
+  })
+
+  it('stops renaming when the clash follows every new name', () => {
+    let mine = 'Dana'
+    let used = 0
+    for (let round = 0; round < 10; round++) {
+      const next = resolveClash(mine, 'bbb', holder(mine), used)
+      if (next == null) continue
+      mine = next
+      used += 1
+    }
+    expect(used).toBe(MAX_CLASH_RENAMES)
   })
 })
 
@@ -109,6 +147,11 @@ describe('roster', () => {
       { clientId: 'c1', name: 'דנה' },
       { clientId: 'c2', name: 'רון' },
     ])
+  })
+
+  it('returns at most MAX_PLAYERS players', () => {
+    const many = Array.from({ length: MAX_PLAYERS + 5 }, (_, i) => ({ clientId: `c${i}`, name: 'דנה' }))
+    expect(roster(state(...many), 'me')).toHaveLength(MAX_PLAYERS)
   })
 
   it.each([

@@ -1,6 +1,10 @@
 // Pure rules for a player's name and identity in a shared session; usePlayers.js owns the storage and presence I/O.
 
 export const MAX_NAME = 12
+export const MAX_PLAYERS = 100
+// Automatic renames per mounted page. Presence allows 5 updates per client in 30 s, so this leaves room for the
+// join and the first pick.
+export const MAX_CLASH_RENAMES = 2
 
 export const clean = (s) =>
   String(s ?? '')
@@ -34,7 +38,7 @@ export function parseIdentity(raw) {
 }
 
 // The other players in a Presence state. Anyone with the link can send presence, so ids and names are filtered here.
-// One entry per clientId: several tabs of the same browser share one.
+// One entry per clientId: several tabs of the same browser share one. At most MAX_PLAYERS are returned.
 export function roster(presenceState, myClientId) {
   const byId = new Map()
   for (const metas of Object.values(presenceState)) {
@@ -43,13 +47,22 @@ export function roster(presenceState, myClientId) {
       byId.set(m.clientId, { clientId: m.clientId, name: m.name })
     }
   }
-  return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name) || (a.clientId < b.clientId ? -1 : 1))
+  return [...byId.values()]
+    .sort((a, b) => a.name.localeCompare(b.name) || (a.clientId < b.clientId ? -1 : 1))
+    .slice(0, MAX_PLAYERS)
 }
 
 // Whether I must give up my name: another client holds it and has the smaller clientId. Exactly one of two clients
 // with the same name sees this as true, so exactly one renames.
 export const loses = (mine, clientId, others) =>
   mine != null && others.some((o) => norm(o.name) === norm(mine) && clientId > o.clientId)
+
+// The name to switch to after a clash, or null to keep mine: there is no clash for me to resolve, the renames are
+// used up, or no number is free. A duplicate name is harmless, since players are told apart by clientId.
+export function resolveClash(mine, clientId, others, renamesUsed) {
+  if (renamesUsed >= MAX_CLASH_RENAMES || !loses(mine, clientId, others)) return null
+  return pickFree(new Set(others.map((o) => norm(o.name))))
+}
 
 // Why `raw` cannot be my new name ('empty' | 'long' | 'invalid' | 'taken'), or null if it can.
 export function nameError(raw, mine, others) {
@@ -61,9 +74,9 @@ export function nameError(raw, mine, others) {
   return null
 }
 
-// Random 1-99 as text, avoiding names already in use (`taken` holds normalised names).
+// Random 1-99 as text, avoiding names already in use (`taken` holds normalised names), or null if all are.
 export function pickFree(taken) {
   const free = []
   for (let i = 1; i <= 99; i++) if (!taken.has(String(i))) free.push(String(i))
-  return free.length ? free[Math.floor(Math.random() * free.length)] : String(1 + Math.floor(Math.random() * 99))
+  return free.length ? free[Math.floor(Math.random() * free.length)] : null
 }

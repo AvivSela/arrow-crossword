@@ -744,3 +744,17 @@ test('without native modal dialogs the solved card still shows and Escape closes
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
 })
+
+test('a name taken by another player is replaced for this visit only', async ({ page }) => {
+  const key = `player:${SID}`
+  const stored = JSON.stringify({ name: 'דנה', clientId: 'zzz' })
+  await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [key, stored])
+  const realtime = await stubRealtime(page)
+  await page.goto(URL)
+  await expect.poll(() => realtime.presence != null).toBe(true)
+
+  realtime.presence({ aaa: { metas: [{ phx_ref: '1', clientId: 'aaa', name: 'דנה' }] } })
+
+  await expect(page.getByRole('status').filter({ hasText: 'השם "דנה" נתפס' })).toBeVisible()
+  expect(await page.evaluate((k) => localStorage.getItem(k), key)).toBe(stored)
+})
