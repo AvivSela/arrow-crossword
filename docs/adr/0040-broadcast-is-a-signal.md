@@ -9,7 +9,7 @@
 ## Decision
 
 - A `state` broadcast only says that the session may have changed. The client ignores its content and reads `get_session` (`writerRefresh.js`): one read at a time, started at least 250 ms apart, retried if it fails.
-- The `flash` broadcast comes from another browser. Its keys are checked for shape, and the green flash shows only on a correct letter.
+- The `flash` broadcast comes from another browser. Its keys are checked for shape, and the green flash never shows on a wrong letter.
 - The channel stays public and the database trigger is unchanged. Private channels were not taken: they need a Realtime policy run by hand, and `flash` would need a second channel.
 
 ## Consequences

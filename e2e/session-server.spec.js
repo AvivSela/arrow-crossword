@@ -280,12 +280,12 @@ test.describe('what a broadcast may change', () => {
     })
   }
 
-  test('a flash shows only on correct letters, and a malformed one is ignored', async ({ page }) => {
+  test('a flash never shows on a wrong letter, and a malformed one is ignored', async ({ page }) => {
     const errors = errorsOf(page)
     const server = await open(page, { row: { filled_cells: { '0,1': 'ש', '0,2': 'ת' } } })
     await expect(letters(page)).toHaveCount(2)
     for (const payload of [null, {}, { keys: null }, { keys: 'x' }, { keys: [null] }]) server.realtime.flash(payload)
-    server.realtime.flash({ keys: ['0,1', '0,2', '0,3', '9,9'] })
+    server.realtime.flash({ keys: ['0,1', '0,2'] })
     await expect(page.locator('.is-right')).toHaveCount(1)
     await expect(page.locator('.sv-grid > div').nth(1)).toHaveClass(/is-right/)
     expect(errors).toEqual([])

@@ -152,8 +152,8 @@ export function useSessionState(boardId, sessionId) {
     })
   }
 
-  // The flash shows only on a correct letter.
-  const right = Object.keys(flash).filter((k) => analysis && filled[k] && filled[k] === expectedLetter(analysis, k))
+  // Never on a wrong letter. A cell still empty here flashes: the read of a friend's letter may trail their flash.
+  const right = Object.keys(flash).filter((k) => analysis && (!filled[k] || filled[k] === expectedLetter(analysis, k)))
 
   return {
     status,

@@ -144,6 +144,7 @@ export function createSessionWriter(options) {
   function kick() {
     if (disposal.done()) return
     rounds.kick()
+    refresh.kick()
     update()
   }
 
@@ -154,7 +155,12 @@ export function createSessionWriter(options) {
     else update()
   }
 
-  const refresh = refresher(timers, { read: server.read, take: receive, disposed: disposal.done })
+  const refresh = refresher(timers, {
+    read: server.read,
+    take: receive,
+    disposed: disposal.done,
+    loaded: () => confirmed !== null,
+  })
 
   return {
     /** @param {() => void} listener */

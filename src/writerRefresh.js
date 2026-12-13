@@ -1,7 +1,8 @@
 // @ts-check
 // The session read that follows a `state` broadcast or a channel join. One read at a time, started at least
 // `GAP` ms apart; whatever asks meanwhile is served by one more read. A failed read is retried, since the
-// message that asked for it does not come again.
+// message that asked for it does not come again; not before the session has loaded, when there may be no such row
+// and the page's own load reports it.
 
 import { retryTimer } from './writerTimers.js'
 
@@ -11,6 +12,7 @@ import { retryTimer } from './writerTimers.js'
  * @property {() => Promise<State | null>} read resolves to null if the read failed, and never rejects
  * @property {(state: State) => void} take
  * @property {() => boolean} disposed
+ * @property {() => boolean} loaded the writer holds a session state
  */
 
 const GAP = 250
@@ -19,6 +21,8 @@ const GAP = 250
 export function refresher(timers, writer) {
   let wanted = false
   let reading = false
+  // The last read failed and none has started since.
+  let failed = false
   /** @type {any} */
   let gap = null
   const retry = retryTimer(timers, request)
@@ -27,6 +31,7 @@ export function refresher(timers, writer) {
     if (!wanted || reading || gap !== null || writer.disposed()) return
     wanted = false
     reading = true
+    failed = false
     retry.cancel()
     gap = timers.setTimeout(() => {
       gap = null
@@ -38,7 +43,10 @@ export function refresher(timers, writer) {
     if (state) {
       retry.reset()
       writer.take(state)
-    } else if (!wanted) retry.arm()
+    } else {
+      failed = true
+      if (!wanted && writer.loaded()) retry.arm()
+    }
     start()
   }
 
@@ -49,6 +57,12 @@ export function refresher(timers, writer) {
 
   return {
     request,
+    // The network is probably back: a failed read need not wait for its retry.
+    kick() {
+      if (!failed) return
+      retry.reset()
+      request()
+    },
     cancel() {
       wanted = false
       retry.cancel()
