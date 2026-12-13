@@ -2,7 +2,7 @@
 
 > **Status:** current how-to.
 
-There is no Supabase CLI or migration runner ([ADR 0004](../adr/0004-sql-applied-by-hand.md)). Write schema or board changes as a file and run it by hand in the Supabase SQL editor; the anon key can't apply it. After a policy change, run `supabase/tests/rls-check.sql` (see [testing](testing.md)).
+There is no Supabase CLI or migration runner ([ADR 0004](../adr/0004-sql-applied-by-hand.md)). Write schema or board changes as a file and run it by hand in the Supabase SQL editor; the anon key can't apply it. For what to check afterwards, see [SQL and merge order](#sql-and-merge-order) and [testing](testing.md).
 
 ## Folders
 
@@ -12,6 +12,19 @@ There is no Supabase CLI or migration runner ([ADR 0004](../adr/0004-sql-applied
 | `supabase/boards/` | One-off board scripts; use them as templates. `boards` has no anon write policy, so the app can't do this |
 | `supabase/history/` | The original session scripts, now included in `0000` |
 | `supabase/tests/` | SQL checks to paste into the same editor: `rls-check.sql` after a policy change, `grants-check.sql` after a change to grants or functions, `access-check.sql` to review accounts and moderators |
+
+## SQL and merge order
+
+Merging to `main` publishes the frontend by itself ([deploy](deploy.md)); SQL never runs by itself. So:
+
+- **Code that depends on a migration:** run the migration on production, and its checks, **before** merging. The migration must keep the deployed code working.
+- **SQL that removes or tightens something the deployed code uses:** run it **after** the code that stops using it is deployed. `0018` is such a case: `0017` runs before the frontend that calls `get_session`, `0018` after it.
+- Rolling the frontend back does not undo SQL, so keep the previous version working too.
+- Say in the pull request which migration it needs and whether it runs before the merge or after the deploy.
+
+Checks to re-run: `rls-check.sql` after a policy change, `grants-check.sql` after a change to grants or functions, `board-structure-check.sql` after a change to `publish_board` (all in `supabase/tests/`).
+
+A new project is different: run every migration before the first deploy ([below](#a-new-project)).
 
 ## A new project
 
