@@ -1,6 +1,6 @@
 # 0014: A session is read by its id; sync is broadcast by the database
 
-> **Status:** accepted (implemented; `0017` and `0018` are run by hand).
+> **Status:** accepted (implemented; `0017` and `0018` are run by hand). The client's use of the sent state is superseded by [ADR 0040](0040-broadcast-is-a-signal.md).
 
 **Context.** The link is the secret ([0015](0015-shared-sessions-link-is-the-secret.md)), but `solver_sessions` had an open `select` policy because realtime `postgres_changes` needs it. Anyone with the public anon key could list every session and then write to it or lock it as completed.
 

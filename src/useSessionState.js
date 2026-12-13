@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from './supabaseClient'
 import { analyzeBoard, expectedLetter, isSolved } from './boardRender'
+import { flashKeys } from './flashKeys'
 import { readSession, useSessionWriter } from './useSessionWriter'
 
 // Shows the green "right" flash on `keys` for a second; a later flash replaces an earlier one.
@@ -69,42 +70,26 @@ export function useSessionState(boardId, sessionId) {
   const { status, board, retry } = useSessionLoad(boardId, sessionId, writer)
 
   useEffect(() => {
-    let cancelled = false
-
-    // Shows a session state, from a read or from the database's broadcast.
-    const applyState = (state) => {
-      if (cancelled) return
-      writer.receive(state)
-    }
-
     const channel = supabase
       .channel(`session-${sessionId}`)
-      // Sent by the database on every change to the row.
-      .on('broadcast', { event: 'state' }, ({ payload }) => applyState(payload))
+      // Sent by the database on every change to the row. It is only a signal: the state is read from the database.
+      .on('broadcast', { event: 'state' }, () => writer.refresh())
       // The green flash is not stored: the checking client broadcasts it so everyone sees the result.
-      .on('broadcast', { event: 'flash' }, ({ payload }) => flashRight(setFlash, flashTimer, payload.keys))
+      .on('broadcast', { event: 'flash' }, ({ payload }) => flashRight(setFlash, flashTimer, flashKeys(payload)))
       // Broadcasts are not replayed, so every join (the first and each rejoin) reads what it may have missed.
-      // A failed read changes nothing: the next message or rejoin brings the state. Either way the network is
-      // probably back, so unsaved writes are retried now.
+      // The network is probably back, so unsaved writes are retried now.
       .subscribe((state) => {
         if (state !== 'SUBSCRIBED') return
-        readSession(sessionId).then(
-          ({ data }) => {
-            if (cancelled) return
-            if (data?.board_id === boardId) applyState(data)
-            writer.kick()
-          },
-          () => {}
-        )
+        writer.refresh()
+        writer.kick()
       })
     channelRef.current = channel
 
     return () => {
-      cancelled = true
       channelRef.current = null
       supabase.removeChannel(channel)
     }
-  }, [boardId, sessionId, writer])
+  }, [sessionId, writer])
 
   // Cell coordinates, not positional index, so a cell shared by two
   // placements (a crossing) resolves to the same filled_cells entry.
@@ -167,6 +152,9 @@ export function useSessionState(boardId, sessionId) {
     })
   }
 
+  // Never on a wrong letter. A cell still empty here flashes: the read of a friend's letter may trail their flash.
+  const right = Object.keys(flash).filter((k) => analysis && (!filled[k] || filled[k] === expectedLetter(analysis, k)))
+
   return {
     status,
     retry,
@@ -176,7 +164,7 @@ export function useSessionState(boardId, sessionId) {
     filled,
     pencil,
     checked,
-    flash,
+    flash: Object.fromEntries(right.map((k) => [k, true])),
     solved,
     warning: snapshot.warning,
     pendingCells: snapshot.pendingCells,
