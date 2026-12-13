@@ -404,6 +404,8 @@ test.describe('the view follows the cursor', () => {
   })
 
   test('a remote update does not move the view', async ({ page }) => {
+    let row = session
+    await stubSolver(page, { size: { rows: 20, cols: 15 }, readSession: () => [row] })
     const server = await stubRealtime(page)
     await page.reload()
     await page.getByRole('button', { name: 'שורה 1', exact: true }).click()
@@ -412,7 +414,8 @@ test.describe('the view follows the cursor', () => {
     const spot = () => page.evaluate(() => [window.scrollY, document.querySelector('.sv-scroll').scrollLeft]) // eslint-disable-line no-undef -- browser
     const before = await spot()
     await expect.poll(() => !!server.push).toBe(true)
-    server.push({ ...session, filled_cells: { '19,14': 'א' }, revision: 1 })
+    row = { ...session, filled_cells: { '19,14': 'א' }, revision: 1 }
+    server.push(row)
     await expect(page.locator('.sv-grid > div').nth(20 * 15 - 1)).toContainText('א')
     await page.waitForTimeout(500)
     expect(await spot()).toEqual(before)
@@ -593,20 +596,29 @@ test('a solved board leaves pinching to the browser', async ({ page }) => {
 })
 
 test.describe('session sync', () => {
-  test('a broadcast state is shown, and an older one does not replace it', async ({ page }) => {
+  test('a broadcast reads the session again, and an older read does not replace a newer one', async ({ page }) => {
+    let row = session
+    let reads = 0
+    await stubSolver(page, {
+      readSession: () => {
+        reads += 1
+        return [row]
+      },
+    })
     const server = await stubRealtime(page)
     await page.goto(URL)
     await expect(page.locator('.sv-grid')).toBeVisible()
     await expect.poll(() => !!server.push).toBe(true)
     const letters = page.locator('.sv-letter')
-    server.push({ ...session, filled_cells: { '0,1': 'ש' }, revision: 2 })
+    row = { ...session, filled_cells: { '0,1': 'ש' }, revision: 2 }
+    server.push(row)
     await expect(letters).toHaveText(['ש'])
-    server.push({ ...session, revision: 1 })
-    server.push({ ...session, filled_cells: { '0,1': 'ש', '0,2': 'מ' }, revision: 3 })
-    await expect(letters).toHaveText(['ש', 'מ'])
-    server.push({ ...session, revision: 2 })
+    row = { ...session, revision: 1 }
+    const before = reads
+    server.push(row)
+    await expect.poll(() => reads).toBeGreaterThan(before)
     await page.waitForTimeout(300)
-    await expect(letters).toHaveText(['ש', 'מ'])
+    await expect(letters).toHaveText(['ש'])
   })
 
   test('joining the channel reads the session again', async ({ page }) => {

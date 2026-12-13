@@ -26,6 +26,8 @@ export default defineConfig({
         'src/solverState.js',
         'src/sessionWriter.js',
         'src/writerRounds.js',
+        'src/writerRefresh.js',
+        'src/flashKeys.js',
         'src/writerTimers.js',
         'src/writerDisposal.js',
         'src/writerStamp.js',

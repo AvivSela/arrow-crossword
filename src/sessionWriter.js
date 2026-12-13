@@ -6,6 +6,7 @@ import { applyWrite } from './solverState.js'
 import * as q from './writeQueue.js'
 import { browserTimers } from './writerTimers.js'
 import { retryRounds } from './writerRounds.js'
+import { refresher } from './writerRefresh.js'
 import { sender } from './writerTransport.js'
 import { disposer } from './writerDisposal.js'
 import { completionStamp, STAMP } from './writerStamp.js'
@@ -56,6 +57,7 @@ export function createSessionWriter(options) {
     idle: () => settled() && !q.needsRead(queue) && !notices.length,
     dispose: () => {
       rounds.cancel()
+      refresh.cancel()
       options.onDispose?.()
     },
   })
@@ -145,6 +147,15 @@ export function createSessionWriter(options) {
     update()
   }
 
+  /** A session row from a load or a read. @param {State} state */
+  function receive(state) {
+    if (disposal.done() || !accept(state)) return
+    if (q.disagrees(queue, /** @type {State} */ (confirmed))) kick()
+    else update()
+  }
+
+  const refresh = refresher(timers, { read: server.read, take: receive, disposed: disposal.done })
+
   return {
     /** @param {() => void} listener */
     subscribe(listener) {
@@ -156,12 +167,9 @@ export function createSessionWriter(options) {
       }
     },
     getSnapshot: () => snapshot,
-    /** A session row from a load, a broadcast or a rejoin read. @param {State} state */
-    receive(state) {
-      if (disposal.done() || !accept(state)) return
-      if (q.disagrees(queue, /** @type {State} */ (confirmed))) kick()
-      else update()
-    },
+    receive,
+    /** Reads the session again: it may have changed. */
+    refresh: refresh.request,
     /** Whether the filled cells solve the board; nothing is stamped without it. @param {q.SolvedTest} solved */
     setSolvedTest(solved) {
       stamp.setTest(solved)

@@ -245,3 +245,49 @@ test('coming back before the old channel has left still receives letters and the
   server.realtime.presence({ friend: { metas: [{ phx_ref: 'r1', clientId: 'friend', name: 'דנה' }] } })
   await expect(page.getByText('דנה')).toBeVisible()
 })
+
+test.describe('what a broadcast may change', () => {
+  const reads = (server) => server.calls.filter((c) => c.rpc === 'get_session').length
+  const letters = (page) => page.locator('.sv-letter')
+  const errorsOf = (page) => {
+    const errors = []
+    page.on('pageerror', (e) => errors.push(e.message))
+    return errors
+  }
+
+  const states = {
+    'letters at a later revision': { filled_cells: { '0,1': 'ש', '0,2': 'מ', '0,3': 'ש' }, revision: 999 },
+    'a completion time': { completed_at: '2026-01-01T00:00:00Z', revision: 999 },
+    'no cell maps': { filled_cells: null, pencil_cells: null, checked_cells: null, revision: 999 },
+    'no payload': null,
+  }
+  for (const [name, state] of Object.entries(states)) {
+    test(`a state message carrying ${name} changes nothing, and play goes on`, async ({ page }) => {
+      const errors = errorsOf(page)
+      const server = await open(page)
+      const before = reads(server)
+      server.realtime.push(state && { ...session, ...state })
+      await expect.poll(() => reads(server)).toBeGreaterThan(before)
+      await expect(letters(page)).toHaveCount(0)
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+
+      await page.locator('.sv-grid > div').nth(1).click()
+      await page.keyboard.type('ש')
+      await expect.poll(() => server.row.filled_cells).toEqual({ '0,1': 'ש' })
+      server.friend({ rpc: 'set_cell', args: { p_key: '0,2', p_letter: 'מ' } })
+      await expect(letters(page)).toHaveText(['ש', 'מ'])
+      expect(errors).toEqual([])
+    })
+  }
+
+  test('a flash shows only on correct letters, and a malformed one is ignored', async ({ page }) => {
+    const errors = errorsOf(page)
+    const server = await open(page, { row: { filled_cells: { '0,1': 'ש', '0,2': 'ת' } } })
+    await expect(letters(page)).toHaveCount(2)
+    for (const payload of [null, {}, { keys: null }, { keys: 'x' }, { keys: [null] }]) server.realtime.flash(payload)
+    server.realtime.flash({ keys: ['0,1', '0,2', '0,3', '9,9'] })
+    await expect(page.locator('.is-right')).toHaveCount(1)
+    await expect(page.locator('.sv-grid > div').nth(1)).toHaveClass(/is-right/)
+    expect(errors).toEqual([])
+  })
+})

@@ -35,17 +35,17 @@ export const session = {
 }
 
 // Stands in for the realtime server: accepts every join, and `push(state)` broadcasts a session state as the
-// database does. With `holdJoin`, the session channel is joined only on `join()`. `drop()` closes the socket, so
+// database does; `flash(payload)` broadcasts a Check flash as another player's browser does. With `holdJoin`, the session channel is joined only on `join()`. `drop()` closes the socket, so
 // the client reconnects and joins again; until then `push` and `join` are null. `frames` holds the client's own
 // binary broadcasts (the Check flash) as text. `joins` counts the session channel's joins, and `presence(state)`
 // pushes the roster as `presence_state`. Leaves are ignored, unless `holdLeave` is set: then each is answered
 // only when its entry in `leaves` is called.
 export async function stubRealtime(page, { holdJoin = false, holdLeave = false } = {}) {
   const topic = `realtime:session-${SID}`
-  const server = { push: null, join: null, drop: null, frames: [], joins: 0, presence: null, leaves: [] }
+  const server = { push: null, flash: null, join: null, drop: null, frames: [], joins: 0, presence: null, leaves: [] }
   await page.routeWebSocket(/realtime/, (ws) => {
     server.drop = () => {
-      server.push = server.join = null
+      server.push = server.flash = server.join = null
       // Any code but 1000, which the client takes as a close it need not recover from.
       ws.close({ code: 1011 })
     }
@@ -65,6 +65,7 @@ export async function stubRealtime(page, { holdJoin = false, holdLeave = false }
       if (to !== topic) return ok(join, ref, to)
       server.joins += 1
       server.push = (payload) => send(null, null, topic, 'broadcast', { type: 'broadcast', event: 'state', payload })
+      server.flash = (payload) => send(null, null, topic, 'broadcast', { type: 'broadcast', event: 'flash', payload })
       server.join = () => ok(join, ref, to)
       if (!holdJoin) server.join()
     })
