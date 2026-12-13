@@ -15,7 +15,7 @@
 -- the clue quota block needs 0019; the picture block needs 0020, 0021 and 0024; the search_path block needs 0022;
 -- the session write limit blocks (letter and key limits) need 0023; the unlist-on-change checks need 0025; the board structure block needs 0026;
 -- the rate limit block needs 0027;
--- the stale unlist and take down, per-user lock and picture rules need 0030.
+-- the stale unlist and take down, per-user lock and picture rules need 0030; the picture limit needs 0031.
 -- publish_board is created by 0003 (bank-only since 0008): before it exists the anon call fails with
 -- "function does not exist", afterwards with "permission denied"; both pass.
 
@@ -1787,6 +1787,53 @@ begin;
       values ('board-images', '00000000-0000-0000-0000-0000000000d4/00000000-0000-0000-0000-000000000003.webp');
     raise exception 'UNEXPECTED SUCCESS: anon uploaded';
   exception when insufficient_privilege then null; end $$;
+  -- DO
+
+  ---------------------------------------------------------------- picture limit (0031)
+  reset role;
+  insert into auth.users (id) values ('00000000-0000-0000-0000-0000000000e7');
+  insert into storage.objects (bucket_id, name)
+    select 'board-images', '00000000-0000-0000-0000-0000000000e7/00000000-0000-0000-0000-' || lpad(g::text, 12, '0') || '.webp'
+      from generate_series(1, 199) g;
+  -- INSERT 0 199
+
+  set local role authenticated;
+  select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000e7","role":"authenticated"}', true);
+  insert into storage.objects (bucket_id, name)
+    values ('board-images', '00000000-0000-0000-0000-0000000000e7/00000000-0000-0000-0000-000000000200.webp');
+  -- INSERT 0 1 (the 200th)
+
+  do $$ begin
+    insert into storage.objects (bucket_id, name)
+      values ('board-images', '00000000-0000-0000-0000-0000000000e7/00000000-0000-0000-0000-000000000201.webp');
+    raise exception 'UNEXPECTED SUCCESS: picture number 201 inserted';
+  exception when insufficient_privilege then null; end $$;
+  -- DO (refused by the 0020 policy)
+
+  -- an insert that skips RLS, as Storage's own does, is counted too
+  reset role;
+  select set_config('request.jwt.claims', '', true);
+  do $$ begin
+    insert into storage.objects (bucket_id, name)
+      values ('board-images', '00000000-0000-0000-0000-0000000000e7/00000000-0000-0000-0000-000000000201.webp');
+    raise exception 'UNEXPECTED SUCCESS: picture number 201 inserted without RLS';
+  exception when program_limit_exceeded then null; end $$;
+  -- DO (picture limit reached (200))
+
+  -- writing a stored file again at the limit is not a new file
+  insert into storage.objects (bucket_id, name)
+    values ('board-images', '00000000-0000-0000-0000-0000000000e7/00000000-0000-0000-0000-000000000001.webp')
+    on conflict do nothing;
+  -- INSERT 0 0
+
+  -- inserts into one folder take turns: as for the board and like locks, this looks for the lock itself
+  do $$ declare u text := '00000000-0000-0000-0000-0000000000e7'; begin
+    if not exists (select 1 from pg_locks
+                    where locktype = 'advisory' and pid = pg_backend_pid()
+                      and ((classid::bigint << 32) | objid::bigint) = hashtextextended(u, 0)) then
+      raise exception 'no per-folder lock for %', u;
+    end if;
+  end $$;
   -- DO
 
   ---------------------------------------------------------------- session write limits that must still pass (0023)
