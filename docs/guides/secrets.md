@@ -46,4 +46,13 @@ Before adding a package, state in the pull request why it is needed, and check:
 - Its install scripts and the packages it brings with it.
 - `npm audit` is clean afterwards, and `package-lock.json` is committed.
 
+When adding or updating by hand, take only versions at least 7 days old, including the packages they bring with them. Dependabot waits the same (`cooldown` in `.github/dependabot.yml`), and so do the tool versions pinned in CI (gitleaks, Trivy). A fix for a known vulnerability may be taken sooner; say so in the pull request.
+
+```sh
+npm view <package> time   # release dates
+npm install <package> --before="$(date -d '7 days ago' +%F)"
+```
+
+Use `npm install` for this: `npm update --before` fails when `package.json` already asks for a newer version.
+
 CI and the Docker build install with `npm ci`.

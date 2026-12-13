@@ -1,11 +1,14 @@
 # Weekly update pull requests. Actions are pinned to commit SHAs, and Dependabot
-# moves the SHA and its version comment together.
+# moves the SHA and its version comment together. A release waits 7 days before it
+# is proposed (docs/guides/secrets.md); security updates don't wait.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     groups:
       actions:
         patterns: ['*']
@@ -14,6 +17,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     groups:
       images:
         patterns: ['*']
@@ -21,6 +26,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     groups:
       # The two must move together, major versions included, or npm ci fails.
       react:
