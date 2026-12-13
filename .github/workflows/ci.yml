@@ -35,12 +35,12 @@ jobs:
           persist-credentials: false
       # Decides for e2e, here so it costs no extra job. A pull request is checked
       # out as a merge commit, so HEAD^1 is its base.
-      - name: Check whether only docs changed
+      - name: Check whether only docs or SQL changed
         id: changes
         if: github.event_name == 'pull_request'
         run: |
           files=$(git diff --name-only --no-renames HEAD^1 HEAD)
-          if [[ -n $files ]] && ! grep -qvE '^docs/|\.md$' <<< "$files"; then
+          if [[ -n $files ]] && ! grep -qvE '^(docs|supabase)/|\.md$' <<< "$files"; then
             echo 'code=false' >> "$GITHUB_OUTPUT"
           fi
       - name: Install gitleaks
@@ -56,7 +56,7 @@ jobs:
   # Dependabot does not see this version; bump it together with the checksum.
   image-scan:
     needs: secrets
-    # Skipped for a docs-only change, like e2e.
+    # Skipped for a docs or SQL-only change, like e2e.
     if: ${{ !cancelled() && needs.secrets.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     env:
@@ -92,7 +92,7 @@ jobs:
 
   e2e:
     needs: secrets
-    # Skipped only for a docs-only change; it still runs if the secrets job fails.
+    # Skipped only for a docs or SQL-only change; it still runs if the secrets job fails.
     if: ${{ !cancelled() && needs.secrets.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     strategy:
