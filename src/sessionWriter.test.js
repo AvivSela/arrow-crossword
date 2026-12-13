@@ -31,6 +31,18 @@ describe('before the session has loaded', () => {
   })
 })
 
+describe('a session deleted on the server', () => {
+  it('is reported as gone when a read finds no row, not when the read fails', async () => {
+    const s = setup()
+    s.writer.refresh()
+    await s.down('get_session')
+    expect(s.view().gone).toBe(false)
+    await s.wait(1000)
+    await s.answer('get_session', { data: null, error: null, status: 200 })
+    expect(s.view().gone).toBe(true)
+  })
+})
+
 describe('a server that limits writes', () => {
   it('keeps the letter, says it is throttled, and retries until it is saved', async () => {
     const s = setup()

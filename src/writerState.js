@@ -8,6 +8,7 @@ import * as q from './writeQueue.js'
 /**
  * @typedef {object} Snapshot
  * @property {boolean} ready false until the first server state
+ * @property {boolean} gone a later read found no row: the session was deleted
  * @property {State} cells what the grid shows: the server state with unsaved writes on top
  * @property {string | null} completedAt
  * @property {boolean} solved
@@ -20,6 +21,7 @@ import * as q from './writeQueue.js'
 /** @returns {Snapshot} */
 export const unloaded = () => ({
   ready: false,
+  gone: false,
   cells: { filled_cells: {}, pencil_cells: {}, checked_cells: {}, completed_at: null },
   completedAt: null,
   solved: false,
@@ -32,6 +34,7 @@ export const unloaded = () => ({
 /** @param {q.Queue} queue @param {State} confirmed @param {q.SolvedTest} test @param {boolean} warning @param {boolean} throttled @param {Notice[]} notices @param {boolean} open whether it is shown as solved now @returns {Snapshot} */
 export const snapshotOf = (queue, confirmed, test, warning, throttled, notices, open) => ({
   ready: true,
+  gone: false,
   cells: q.overlay(queue, confirmed),
   completedAt: confirmed.completed_at,
   solved: q.isSolvedView(queue, confirmed, test, open),

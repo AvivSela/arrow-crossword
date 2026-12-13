@@ -6,6 +6,7 @@ import { applyWrite } from './solverState.js'
 import * as q from './writeQueue.js'
 import { browserTimers } from './writerTimers.js'
 import { retryRounds } from './writerRounds.js'
+import { refresher } from './writerRefresh.js'
 import { sender } from './writerTransport.js'
 import { disposer } from './writerDisposal.js'
 import { completionStamp, STAMP } from './writerStamp.js'
@@ -21,7 +22,11 @@ import { complete, isNewer, snapshotOf, takeRead, unloaded, withNotices } from '
 /** @param {Options} options */
 export function createSessionWriter(options) {
   const { timers = browserTimers, now = () => new Date().toISOString() } = options
-  const server = sender(options.transport, timers, options.log ?? console.error)
+  let gone = false
+  const server = sender(options.transport, timers, options.log ?? console.error, () => {
+    gone = true
+    publish()
+  })
   /** @type {State | null} */
   let confirmed = null
   let queue = q.emptyQueue()
@@ -56,6 +61,7 @@ export function createSessionWriter(options) {
     idle: () => settled() && !q.needsRead(queue) && !notices.length,
     dispose: () => {
       rounds.cancel()
+      refresh.cancel()
       options.onDispose?.()
     },
   })
@@ -65,7 +71,8 @@ export function createSessionWriter(options) {
     const open = snapshot.solved
     const test = !open && rounds.unsure() ? undefined : stamp.solvedTest()
     const warning = failing || stamp.failed()
-    if (confirmed) snapshot = snapshotOf(queue, confirmed, test, warning, server.throttled(), notices, open)
+    if (confirmed)
+      snapshot = { ...snapshotOf(queue, confirmed, test, warning, server.throttled(), notices, open), gone }
     const blocking = q.hasPendingLetters(queue) || stamp.owed(queue, confirmed)
     if (blocking !== unsaved) {
       unsaved = blocking
@@ -143,8 +150,23 @@ export function createSessionWriter(options) {
   function kick() {
     if (disposal.done()) return
     rounds.kick()
+    refresh.kick()
     update()
   }
+
+  /** A session row from a load or a read. @param {State} state */
+  function receive(state) {
+    if (disposal.done() || !accept(state)) return
+    if (q.disagrees(queue, /** @type {State} */ (confirmed))) kick()
+    else update()
+  }
+
+  const refresh = refresher(timers, {
+    read: server.read,
+    take: receive,
+    disposed: disposal.done,
+    loaded: () => confirmed !== null,
+  })
 
   return {
     /** @param {() => void} listener */
@@ -157,12 +179,9 @@ export function createSessionWriter(options) {
       }
     },
     getSnapshot: () => snapshot,
-    /** A session row from a load, a broadcast or a rejoin read. @param {State} state */
-    receive(state) {
-      if (disposal.done() || !accept(state)) return
-      if (q.disagrees(queue, /** @type {State} */ (confirmed))) kick()
-      else update()
-    },
+    receive,
+    /** Reads the session again: it may have changed. */
+    refresh: refresh.request,
     /** Whether the filled cells solve the board; nothing is stamped without it. @param {q.SolvedTest} solved */
     setSolvedTest(solved) {
       stamp.setTest(solved)

@@ -1,4 +1,4 @@
--- Rate limits on solver sessions, and expiry of idle ones (docs/adr/0040-rate-limits-and-session-expiry.md).
+-- Rate limits on solver sessions, and expiry of idle ones (docs/adr/0041-rate-limits-and-session-expiry.md).
 --
 --   * creating a session: 10 a minute and 60 an hour per client, 200 an hour and 500 a day in total;
 --   * writes to a session (every RPC call that changes the row): 1200 a minute per session, 2400 per client;

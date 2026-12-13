@@ -42,8 +42,8 @@ function outcomeOf(reply) {
   return isPermanentWrite(reply) ? 'permanent' : 'transient'
 }
 
-/** @param {Transport} transport @param {import('./writerTimers.js').Timers} timers @param {Log} log */
-export function sender(transport, timers, log) {
+/** @param {Transport} transport @param {import('./writerTimers.js').Timers} timers @param {Log} log @param {() => void} onGone the server has no such row */
+export function sender(transport, timers, log, onGone) {
   // Whether the latest answer to a write was "too many requests" (429, a transient failure).
   let throttled = false
   return {
@@ -54,6 +54,7 @@ export function sender(transport, timers, log) {
       const reply = await limited(timers, (signal) => transport.read(signal))
       if (!reply.error && reply.data) return reply.data
       log('get_session failed', reply.error ?? 'no session')
+      if (!reply.error && reply.data === null) onGone()
       return null
     },
     /** @param {Request} request */

@@ -1,4 +1,4 @@
-# 0040: Sessions are rate limited in the database and expire after 90 idle days
+# 0041: Sessions are rate limited in the database and expire after 90 idle days
 
 > **Status:** accepted. Written 2026-12-13. Changes [0015](0015-shared-sessions-link-is-the-secret.md) (sessions did not expire).
 

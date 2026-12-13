@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from './supabaseClient'
 import { analyzeBoard, expectedLetter, isSolved } from './boardRender'
+import { flashKeys } from './flashKeys'
 import { readSession, useSessionWriter } from './useSessionWriter'
 
 // Shows the green "right" flash on `keys` for a second; a later flash replaces an earlier one.
@@ -41,15 +42,12 @@ function useSessionLoad(boardId, sessionId, writer) {
     }
   }, [boardId, sessionId, writer, attempt])
 
-  // The row is gone (expired) while the page is open: writes to it would be silently ignored.
-  const lose = useCallback(() => setStatus('no-session'), [])
-
   const retry = () => {
     setStatus('loading')
     setAttempt((n) => n + 1)
   }
 
-  return { status, board, retry, lose }
+  return { status, board, retry }
 }
 
 // Loads the board and session row and keeps them in sync over Realtime Broadcast. Letters and the completion
@@ -69,46 +67,29 @@ export function useSessionState(boardId, sessionId) {
   // Wrong marks fade after a few seconds: the checking client clears them for everyone.
   const wrongTimer = useRef(null)
   const pendingWrong = useRef(new Set())
-  const { status, board, retry, lose } = useSessionLoad(boardId, sessionId, writer)
+  const { status, board, retry } = useSessionLoad(boardId, sessionId, writer)
 
   useEffect(() => {
-    let cancelled = false
-
-    // Shows a session state, from a read or from the database's broadcast.
-    const applyState = (state) => {
-      if (cancelled) return
-      writer.receive(state)
-    }
-
     const channel = supabase
       .channel(`session-${sessionId}`)
-      // Sent by the database on every change to the row.
-      .on('broadcast', { event: 'state' }, ({ payload }) => applyState(payload))
+      // Sent by the database on every change to the row. It is only a signal: the state is read from the database.
+      .on('broadcast', { event: 'state' }, () => writer.refresh())
       // The green flash is not stored: the checking client broadcasts it so everyone sees the result.
-      .on('broadcast', { event: 'flash' }, ({ payload }) => flashRight(setFlash, flashTimer, payload.keys))
+      .on('broadcast', { event: 'flash' }, ({ payload }) => flashRight(setFlash, flashTimer, flashKeys(payload)))
       // Broadcasts are not replayed, so every join (the first and each rejoin) reads what it may have missed.
-      // A failed read changes nothing: the next message or rejoin brings the state. Either way the network is
-      // probably back, so unsaved writes are retried now.
+      // The network is probably back, so unsaved writes are retried now.
       .subscribe((state) => {
         if (state !== 'SUBSCRIBED') return
-        readSession(sessionId).then(
-          ({ data, error }) => {
-            if (cancelled) return
-            if (!error && !data) return lose()
-            if (data?.board_id === boardId) applyState(data)
-            writer.kick()
-          },
-          () => {}
-        )
+        writer.refresh()
+        writer.kick()
       })
     channelRef.current = channel
 
     return () => {
-      cancelled = true
       channelRef.current = null
       supabase.removeChannel(channel)
     }
-  }, [boardId, sessionId, writer, lose])
+  }, [sessionId, writer])
 
   // Cell coordinates, not positional index, so a cell shared by two
   // placements (a crossing) resolves to the same filled_cells entry.
@@ -171,8 +152,12 @@ export function useSessionState(boardId, sessionId) {
     })
   }
 
+  // Never on a wrong letter. A cell still empty here flashes: the read of a friend's letter may trail their flash.
+  const right = Object.keys(flash).filter((k) => analysis && (!filled[k] || filled[k] === expectedLetter(analysis, k)))
+
   return {
-    status,
+    // A row that expired under an open page is not found: writes to it would be silently ignored.
+    status: snapshot.gone ? 'no-session' : status,
     retry,
     board,
     analysis,
@@ -180,7 +165,7 @@ export function useSessionState(boardId, sessionId) {
     filled,
     pencil,
     checked,
-    flash,
+    flash: Object.fromEntries(right.map((k) => [k, true])),
     solved,
     warning: snapshot.warning,
     throttled: snapshot.throttled,
