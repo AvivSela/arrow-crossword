@@ -1,6 +1,6 @@
 # 0010: Admin page for catalog moderation
 
-> **Status:** accepted (implemented).
+> **Status:** accepted (implemented). The version check on `unlist` and `remove` is superseded by [0043](0043-unlist-and-take-down-need-no-version.md).
 
 **Context.** The authoring design ([0016](0016-thin-server-authoring.md)) left moderation to the SQL editor. There are now to be several moderators, who should not need database access.
 

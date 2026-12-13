@@ -15,7 +15,7 @@ Format: Status, Context, Decision, Consequences. Keep each under a page. File na
 | [0007](0007-author-area-frame-and-editor.md) | Author area in the site frame; 32px editor cells and keyboard grid | accepted |
 | [0008](0008-answers-keep-spaces.md) | Answers keep their spaces; only letters fill cells | accepted |
 | [0009](0009-auth-on-public-pages.md) | Optional sign-in on the public pages; one auth provider, none on the game page | accepted |
-| [0010](0010-admin-moderation-page.md) | Admin page for catalog moderation | accepted |
+| [0010](0010-admin-moderation-page.md) | Admin page for catalog moderation | accepted; version check superseded by 0043 |
 | [0011](0011-one-personal-area.md) | One personal area at `/me`; the editor stays under `/author` | accepted |
 | [0012](0012-published-board-text-editable.md) | A published board's title and description stay editable; a change is reviewed again | accepted; `listed` rule superseded by 0037 |
 | [0013](0013-fonts-woff2-hebrew-latin.md) | Self-hosted fonts ship as `woff2`, Hebrew and Latin only | accepted |
@@ -44,7 +44,9 @@ Format: Status, Context, Decision, Consequences. Keep each under a page. File na
 | [0036](0036-sign-up-closed.md) | Sign-up is closed; accounts are opened by hand | accepted |
 | [0037](0037-unlist-on-text-change.md) | A listed board leaves the list when its text changes | accepted |
 | [0038](0038-content-security-policy.md) | A strict Content-Security-Policy, HSTS at the proxy | accepted |
-| [0039](0039-server-validates-board-structure.md) | The server checks board structure when a board is published | accepted |
+| [0039](0039-server-validates-board-structure.md) | The server checks board structure when a board is published | accepted; picture line superseded by 0044 |
 | [0040](0040-broadcast-is-a-signal.md) | A session broadcast is a signal to read the session again | accepted |
 | [0041](0041-rate-limits-and-session-expiry.md) | Sessions are rate limited in the database and expire after 90 idle days | accepted |
 | [0042](0042-sql-only-changes-skip-e2e.md) | SQL-only changes skip E2E and the image scan | accepted |
+| [0043](0043-unlist-and-take-down-need-no-version.md) | Unlist and take down do not depend on the version the moderator saw | accepted |
+| [0044](0044-server-checks-picture-positions.md) | Publishing checks picture positions | accepted |

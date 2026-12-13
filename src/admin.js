@@ -9,7 +9,8 @@ export const NOT_MODERATOR = '42501'
 // The exact count shows when the API row limit has cut the list.
 export const listAdminBoards = () => supabase.rpc('admin_boards', {}, { count: 'exact' })
 
-// updated_at goes back exactly as received: the database refuses the decision if the board changed since.
+// updated_at goes back exactly as received: if the board changed since, the database refuses to list it (unlist and
+// take down of a published board still apply).
 export const moderateBoard = (board, action) =>
   supabase.rpc('admin_moderate', { p_board_id: board.id, p_action: action, p_seen_updated_at: board.updated_at })
 

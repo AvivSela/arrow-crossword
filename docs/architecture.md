@@ -83,8 +83,8 @@ Signing in with Google is optional and is never attached to a session: `solver_s
 
 The server rules ([ADR 0016](adr/0016-thin-server-authoring.md)); the migrations are what runs.
 
-- Limits: 50 boards and 10,000 clues (archived included, migration `0019`) per author, at most 21x21 cells and 150 placements, title 80 characters, description 300, clue 200, answer 30 letters, with caps on the stored JSON size.
-- Every owner policy requires `owner_id = auth.uid()` and an author who is not anonymous; update and delete also require a draft. `publish_board` answers "board not found" for missing and foreign ids alike, and refuses a board whose structure is invalid (`board_structure_errors`, migration `0026`).
+- Limits: 50 boards and 10,000 clues (archived included, migration `0019`) per author (and 500 likes per user; inserts of one user take turns), at most 21x21 cells and 150 placements, title 80 characters, description 300, clue 200, answer 30 letters, with caps on the stored JSON size.
+- Every owner policy requires `owner_id = auth.uid()` and an author who is not anonymous; update and delete also require a draft. `publish_board` answers "board not found" for missing and foreign ids alike, and refuses a board whose structure is invalid (`board_structure_errors`, migrations `0026` and `0030`, picture positions included).
 - `security definer` functions pin `search_path`, and their `execute` is revoked from the roles that must not call them (Supabase grants it by default).
 - `solver_sessions.board_id` has no cascade, so a board that ever had a session cannot be hard-deleted.
 - Puzzle correctness is not checked server-side.
@@ -95,10 +95,10 @@ These are not in the repo. Google sign-in on, Email off, anonymous sign-ins off.
 
 ## Catalog moderation
 
-`/admin` (`src/pages/admin/`, lazy; copy in `src/copy/admin.*.js`) is the moderators' page: a Queue tab (published boards with `reviewed_at` null, oldest first) and All boards. A row expands to its clues and answers and, while published, offers list, unlist and take down; no grid is drawn, so a broken board can still be taken down. `src/admin.js` is the only caller of `admin_boards()` and `admin_moderate()` (migration `0015`), which check the `admins` table themselves; a non-moderator gets `42501` and sees not-found. A decision sends back the board's `updated_at` and is refused if the board changed. Moderators are added, removed boards restored and `moderation_log` read in the SQL editor.
+`/admin` (`src/pages/admin/`, lazy; copy in `src/copy/admin.*.js`) is the moderators' page: a Queue tab (published boards with `reviewed_at` null, oldest first) and All boards. A row expands to its clues and answers and, while published, offers list, unlist and take down; no grid is drawn, so a broken board can still be taken down. `src/admin.js` is the only caller of `admin_boards()` and `admin_moderate()` (migration `0015`), which check the `admins` table themselves; a non-moderator gets `42501` and sees not-found. A decision sends back the board's `updated_at`; listing is refused if the board changed, unlisting and taking down are not ([ADR 0043](adr/0043-unlist-and-take-down-need-no-version.md)). Moderators are added, removed boards restored and `moderation_log` read in the SQL editor.
 
 - Moderators are equal rows in `admins` (by user id). `admins` and `moderation_log` have row-level security with no policies and no grants; the linter notices about that, and about executable `security definer` functions, are expected.
-- The queue is every published board with `reviewed_at` null: new boards, and boards whose clue text, title or description changed. Any decision sets `reviewed_at`. Authors cannot write it.
+- The queue is every published board with `reviewed_at` null: new boards, and boards whose clue text, title or description changed. A decision sets `reviewed_at`, except an unlist from a page older than the board. Authors cannot write it.
 - `admin_boards()` never returns drafts, emails or Google names.
 - A change to a listed board's title, description or clue text unlists it until a moderator decides ([ADR 0037](adr/0037-unlist-on-text-change.md)). Accepted limits: nothing notifies moderators; SQL-editor changes are not logged; no paging (the queue is returned first); a removed board's author can still read and copy it; sessions on a removed board can still be written through the API; moderators should use 2-step verification, which the app cannot enforce; authors see "removed" without a reason.
 

@@ -360,6 +360,11 @@ describe('pictures', () => {
     expect(pictureAt(board.placements, 1, 2)).toBeUndefined()
   })
 
+  it('takes only the position from pictureAt', () => {
+    const extra = { ...answer, pictureAt: { r: 0, c: 0, alt: 'x', src: 'y' } }
+    expect(pictures([extra])).toEqual([{ r: 0, c: 0, src: 'u/a.webp', placement: extra }])
+  })
+
   it('covers four cells, anchored at the top-left, with the arrow in the clue cell', () => {
     const analysis = analyzeBoard(board)
     const at = (r, c) => getCellInfo(board, analysis, r, c, { rtl: true })

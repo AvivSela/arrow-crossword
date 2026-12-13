@@ -24,6 +24,17 @@ const board = ({ rows = 2, cols = 4, blocks = [], placements = [placement()], ce
 })
 const snap = (answer) => ({ clue: 'רמז', answer, length: answer.replace(/ /g, '').length })
 
+// A picture clue at (0, c): its clue cell is under it, its answer runs along row 2 below.
+const picture = (c = 0, over = {}) => ({
+  id: `img${c}`,
+  clueCellPos: pos(1, c),
+  path: [pos(2, c), pos(2, c + 1)],
+  pictureAt: pos(0, c),
+  snapshot: { clue: '', answer: 'גד', length: 2, image: 'u/a.webp' },
+  ...over,
+})
+const pictureBoard = (placements, over = {}) => board({ rows: 3, cols: 4, placements, ...over })
+
 /** @type {{ name: string, board: any, rules: string[] }[]} */
 export const boardCases = [
   { name: 'a sound board', board: board(), rules: [] },
@@ -146,5 +157,49 @@ export const boardCases = [
       ],
     }),
     rules: ['clue-cell-capacity'],
+  },
+  { name: 'a sound picture board', board: pictureBoard([picture()]), rules: [] },
+  {
+    name: 'a picture reaches outside the grid',
+    board: pictureBoard([picture(0, { pictureAt: pos(0, 3) })]),
+    rules: ['image-bounds'],
+  },
+  {
+    name: 'a picture has an empty position',
+    board: pictureBoard([picture(0, { pictureAt: {} })]),
+    rules: ['image-bounds'],
+  },
+  {
+    name: 'a picture covers a block cell',
+    board: pictureBoard([picture()], { blocks: [[0, 1]] }),
+    rules: ['image-block'],
+  },
+  {
+    name: 'two pictures overlap',
+    board: pictureBoard([
+      picture(0, { clueCellPos: pos(1, 0), path: [pos(2, 0), pos(2, 1)] }),
+      picture(1, { clueCellPos: pos(1, 2), path: [pos(2, 2), pos(2, 3)] }),
+    ]),
+    rules: ['image-overlap'],
+  },
+  {
+    name: 'a picture covers an answer path',
+    board: pictureBoard([picture(0, { path: [pos(1, 1), pos(1, 2)] })]),
+    rules: ['image-path'],
+  },
+  {
+    name: 'the clue cell is not under its picture',
+    board: pictureBoard([picture(0, { pictureAt: pos(0, 2) })]),
+    rules: ['image-clue-cell'],
+  },
+  {
+    name: 'another clue starts from under a picture',
+    board: pictureBoard([picture(), placement({ clueCellPos: pos(0, 1), path: [pos(0, 2), pos(0, 3), pos(1, 3)] })]),
+    rules: ['image-clue'],
+  },
+  {
+    name: 'seven pictures',
+    board: board({ rows: 3, cols: 14, placements: [0, 2, 4, 6, 8, 10, 12].map((c) => picture(c)) }),
+    rules: ['structure'],
   },
 ]
