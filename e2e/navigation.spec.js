@@ -57,6 +57,8 @@ test('a "Start" that resolves after the visitor left does not pull them into the
   await insert.asked
   await page.getByRole('link', { name: 'חזרה לתשבצים' }).click()
   await expect(page).toHaveURL(/\/play$/)
+  // The URL changes before React has removed the board page; only then has the visitor really left.
+  await expect(page.getByRole('link', { name: 'חזרה לתשבצים' })).toHaveCount(0)
   const answered = page.waitForResponse('**/rest/v1/solver_sessions*')
   insert.release()
   await (await answered).finished()
