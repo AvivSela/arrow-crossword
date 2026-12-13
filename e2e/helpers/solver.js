@@ -169,6 +169,7 @@ const WRITES = {
 // - `hold(rpc, { times })`: the next `times` calls (all by default) wait unapplied until `release(rpc)`.
 // - `friend({ rpc, args })`: another player's write.
 // - `drop()`: closes the realtime socket, to force a rejoin.
+// - `remove()`: deletes the session row, as expiry does.
 export async function stubSessionServer(page, { row: initial, size, holdJoin, holdLeave } = {}) {
   await stubBoard(page, size)
   const realtime = await stubRealtime(page, { holdJoin, holdLeave })
@@ -243,5 +244,8 @@ export async function stubSessionServer(page, { row: initial, size, holdJoin, ho
     },
     friend: ({ rpc, args }) => write(rpc, { p_session_id: row.id, ...args }),
     drop: () => realtime.drop(),
+    remove() {
+      row = { ...row, id: 'removed' }
+    },
   }
 }

@@ -15,27 +15,28 @@ function uuid() {
 }
 
 // The only place a session row is created (the solver page never upserts).
-// Returns the new session id, or null if the insert failed.
+// Returns { id }, or { failure } when the insert failed: the copy key under `board` that says why.
 async function createSession(boardId) {
   const id = uuid()
-  const { error } = await supabase.from('solver_sessions').insert({ id, board_id: boardId, filled_cells: {} })
-  return error ? null : id
+  const { error, status } = await supabase.from('solver_sessions').insert({ id, board_id: boardId, filled_cells: {} })
+  if (!error) return { id }
+  return { failure: status === 429 ? 'startThrottled' : 'startFailed' }
 }
 
 // Create a session on the board, then go to its URL, unless the visitor has left meanwhile. `starting` stays true
-// after success so the button can't double-fire while the route changes.
+// after success so the button can't double-fire while the route changes. `failed` is null or the message's copy key.
 export function useStartSession(boardId) {
   const navigate = useNavigateWhileMounted()
   const [starting, setStarting] = useState(false)
-  const [failed, setFailed] = useState(false)
+  const [failed, setFailed] = useState(null)
 
   const start = useCallback(async () => {
     setStarting(true)
-    setFailed(false)
-    const id = await createSession(boardId)
-    if (!id) {
+    setFailed(null)
+    const { id, failure } = await createSession(boardId)
+    if (failure) {
       setStarting(false)
-      setFailed(true)
+      setFailed(failure)
       return
     }
     navigate(`/b/${boardId}/s/${id}`)

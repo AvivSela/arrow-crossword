@@ -8,7 +8,7 @@ There is no Supabase CLI or migration runner ([ADR 0004](../adr/0004-sql-applied
 
 | Folder | Contents |
 | --- | --- |
-| `supabase/migrations/` | `0000`-`0026`, run in number order |
+| `supabase/migrations/` | `0000`-`0027`, run in number order |
 | `supabase/boards/` | One-off board scripts; use them as templates. `boards` has no anon write policy, so the app can't do this |
 | `supabase/history/` | The original session scripts, now included in `0000` |
 | `supabase/tests/` | SQL checks to paste into the same editor: `rls-check.sql` after a policy change, `access-check.sql` to review accounts and moderators |
@@ -44,6 +44,7 @@ There is no Supabase CLI or migration runner ([ADR 0004](../adr/0004-sql-applied
 | `0024_drop_boards_images` | Drops `boards.images` and its check; `admin_boards()` no longer returns `images` | No frontend deploy needed. Stops if a board still has `images`. Re-running `0020` re-adds the column: re-run `0024` after |
 | `0025_unlist_on_text_change` | `set_board_text` and `refresh_snapshot` also unlist the board when text changes | No frontend deploy needed. Re-run after re-running `0009`, `0015` or `0016` |
 | `0026_validate_board_structure` | `publish_board` refuses a board with a bad grid, path, length or crossing; lists published boards that fail it | No frontend deploy needed. Re-run after re-running `0008`, `0009` or `0021`. Check with `tests/board-structure-check.sql` |
+| `0027_session_limits` | Rate limits on creating and writing sessions; `pg_cron` jobs that delete sessions idle for 90 days and old counters | No frontend deploy needed. The first expiry run deletes sessions that are already older. To lift the limits, drop the two `solver_sessions_limit_*` triggers |
 
 ## Operator queries
 
@@ -55,6 +56,18 @@ Add a moderator (they must have signed in once; no row back means no such user):
 insert into admins (user_id, note)
 select id, '<who>' from auth.users where lower(email) = lower('<email>')
 returning user_id;
+```
+
+Watch the database size and the sessions (the free tier allows 500 MB):
+
+```sql
+select pg_size_pretty(pg_database_size(current_database())) as database,
+       pg_size_pretty(pg_total_relation_size('solver_sessions')) as sessions_size,
+       count(*) as sessions,
+       count(*) filter (where created_at > now() - interval '1 day') as new_today
+  from solver_sessions;
+select j.jobname, d.status, d.start_time, d.return_message               -- cleanup jobs
+  from cron.job j join cron.job_run_details d using (jobid) order by d.start_time desc limit 10;
 ```
 
 Review, list and take down are done on `/admin`. Restoring a removed board and reading `moderation_log` are done here; changes made in SQL are not logged.

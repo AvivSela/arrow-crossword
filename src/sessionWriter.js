@@ -64,7 +64,8 @@ export function createSessionWriter(options) {
     // No new dialog that the read now out could take back; one already open stays.
     const open = snapshot.solved
     const test = !open && rounds.unsure() ? undefined : stamp.solvedTest()
-    if (confirmed) snapshot = snapshotOf(queue, confirmed, test, failing || stamp.failed(), notices, open)
+    const warning = failing || stamp.failed()
+    if (confirmed) snapshot = snapshotOf(queue, confirmed, test, warning, server.throttled(), notices, open)
     const blocking = q.hasPendingLetters(queue) || stamp.owed(queue, confirmed)
     if (blocking !== unsaved) {
       unsaved = blocking

@@ -132,7 +132,7 @@ function Landing({ boardId }) {
               </div>
               {startFailed && (
                 <p role="alert" className="lp-note">
-                  {p.startFailed}
+                  {p[startFailed]}
                 </p>
               )}
             </>

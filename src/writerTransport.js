@@ -44,7 +44,10 @@ function outcomeOf(reply) {
 
 /** @param {Transport} transport @param {import('./writerTimers.js').Timers} timers @param {Log} log */
 export function sender(transport, timers, log) {
+  // Whether the latest answer to a write was "too many requests" (429, a transient failure).
+  let throttled = false
   return {
+    throttled: () => throttled,
     // The session state, or null if the read failed, timed out or found no row.
     /** @returns {Promise<State | null>} */
     async read() {
@@ -57,6 +60,7 @@ export function sender(transport, timers, log) {
     async write(request) {
       const reply = await limited(timers, (signal) => transport.write(request, signal))
       const outcome = outcomeOf(reply)
+      throttled = reply.status === 429
       if (outcome !== 'ok') log(`${request.rpc} failed`, reply.error)
       return outcome
     },

@@ -57,7 +57,7 @@ export default function SolvedOverlay({ t, onViewGrid, onPlayAgain, playingAgain
         <Link to="/play" className="sv-btn">
           {s.toList}
         </Link>
-        {playAgainFailed && <p style={{ margin: 0 }}>{t.board.startFailed}</p>}
+        {playAgainFailed && <p style={{ margin: 0 }}>{t.board[playAgainFailed]}</p>}
       </div>
     </dialog>
   )

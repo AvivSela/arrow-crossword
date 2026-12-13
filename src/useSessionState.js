@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from './supabaseClient'
 import { analyzeBoard, expectedLetter, isSolved } from './boardRender'
 import { readSession, useSessionWriter } from './useSessionWriter'
@@ -41,12 +41,15 @@ function useSessionLoad(boardId, sessionId, writer) {
     }
   }, [boardId, sessionId, writer, attempt])
 
+  // The row is gone (expired) while the page is open: writes to it would be silently ignored.
+  const lose = useCallback(() => setStatus('no-session'), [])
+
   const retry = () => {
     setStatus('loading')
     setAttempt((n) => n + 1)
   }
 
-  return { status, board, retry }
+  return { status, board, retry, lose }
 }
 
 // Loads the board and session row and keeps them in sync over Realtime Broadcast. Letters and the completion
@@ -66,7 +69,7 @@ export function useSessionState(boardId, sessionId) {
   // Wrong marks fade after a few seconds: the checking client clears them for everyone.
   const wrongTimer = useRef(null)
   const pendingWrong = useRef(new Set())
-  const { status, board, retry } = useSessionLoad(boardId, sessionId, writer)
+  const { status, board, retry, lose } = useSessionLoad(boardId, sessionId, writer)
 
   useEffect(() => {
     let cancelled = false
@@ -89,8 +92,9 @@ export function useSessionState(boardId, sessionId) {
       .subscribe((state) => {
         if (state !== 'SUBSCRIBED') return
         readSession(sessionId).then(
-          ({ data }) => {
+          ({ data, error }) => {
             if (cancelled) return
+            if (!error && !data) return lose()
             if (data?.board_id === boardId) applyState(data)
             writer.kick()
           },
@@ -104,7 +108,7 @@ export function useSessionState(boardId, sessionId) {
       channelRef.current = null
       supabase.removeChannel(channel)
     }
-  }, [boardId, sessionId, writer])
+  }, [boardId, sessionId, writer, lose])
 
   // Cell coordinates, not positional index, so a cell shared by two
   // placements (a crossing) resolves to the same filled_cells entry.
@@ -179,6 +183,7 @@ export function useSessionState(boardId, sessionId) {
     flash,
     solved,
     warning: snapshot.warning,
+    throttled: snapshot.throttled,
     pendingCells: snapshot.pendingCells,
     notices: snapshot.notices,
     dismissNotice: writer.dismiss,

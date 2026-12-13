@@ -113,6 +113,14 @@ test('the board page uses the site frame and reports a failed start', async ({ p
   await expect(page).toHaveURL(/\/b\/b1$/)
 })
 
+test('a start refused by the rate limit says to come back later', async ({ page }) => {
+  await stubSessions(page, 429)
+  await page.goto('/b/b1')
+  await page.getByRole('button', { name: 'התחילו משחק חדש' }).click()
+  await expect(page.getByRole('alert')).toHaveText('נפתחו הרבה משחקים בזמן קצר. נסו שוב מאוחר יותר.')
+  await expect(page).toHaveURL(/\/b\/b1$/)
+})
+
 test('the board and game pages read published boards only, and a start sends only the session columns', async ({
   page,
 }) => {

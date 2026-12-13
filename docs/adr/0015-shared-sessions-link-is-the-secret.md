@@ -1,6 +1,6 @@
 # 0015: Shared sessions: the link is the secret, and nobody signs up to play
 
-> **Status:** accepted (implemented). Written 2026-12-05 from the shared-session design of 2026-10-07. Access to session rows is [0014](0014-sessions-read-by-id.md).
+> **Status:** accepted (implemented); "sessions do not expire" superseded by [0040](0040-rate-limits-and-session-expiry.md). Written 2026-12-05 from the shared-session design of 2026-10-07. Access to session rows is [0014](0014-sessions-read-by-id.md).
 
 ## Context
 

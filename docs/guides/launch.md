@@ -9,7 +9,7 @@
 | Game name (Hebrew and English) and domain | Fill in `src/siteConfig.js` |
 | Operator legal name, address, contact email | Needed before the legal pages ship |
 | Audience 13+, free, no ads or payments | **[ASSUMPTION]**; confirm |
-| Retention period for sessions and logs | No deletion mechanism exists for sessions; state only what will be honoured |
+| Retention period for sessions and logs | Sessions are deleted after 90 days without a write (`0027`); decide how long provider logs are kept |
 
 ## Checklist
 

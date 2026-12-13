@@ -71,6 +71,18 @@ test('a letter that failed to save is retried, and the warning goes once it is s
   await expect(letters(page)).toHaveText(['ש'])
 })
 
+test('a throttled save says so, keeps the letter and saves it once allowed', async ({ page }) => {
+  const server = await open(page)
+  server.fail('set_cell', { status: 429, code: 'PT429', times: Infinity })
+  await type(page, 1, 'ש')
+  await expect(alert(page)).toContainText('יותר מדי שינויים')
+  await expect(letters(page)).toHaveText(['ש'])
+  server.fail('set_cell', { times: 0 })
+  await comeOnline(page)
+  await expect.poll(() => server.row.filled_cells).toEqual({ '0,1': 'ש' })
+  await expect(alert(page)).toHaveCount(0)
+})
+
 test('a failed letter is still reported after a later one saves, and is then saved too', async ({ page }) => {
   const server = await open(page)
   server.fail('set_cell')

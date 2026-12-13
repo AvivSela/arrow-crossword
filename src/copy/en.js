@@ -121,6 +121,7 @@ const en = {
     start: 'Start a new game',
     starting: 'Starting…',
     startFailed: "We couldn't start a game. Try again.",
+    startThrottled: 'Too many new games were started recently. Try again later.',
     published: 'Published, unlisted. Share this link.',
     copy: 'Copy link',
     copied: 'Copied ✓',
@@ -135,6 +136,7 @@ const en = {
     nextClue: 'Next clue',
     clueHint: 'Tap a square or a clue to start',
     syncError: "We couldn't save all your changes. Still trying.",
+    syncThrottled: 'Too many changes at once, so saving is delayed. Still trying.',
     syncRejected: "We couldn't save a change, so it was undone.",
     syncOverwritten: 'An unsaved change was dropped because the square changed in the meantime.',
     syncFinished: 'The game already finished, so an unsaved change was dropped.',
@@ -208,7 +210,7 @@ const en = {
       },
       {
         q: 'Is my progress saved?',
-        a: "Yes, the session's board is saved on the server. Go back to the same link and carry on.",
+        a: "Yes, the session's board is saved on the server. Go back to the same link and carry on. A game with nothing typed for 90 days is deleted.",
       },
       {
         q: 'What is pencil mode?',

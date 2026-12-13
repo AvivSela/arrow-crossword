@@ -30,6 +30,7 @@ Code for these is merged; the checks were not recorded as done when this list wa
 
 **Live checks**
 
+- Session limits: run `0027` in the SQL editor, then `supabase/tests/rls-check.sql`; a day later check that both cleanup jobs succeeded ([operator queries](guides/database-changes.md#operator-queries)).
 - Admin: list a board and see it on `/play`; take it down and see its page not-found.
 - Personal area: redirect URLs cover production and `localhost` with `/**`; a real Google round trip from `/me/boards` and `/me/clues` returns to the same page; create, publish and copy a board; an old `/author` bookmark lands on "My boards"; review the changed Hebrew texts.
 - Accounts (recommended): rehearse [account deletion](guides/account-deletion.md) with a throwaway account.
@@ -76,13 +77,12 @@ Code for these is merged; the checks were not recorded as done when this list wa
 
 ## Sessions and sharing
 
+- A tab that stays connected while its session expires learns of it only on the next rejoin or reload; until then its writes look saved
 - **Shared clue focus:** show which clue a partner is on. Use the existing `presence:${sessionId}` channel with `{ clientId, name, focus: { cell, placement } }`; no schema change. Tint the partner's path in their colour without hiding letters, follow the active placement at crossings and two-clue cells, hide once solved.
 - "N people here", or a collapsed roster on narrow phones
 - Suggest the last custom name; reserve names while offline; tell same-browser tabs apart
 - `/my-sessions` via `localStorage`; "solved" and "in progress" lists for accounts
 - Short share URLs (`/s/:sessionId`)
-- Session expiry, about 90 days idle, soft first
-- Rate limit session creation; decide whether to delete old idle sessions, whose ids could be listed before migration `0018`
 
 ## Picture clues
 

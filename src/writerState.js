@@ -13,6 +13,7 @@ import * as q from './writeQueue.js'
  * @property {boolean} solved
  * @property {string[]} pendingCells letters that failed to save and are not confirmed yet
  * @property {boolean} warning saves are failing
+ * @property {boolean} throttled they fail because the server is limiting writes
  * @property {Notice[]} notices unread, each kind once
  */
 
@@ -24,17 +25,19 @@ export const unloaded = () => ({
   solved: false,
   pendingCells: [],
   warning: false,
+  throttled: false,
   notices: [],
 })
 
-/** @param {q.Queue} queue @param {State} confirmed @param {q.SolvedTest} test @param {boolean} warning @param {Notice[]} notices @param {boolean} open whether it is shown as solved now @returns {Snapshot} */
-export const snapshotOf = (queue, confirmed, test, warning, notices, open) => ({
+/** @param {q.Queue} queue @param {State} confirmed @param {q.SolvedTest} test @param {boolean} warning @param {boolean} throttled @param {Notice[]} notices @param {boolean} open whether it is shown as solved now @returns {Snapshot} */
+export const snapshotOf = (queue, confirmed, test, warning, throttled, notices, open) => ({
   ready: true,
   cells: q.overlay(queue, confirmed),
   completedAt: confirmed.completed_at,
   solved: q.isSolvedView(queue, confirmed, test, open),
   pendingCells: q.failedKeys(queue),
   warning,
+  throttled: warning && throttled,
   notices,
 })
 

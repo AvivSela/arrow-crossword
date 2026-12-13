@@ -8,6 +8,7 @@ const flush = () => vi.advanceTimersByTimeAsync(0)
 
 export const OK = { error: null, status: 204 }
 export const DOWN = { error: { code: '', message: 'offline' }, status: 0 }
+export const BUSY = { error: { code: 'PT429', message: 'too many requests' }, status: 429 }
 const REFUSED = { error: { code: 'P0001', message: 'no' }, status: 400 }
 
 // `initial` is the loaded session row; pass null for a writer that has not loaded yet.
