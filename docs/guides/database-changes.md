@@ -8,10 +8,14 @@ There is no Supabase CLI or migration runner ([ADR 0004](../adr/0004-sql-applied
 
 | Folder | Contents |
 | --- | --- |
-| `supabase/migrations/` | `0000`-`0027`, run in number order |
+| `supabase/migrations/` | `0000`-`0028`, run in number order |
 | `supabase/boards/` | One-off board scripts; use them as templates. `boards` has no anon write policy, so the app can't do this |
 | `supabase/history/` | The original session scripts, now included in `0000` |
-| `supabase/tests/` | SQL checks to paste into the same editor: `rls-check.sql` after a policy change, `access-check.sql` to review accounts and moderators |
+| `supabase/tests/` | SQL checks to paste into the same editor: `rls-check.sql` after a policy change, `grants-check.sql` after a change to grants or functions, `access-check.sql` to review accounts and moderators |
+
+## A new project
+
+Turn off "Automatically expose new tables", run every migration in number order, then `tests/rls-check.sql`, `tests/board-structure-check.sql`, `tests/grants-check.sql` and the Security Advisor.
 
 ## Migrations
 
@@ -24,7 +28,7 @@ There is no Supabase CLI or migration runner ([ADR 0004](../adr/0004-sql-applied
 | `0004_raise_max_board_size` | 21x21 limit | |
 | `0005_clue_bank_owner` | Private per-author bank, immutable answer, unique per owner | Read its header first if the bank has rows |
 | `0006_publish_board_bank` | Publish resolves `clueId` from the caller's bank | Re-running it requires re-running `0008` |
-| `0007_drafts_to_bank` | One-off conversion of inline drafts | Creates `boards_backup_0007`; drop it once satisfied. Check with `tests/drafts-to-bank-check.sql` |
+| `0007_drafts_to_bank` | One-off conversion of inline drafts | Creates `boards_backup_0007`, which `0028` drops. `tests/drafts-to-bank-check.sql` needs it, so it is not a routine check |
 | `0008_publish_board_bank_only` | Every placement needs a resolvable `clueId` | |
 | `0009_refresh_snapshot` | Owner refreshes one published clue's text | Re-running it requires re-running `0015` |
 | `0010_lint_hardening` | Clears database linter warnings | |
@@ -45,6 +49,7 @@ There is no Supabase CLI or migration runner ([ADR 0004](../adr/0004-sql-applied
 | `0025_unlist_on_text_change` | `set_board_text` and `refresh_snapshot` also unlist the board when text changes | No frontend deploy needed. Re-run after re-running `0009`, `0015` or `0016` |
 | `0026_validate_board_structure` | `publish_board` refuses a board with a bad grid, path, length or crossing; lists published boards that fail it | No frontend deploy needed. Re-run after re-running `0008`, `0009` or `0021`. Check with `tests/board-structure-check.sql` |
 | `0027_session_limits` | Rate limits on creating and writing sessions; `pg_cron` jobs that delete sessions idle for 90 days and old counters | No frontend deploy needed. The first expiry run deletes sessions that are already older. To lift the limits, drop the two `solver_sessions_limit_*` triggers |
+| `0028_drop_boards_backup` | Drops `boards_backup_0007` | No frontend deploy needed. Deletes the pre-conversion copies of drafts for good. Re-running `0007` re-creates it: re-run `0028` after |
 
 ## Operator queries
 

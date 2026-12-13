@@ -4,6 +4,8 @@
 -- conversion is run on them inside the transaction. A DO block that finishes without an
 -- exception means that check PASSED; any exception stops the run, read it.
 --
+-- It needs boards_backup_0007, which 0028 drops: it cannot pass on a project where 0028 has run.
+--
 -- The conversion function touches every draft in the database, but real drafts were
 -- converted by 0007 already, so this run only changes the fixtures. Assertions look at the
 -- fixture ids (prefix 'tb-') and the two fixture authors only.

@@ -34,7 +34,7 @@ First check whether the backup made by migration `0007` still exists (it holds c
 select to_regclass('public.boards_backup_0007');
 ```
 
-If the result is not null and the backup is no longer wanted by anyone, `drop table boards_backup_0007;` (this also removes copies of drafts the user deleted earlier). Otherwise delete this user's rows from it, together with every row whose board no longer exists (the backup has no owner column, so drafts this user deleted earlier cannot be told apart from other deleted ones):
+If the result is null (the normal case once `0028` has run), skip the backup queries here and in step 3. If it is not null and the backup is no longer wanted by anyone, `drop table boards_backup_0007;` (this also removes copies of drafts the user deleted earlier). Otherwise delete this user's rows from it, together with every row whose board no longer exists (the backup has no owner column, so drafts this user deleted earlier cannot be told apart from other deleted ones):
 
 ```sql
 delete from boards_backup_0007

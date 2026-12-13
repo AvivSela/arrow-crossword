@@ -78,6 +78,8 @@ $env:VITE_SUPABASE_ANON_KEY = '...'
 
 `supabase/tests/rls-check.sql` exercises the policies as author A, author B, an anonymous JWT and `anon` inside one transaction that ends in `rollback`, so it leaves nothing behind. Paste it into the Supabase SQL editor and run it after any policy change; it needs every migration in `supabase/migrations/` applied. It can't be scripted from here.
 
+`supabase/tests/grants-check.sql` lists what `anon` and `authenticated` are granted and compares it with the expected rows in the file. Run it on a new project and after a migration that changes a grant or adds a table or function.
+
 ## Writing tests
 
 - Pick the cheapest level that can prove the behaviour: unit test, SQL check, then end-to-end.
