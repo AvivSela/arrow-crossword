@@ -1168,6 +1168,7 @@ begin;
       ('adm-list',    'list',    now() - interval '3 days',                   'the board changed; reload'),
       ('adm-list',    'list',    null::timestamptz,                           'the board changed; reload'),
       ('adm-removed', 'list',    current_setting('test.seen')::timestamptz,   'only a published board can be moderated'),
+      ('adm-removed', 'unlist',  now() - interval '3 days',                   'the board changed; reload'),
       ('adm-draft',   'list',    current_setting('test.seen')::timestamptz,   'board not found'),
       ('adm-list',    'restore', current_setting('test.seen')::timestamptz,   'unknown action'),
       ('adm-list',    null,      current_setting('test.seen')::timestamptz,   'unknown action')
@@ -1180,7 +1181,7 @@ begin;
       end;
     end loop;
   end $$;
-  -- DO (six refusals with their messages)
+  -- DO (seven refusals with their messages)
 
   select admin_moderate('adm-list',   'list',   current_setting('test.seen')::timestamptz),
          admin_moderate('adm-unlist', 'unlist', current_setting('test.seen')::timestamptz),
@@ -1259,7 +1260,8 @@ begin;
   end $$;
   -- DO (still reviewed)
 
-  -- neither does take down
+  -- neither does take down, which also marks the board reviewed
+  update boards set reviewed_at = null where id = 'adm-refresh';
   set local role authenticated;
   select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000d4","role":"authenticated"}', true);
   select admin_moderate('adm-refresh', 'remove', current_setting('test.seen')::timestamptz);

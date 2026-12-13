@@ -11,8 +11,8 @@
 begin;
 
 -- 1. admin_moderate -----------------------------------------------------------
--- As in 0015, except that only 'list' needs the updated_at the moderator saw: unlist and remove only
--- reduce what is public. A board the moderator has not seen keeps its place in the review queue.
+-- As in 0015, except that unlist and remove of a published board do not need the updated_at the
+-- moderator saw: they only reduce what is public. A board the moderator has not seen keeps its place in the review queue.
 create or replace function admin_moderate(p_board_id text, p_action text, p_seen_updated_at timestamptz)
 returns void
 language plpgsql security definer
@@ -28,7 +28,9 @@ begin
   select * into b from boards where id = p_board_id for update;
   if not found or b.status = 'draft' then raise exception 'board not found'; end if;
   seen := b.updated_at is not distinct from p_seen_updated_at;
-  if p_action = 'list' and not seen then raise exception 'the board changed; reload'; end if;
+  if not seen and (p_action = 'list' or b.status <> 'published') then
+    raise exception 'the board changed; reload';
+  end if;
   if b.status <> 'published' then raise exception 'only a published board can be moderated'; end if;
 
   update boards
