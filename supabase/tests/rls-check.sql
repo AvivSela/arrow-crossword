@@ -14,7 +14,8 @@
 -- The admin block needs 0015; the description block needs 0016; the session blocks need 0017 and 0018;
 -- the clue quota block needs 0019; the picture block needs 0020, 0021 and 0024; the search_path block needs 0022;
 -- the session write limit blocks (letter and key limits) need 0023; the unlist-on-change checks need 0025; the board structure block needs 0026;
--- the rate limit block needs 0027.
+-- the rate limit block needs 0027;
+-- the stale unlist and take down, per-user lock and picture rules need 0030.
 -- publish_board is created by 0003 (bank-only since 0008): before it exists the anon call fails with
 -- "function does not exist", afterwards with "permission denied"; both pass.
 
@@ -1237,6 +1238,16 @@ begin;
   end $$;
   -- DO (the board changed; reload)
 
+  -- unlist does not need the current version (0030), and leaves the unseen board in the queue
+  select admin_moderate('adm-refresh', 'unlist', current_setting('test.seen')::timestamptz);
+  reset role;
+  do $$ begin
+    if (select reviewed_at from boards where id = 'adm-refresh') is not null then
+      raise exception 'a stale unlist marked the board as reviewed'; end if;
+  end $$;
+  -- DO (still waiting)
+  set local role authenticated;
+
   -- a refresh that changes nothing does not requeue
   select admin_moderate('adm-refresh', 'list', (select updated_at from admin_boards() where id = 'adm-refresh'));
   select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000e5","role":"authenticated"}', true);
@@ -1248,15 +1259,27 @@ begin;
   end $$;
   -- DO (still reviewed)
 
+  -- neither does take down
+  set local role authenticated;
+  select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000d4","role":"authenticated"}', true);
+  select admin_moderate('adm-refresh', 'remove', current_setting('test.seen')::timestamptz);
+  reset role;
+  do $$ declare b boards%rowtype; begin
+    select * into b from boards where id = 'adm-refresh';
+    if b.status <> 'removed' or b.listed or b.reviewed_at is null then
+      raise exception 'a stale take down did not apply: % % %', b.status, b.listed, b.reviewed_at; end if;
+  end $$;
+  -- DO (removed)
+
   -- deleting a moderator removes the admins row and keeps the log
   do $$ declare n int; begin
     delete from auth.users where id = '00000000-0000-0000-0000-0000000000d4';
     select count(*) into n from admins where user_id = '00000000-0000-0000-0000-0000000000d4';
     if n <> 0 then raise exception 'deleted user is still a moderator'; end if;
     select count(*) into n from moderation_log where board_id like 'adm-%' and admin_id is null;
-    if n <> 4 then raise exception 'expected 4 kept log rows, found %', n; end if;
+    if n <> 6 then raise exception 'expected 6 kept log rows, found %', n; end if;
   end $$;
-  -- DO (admins row gone, 4 log rows with null admin_id)
+  -- DO (admins row gone, 6 log rows with null admin_id)
 
   ---------------------------------------------------------------- description and set_board_text (0016)
   -- Needs 0016. f6 owns the boards, a7 is another author.
@@ -1573,6 +1596,25 @@ begin;
     raise exception 'UNEXPECTED SUCCESS: board number 51 inserted';
   exception when program_limit_exceeded then null; end $$;
   -- DO (board limit reached (50))
+
+  -- board and like inserts take the per-user lock (0030). One transaction cannot run them in
+  -- parallel, so this looks for the lock itself, with two users who have taken none yet.
+  reset role;
+  insert into auth.users (id) values
+    ('00000000-0000-0000-0000-0000000000f1'), ('00000000-0000-0000-0000-0000000000f2');
+  insert into boards (id, title, rows, cols, cells, placements, status, owner_id)
+    values ('lock-q', 'lock', 1, 1, '[[{"role":"open"}]]', '[]', 'published', '00000000-0000-0000-0000-0000000000f1');
+  insert into board_likes (user_id, board_id) values ('00000000-0000-0000-0000-0000000000f2', 'lock-q');
+  do $$ declare u text; begin
+    foreach u in array array['00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000f2'] loop
+      if not exists (select 1 from pg_locks
+                      where locktype = 'advisory' and pid = pg_backend_pid()
+                        and ((classid::bigint << 32) | objid::bigint) = hashtextextended(u, 0)) then
+        raise exception 'no per-user lock for %', u;
+      end if;
+    end loop;
+  end $$;
+  -- DO (both locks held)
 
   ---------------------------------------------------------------- clue bank quota (0019)
   -- Seeded with the quota trigger off (it counts per row, so 10,000 seeded rows would be slow).

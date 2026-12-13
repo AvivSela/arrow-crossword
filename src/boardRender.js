@@ -65,7 +65,8 @@ export function pictures(placements) {
   return placements.flatMap((placement) => {
     if (!placement.pictureAt) return []
     const { image, clue } = placement.snapshot
-    return [{ ...placement.pictureAt, src: image ?? '', ...(clue && { alt: clue }), placement }]
+    const { r, c } = placement.pictureAt // nothing else from the stored object reaches the page
+    return [{ r, c, src: image ?? '', ...(clue && { alt: clue }), placement }]
   })
 }
 

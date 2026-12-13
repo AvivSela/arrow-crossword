@@ -1,6 +1,6 @@
 # 0039: The server checks board structure when a board is published
 
-> **Status:** accepted. Written 2026-12-12. Supersedes the "puzzle correctness is checked only by `validateBoard.js`" line of [0016](0016-thin-server-authoring.md); the rest of 0016 stands.
+> **Status:** accepted. Written 2026-12-12. Supersedes the "puzzle correctness is checked only by `validateBoard.js`" line of [0016](0016-thin-server-authoring.md); the rest of 0016 stands. The picture line is superseded by [0044](0044-server-checks-picture-positions.md).
 
 ## Context
 
