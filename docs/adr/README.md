@@ -47,3 +47,4 @@ Format: Status, Context, Decision, Consequences. Keep each under a page. File na
 | [0039](0039-server-validates-board-structure.md) | The server checks board structure when a board is published | accepted |
 | [0040](0040-broadcast-is-a-signal.md) | A session broadcast is a signal to read the session again | accepted |
 | [0041](0041-rate-limits-and-session-expiry.md) | Sessions are rate limited in the database and expire after 90 idle days | accepted |
+| [0042](0042-sql-only-changes-skip-e2e.md) | SQL-only changes skip E2E and the image scan | accepted |
