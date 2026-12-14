@@ -4,6 +4,10 @@ import { MAX_NAME, nameError, norm, pickFree, parseIdentity, resolveClash, roste
 
 export { MAX_NAME }
 
+const PREFIX = 'player:'
+// An entry not used for this long is removed on the next page load.
+const KEEP_MS = 30 * 24 * 60 * 60 * 1000
+
 function newClientId() {
   try {
     return crypto.randomUUID()
@@ -17,21 +21,52 @@ function newClientId() {
 function loadIdentity(sessionId) {
   let raw = null
   try {
-    raw = localStorage.getItem(`player:${sessionId}`)
+    raw = localStorage.getItem(PREFIX + sessionId)
   } catch {
     /* storage unavailable: use a fresh identity */
   }
   const { name, clientId: stored } = parseIdentity(raw)
   const clientId = stored || newClientId()
-  if (!stored && name != null) saveIdentity(sessionId, { name, clientId })
+  // Saved on every visit: that is what keeps the entry from expiring.
+  if (name != null) saveIdentity(sessionId, { name, clientId })
   return { name, clientId }
 }
 
 function saveIdentity(sessionId, identity) {
   try {
-    localStorage.setItem(`player:${sessionId}`, JSON.stringify(identity))
+    localStorage.setItem(PREFIX + sessionId, JSON.stringify({ ...identity, seen: Date.now() }))
   } catch {
     /* storage unavailable: identity just won't persist */
+  }
+}
+
+function removeIdentity(sessionId) {
+  try {
+    localStorage.removeItem(PREFIX + sessionId)
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+// Removes entries that expired or hold no name. One saved without a time starts its period now.
+export function prunePlayers(now) {
+  try {
+    // Collected first: removing while iterating would skip keys.
+    const keys = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i))
+    for (const key of keys) {
+      if (!key.startsWith(PREFIX)) continue
+      const raw = localStorage.getItem(key)
+      const identity = parseIdentity(raw)
+      if (identity.name == null) {
+        localStorage.removeItem(key)
+        continue
+      }
+      const { seen } = JSON.parse(raw)
+      if (typeof seen !== 'number') localStorage.setItem(key, JSON.stringify({ ...identity, seen: now }))
+      else if (now - seen > KEEP_MS) localStorage.removeItem(key)
+    }
+  } catch {
+    /* storage unavailable: nothing was kept */
   }
 }
 
@@ -39,7 +74,8 @@ function saveIdentity(sessionId, identity) {
 // rename(name) that returns an error code (or null), and a notice { from, to }
 // set when my name was taken away by a clash. The page turns both into text.
 // A name given by a clash lasts for this visit only; the stored one is kept.
-export function usePlayers(sessionId) {
+// A solved game keeps nothing in storage.
+export function usePlayers(sessionId, solved) {
   const [identity] = useState(() => loadIdentity(sessionId))
   const [name, setName] = useState(identity.name)
   const [others, setOthers] = useState([])
@@ -102,19 +138,25 @@ export function usePlayers(sessionId) {
     }
   }, [sessionId, clientId, publish])
 
+  // `name` is a dependency because the first pick stores it, possibly after the game is known to be solved.
+  useEffect(() => {
+    if (solved) removeIdentity(sessionId)
+  }, [solved, name, sessionId])
+
   const rename = useCallback(
     (raw) => {
       const error = nameError(raw, mineRef.current, othersRef.current)
       if (error) return error
       const next = clean(raw)
       mineRef.current = next
-      saveIdentity(sessionId, { name: next, clientId })
+      // Not stored once solved: an unchanged name would not run the removal above again.
+      if (!solved) saveIdentity(sessionId, { name: next, clientId })
       setName(next)
       setNotice(null)
       publish()
       return null
     },
-    [sessionId, clientId, publish]
+    [sessionId, clientId, publish, solved]
   )
 
   return { name, clientId, others, rename, notice }

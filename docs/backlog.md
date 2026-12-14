@@ -16,9 +16,6 @@ Code for these is merged; the checks were not recorded as done when this list wa
 - Privacy text (`legal.he.js`, `legal.en.js`): players can rename themselves, but it says the session name is a random number. Proposed start of the item, the rest unchanged; bump `updated`.
   - he: `שם בפגישה: מספר שנבחר אוטומטית לכל משתתף, ואפשר להחליף אותו בשם לבחירתכם, שמשתתפים אחרים רואים.`
   - en: `Session name: a number picked automatically for each participant, which you can change to a name of your choice that other participants see.`
-- Browser storage page, the `player:<session id>` item:
-  - he: `השם שלכם בפגישה (אקראי, או השם שבחרתם) ומזהה אקראי של הדפדפן`
-  - en: `your name in a session (random, or the one you chose) and a random browser id`
 - Accessibility statement, Check marks: they also have a striped bar, so colour is not the only signal.
   - he: `בבדיקה (Check) אותיות שגויות מסומנות לכמה שניות בגוון אדום ובפס מפוספס, אבל קוראי מסך לא מודיעים על הסימון.`
   - en: `When you use Check, wrong letters are marked for a few seconds by a red tint and a striped bar, but screen readers are not told about the mark.`
