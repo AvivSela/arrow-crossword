@@ -50,3 +50,5 @@ Format: Status, Context, Decision, Consequences. Keep each under a page. File na
 | [0042](0042-sql-only-changes-skip-e2e.md) | SQL-only changes skip E2E and the image scan | accepted |
 | [0043](0043-unlist-and-take-down-need-no-version.md) | Unlist and take down do not depend on the version the moderator saw | accepted |
 | [0044](0044-server-checks-picture-positions.md) | Publishing checks picture positions | accepted |
+| [0045](0045-picture-limit-on-insert.md) | The picture limit is held by a trigger | accepted |
+| [0046](0046-pictures-are-checked-at-review.md) | Pictures are checked at review, not at upload | accepted |

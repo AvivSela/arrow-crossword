@@ -1,12 +1,15 @@
 // @ts-check
 // The only caller of Supabase Storage: the files of picture clues.
 
+import { pictureProblem } from './pictureCheck'
 import { supabase } from './supabaseClient'
 
 const BUCKET = 'board-images'
 const MAX_SIDE = 600
 const MAX_BYTES = 300 * 1024 // the bucket's limit (migration 0020)
 const QUALITIES = [0.85, 0.7, 0.5]
+// Short, so that a file the operator removes soon stops being served (docs/guides/pictures.md).
+const CACHE_SECONDS = '3600'
 
 /** @param {HTMLCanvasElement} canvas @param {string} type @param {number} quality @returns {Promise<Blob | null>} */
 const toBlob = (canvas, type, quality) => new Promise((resolve) => canvas.toBlob(resolve, type, quality))
@@ -52,7 +55,7 @@ export async function uploadImage(file, userId) {
   const src = `${userId}/${crypto.randomUUID()}.${blob.type === 'image/webp' ? 'webp' : 'jpg'}`
   const { error } = await supabase.storage
     .from(BUCKET)
-    .upload(src, blob, { contentType: blob.type, cacheControl: '31536000' })
+    .upload(src, blob, { contentType: blob.type, cacheControl: CACHE_SECONDS })
   if (!error) return { data: src }
   console.error('picture upload failed', error)
   return { error: { reason: 'imageRefused' } }
@@ -61,4 +64,17 @@ export async function uploadImage(file, userId) {
 /** @param {string} src an object name, as stored in `clue_bank.image` and `snapshot.image` */
 export function imageUrl(src) {
   return supabase.storage.from(BUCKET).getPublicUrl(src).data.publicUrl
+}
+
+// Reads a stored file and says what is wrong with it: a result of pictureProblem, or 'unchecked' when it cannot
+// be read.
+/** @param {string} src */
+export async function checkImage(src) {
+  try {
+    const response = await fetch(imageUrl(src))
+    if (!response.ok) return 'unchecked'
+    return pictureProblem(new Uint8Array(await response.arrayBuffer()))
+  } catch {
+    return 'unchecked'
+  }
 }

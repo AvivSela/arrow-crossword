@@ -19,6 +19,11 @@ const he = {
   state: { listed: 'בקטלוג', unlisted: 'לא בקטלוג', removed: 'הוסר', waiting: 'ממתין לבדיקה' },
   noClues: 'אין הגדרות בלוח הזה.',
   picture: (n) => `תמונה ${n}`,
+  pictureProblem: {
+    animated: 'אזהרה: התמונה מונפשת, ולכן שחקנים עשויים לראות פריימים שלא נראו בבדיקה.',
+    type: 'אזהרה: הקובץ אינו תמונת WebP או JPEG.',
+    unchecked: 'לא הצלחנו לבדוק את התמונה.',
+  },
   open: 'לדף הלוח',
   list: 'הוספה לקטלוג',
   keepListed: 'להשאיר בקטלוג',

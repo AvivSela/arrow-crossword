@@ -88,8 +88,8 @@ Code for these is merged; the checks were not recorded as done when this list wa
 
 - Live check of the editor's picture upload (Safari too, which encodes JPEG): upload, publish, solve, copy
 - Enlarge a picture on small screens
-- Clean up files no board uses
-- Account deletion: remove the user's `board-images` folder (copies of their boards may point at it); review the privacy and terms texts for uploads
+- Live check of a take-down: upload a throwaway picture, open its address, delete it, and check that the address stops serving it
+- Review the privacy and terms wording for uploads, Hebrew and English
 
 ## Authoring and data model
 

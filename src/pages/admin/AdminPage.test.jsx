@@ -10,7 +10,8 @@ import { AuthContext } from '../../auth/useAuth'
 import AdminPage from './AdminPage'
 
 const rpc = vi.hoisted(() => vi.fn())
-vi.mock('../../supabaseClient', () => ({ supabase: { rpc } }))
+const storage = vi.hoisted(() => ({ from: () => ({ getPublicUrl: (src) => ({ data: { publicUrl: `/${src}` } }) }) }))
+vi.mock('../../supabaseClient', () => ({ supabase: { rpc, storage } }))
 
 const SEEN_AT = '2026-12-01T10:00:00.123456+00:00'
 
@@ -244,5 +245,27 @@ describe('AdminPage', () => {
     expect(decisions.map((d) => d.p_board_id)).toEqual(['bad'])
     await expand(user, 'Empty')
     expect(row('Empty').textContent).toContain('This board has no clues.')
+  })
+
+  it('warns about a picture that is animated, of another type or unreadable', async () => {
+    const chars = (text) => [...text].map((c) => c.charCodeAt(0))
+    const files = {
+      '/still': [0xff, 0xd8, 0xff],
+      '/moving': [...chars('RIFF'), 0, 0, 0, 0, ...chars('WEBPVP8X'), 10, 0, 0, 0, 0x02],
+      '/other': chars('GIF89a'),
+    }
+    vi.stubGlobal('fetch', async (url) =>
+      files[url] ? new Response(new Uint8Array(files[url])) : new Response(null, { status: 404 })
+    )
+    const placements = ['still', 'moving', 'other', 'missing'].map((image) => ({ snapshot: { image, answer: 'שמש' } }))
+    const { user } = open({ list: () => ok([board('pics', 'Pictures', { placements })]) })
+    await loaded()
+    await expand(user, 'Pictures')
+    const clues = () => [...row('Pictures').querySelectorAll('.ad-clues li')].map((li) => li.textContent)
+    await waitFor(() => expect(clues()[3]).toContain("Couldn't check this picture."))
+    expect(clues()[0]).toBe('שמש')
+    expect(clues()[1]).toContain('animated')
+    expect(clues()[2]).toContain('not a WebP or JPEG')
+    vi.unstubAllGlobals()
   })
 })

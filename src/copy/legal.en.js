@@ -4,7 +4,7 @@ import { CONTACT_EMAIL, GAME_NAME_EN, OPERATOR_ADDRESS, OPERATOR_NAME } from '..
 // [REVIEW] = needs a lawyer; [ASSUMPTION] = not verified in the code.
 const legalEn = {
   updatedLabel: 'Last updated',
-  updated: '2026-12-13 [REVIEW: real effective date]',
+  updated: '2026-12-14 [REVIEW: real effective date]',
   draftNote:
     'Draft: this text has not been reviewed by a professional. Clauses marked [REVIEW] need legal review before launch.',
   privacy: {
@@ -26,6 +26,7 @@ const legalEn = {
           'Request logs: when your browser loads the site, the board list or a session, it contacts our web host and database provider, who may log your IP address, browser type and request time. [ASSUMPTION: we keep no logs of our own beyond what providers record] [REVIEW]',
           'If you choose to sign in with Google (optional): Supabase stores your email address and basic Google profile details (which may include your name and a picture address), a sign-in token is kept in your browser, and we store which boards you liked and when. [REVIEW]',
           'Puzzle authors (the board list at `/me/boards`, the clue bank at `/me/clues` and the board editor under `/author`), in addition: your board drafts, published boards and clue bank are saved on the server, and a local copy of drafts is kept in the browser. A published board carries an opaque account id that anyone can read: it holds no name or email, but it links boards by the same author. [REVIEW]',
+          'Pictures that authors upload for clues are kept in public storage: anyone who has a file’s address can view it, even before the board is published. The site stores a cropped, resized copy without the photo’s metadata (such as location). [REVIEW]',
           'Moderation: moderators appointed by the operator can review published boards with their title, description, clues and answers and a shortened account id, and list, unlist or take them down. We keep a record of each decision: the board, its title, the action, the time and the moderator’s account id. [REVIEW: retention, and whether an author must be told the reason for a take-down]',
         ],
       },
@@ -60,7 +61,7 @@ const legalEn = {
         p: [
           'A session is deleted automatically after 90 days in which nothing was typed or changed in it, solved games included. There is no user-initiated deletion. [REVIEW]',
           'To prevent abuse we count how many sessions and changes come from each IP address. Only a scrambled (hashed) form of the address is stored, and it is deleted within two days. [REVIEW]',
-          'Account data (account details, liked boards, drafts and clue bank) is kept until you ask us to delete your account. You can remove a like by unliking, and delete a draft under “My boards” (/me/boards). [REVIEW]',
+          'Account data (account details, liked boards, drafts and clue bank) is kept until you ask us to delete your account. You can remove a like by unliking, and delete a draft under “My boards” (/me/boards). An uploaded picture is kept until the operator removes it; deleting a clue or a board does not delete its picture. [REVIEW]',
         ],
       },
       {
@@ -75,7 +76,7 @@ const legalEn = {
         h: 'Your rights',
         p: [
           `You can ask to access, correct or delete data, or object to its processing, and complain to the supervisory authority. Write to ${CONTACT_EMAIL} and we will reply within one month. Because sessions are not linked to a person, please include the link to the session. [REVIEW: rights under the Israeli Protection of Privacy Law, 1981 (Amendment 13) and GDPR; whether a database registration or privacy officer is needed]`,
-          `To delete your account, write to ${CONTACT_EMAIL} from the account’s email address. We will delete the account, your likes, your clue bank and your drafts. Published boards stay playable without an owner, or are taken down if you ask; a taken-down board is no longer shown but may remain in our database. [REVIEW]`,
+          `To delete your account, write to ${CONTACT_EMAIL} from the account’s email address. We will delete the account, your likes, your clue bank, your drafts and the pictures you uploaded that no remaining board or other author uses. Published boards stay playable without an owner, or are taken down if you ask; a taken-down board is no longer shown but may remain in our database. [REVIEW]`,
         ],
       },
       {
@@ -120,7 +121,7 @@ const legalEn = {
         h: 'Shared sessions',
         p: [
           'Anyone with a session link can join it and edit it. Do not share a link with anyone you do not want in. We cannot recover a lost link.',
-          'An account is optional, is for people aged 13 and over, and can be deleted on request: your likes, clue bank and drafts are then deleted, and published boards stay playable without an owner, or are taken down if you ask. A newly published board does not appear in the board list until the operator or a moderator lists it, and they may unlist or take down a published board. [REVIEW]',
+          'An account is optional, is for people aged 13 and over, and can be deleted on request: your likes, clue bank, drafts and unused pictures are then deleted, and published boards stay playable without an owner, or are taken down if you ask. A newly published board does not appear in the board list until the operator or a moderator lists it, and they may unlist or take down a published board. [REVIEW]',
         ],
       },
       {
@@ -135,6 +136,7 @@ const legalEn = {
         h: 'Content',
         p: [
           'Puzzles and clues are the operator’s content or licensed content. Personal, non-commercial use only; no scraping or republishing. [REVIEW]',
+          'By uploading a picture you confirm that you have the right to use and publish it, and that it is not unlawful or offensive. The operator may remove any picture. Other authors who copy a published board can use its pictures. [REVIEW]',
         ],
       },
       {
