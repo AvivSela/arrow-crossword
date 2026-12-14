@@ -36,7 +36,7 @@ Turn off "Automatically expose new tables", run every migration in number order,
 | --- | --- | --- |
 | `0000_base_schema` | Rebuilds `boards`, `solver_sessions` and the solver RPCs on a fresh project | Columns compared with the live schema on 2026-11-01; constraints, policies, indexes and function bodies were not. Re-running it reopens session reads: re-run `0017`, `0018` and `0022` |
 | `0001_create_clue_bank` | Original clue bank | Open read; superseded by `0005` |
-| `0002_boards_authoring` | Ownership, limits, grants, RLS, quota | Its 15x15 limit is superseded by `0004`. Re-running it fails once a board is larger than that; otherwise re-run `0004`, `0011`, `0016`, `0020` and `0024` |
+| `0002_boards_authoring` | Ownership, limits, grants, RLS, quota | Its 15x15 limit is superseded by `0004`. Re-running it fails once a board is larger than that; otherwise re-run `0004`, `0011`, `0016`, `0020`, `0024` and `0030` |
 | `0003_publish_board` | `publish_board` | Function replaced by `0006` and `0008`. Re-running it requires re-running `0008` |
 | `0004_raise_max_board_size` | 21x21 limit | |
 | `0005_clue_bank_owner` | Private per-author bank, immutable answer, unique per owner | Read its header first if the bank has rows |
@@ -47,9 +47,9 @@ Turn off "Automatically expose new tables", run every migration in number order,
 | `0010_lint_hardening` | Clears database linter warnings | |
 | `0011_rls_initplan` | Evaluates `auth.uid()` once per query in owner policies | Re-run after re-running `0002` or `0005` |
 | `0012_answer_spaces` | Spaces in answers; `length` counts letters | Re-run after re-running `0005` |
-| `0013_board_likes` | `board_likes`, RLS, 500-like limit | |
+| `0013_board_likes` | `board_likes`, RLS, 500-like limit | Re-running it requires re-running `0030` |
 | `0014_likes_follow_publication` | Deletes likes when a board stops being published | |
-| `0015_admin` | Moderation: `reviewed_at`, `admins`, `moderation_log`, admin functions | Re-run after re-running `0009`; then re-run `0016`, `0020` and `0024` |
+| `0015_admin` | Moderation: `reviewed_at`, `admins`, `moderation_log`, admin functions | Re-run after re-running `0009`; then re-run `0016`, `0020`, `0024` and `0030` |
 | `0016_board_description` | `description` and `set_board_text` | Run before deploying a frontend that reads the column. Re-run after re-running `0002` or `0015`; then re-run `0020` and `0024` |
 | `0017_session_rpc_broadcast` | `get_session`, change broadcast, stricter session inserts | Run **before** deploying the frontend that calls `get_session`. Re-running it requires re-running `0022` |
 | `0018_close_session_reads` | Removes direct select, update and delete on sessions | Run **after** that deploy; tabs on the old frontend need a reload |
@@ -60,7 +60,7 @@ Turn off "Automatically expose new tables", run every migration in number order,
 | `0023_session_write_limits` | Session writes accept only a Hebrew letter (or empty) and a key inside the board's grid; bounded `set_checked_cells` arrays | No frontend deploy needed. Re-running `0000` restores the old bodies: re-run it after. A Latin letter is accepted on legacy `board-<n>` and when it occurs in an answer of the board |
 | `0024_drop_boards_images` | Drops `boards.images` and its check; `admin_boards()` no longer returns `images` | No frontend deploy needed. Stops if a board still has `images`. Re-running `0020` re-adds the column: re-run `0024` after |
 | `0025_unlist_on_text_change` | `set_board_text` and `refresh_snapshot` also unlist the board when text changes | No frontend deploy needed. Re-run after re-running `0009`, `0015` or `0016` |
-| `0026_validate_board_structure` | `publish_board` refuses a board with a bad grid, path, length or crossing; lists published boards that fail it | No frontend deploy needed. Re-run after re-running `0008`, `0009` or `0021`. Check with `tests/board-structure-check.sql` |
+| `0026_validate_board_structure` | `publish_board` refuses a board with a bad grid, path, length or crossing; lists published boards that fail it | No frontend deploy needed. Re-run after re-running `0008`, `0009` or `0021`. Re-running it requires re-running `0030`. Check with `tests/board-structure-check.sql` |
 | `0027_session_limits` | Rate limits on creating and writing sessions; `pg_cron` jobs that delete sessions idle for 90 days and old counters | No frontend deploy needed. The first expiry run deletes sessions that are already older. To lift the limits, drop the two `solver_sessions_limit_*` triggers |
 | `0028_drop_boards_backup` | Drops `boards_backup_0007` | No frontend deploy needed. Deletes the pre-conversion copies of drafts for good. Re-running `0007` re-creates it: re-run `0028` after |
 | `0029_session_table_grants` | `anon` and `authenticated` keep only the column inserts on `solver_sessions` | No frontend deploy needed |
