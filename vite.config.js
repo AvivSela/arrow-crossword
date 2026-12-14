@@ -14,6 +14,7 @@ export default defineConfig({
       include: [
         'src/validateBoard.js',
         'src/boardRender.js',
+        'src/pictureCheck.js',
         'src/boardDrafts.js',
         'src/boardSql.js',
         'src/clueBankRules.js',

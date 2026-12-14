@@ -10,6 +10,7 @@
 | [guides/deploy.md](guides/deploy.md) | How is it deployed? |
 | [guides/launch.md](guides/launch.md) | What is left before a public launch? |
 | [guides/account-deletion.md](guides/account-deletion.md) | How do I delete an account? |
+| [guides/pictures.md](guides/pictures.md) | How do I take down, check and clean up pictures? |
 | [guides/secrets.md](guides/secrets.md) | Where are the credentials, how do I rotate them, and when may I add a package? |
 | [backlog.md](backlog.md) | What is waiting, and what might come later? |
 

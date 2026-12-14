@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { isStale, isWaiting, moderateBoard } from '../../admin'
-import { imageUrl } from '../../boardImages'
+import { checkImage, imageUrl } from '../../boardImages'
 import { cx } from '../../cx'
 import { useReturnFocus } from '../author/useReturnFocus'
 import { BTN, BTN_GHOST } from '../author/ui'
@@ -20,7 +20,7 @@ function Clues({ a, placements }) {
         <li key={i}>
           {typeof p?.snapshot?.image === 'string' ? (
             <span>
-              <Picture alt={a.picture(i + 1)} src={imageUrl(p.snapshot.image)} />
+              <Picture a={a} alt={a.picture(i + 1)} src={p.snapshot.image} />
               {/* Screen reader users hear the description, so it is reviewed too. */}
               {typeof p.snapshot.clue === 'string' && <bdi> {p.snapshot.clue}</bdi>}
             </span>
@@ -36,12 +36,27 @@ function Clues({ a, placements }) {
   )
 }
 
-// Moderators review the pictures too; each opens at full size.
-function Picture({ src, alt }) {
+// Moderators review the pictures too; each opens at full size, with a warning when the file is not a still picture.
+function Picture({ a, src, alt }) {
+  // 'checking' until the file has been read, so that it never looks like a pass.
+  const [problem, setProblem] = useState('checking')
+  const url = imageUrl(src)
+
+  useEffect(() => {
+    let current = true
+    checkImage(src).then((found) => current && setProblem(found))
+    return () => {
+      current = false
+    }
+  }, [src])
+
   return (
-    <a className="ad-picture" href={src} target="_blank" rel="noreferrer">
-      <img src={src} alt={alt} />
-    </a>
+    <>
+      <a className="ad-picture" href={url} target="_blank" rel="noreferrer">
+        <img src={url} alt={alt} />
+      </a>
+      {problem && <span className={problem === 'checking' ? 'au-meta' : 'au-error'}> {a.pictureProblem[problem]}</span>}
+    </>
   )
 }
 

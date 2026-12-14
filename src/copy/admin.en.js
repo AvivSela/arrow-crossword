@@ -19,6 +19,12 @@ const en = {
   state: { listed: 'listed', unlisted: 'unlisted', removed: 'removed', waiting: 'waiting for review' },
   noClues: 'This board has no clues.',
   picture: (n) => `Picture ${n}`,
+  pictureProblem: {
+    checking: 'Checking the picture…',
+    animated: 'Warning: this picture is animated, so players may see frames you have not seen.',
+    type: 'Warning: this file is not a WebP or JPEG picture.',
+    unchecked: "Couldn't check this picture.",
+  },
   open: 'Open board page',
   list: 'List',
   keepListed: 'Keep listed',

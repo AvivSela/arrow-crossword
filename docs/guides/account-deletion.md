@@ -2,9 +2,9 @@
 
 > **Status:** current how-to.
 
-There is no self-service deletion: the request arrives through `/contact`, and the operator runs these steps in the Supabase dashboard (SQL editor and Authentication). Reply within the time the privacy policy states (one month). Likes, clue bank and drafts are deleted; published boards stay playable without an owner, unless the requester asks to take them down.
+There is no self-service deletion: the request arrives through `/contact`, and the operator runs these steps in the Supabase dashboard (SQL editor and Authentication). Reply within the time the privacy policy states (one month). Likes, clue bank, drafts and unused pictures are deleted; published boards stay playable without an owner, unless the requester asks to take them down.
 
-Do all three steps in one sitting.
+Do all four steps in one sitting.
 
 ## 1. Find the user and list their data
 
@@ -34,7 +34,7 @@ First check whether the backup made by migration `0007` still exists (it holds c
 select to_regclass('public.boards_backup_0007');
 ```
 
-If the result is null (the normal case once `0028` has run), skip the backup queries here and in step 3. If it is not null and the backup is no longer wanted by anyone, `drop table boards_backup_0007;` (this also removes copies of drafts the user deleted earlier). Otherwise delete this user's rows from it, together with every row whose board no longer exists (the backup has no owner column, so drafts this user deleted earlier cannot be told apart from other deleted ones):
+If the result is null (the normal case once `0028` has run), skip the backup queries here and in step 4. If it is not null and the backup is no longer wanted by anyone, `drop table boards_backup_0007;` (this also removes copies of drafts the user deleted earlier). Otherwise delete this user's rows from it, together with every row whose board no longer exists (the backup has no owner column, so drafts this user deleted earlier cannot be told apart from other deleted ones):
 
 ```sql
 delete from boards_backup_0007
@@ -68,11 +68,33 @@ select board_id, board_title, action, created_at from moderation_log
 
 A board taken down here in SQL cannot be restored from `/admin`.
 
-If the requester was a moderator, deleting the user (step 3) also removes their `admins` row. Their rows in `moderation_log` stay with `admin_id` null.
+If the requester was a moderator, deleting the user (step 4) also removes their `admins` row. Their rows in `moderation_log` stay with `admin_id` null.
 
-## 3. Delete the user, then verify
+## 3. Delete their pictures that nothing else uses
 
-In **Authentication → Users**, delete the user. Their `board_likes` and `clue_bank` rows are deleted with them (cascade); their remaining boards get `owner_id` null.
+Copies of a board use the original author's files, so only files with no other use go. After step 2, remove the editor's row limit (an author can have up to 200 files) and run:
+
+```sql
+select o.name from storage.objects o
+ where o.bucket_id = 'board-images' and o.name like '<uid>/%'
+   and not exists (select 1 from clue_bank c where c.image = o.name and c.owner_id is distinct from '<uid>')
+   and not exists (select 1 from boards b
+                    where b.status <> 'removed' and b.placements::text like '%' || o.name || '%')
+ order by o.name;
+```
+
+Delete the listed files in the dashboard, under **Storage**, `board-images` ([pictures](pictures.md)). Deleting rows with SQL does not delete the files.
+
+## 4. Delete the user, then verify
+
+In **Authentication → Users**, delete the user. Supabase may refuse to delete a user who still owns files (those kept in step 3). If it does, release them and delete again:
+
+```sql
+update storage.objects set owner = null, owner_id = null
+ where bucket_id = 'board-images' and name like '<uid>/%';
+```
+
+Their `board_likes` and `clue_bank` rows are deleted with them (cascade); their remaining boards get `owner_id` null.
 
 ```sql
 select (select count(*) from auth.users  where id = '<uid>')       as users,
@@ -82,7 +104,7 @@ select (select count(*) from auth.users  where id = '<uid>')       as users,
        (select count(*) from boards      where owner_id is null and status = 'draft') as ownerless_drafts;
 ```
 
-All five should be 0. An ownerless draft means one was missed (for example, created between steps 2 and 3): compare its id and content with the request before deleting it.
+All five should be 0. An ownerless draft means one was missed (for example, created between steps 2 and 4): compare its id and content with the request before deleting it.
 
 If you kept the backup table, also check that it holds no copy of a deleted draft (should be 0):
 
