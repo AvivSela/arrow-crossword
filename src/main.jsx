@@ -4,6 +4,9 @@ import { BrowserRouter } from 'react-router-dom'
 import './styles/fonts.css'
 import './styles/tokens.css'
 import App from './App.jsx'
+import { prunePlayers } from './usePlayers'
+
+prunePlayers(Date.now())
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

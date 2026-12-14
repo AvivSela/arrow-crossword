@@ -179,7 +179,7 @@ const legalEn = {
         id: 'keys',
         h: 'What is stored',
         ul: [
-          '`player:<session id>`: your random name in a session and a random browser id, so you keep the same name each time you visit a board. Needed for the service to work.',
+          '`player:<session id>`: your name in a session (random, or the one you chose) and a random browser id, so you keep the same name when you return to a game. Needed for the service to work. The entry includes the session id, which is what opens the game. It is removed after 30 days without use, or once the game is solved.',
           '`landing:lang`: the page language you chose (Hebrew or English).',
           '`solver:zoom:v1`: the board zoom level on this device.',
           'If you sign in: the Supabase sign-in token (`sb-…-auth-token`) and, during sign-in, temporary keys that start the same way and end in `code-verifier`. They may remain in the browser if sign-in is not completed. [REVIEW]',

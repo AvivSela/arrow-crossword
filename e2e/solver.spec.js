@@ -756,5 +756,18 @@ test('a name taken by another player is replaced for this visit only', async ({ 
   realtime.presence({ aaa: { metas: [{ phx_ref: '1', clientId: 'aaa', name: 'דנה' }] } })
 
   await expect(page.getByRole('status').filter({ hasText: 'השם "דנה" נתפס' })).toBeVisible()
-  expect(await page.evaluate((k) => localStorage.getItem(k), key)).toBe(stored)
+  const kept = await page.evaluate((k) => localStorage.getItem(k), key)
+  expect(JSON.parse(kept)).toMatchObject({ name: 'דנה', clientId: 'zzz' })
+})
+
+test('a solved game and an expired entry leave no player name in storage', async ({ page }) => {
+  await stubSolver(page, { completedAt: '2026-01-01T00:00:00Z' })
+  await page.addInitScript((key) => {
+    localStorage.setItem(key, JSON.stringify({ name: '7', clientId: 'me' }))
+    localStorage.setItem('player:old', JSON.stringify({ name: '8', clientId: 'me', seen: 0 }))
+  }, `player:${SID}`)
+  await page.goto(URL)
+  await expect(page.locator('dialog')).toBeVisible()
+  const players = () => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('player:')))
+  await expect.poll(players).toEqual([])
 })

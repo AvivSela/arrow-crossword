@@ -48,7 +48,7 @@ function Solver({ boardId, sessionId }) {
   const [scroller, setScroller] = useState(null)
   const [frame, setFrame] = useState(null)
   const { start: playAgain, starting: playingAgain, failed: playAgainFailed } = useStartSession(boardId)
-  const { name: myName, clientId, others, rename, notice } = usePlayers(sessionId)
+  const { name: myName, clientId, others, rename, notice } = usePlayers(sessionId, solved)
   const cursor = useSolverCursor({ ...session, pencilMode })
   const { active, activePlacement, activeCell, activePathKeys, keyAt, focusInput, jumpWord } = cursor
 

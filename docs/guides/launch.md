@@ -48,7 +48,7 @@ Check that the texts match what the site stores:
 
 | Data | Where |
 | --- | --- |
-| Player name per session (random, can be renamed) | `localStorage` `player:${sessionId}`; shared through Realtime Presence; no table |
+| Player name per session (random, can be renamed) | `localStorage` `player:${sessionId}`; shared through Realtime Presence; no table; removed after 30 days unused or when solved |
 | Session letters, pencil letters, check marks, completion | `solver_sessions`, readable by anyone with the id; never linked to an account |
 | Optional Google sign-in | `auth.users` (email, basic profile); token and PKCE verifier in `localStorage` (`sb-…`) |
 | Likes | `board_likes`, private to the account |

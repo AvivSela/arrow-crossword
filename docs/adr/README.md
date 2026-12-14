@@ -52,3 +52,4 @@ Format: Status, Context, Decision, Consequences. Keep each under a page. File na
 | [0044](0044-server-checks-picture-positions.md) | Publishing checks picture positions | accepted |
 | [0045](0045-picture-limit-on-insert.md) | The picture limit is held by a trigger | accepted |
 | [0046](0046-pictures-are-checked-at-review.md) | Pictures are checked at review, not at upload | accepted |
+| [0047](0047-player-names-expire-in-the-browser.md) | Player names expire in the browser | accepted |
