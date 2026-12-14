@@ -7,7 +7,7 @@ import jsxA11y from 'eslint-plugin-jsx-a11y'
 import prettier from 'eslint-config-prettier'
 
 export default [
-  { ignores: ['dist', 'node_modules', 'playwright-report', 'test-results'] },
+  { ignores: ['.claude', 'dist', 'node_modules', 'playwright-report', 'test-results'] },
   js.configs.recommended,
   {
     files: ['src/**/*.{js,jsx}'],
