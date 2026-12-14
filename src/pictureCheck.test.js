@@ -21,6 +21,7 @@ describe('pictureProblem', () => {
     expect(pictureProblem(bytes('GIF89a'))).toBe('type')
     expect(pictureProblem(bytes([0x89], 'PNG'))).toBe('type')
     expect(pictureProblem(bytes('RIFF', [0, 0, 0, 0], 'WAVE'))).toBe('type')
+    expect(pictureProblem(webp('JUNK'))).toBe('type')
     expect(pictureProblem(bytes())).toBe('type')
   })
 })

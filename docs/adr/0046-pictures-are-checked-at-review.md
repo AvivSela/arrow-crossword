@@ -8,7 +8,7 @@ The `board-images` bucket trusts the type an upload declares, so a file can be a
 
 ## Decision
 
-- `/admin` reads each picture and warns when it is animated, is not a WebP or JPEG, or cannot be read. `scripts/check-pictures.mjs` runs the same check on every file.
+- `/admin` reads each picture's header and warns when it is animated, is not a WebP or JPEG, or cannot be read. `scripts/check-pictures.mjs` runs the same check on every file.
 - The operator removes a bad file by hand ([pictures](../guides/pictures.md)).
 - The app uploads with a one-hour cache time, not a year.
 

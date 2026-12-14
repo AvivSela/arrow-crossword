@@ -68,11 +68,11 @@ select board_id, board_title, action, created_at from moderation_log
 
 A board taken down here in SQL cannot be restored from `/admin`.
 
-If the requester was a moderator, deleting the user (step 3) also removes their `admins` row. Their rows in `moderation_log` stay with `admin_id` null.
+If the requester was a moderator, deleting the user (step 4) also removes their `admins` row. Their rows in `moderation_log` stay with `admin_id` null.
 
 ## 3. Delete their pictures that nothing else uses
 
-Copies of a board use the original author's files, so only files with no other use go. After step 2:
+Copies of a board use the original author's files, so only files with no other use go. After step 2, remove the editor's row limit (an author can have up to 200 files) and run:
 
 ```sql
 select o.name from storage.objects o
@@ -104,7 +104,7 @@ select (select count(*) from auth.users  where id = '<uid>')       as users,
        (select count(*) from boards      where owner_id is null and status = 'draft') as ownerless_drafts;
 ```
 
-All five should be 0. An ownerless draft means one was missed (for example, created between steps 2 and 3): compare its id and content with the request before deleting it.
+All five should be 0. An ownerless draft means one was missed (for example, created between steps 2 and 4): compare its id and content with the request before deleting it.
 
 If you kept the backup table, also check that it holds no copy of a deleted draft (should be 0):
 

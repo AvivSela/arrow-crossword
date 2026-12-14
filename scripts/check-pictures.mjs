@@ -23,6 +23,11 @@ const names = readFileSync(file, 'utf8')
   .map((line) => line.trim().replace(/^"(.*)"$/, '$1'))
   .filter((line) => line && line !== 'name')
 
+if (names.length === 0) {
+  console.error(`no names in ${file}: nothing was checked`)
+  process.exit(2)
+}
+
 async function check(name) {
   const path = name.split('/').map(encodeURIComponent).join('/')
   try {

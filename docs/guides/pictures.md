@@ -25,7 +25,7 @@ Do all the steps in one sitting. `<name>` is the object name, `<uid>/<uuid>.webp
 
 3. Delete the clues that carry it, so it is not picked again: `delete from clue_bank where image = '<name>';`
 4. Delete the file in the dashboard, under **Storage**, `board-images`. Deleting its row with SQL does not delete the file.
-5. Check the address: `curl -sI <project-url>/storage/v1/object/public/board-images/<name>` must not answer `200`. A cached copy can last as long as the file's cache time: one hour for files the app uploads, a year for files uploaded before 2026-12-14, and whatever the uploader chose for a file sent outside the app. Browsers that already loaded it keep their copy.
+5. Check the address: `curl -sI <project-url>/storage/v1/object/public/board-images/<name>` must not answer `200`. A cached copy can last as long as the file's cache time: one hour for files the app uploads, a year for files uploaded before this app version was deployed (or from a tab still running it), and whatever the uploader chose for a file sent outside the app. Browsers that already loaded it keep their copy. To see a file's cache time, before step 4: `select metadata->>'cacheControl' from storage.objects where name = '<name>';`
 6. The name is free again after step 4, so the same author can upload to it. If the upload was deliberate, delete the account ([account deletion](account-deletion.md)).
 
 ## Check the files
