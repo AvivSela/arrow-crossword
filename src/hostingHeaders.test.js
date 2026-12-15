@@ -1,8 +1,11 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 const escapeRe = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8')
+
+// The production project's origin; the CSP in public/_headers names this one only.
+const PRODUCTION_SUPABASE = 'https://zkaqtoaduzjbbtnasvik.supabase.co'
 
 const CSP = [
   "default-src 'none'",
@@ -48,14 +51,42 @@ describe('security headers', () => {
     expect('https://example.com/B/b1/S/abc'.match(referer)[0]).toBe('https://example.com/B/b1/S/')
   })
 
-  it('Vercel sends them for every path', () => {
-    const { headers } = JSON.parse(read('vercel.json'))
-    const all = headers.find((h) => h.source === '/(.*)').headers
-    expect(Object.fromEntries(all.map((h) => [h.key, h.value]))).toEqual({
-      ...HEADERS,
-      // The container serves plain HTTP behind a TLS proxy, which sets HSTS there (ADR 0038).
-      'Strict-Transport-Security': 'max-age=31536000',
-    })
+  it('_headers sends them once for every path, and the asset rule replaces the cache header', () => {
+    const rules = {}
+    let path
+    for (const line of read('public/_headers').split('\n')) {
+      if (!line.trim() || line.trim().startsWith('#')) continue
+      if (!line.startsWith(' ')) rules[(path = line.trim())] = []
+      else rules[path].push(line.trim())
+    }
+    expect(Object.keys(rules)).toEqual(['/*', '/assets/*'])
+    // The production project only (ADR 0049): a Supabase origin in place of the wildcard.
+    const origin = PRODUCTION_SUPABASE
+    const pinned = CSP.replaceAll('https://*.supabase.co', origin).replaceAll(
+      'wss://*.supabase.co',
+      origin.replace('https', 'wss')
+    )
+    expect(rules['/*']).toEqual([
+      `Content-Security-Policy: ${pinned}`,
+      ...Object.entries(HEADERS)
+        .slice(1)
+        .map(([name, value]) => `${name}: ${value}`),
+      'Strict-Transport-Security: max-age=31536000',
+    ])
+    expect(rules['/assets/*']).toEqual(['! Cache-Control', 'Cache-Control: public, max-age=86400'])
+    expect(pinned).not.toMatch(/\*/)
+  })
+
+  it('Workers serves the app for unknown paths without a redirect or 404 file', () => {
+    const config = JSON.parse(
+      read('wrangler.jsonc')
+        .replace(/^\s*\/\/.*$/gm, '')
+        .replace(/,(\s*[}\]])/g, '$1')
+    )
+    expect(config.assets.not_found_handling).toBe('single-page-application')
+    expect(config.preview_urls).toBe(false)
+    expect(existsSync(new URL('../public/_redirects', import.meta.url))).toBe(false)
+    expect(existsSync(new URL('../public/404.html', import.meta.url))).toBe(false)
   })
 
   it('the CSP lets no script or style element run inline, and the page has none', () => {

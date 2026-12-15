@@ -1,0 +1,14 @@
+# Cloudflare Workers static assets read this file (docs/adr/0049). Keep each header in one rule:
+# a header set by two rules is joined with a comma, so the cache rule below uses "!" to replace.
+# Assets are not immutable: a missing file under /assets/ gets the app with 200, and must not be pinned.
+# The CSP names the production Supabase project only; the same value must be VITE_SUPABASE_URL.
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: https://zkaqtoaduzjbbtnasvik.supabase.co; font-src 'self'; connect-src 'self' https://zkaqtoaduzjbbtnasvik.supabase.co wss://zkaqtoaduzjbbtnasvik.supabase.co; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Strict-Transport-Security: max-age=31536000
+
+/assets/*
+  ! Cache-Control
+  Cache-Control: public, max-age=86400

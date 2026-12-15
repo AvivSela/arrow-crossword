@@ -8,3 +8,6 @@ test-results/
 playwright-report/
 coverage/
 .claude/plans/
+
+# Wrangler local state
+.wrangler/

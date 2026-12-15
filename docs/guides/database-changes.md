@@ -28,7 +28,7 @@ A new project is different: run every migration before the first deploy ([below]
 
 ## A new project
 
-Turn off "Automatically expose new tables", run every migration in number order, then `tests/rls-check.sql`, `tests/board-structure-check.sql`, `tests/grants-check.sql` and the Security Advisor.
+Turn off "Automatically expose new tables", run every migration in number order, open one Realtime client connection (Realtime, Inspector), then `tests/rls-check.sql`, `tests/board-structure-check.sql`, `tests/grants-check.sql` and the Security Advisor. Without the Realtime connection first, `rls-check.sql` fails with "expected one state broadcast, found 0".
 
 ## Migrations
 

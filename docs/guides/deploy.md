@@ -1,22 +1,26 @@
 # Deployment readiness
 
-> **Status:** current how-to. The site is deployed to docker-host (below); the other host sections are alternatives. Pre-launch tasks are in [launch](launch.md).
+> **Status:** current how-to. Production moves to Cloudflare Workers ([ADR 0049](../adr/0049-cloudflare-workers-hosting.md), proposed); until that is live, docker-host serves the site. Pre-launch tasks are in [launch](launch.md).
 
 The app is a static Vite build (`npm run build` writes `dist/`). Two things must hold on any host:
 
 1. `robots.txt`, `sitemap.xml` and `manifest.webmanifest` are served as **real files** with HTTP 200. The build renders them from the templates in `public/` (tokens filled from `src/siteConfig.js`), so the files in `dist/` are the final ones.
 2. Every other path that is not a file (`/play`, `/b/...`, `/me/...`, `/author/...`, `/privacy`, ...) falls back to `index.html`, so the client router can handle it.
 
-Real files always win over the fallback on all three hosts below, so no per-file rule is needed.
+Real files must win over the fallback, so no per-file rule is needed.
 
 Known trade-off **[ASSUMPTION]**: unknown URLs also return `index.html` with status 200 (a "soft 404", the app shows its own not-found page). Fixing that needs prerendering or a host-side route list; not worth it at launch.
 
-## Files added
+## Cloudflare Workers
 
-| File | Host | Affects other hosts? |
-| --- | --- | --- |
-| `public/_redirects` | Netlify, Cloudflare Pages | No: copied into `dist/` and ignored by Vercel and plain static hosts |
-| `vercel.json` (repo root) | Vercel | No: only Vercel reads it, and it is not part of `dist/` |
+Workers static assets with no Worker script, in single-page-app mode. Files: `wrangler.jsonc` (assets from `dist/`, preview URLs off), `public/_headers` (security headers and the cache rule), `.github/workflows/deploy.yml`, `scripts/check-deploy.mjs`.
+
+- A push to `main` (except docs, SQL and `.md` only) runs `ci.yml` in full on that commit, then the `deploy` job. It uses the GitHub environment `production`: only `main`, the owner approves each run, and the Cloudflare token and account id are secrets there. `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are variables there; an empty one stops the deploy.
+- After `wrangler deploy`, `scripts/check-deploy.mjs <url>` checks the live site: real files are not HTML, app paths return the app, every response has the five security headers once, assets are cached for a day, `/` is revalidated, no cookie or reporting headers, `http` redirects to `https`, and the served script contains the commit. If it fails, `wrangler rollback` runs and the run still fails. The first deploy has nothing to roll back to.
+- Do not add a `404.html` or a `public/_redirects` file: Workers always follows `_redirects`, and a catch-all rule would replace real files with the app. A missing file under `/assets/` returns the app with status 200, so assets are not `immutable`.
+- The CSP in `public/_headers` names the production Supabase origin only. With a custom Supabase domain, edit it together with `VITE_SUPABASE_URL`.
+- `npx wrangler deploy --dry-run` needs no token. `npx wrangler dev` serves `dist/` locally with the same headers (`npm run build` first).
+- Add the site's origin with `/**` to the allowed redirect URLs in Supabase (Authentication, URL Configuration) for Google sign-in.
 
 ## docker-host (in use)
 
@@ -40,25 +44,6 @@ The server pulls: a systemd timer on docker-host checks `main` every 5 minutes a
 
 `.github/workflows/supabase-keepalive.yml` queries the database every Monday and Thursday, because free-tier projects pause after about a week of inactivity. A failed run emails the repo owner.
 
-## Netlify
-
-- Build command `npm run build`, publish directory `dist`.
-- Uses `public/_redirects` (`/*  /index.html  200`). Without the `!` force flag, existing files such as `robots.txt` are served first.
-- Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in the site's environment variables.
-
-## Vercel
-
-- Framework preset Vite, output directory `dist`.
-- Uses `vercel.json` (one rewrite to `/index.html`). Vercel checks the filesystem before applying rewrites, so real files are served as they are.
-- Set the same two `VITE_` environment variables in the project settings.
-
-## Cloudflare Pages
-
-- Build command `npm run build`, output directory `dist`.
-- Needs no config for the fallback: with no top-level `404.html`, Pages serves `index.html` for unknown paths (single-page-app mode). `public/_redirects` is also read by Pages and says the same thing; keep one of them, not conflicting rules.
-- Do not add a `404.html`; it would switch the fallback off.
-- Set the two `VITE_` variables under Settings, Environment variables.
-
 ## Docker
 
 - `docker compose up --build` serves the app on `http://localhost:8080` (set `WEB_PORT` to change the host port; the container listens on 8080). Files: `Dockerfile`, `compose.yaml`, `nginx.conf`, `.dockerignore`.
@@ -67,7 +52,7 @@ The server pulls: a systemd timer on docker-host checks `main` every 5 minutes a
 - The two `VITE_` variables are read from the shell or `.env` and compiled in at build time, so changing them needs a rebuild, and each environment needs its own image.
 - Every page shows the first 8 characters of `VITE_COMMIT_SHA` in the bottom-left corner (full value on hover), or `dev` when it is unset. The docker-host workflow passes it and also stores it in the image label `org.opencontainers.image.revision`. With Compose, run `VITE_COMMIT_SHA=$(git rev-parse HEAD) docker compose up --build`; don't save it in `.env`, where it would go stale. Other hosts show `dev` unless you set it.
 - Without Compose: `docker build --build-arg VITE_SUPABASE_URL=... --build-arg VITE_SUPABASE_ANON_KEY=... -t crosswords .`
-- `nginx.conf` sets the SPA fallback, cache headers and security headers (a strict CSP, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, [ADR 0038](../adr/0038-content-security-policy.md); `vercel.json` sets the same plus HSTS, Netlify and Cloudflare Pages have no config for them). Its access log writes a session id as `-`, in the path and the Referer (the error log still quotes the request that failed); a proxy in front of the container, and Vercel, keep their own logs with the full path. It listens on plain HTTP, so put TLS in front of it for a public deployment, and have that proxy redirect HTTP to HTTPS and send `Strict-Transport-Security: max-age=31536000` (nginx does not). The CSP allows `*.supabase.co`; with a custom Supabase domain, edit `connect-src` and `img-src` in `nginx.conf` and `vercel.json`.
+- `nginx.conf` sets the SPA fallback, cache headers and security headers (a strict CSP, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, [ADR 0038](../adr/0038-content-security-policy.md)). Its access log writes a session id as `-`, in the path and the Referer (the error log still quotes the request that failed); a proxy in front of the container keeps its own logs with the full path. It listens on plain HTTP, so put TLS in front of it for a public deployment, and have that proxy redirect HTTP to HTTPS and send `Strict-Transport-Security: max-age=31536000` (nginx does not). The CSP allows `*.supabase.co`; with a custom Supabase domain, edit `connect-src` and `img-src` in `nginx.conf`.
 - Google sign-in returns to the page it started from (`/play`, `/me/boards`, an editor address and so on), so add the origin with `/**` (for example `https://example.com/**`) to the allowed redirect URLs in Supabase (Authentication, URL Configuration).
 
 ## Any other static host
