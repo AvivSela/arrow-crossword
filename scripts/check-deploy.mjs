@@ -24,13 +24,17 @@ const FILES = {
   '/favicon.ico': /^image\/(x-icon|vnd\.microsoft\.icon)/,
 }
 const APP_PATHS = ['/play', '/privacy', '/b/x', '/b/x/s']
-const NEVER = ['set-cookie', 'report-to', 'nel']
+const NEVER = ['set-cookie']
+// Cloudflare adds these on workers.dev and does not redirect http there: a warning, not a failure.
+// A custom domain with its own settings is the fix (docs/adr/0049).
+const WARN = ['report-to', 'nel']
 
 const get = (path, init) => fetch(new URL(path, base), { redirect: 'manual', ...init })
 
 async function check() {
   const errors = []
   const fail = (message) => errors.push(message)
+  const warnings = new Set()
 
   const home = await get('/')
   const html = await home.text()
@@ -59,6 +63,7 @@ async function check() {
     for (const [name, expected] of Object.entries(HEADERS))
       if (res.headers.get(name) !== expected) fail(`${path}: ${name} is ${res.headers.get(name)}`)
     for (const name of NEVER) if (res.headers.has(name)) fail(`${path}: has ${name}`)
+    for (const name of WARN) if (res.headers.has(name)) warnings.add(`${name} header is present`)
     // The CSP has no comma of its own, so one means two rules set it.
     const csp = res.headers.get('content-security-policy') ?? ''
     if (!csp || csp.includes(',')) fail(`${path}: the CSP is missing or set twice`)
@@ -86,15 +91,16 @@ async function check() {
   const plain = await fetch(`http://${base.host}/`, { redirect: 'manual' })
   const where = plain.headers.get('location') ?? ''
   if (![301, 302, 307, 308].includes(plain.status) || !where.startsWith('https://'))
-    fail(`http:// answers ${plain.status} ${where}`)
+    warnings.add(`http:// answers ${plain.status} and does not redirect to https`)
 
-  return errors
+  return { errors, warnings }
 }
 
 let errors = []
+let warnings = new Set()
 for (let attempt = 1; attempt <= 6; attempt++) {
   try {
-    errors = await check()
+    ;({ errors, warnings } = await check())
   } catch (error) {
     errors = [String(error)]
   }
@@ -106,4 +112,5 @@ if (errors.length > 0) {
   console.error('The deploy check failed.')
   process.exit(1)
 }
+for (const warning of warnings) console.log(`::warning::${warning}`)
 console.log(`The deploy check passed for ${base.origin}.`)
