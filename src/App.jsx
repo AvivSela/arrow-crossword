@@ -41,8 +41,10 @@ function useScrollToTopOnNavigation() {
   const { pathname, hash } = useLocation()
   const type = useNavigationType()
   useLayoutEffect(() => {
+    // A fragment names a place on the page, except on a game's address, where it is the session id.
+    const anchored = hash && !/^\/b\/[^/]+\/s\/?$/.test(pathname)
     // Instant: the stylesheet's smooth scrolling is for jumps within a page.
-    if (type !== 'POP' && !hash) window.scrollTo({ top: 0, behavior: 'instant' })
+    if (type !== 'POP' && !anchored) window.scrollTo({ top: 0, behavior: 'instant' })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only a change of page scrolls
   }, [pathname])
 }
@@ -75,7 +77,7 @@ export default function App() {
           <Route path="/author/clues" element={<Moved to="/me/clues" />} />
           <Route path="/author/*" element={lazyPage('author', <AuthorRoutes />)} />
         </Route>
-        <Route path="/b/:boardId/s/:sessionId" element={lazyPage('session', <SessionPage />)} />
+        <Route path="/b/:boardId/s" element={lazyPage('session', <SessionPage />)} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </>

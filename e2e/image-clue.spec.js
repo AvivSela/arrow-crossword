@@ -41,7 +41,7 @@ test.describe('solving', () => {
     await page.route('**/storage/v1/object/public/board-images/**', (route) =>
       route.fulfill({ contentType: 'image/png', body: PIXEL })
     )
-    await page.goto(`/b/b1/s/${SID}`)
+    await page.goto(`/b/b1/s#${SID}`)
   })
 
   test('a picture covers four cells and all of it selects its answer', async ({ page }) => {

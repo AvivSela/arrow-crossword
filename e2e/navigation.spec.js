@@ -26,7 +26,7 @@ test('a page whose code cannot be loaded says so, and the other pages still work
 })
 
 for (const [path, code] of [
-  ['/b/b1/s/11111111-1111-4111-8111-111111111111', '**/src/SessionPage.jsx*'],
+  ['/b/b1/s#11111111-1111-4111-8111-111111111111', '**/src/SessionPage.jsx*'],
   ['/admin', '**/pages/admin/AdminPage.jsx*'],
   ['/author/x', '**/pages/author/AuthorRoutes.jsx*'],
 ]) {

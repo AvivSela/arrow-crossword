@@ -20,7 +20,7 @@ Format: Status, Context, Decision, Consequences. Keep each under a page. File na
 | [0012](0012-published-board-text-editable.md) | A published board's title and description stay editable; a change is reviewed again | accepted; `listed` rule superseded by 0037 |
 | [0013](0013-fonts-woff2-hebrew-latin.md) | Self-hosted fonts ship as `woff2`, Hebrew and Latin only | accepted |
 | [0014](0014-sessions-read-by-id.md) | A session is read by its id; sync is broadcast by the database | accepted; use of the sent state superseded by 0040 |
-| [0015](0015-shared-sessions-link-is-the-secret.md) | Shared sessions: the link is the secret; no accounts, no reset | accepted; no expiry superseded by 0041 |
+| [0015](0015-shared-sessions-link-is-the-secret.md) | Shared sessions: the link is the secret; no accounts, no reset | accepted; no expiry superseded by 0041, id moved to the URL fragment by 0048 |
 | [0016](0016-thin-server-authoring.md) | Open authoring on a thin server: unlisted by default, publish locks, change by copy | accepted; editor-only puzzle checks superseded by 0037 |
 | [0017](0017-solver-zoom-levels.md) | Solver zoom is three discrete levels, laid out by CSS | accepted |
 | [0018](0018-optional-accounts-private-likes.md) | Accounts only add memory; likes are private; sessions carry no user | accepted |
@@ -53,3 +53,4 @@ Format: Status, Context, Decision, Consequences. Keep each under a page. File na
 | [0045](0045-picture-limit-on-insert.md) | The picture limit is held by a trigger | accepted |
 | [0046](0046-pictures-are-checked-at-review.md) | Pictures are checked at review, not at upload | accepted |
 | [0047](0047-player-names-expire-in-the-browser.md) | Player names expire in the browser | accepted |
+| [0048](0048-session-id-in-url-fragment.md) | The session id is in the URL fragment, so the host never receives it | accepted |

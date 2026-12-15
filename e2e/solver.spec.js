@@ -1,8 +1,9 @@
 import { test, expect } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { SID, session, stubRealtime, stubSessionServer, stubSolver } from './helpers/solver.js'
+import { CORS } from './helpers/auth.js'
 
-const URL = `/b/b1/s/${SID}`
+const URL = `/b/b1/s#${SID}`
 
 test.beforeEach(async ({ page }) => {
   await stubSolver(page)
@@ -770,4 +771,47 @@ test('a solved game and an expired entry leave no player name in storage', async
   await expect(page.locator('dialog')).toBeVisible()
   const players = () => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('player:')))
   await expect.poll(players).toEqual([])
+})
+
+test.describe('the session id is the fragment of the address', () => {
+  const OTHER = '22222222-2222-4222-8222-222222222222'
+
+  test('an empty, malformed or old-form address shows the not-found page', async ({ page }) => {
+    for (const path of ['/b/b1/s', '/b/b1/s#', '/b/b1/s#abc', `/b/b1/s/${SID}`]) {
+      await page.goto(path)
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('הדף לא נמצא.')
+    }
+  })
+
+  test('an unknown id says the game was not found', async ({ page }) => {
+    await stubSolver(page, { readSession: () => [] })
+    await page.goto(`/b/b1/s#${OTHER}`)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('המשחק לא נמצא.')
+  })
+
+  test('the skip link moves focus and keeps the id in the address', async ({ page }) => {
+    await page.goto(URL)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('לוח')
+    await page.keyboard.press('Tab')
+    await expect(page.getByRole('link', { name: 'דלגו לתוכן' })).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(page.locator('main')).toBeFocused()
+    await expect(page).toHaveURL(new RegExp(`/b/b1/s#${SID}$`))
+  })
+
+  test('changing the fragment on the open page loads that session', async ({ page }) => {
+    await page.goto(URL)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('לוח')
+    // From now on the server knows no other session.
+    await page.route('**/rest/v1/rpc/get_session', (route) =>
+      route.request().method() === 'OPTIONS'
+        ? route.fulfill({ status: 204, headers: CORS })
+        : route.fulfill({ headers: { ...CORS, 'content-type': 'application/json' }, body: '[]' })
+    )
+    await page.evaluate((id) => {
+      // eslint-disable-next-line no-undef -- the callback runs in the browser
+      window.location.hash = id
+    }, OTHER)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('המשחק לא נמצא.')
+  })
 })

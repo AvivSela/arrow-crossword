@@ -1,6 +1,6 @@
 # 0015: Shared sessions: the link is the secret, and nobody signs up to play
 
-> **Status:** accepted (implemented); "sessions do not expire" superseded by [0041](0041-rate-limits-and-session-expiry.md). Written 2026-12-05 from the shared-session design of 2026-10-07. Access to session rows is [0014](0014-sessions-read-by-id.md).
+> **Status:** accepted (implemented); "sessions do not expire" superseded by [0041](0041-rate-limits-and-session-expiry.md); the id's place in the URL changed by [0048](0048-session-id-in-url-fragment.md). Written 2026-12-05 from the shared-session design of 2026-10-07. Access to session rows is [0014](0014-sessions-read-by-id.md).
 
 ## Context
 
@@ -8,7 +8,7 @@ The main use is two or three friends solving one board together, mostly on phone
 
 ## Decision
 
-- A session is one row with its own URL (`/b/:boardId/s/:sessionId`). Anyone with the link can read and write it.
+- A session is one row with its own URL (`/b/:boardId/s/:sessionId`, since 0048 `/b/:boardId/s#:sessionId`). Anyone with the link can read and write it.
 - No account and no nickname prompt. Each browser gets a random 1-99 name per session, which the player can rename. Names are unique only among people online, best-effort, with no server arbiter.
 - Only an explicit "start" creates a session. Opening a URL never does.
 - Letters are written per cell by atomic merge. In the same cell the last write wins: no locks, no conflict dialog.

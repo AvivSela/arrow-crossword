@@ -4,7 +4,7 @@ import { SUPABASE_URL } from './env.js'
 import { CORS, stubSupabase } from './helpers/auth.js'
 import { SID, session, stubSessionServer, stubSolver } from './helpers/solver.js'
 
-const URL = `/b/b1/s/${SID}`
+const URL = `/b/b1/s#${SID}`
 
 // One solver RPC sent from the page, as the app's origin would; status 0 is a network failure or an abort.
 const rpc = (page, name, args = {}, { timeout = 5000, id = SID } = {}) =>

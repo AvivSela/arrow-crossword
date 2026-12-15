@@ -4,6 +4,12 @@ import { useLang } from './useLang'
 import { cx } from '../cx'
 import '../styles/landing.css'
 
+// On a game's address the fragment is the session id, so the skip link moves focus and leaves the address alone.
+function focusMain(event) {
+  event.preventDefault()
+  document.getElementById('main')?.focus()
+}
+
 // Page frame shared by every page (landing, board list, board, game, legal, author): skip link, header with the language toggle,
 // <main>, footer. The wrapper carries lang/dir so <html lang="he"> stays right for the rest of the app.
 // children is a render function receiving { lang, t } so pages can pick their copy.
@@ -17,11 +23,13 @@ export default function SiteShell({ home = false, game = false, cta = !game, acc
       lang={lang}
       dir={t.dir}
     >
-      <a className="lp-skip" href="#main">
+      <a className="lp-skip" href="#main" onClick={game ? focusMain : undefined}>
         {t.skip}
       </a>
       <Header t={t} home={home} cta={cta} account={account} onToggleLang={toggle} />
-      <main id="main">{children({ lang, t })}</main>
+      <main id="main" tabIndex={game ? -1 : undefined}>
+        {children({ lang, t })}
+      </main>
       <SiteFooter t={t} />
     </div>
   )
