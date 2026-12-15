@@ -16,7 +16,7 @@ import { SID, stubSolver } from './helpers/solver.js'
 import { ORIGIN } from './env.js'
 
 const PAGES = ['/', '/play', '/b/b1']
-const GAME = `/b/b1/s/${SID}`
+const GAME = `/b/b1/s#${SID}`
 const TEXT = {
   he: { signIn: 'התחברות עם Google', mine: 'האזור שלי', signOut: 'התנתקות', switchTo: 'English' },
   en: { signIn: 'Sign in with Google', mine: 'My page', signOut: 'Sign out', switchTo: 'עברית' },

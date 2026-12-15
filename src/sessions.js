@@ -39,7 +39,7 @@ export function useStartSession(boardId) {
       setFailed(failure)
       return
     }
-    navigate(`/b/${boardId}/s/${id}`)
+    navigate(`/b/${boardId}/s#${id}`)
   }, [boardId, navigate])
 
   return { start, starting, failed }

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import SiteShell from './landing/SiteShell'
 import PageMessage from './landing/PageMessage'
+import NotFoundPage from './pages/NotFoundPage'
 import InviteButton from './InviteButton'
 import PlayerBadge, { PlayerChips } from './PlayerBadge'
 import { usePlayers } from './usePlayers'
@@ -33,9 +34,14 @@ function CluebarDefinition({ snapshot, fallback }) {
   )
 }
 
-// Keyed on the URL ids so navigating to another session remounts with fresh state.
+const SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+// The session id is the fragment of the address (/b/:boardId/s#id), so the host never receives it (ADR 0048).
+// Keyed on the ids so navigating to another session remounts with fresh state.
 export default function SessionPage() {
-  const { boardId, sessionId } = useParams()
+  const { boardId } = useParams()
+  const sessionId = useLocation().hash.slice(1)
+  if (!SESSION_ID.test(sessionId)) return <NotFoundPage />
   return <Solver key={`${boardId}:${sessionId}`} boardId={boardId} sessionId={sessionId} />
 }
 

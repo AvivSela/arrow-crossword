@@ -79,6 +79,10 @@
 .lp-page main {
   flex: 1 0 auto;
 }
+/* focused by the skip link on the game page */
+.lp-page--game main:focus {
+  outline: none;
+}
 
 /* ---------- placeholders ---------- */
 .lp-ph {

@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test'
 import { CORS } from './helpers/auth.js'
 import { SID, session, stubSolver } from './helpers/solver.js'
 
-const URL = `/b/b1/s/${SID}`
+const URL = `/b/b1/s#${SID}`
 const open = { role: 'open' }
 // The path starts two squares from its clue.
 const brokenBoard = {

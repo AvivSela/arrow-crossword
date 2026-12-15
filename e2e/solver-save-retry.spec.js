@@ -17,7 +17,7 @@ const SOLVED = { '0,1': 'ש', '0,2': 'מ', '0,3': 'ש' }
 // Opens the session with the first join's read already over, so no later retry can be its doing.
 async function open(page, options) {
   const server = await stubSessionServer(page, { ...options, holdJoin: true })
-  await page.goto(`/b/b1/s/${SID}`)
+  await page.goto(`/b/b1/s#${SID}`)
   await expect(page.locator('.sv-grid')).toBeVisible()
   await expect.poll(() => !!server.realtime.join).toBe(true)
   const read = page.waitForRequest((r) => r.url().endsWith('/rpc/get_session') && r.method() === 'POST')

@@ -88,7 +88,7 @@ test('<html> follows the language through to the game and the author area', asyn
   await expect(html(page)).toHaveAttribute('dir', 'ltr')
   await stubSessions(page, 201)
   await page.getByRole('button', { name: 'Start a new game' }).click()
-  await expect(page).toHaveURL(/\/b\/b1\/s\//)
+  await expect(page).toHaveURL(/\/b\/b1\/s#[0-9a-f-]{36}$/)
   await expect(html(page)).toHaveAttribute('dir', 'ltr')
   // Navigate without a reload, so the old frame's cleanup and the next frame's effect both run.
   await page.evaluate(() => {
@@ -274,6 +274,7 @@ test('static meta: real title, description and Open Graph tags are in index.html
   const robots = await (await request.get('/robots.txt')).text()
   expect(robots).toContain('Disallow: /author')
   expect(robots).toContain('Disallow: /me\n')
+  expect(robots).toContain('Disallow: /b/*/s\n')
   const sitemap = await (await request.get('/sitemap.xml')).text()
   for (const path of ['/play', '/privacy', '/accessibility', '/contact']) expect(sitemap).toContain(path)
 })
