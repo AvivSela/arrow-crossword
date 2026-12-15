@@ -36,9 +36,9 @@ Format: Status, Context, Decision, Consequences. Keep each under a page. File na
 | [0028](0028-picture-definitions.md) | A clue's definition is text or a picture | accepted |
 | [0029](0029-secret-scan-in-ci.md) | Secrets are scanned in CI, not on commit | accepted; no longer on pushes to `main`, see 0030 |
 | [0030](0030-ci-on-pull-requests-only.md) | CI runs on pull requests only, and docs-only changes skip E2E | accepted |
-| [0031](0031-server-pulls-deploys.md) | The server pulls deploys; no self-hosted runner | accepted |
+| [0031](0031-server-pulls-deploys.md) | The server pulls deploys; no self-hosted runner | accepted; superseded by 0049 (proposed) |
 | [0032](0032-main-takes-only-checked-pull-requests.md) | `main` takes only pull requests with passing checks | accepted |
-| [0033](0033-pinned-unprivileged-image.md) | The web image is pinned, unprivileged and scanned | accepted |
+| [0033](0033-pinned-unprivileged-image.md) | The web image is pinned, unprivileged and scanned | accepted; superseded by 0049 (proposed) |
 | [0034](0034-clear-drafts-on-sign-out.md) | Clear local draft copies on sign-out | accepted |
 | [0035](0035-picture-source-not-owner-bound.md) | A picture's file is not bound to its owner's folder | accepted |
 | [0036](0036-sign-up-closed.md) | Sign-up is closed; accounts are opened by hand | accepted |
@@ -54,3 +54,4 @@ Format: Status, Context, Decision, Consequences. Keep each under a page. File na
 | [0046](0046-pictures-are-checked-at-review.md) | Pictures are checked at review, not at upload | accepted |
 | [0047](0047-player-names-expire-in-the-browser.md) | Player names expire in the browser | accepted |
 | [0048](0048-session-id-in-url-fragment.md) | The session id is in the URL fragment, so the host never receives it | accepted |
+| [0049](0049-cloudflare-workers-hosting.md) | Production is Cloudflare Workers, deployed after CI and approval | proposed |

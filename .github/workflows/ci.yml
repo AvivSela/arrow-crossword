@@ -1,13 +1,16 @@
 name: CI
 
 # No secrets: the e2e suite stubs Supabase and the dummy env lives in
-# playwright.config.js / e2e/env.js.
+# playwright.config.js / e2e/env.js. deploy.yml calls this workflow on every push to
+# main (docs/adr/0049); a called workflow sees the caller's event, so the docs-only
+# skip below never applies there and every job runs.
 
 # Runs on pull requests only, to save the private repo's Actions minutes
 # (docs/adr/0030). Start it by hand from the Actions tab to check main.
 on:
   pull_request:
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read

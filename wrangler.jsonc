@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "crosswords",
+  "compatibility_date": "2026-12-14",
+  // Assets only, no Worker script. A request that matches no file gets /index.html with 200;
+  // real files win. Do not add a 404.html or a _redirects file (docs/adr/0049).
+  "assets": { "directory": "./dist", "not_found_handling": "single-page-application" },
+  "workers_dev": true,
+  // Preview URLs are public and would talk to production data.
+  "preview_urls": false,
+  "observability": { "enabled": false },
+}
