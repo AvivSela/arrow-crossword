@@ -10,7 +10,7 @@ A home server built and served whatever reached `main`, without waiting for CI, 
 
 - Production is Cloudflare Workers static assets, with no Worker script, in single-page-app mode (`wrangler.jsonc`). Headers are in `public/_headers`. There is no `404.html` and no `_redirects`: Workers always follows `_redirects`, so a catch-all rule would replace real files with the app.
 - GitHub Actions runs the full checks on the commit on `main` (`deploy.yml` calls `ci.yml`), then deploys with `wrangler`. Workers Builds is not used.
-- Preview URLs, Workers Logs, Web Analytics and Network Error Logging are off.
+- Preview URLs, Workers Logs, Web Analytics and Network Error Logging are off. On `workers.dev` Cloudflare still adds `report-to` and `nel` headers and does not redirect `http` to `https` (seen at the first deploy); the deploy check warns instead of failing. A custom domain, where these are settings, is the fix.
 - The session id is in the URL fragment ([0048](0048-session-id-in-url-fragment.md)), so the host does not receive it.
 - Each deploy needs the owner's approval (the `production` environment, only `main`), is checked afterwards (`scripts/check-deploy.mjs`) and is rolled back if the check fails.
 - The CSP in `public/_headers` names the production Supabase project only, over https and wss, not `*.supabase.co`. The check fails if it differs from `VITE_SUPABASE_URL`.
