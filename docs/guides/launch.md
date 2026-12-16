@@ -55,7 +55,7 @@ Check that the texts match what the site stores:
 | Authors' boards and clue bank | `boards`, `clue_bank`; published rows expose an opaque `owner_id` |
 | Moderation | `moderation_log` keeps board titles and the moderator's id |
 | Other `localStorage` | Language, zoom level, draft copies |
-| Host and database logs | IP addresses and request logs at Supabase and the host |
+| Host and database logs | IP addresses and request logs at Supabase (`eu-central-1`, Frankfurt) and Cloudflare (web host; global network). Workers Logs is off; the providers' internal logs are outside our control |
 
 No cookies, analytics or ads are in the code, and fonts are self-hosted, so no consent banner is planned. Adding any non-essential third-party script changes that.
 
