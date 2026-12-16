@@ -35,7 +35,7 @@ const legalEn = {
         h: 'What we do not collect',
         ul: [
           'You need no account to solve, share or join a puzzle, and solving asks for no name or email. Signing in with Google is optional. Your account is not recorded in a session, and other players do not see its details. [REVIEW]',
-          'We found no ads, analytics or cross-site tracking in the site code, and the site sets no cookies. [ASSUMPTION: true at launch; the hosting provider may behave differently] [REVIEW]',
+          'We found no ads, analytics or cross-site tracking in the site code. The site sets no cookies of its own. Our database provider (Supabase) may set a security cookie named `__cf_bm` on its own domain, used to tell people from automated traffic. [REVIEW]',
           'Fonts are hosted by us and not loaded from Google, so visiting a page sends nothing to Google because of fonts.',
         ],
       },
@@ -68,7 +68,7 @@ const legalEn = {
         id: 'storage',
         h: 'Browser storage',
         p: [
-          'The site uses no cookies. The keys kept in your browser are listed on the Browser storage page (/storage).',
+          'The site sets no cookies of its own. Our database provider (Supabase) may set a security cookie named `__cf_bm` on its own domain, used to tell people from automated traffic. The keys kept in your browser are listed on the Browser storage page (/storage).',
         ],
       },
       {
@@ -173,7 +173,7 @@ const legalEn = {
   storage: {
     title: 'Browser storage',
     intro:
-      'The site uses no cookies. It keeps in your browser only what it needs to work, and you can clear all of it in your browser settings.',
+      'The site sets no cookies of its own. Our database provider (Supabase) may set a security cookie named `__cf_bm` on its own domain, used to tell people from automated traffic. The site keeps in your browser only what it needs to work, and you can clear all of it in your browser settings.',
     sections: [
       {
         id: 'keys',
