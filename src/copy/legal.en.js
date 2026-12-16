@@ -4,7 +4,7 @@ import { CONTACT_EMAIL, GAME_NAME_EN, OPERATOR_ADDRESS, OPERATOR_NAME } from '..
 // [REVIEW] = needs a lawyer; [ASSUMPTION] = not verified in the code.
 const legalEn = {
   updatedLabel: 'Last updated',
-  updated: '2026-12-14 [REVIEW: real effective date]',
+  updated: '2026-12-17 [REVIEW: real effective date]',
   draftNote:
     'Draft: this text has not been reviewed by a professional. Clauses marked [REVIEW] need legal review before launch.',
   privacy: {
@@ -23,7 +23,7 @@ const legalEn = {
           'Random session name: a number picked automatically for each participant. It is stored in your browser (`localStorage`, key `player:<session id>`) together with a random browser id, and shared with the other participants of the session while you are connected (Supabase Realtime Presence). It is not stored in a server table.',
           'Session progress: ink and pencil letters, check marks, completion time, and creation and last-activity timestamps. Stored in the database (Supabase) against the session id and the board, not against an account or a person.',
           'Language choice: key `landing:lang` in your browser `localStorage` only.',
-          'Request logs: when your browser loads the site, the board list or a session, it contacts our web host and database provider, who may log your IP address, browser type and request time. [ASSUMPTION: we keep no logs of our own beyond what providers record] [REVIEW]',
+          'Request logs: when your browser loads the site, the board list or a session, it contacts our web host (Cloudflare) and database provider (Supabase), who may log your IP address, browser type and request time. We have not turned on request logging of our own at our web host. The providers keep internal logs that we do not control. [REVIEW]',
           'If you choose to sign in with Google (optional): Supabase stores your email address and basic Google profile details (which may include your name and a picture address), a sign-in token is kept in your browser, and we store which boards you liked and when. [REVIEW]',
           'Puzzle authors (the board list at `/me/boards`, the clue bank at `/me/clues` and the board editor under `/author`), in addition: your board drafts, published boards and clue bank are saved on the server, and a local copy of drafts is kept in the browser. A published board carries an opaque account id that anyone can read: it holds no name or email, but it links boards by the same author. [REVIEW]',
           'Pictures that authors upload for clues are kept in public storage: anyone who has a file’s address can view it, even before the board is published. The site stores a cropped, resized copy without the photo’s metadata (such as location). [REVIEW]',
@@ -50,8 +50,8 @@ const legalEn = {
         id: 'recipients',
         h: 'Who receives data',
         ul: [
-          'Supabase: the database, realtime and sign-in service. Server region: [ASSUMPTION: unknown, to be filled in] [REVIEW: international transfer and contractual clauses]',
-          'Web hosting provider: [ASSUMPTION: not chosen yet, fill in name and region] [REVIEW]',
+          'Supabase: the database, realtime and sign-in service. Server region: Frankfurt, Germany (eu-central-1). [REVIEW: international transfer and contractual clauses]',
+          'Cloudflare: web hosting. The site is served from Cloudflare’s global network, so a request is usually handled by a location near you. [REVIEW: international transfer and contractual clauses]',
           'Google: only if you choose to sign in with Google. [REVIEW]',
         ],
       },
@@ -83,7 +83,7 @@ const legalEn = {
         id: 'security',
         h: 'Security',
         p: [
-          'Data is stored in a database with row-level security, and connections to the services are encrypted [ASSUMPTION: HTTPS at the hosting provider]. No system is 100% secure. Likes are private to your account: other users cannot see them, and there is no public count. [REVIEW] Anyone who holds a session link can view and edit that session.',
+          'Data is stored in a database with row-level security, and the site and the services it connects to are reached over encrypted connections (HTTPS). No system is 100% secure. Likes are private to your account: other users cannot see them, and there is no public count. [REVIEW] Anyone who holds a session link can view and edit that session.',
         ],
       },
       {
