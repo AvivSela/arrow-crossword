@@ -57,7 +57,7 @@ Check that the texts match what the site stores:
 | Other `localStorage` | Language, zoom level, draft copies |
 | Host and database logs | IP addresses and request logs at Supabase (`eu-central-1`, Frankfurt) and Cloudflare (web host; global network). Workers Logs is off; the providers' internal logs are outside our control |
 
-No cookies, analytics or ads are in the code, and fonts are self-hosted, so no consent banner is planned. Adding any non-essential third-party script changes that.
+The code sets no cookies and has no analytics or ads, and fonts are self-hosted, so no consent banner is planned. Supabase’s responses set a `__cf_bm` security cookie on the Supabase domain; the reviewer should confirm it needs no consent. Adding any non-essential third-party script changes that.
 
 Questions for the reviewer:
 
