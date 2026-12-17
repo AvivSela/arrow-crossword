@@ -1,6 +1,6 @@
 # 0049: Production is Cloudflare Workers, deployed after CI
 
-> **Status:** proposed. Written 2026-12-16. Supersedes [0031](0031-server-pulls-deploys.md) and [0033](0033-pinned-unprivileged-image.md). Changes [0030](0030-ci-on-pull-requests-only.md) (CI also runs on `main`) and [0038](0038-content-security-policy.md) (where the headers live, and the Supabase origin).
+> **Status:** accepted. Written 2026-12-16. Supersedes [0031](0031-server-pulls-deploys.md) and [0033](0033-pinned-unprivileged-image.md). Changes [0030](0030-ci-on-pull-requests-only.md) (CI also runs on `main`) and [0038](0038-content-security-policy.md) (where the headers live, and the Supabase origin).
 
 ## Context
 

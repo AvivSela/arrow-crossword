@@ -1,6 +1,6 @@
 # 0038: A strict Content-Security-Policy, HSTS at the proxy
 
-> **Status:** accepted. Written 2026-12-12 for security checklist item F8.
+> **Status:** accepted. Written 2026-12-12 for security checklist item F8. Changed by [0049](0049-cloudflare-workers-hosting.md): where the headers live, and the Supabase origin.
 
 ## Context
 

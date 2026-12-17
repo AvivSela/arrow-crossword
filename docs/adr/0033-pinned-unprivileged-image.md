@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted.
+Superseded by [0049](0049-cloudflare-workers-hosting.md).
 
 ## Context
 
