@@ -21,7 +21,7 @@ Only CI runs the full E2E suite: never run it locally, not even before a PR. `pl
 - Locally, run only the specs for what you changed (`npx playwright test e2e/<file>.spec.js`); after a failure, `--last-failed`.
 - After opening the PR, read the full result from CI (`gh pr checks`).
 
-More in `docs/guides/testing.md`; Docker and deploy in `docs/guides/deploy.md`. docker-host pulls and deploys `main`.
+More in `docs/guides/testing.md`; Deploy in `docs/guides/deploy.md`: a push to `main` deploys to Cloudflare Workers after CI and the owner's approval.
 
 ## Working style
 

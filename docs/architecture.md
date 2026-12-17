@@ -106,6 +106,10 @@ These are not in the repo. Google sign-in on, Email off, anonymous sign-ins off.
 
 Nothing is enforced on write: the database accepts any `placements` JSON, and rendering crashes on a malformed `clueCellPos` or `path`. The rules live in `src/validateBoard.js` (pure; used by the editor and by `scripts/validate-board.mjs`) and are listed in [data-model](data-model.md#validation-rules).
 
+## Hosting
+
+Production is Cloudflare Workers static assets: no server code of its own, with Supabase as the backend. A push to `main` is checked by CI and deployed after the owner approves ([ADR 0049](adr/0049-cloudflare-workers-hosting.md), [deploy](guides/deploy.md)).
+
 ## Public pages and crawlers
 
-Crawlers and link previews read only the static `index.html`, so meta tags, Open Graph and JSON-LD live there. `scripts/siteMetaPlugin.js` fills `{{TOKENS}}` from `src/siteConfig.js` in `index.html`, `robots.txt`, `sitemap.xml` and `manifest.webmanifest`. Session URLs, `/me` and `/author` are disallowed in `robots.txt`, which is not access control. Fonts are self-hosted (`src/styles/fonts.css`); there are no cookies, analytics or third-party scripts.
+Crawlers and link previews read only the static `index.html`, so meta tags, Open Graph and JSON-LD live there. `scripts/siteMetaPlugin.js` fills `{{TOKENS}}` from `src/siteConfig.js` in `index.html`, `robots.txt`, `sitemap.xml` and `manifest.webmanifest`. Session URLs, `/me` and `/author` are disallowed in `robots.txt`, which is not access control. Fonts are self-hosted (`src/styles/fonts.css`); the site sets no cookies of its own and has no analytics or third-party scripts.

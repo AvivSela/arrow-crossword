@@ -111,6 +111,11 @@ Code for these is merged; the checks were not recorded as done when this list wa
 - Prerendering, if more pages need search or previews
 - Hero video, press kit, real testimonials once there are any
 
+## Hosting
+
+- A custom domain: redirects `http` to `https`, and allows turning Network Error Logging off.
+- Preview deploys: a staging Worker on the development Supabase project.
+
 ## Tests
 
 - `e2e/navigation.spec.js`, the late "Start" test: it ends with a fixed 200 ms wait and failed twice in CI on a stale base. If it fails again, replace the wait with a real signal.
