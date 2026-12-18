@@ -21,6 +21,15 @@ One page for the owner. Do the first step that fits, then write down what happen
 
 SQL is never rolled back with a deploy. A rolled-back version holds the keys it was built with, so rotate first and redeploy after.
 
+## Weekly check
+
+Once a week, five minutes:
+
+- Better Stack: both monitors (the site page and the Supabase data read) show Up. Alerts go to the owner's email.
+- Supabase, Usage: database size (Free limit 500 MB per organization), egress (act at 70% of 5 GB), Realtime messages and peak connections (limits in [ADR 0050](../adr/0050-realtime-channels-stay-public.md)).
+- Boards: look over new and reported boards on `/admin` and take down what must go.
+- Logs last one day, so a problem seen late may have no trace left.
+
 ## Telling people
 
 - Who is affected: signed-in authors have an account (a Google address held by Supabase). A game session holds no account data.
