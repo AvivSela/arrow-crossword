@@ -115,7 +115,9 @@ function Actions({ a, board, onChanged }) {
 
   return (
     <div className="au-bar">
-      <Link to={`/b/${board.id}`}>{a.open}</Link>
+      <Link to={`/b/${board.id}`} className={BTN_GHOST}>
+        {a.open}
+      </Link>
       {confirming ? (
         <span className="au-confirm">
           <span>{a.confirmRemove}</span>
