@@ -18,6 +18,7 @@ const HEADERS = {
 }
 const FILES = {
   '/robots.txt': /^text\/plain/,
+  '/.well-known/security.txt': /^text\/plain/,
   '/sitemap.xml': /xml/,
   '/manifest.webmanifest': /json/,
   '/og-image.png': /^image\/png/,

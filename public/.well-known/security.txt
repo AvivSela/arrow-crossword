@@ -1,0 +1,4 @@
+Contact: https://github.com/AvivSela/arrow-crossword/security/advisories/new
+Policy: https://github.com/AvivSela/arrow-crossword/security/policy
+Preferred-Languages: en, he
+Expires: 2027-12-18T00:00:00Z
