@@ -24,11 +24,10 @@ const get = (path, init) => fetch(new URL(path, site), { redirect: 'manual', ...
 // --- Expected headers, read from public/_headers (the /* block).
 const headersFile = readFileSync(new URL('../../public/_headers', import.meta.url), 'utf8')
 const expected = {}
-for (const line of headersFile.split('\n').slice(0)) {
-  if (/^\S/.test(line) && !line.startsWith('#')) {
-    if (line.trim() !== '/*') break // only the /* block
-  }
-  const m = line.match(/^\s+([A-Za-z-]+):\s*(.+)$/)
+let inBlock = false
+for (const line of headersFile.split('\n')) {
+  if (/^\S/.test(line) && !line.startsWith('#')) inBlock = line.trim() === '/*'
+  const m = inBlock ? line.match(/^\s+([A-Za-z-]+):\s*(.+)$/) : null
   if (m) expected[m[1].toLowerCase()] = m[2].trim()
 }
 
@@ -82,8 +81,13 @@ while (queue.length > 0) {
   for (const m of text.matchAll(/["'`]\.?\/?([\w.-]+\.js)["'`]/g)) queue.push(`/assets/${m[1]}`)
 }
 // Dropped queue entries that 404 to the SPA fallback are not scripts.
-for (const [path, text] of seen) if (text === homeHtml) seen.delete(path)
-note(`Scanned ${seen.size} script files.`)
+let unfetched = 0
+for (const [path, text] of seen)
+  if (text === homeHtml) {
+    seen.delete(path)
+    unfetched++
+  }
+note(`Scanned ${seen.size} script files; ${unfetched} named .js strings were not files (SPA fallback).`)
 
 const anonRole = (() => {
   try {
@@ -109,7 +113,8 @@ for (const [path, text] of seen) {
     } catch {
       // not a JWT
     }
-    if (m[0] !== anon) findings.push(`${path}: JWT with role ${role}, not the anon key`)
+    if (m[0] !== anon)
+      findings.push(`${path}: JWT with role ${role} that is not the configured anon key (a second key is a finding)`)
     else if (role !== 'anon') findings.push(`${path}: the anon key has role ${anonRole}`)
   }
 }
