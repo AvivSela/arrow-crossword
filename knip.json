@@ -1,6 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@5/schema.json",
-  "entry": ["scripts/*.mjs", "e2e/**/*.js", "src/types.js"],
+  "entry": ["scripts/*.mjs", "scripts/redteam/*.mjs", "e2e/**/*.js", "src/types.js"],
   "ignoreDependencies": [
     "@fontsource/frank-ruhl-libre",
     "@fontsource/heebo",
