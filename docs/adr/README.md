@@ -55,3 +55,4 @@ Format: Status, Context, Decision, Consequences. Keep each under a page. File na
 | [0047](0047-player-names-expire-in-the-browser.md) | Player names expire in the browser | accepted |
 | [0048](0048-session-id-in-url-fragment.md) | The session id is in the URL fragment, so the host never receives it | accepted |
 | [0049](0049-cloudflare-workers-hosting.md) | Production is Cloudflare Workers, deployed after CI and approval | accepted |
+| [0050](0050-realtime-channels-stay-public.md) | Realtime channels stay public; usage is watched | accepted |
