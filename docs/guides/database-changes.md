@@ -11,7 +11,7 @@ There is no Supabase CLI or migration runner ([ADR 0004](../adr/0004-sql-applied
 | `supabase/migrations/` | `0000`-`0031`, run in number order |
 | `supabase/boards/` | One-off board scripts; use them as templates. `boards` has no anon write policy, so the app can't do this |
 | `supabase/history/` | The original session scripts, now included in `0000` |
-| `supabase/tests/` | SQL checks to paste into the same editor: `rls-check.sql` after a policy change, `grants-check.sql` after a change to grants or functions, `access-check.sql` to review accounts and moderators |
+| `supabase/tests/` | SQL checks to paste into the same editor: `rls-check.sql` after a policy change, `grants-check.sql` after a change to grants or functions, `access-check.sql` to review accounts and moderators, `security-definer-check.sql` after adding a function, table, policy, cron job or sign-in provider |
 
 ## SQL and merge order
 
@@ -22,13 +22,13 @@ Merging to `main` publishes the frontend once CI passes and the owner approves t
 - Rolling the frontend back does not undo SQL, so keep the previous version working too.
 - Say in the pull request which migration it needs and whether it runs before the merge or after the deploy.
 
-Checks to re-run: `rls-check.sql` after a policy change, `grants-check.sql` after a change to grants or functions, `board-structure-check.sql` after a change to `publish_board` (all in `supabase/tests/`).
+Checks to re-run: `rls-check.sql` after a policy change, `grants-check.sql` after a change to grants or functions, `board-structure-check.sql` after a change to `publish_board`, `security-definer-check.sql` after adding a function, table, policy, cron job or sign-in provider (all in `supabase/tests/`).
 
 A new project is different: run every migration before the first deploy ([below](#a-new-project)).
 
 ## A new project
 
-Turn off "Automatically expose new tables", run every migration in number order, open one Realtime client connection (Realtime, Inspector), then `tests/rls-check.sql`, `tests/board-structure-check.sql`, `tests/grants-check.sql` and the Security Advisor. Without the Realtime connection first, `rls-check.sql` fails with "expected one state broadcast, found 0".
+Turn off "Automatically expose new tables", run every migration in number order, open one Realtime client connection (Realtime, Inspector), then `tests/rls-check.sql`, `tests/board-structure-check.sql`, `tests/grants-check.sql`, `tests/security-definer-check.sql` and the Security Advisor. Without the Realtime connection first, `rls-check.sql` fails with "expected one state broadcast, found 0".
 
 ## Migrations
 
