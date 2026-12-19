@@ -246,8 +246,10 @@ for (const signal of ['SIGINT', 'SIGTERM']) {
 // --- Shapes
 const open = (r, c) => Array.from({ length: r }, () => Array.from({ length: c }, () => ({ role: 'open' })))
 const pos = (r, c) => ({ r, c })
+// Every row of a bulk insert needs the same keys (PostgREST answers PGRST102 otherwise), hence the default description
 const board = (over = {}) => ({
   title: `redteam-t-${stamp}`,
+  description: '',
   rows: 2,
   cols: 3,
   cells: open(2, 3),
@@ -307,8 +309,9 @@ async function main() {
     setup(`could not create the clue rows: ${clean.status} ${clean.code}`)
   const [c1, c2, c3] = rows(clean).map((x) => x.id)
   const payloadClues = await mkClues([
-    { clue: `redteam-${PAYLOADS[3]}`, answer: 'אב' },
-    { clue: `redteam-${PAYLOADS[2]}`, answer: 'גד' },
+    // the stamp keeps a rerun from hitting the unique (author, clue, answer) rule of an earlier run
+    { clue: `redteam-${PAYLOADS[3]}-${stamp}`, answer: 'אב' },
+    { clue: `redteam-${PAYLOADS[2]}-${stamp}`, answer: 'גד' },
   ])
   let [p1, p2] = rows(payloadClues).map((x) => x.id)
   if (!p1 || !p2) {
@@ -391,7 +394,7 @@ async function main() {
   const blocked = open(2, 3)
   blocked[0][2] = { role: 'block' }
   const base = (id, cc, path) => place(id, cc, path)
-  const structure = [
+  const allStructure = [
     ['a clue cell outside the grid', open(2, 3), [base(c1, pos(0, 5), [pos(0, 1), pos(0, 2)])], 'in-bounds'],
     ['a path cell outside the grid', open(2, 3), [base(c1, pos(0, 0), [pos(0, 1), pos(0, 3)])], 'in-bounds'],
     ['a path through a block cell', blocked, [base(c1, pos(0, 0), [pos(0, 1), pos(0, 2)])], 'blocked-cell'],
@@ -417,13 +420,17 @@ async function main() {
     ],
     ['a path that revisits a cell', open(2, 3), [base(c3, pos(0, 0), [pos(0, 1), pos(0, 2), pos(0, 1)])], null],
   ]
+  // A rerun gives the id of the revisiting-path board an earlier run published (RT_REVISIT): no second one is made
+  const knownRevisit = (process.env.RT_REVISIT ?? '').trim()
+  const structure = allStructure.filter((c) => !(knownRevisit && c[3] === null))
+  if (knownRevisit) info(`the revisiting-path case is skipped: board ${knownRevisit} from an earlier run is used`)
   const created = await call('A', '/rest/v1/boards?select=id', {
     method: 'POST',
     body: structure.map(([, cells, placements]) => board({ title: `redteam-s-${stamp}`, cells, placements })),
   })
   if (rows(created).length !== structure.length)
     setup(`could not create the structure drafts: ${created.status} ${created.code}`)
-  let revisitId = null
+  let revisitId = knownRevisit || null
   for (const [i, [label, , , rule]] of structure.entries()) {
     const id = rows(created)[i].id
     made.drafts.add(id)

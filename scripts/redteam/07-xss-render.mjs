@@ -179,7 +179,8 @@ async function visit(context, label, path, { show = [], needsText = null, signed
         xss: window.__xss ?? null,
         csp: window.__csp ?? [],
         injected: [...document.body.querySelectorAll(selector)].map((el) => el.tagName.toLowerCase()),
-        text: document.body.innerText,
+        // the editor holds the draft's text in form fields, which innerText does not include
+        text: `${document.body.innerText}\n${[...document.querySelectorAll('input, textarea')].map((el) => el.value).join('\n')}`,
       }),
       [INJECTED, storageKey]
     )
