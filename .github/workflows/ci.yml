@@ -5,7 +5,7 @@ name: CI
 # main (docs/adr/0049); a called workflow sees the caller's event, so the docs-only
 # skip below never applies there and every job runs.
 
-# Runs on pull requests only, to save the private repo's Actions minutes
+# Runs on pull requests only, to save Actions minutes (the repo was private then; see docs/adr/0049)
 # (docs/adr/0030). Start it by hand from the Actions tab to check main.
 on:
   pull_request:
