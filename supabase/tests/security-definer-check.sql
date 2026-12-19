@@ -17,6 +17,7 @@
 --
 -- Who may execute the functions in `public` is grants-check.sql; accounts and moderators by name is
 -- access-check.sql, whose output holds email addresses. This file never prints one.
+-- It needs pg_cron (migration 0027); without it the `cron` query fails and nothing is returned.
 -- A migration that adds a cron job or sign-in provider changes the lists below in the same commit.
 
 with
@@ -112,19 +113,21 @@ findings (result, category, object, detail) as (
   from expected_jobs e
   where not exists (select 1 from cron.job j where j.jobname = e.jobname and j.active)
 
-  -- auth-accounts
+  -- auth-accounts: every identity counts, so a second provider on a Google account shows up
   union all
-  select case when p.provider is null or i.anonymous then 'UNEXPECTED' else 'ok' end, 'auth-accounts',
-         'provider ' || coalesce(i.provider, 'none'),
-         i.accounts || ' account(s)' || case when i.anonymous then ', anonymous' else '' end
-  from (
-    select coalesce((select min(x.provider) from auth.identities x where x.user_id = u.id), 'none') as provider,
-           coalesce(u.is_anonymous, false) as anonymous,
-           count(*) as accounts
-    from auth.users u
-    group by 1, 2
-  ) i
+  select case when p.provider is null then 'UNEXPECTED' else 'ok' end, 'auth-accounts',
+         'provider ' || i.provider, i.accounts || ' account(s)'
+  from (select provider, count(distinct user_id) as accounts from auth.identities group by provider) i
   left join expected_providers p on p.provider = i.provider
+  union all
+  select case when count(*) = 0 then 'ok' else 'UNEXPECTED' end, 'auth-accounts', 'anonymous users',
+         count(*) || ' account(s)'
+  from auth.users where coalesce(is_anonymous, false)
+  union all
+  select case when count(*) = 0 then 'ok' else 'UNEXPECTED' end, 'auth-accounts', 'users without an identity',
+         count(*) || ' account(s)'
+  from auth.users u
+  where not exists (select 1 from auth.identities x where x.user_id = u.id)
 )
 select result, category, object, detail
 from findings
