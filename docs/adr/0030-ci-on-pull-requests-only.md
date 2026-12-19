@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted. Changes when the scan of [0029](0029-secret-scan-in-ci.md) runs. Changed by [0049](0049-cloudflare-workers-hosting.md): CI also runs on `main`, before a deploy.
+Accepted. Changes when the scan of [0029](0029-secret-scan-in-ci.md) runs. Changed by [0049](0049-cloudflare-workers-hosting.md): CI also runs on `main`, before a deploy. The repository is now public, so hosted minutes are free (0049).
 
 ## Context
 
