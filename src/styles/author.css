@@ -491,6 +491,14 @@
 .au-cell--path {
   background: var(--sunshine);
 }
+.au-cell--next {
+  outline: 2px dashed var(--navy);
+  outline-offset: -3px;
+}
+.au-hint--warn {
+  color: var(--ink);
+  font-weight: 700;
+}
 .au-cell--answer {
   display: flex;
   align-items: center;

@@ -36,6 +36,23 @@ const passes = (name, b, rule) => it(name, () => expect(rules(b())).not.toContai
 describe('validateBoard', () => {
   it('known-good board has no errors', () => expect(rules(board())).toEqual([]))
 
+  // path-shape: straight, or one turn right after the first cell.
+  const shaped = (path, answer) =>
+    board({
+      rows: 3,
+      cols: 4,
+      placements: [placement({ path, snapshot: { clue: 'רמז', answer, length: path.length } })],
+    })
+  const at = (r, c) => ({ r, c })
+  passes(
+    'path-shape: a turn after the first cell passes',
+    () => shaped([at(0, 1), at(1, 1), at(2, 1)], 'שמש'),
+    'path-shape'
+  )
+  fires('path-shape: a turn after two cells fails', () => shaped([at(0, 1), at(0, 2), at(1, 2)], 'שמש'), 'path-shape')
+  fires('path-shape: a second turn fails', () => shaped([at(0, 1), at(1, 1), at(1, 2)], 'שמש'), 'path-shape')
+  passes('path-shape: a broken path reports adjacency only', () => shaped([at(0, 1), at(2, 2)], 'שמ'), 'path-shape')
+
   // structure: size and placement count.
   passes('structure: 21 x 21 passes', () => board({ rows: 21, cols: 21, placements: [] }), 'structure')
   fires('structure: 22 rows fails', () => board({ rows: 22, cols: 4, placements: [] }), 'structure')

@@ -153,7 +153,7 @@ export const boardCases = [
       placements: [
         placement(),
         placement({ id: 'p2', path: [pos(1, 0), pos(1, 1), pos(1, 2)], snapshot: snap('גדה') }),
-        placement({ id: 'p3', path: [pos(0, 1), pos(1, 1), pos(1, 2)], snapshot: snap('שדה') }),
+        placement({ id: 'p3', path: [pos(0, 1), pos(1, 1)], snapshot: snap('שד') }),
       ],
     }),
     rules: ['clue-cell-capacity'],
@@ -194,7 +194,7 @@ export const boardCases = [
   },
   {
     name: 'another clue starts from under a picture',
-    board: pictureBoard([picture(), placement({ clueCellPos: pos(0, 1), path: [pos(0, 2), pos(0, 3), pos(1, 3)] })]),
+    board: pictureBoard([picture(), placement({ clueCellPos: pos(0, 1), path: [pos(0, 2), pos(1, 2), pos(2, 2)] })]),
     rules: ['image-clue'],
   },
   {

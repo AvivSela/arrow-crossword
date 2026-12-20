@@ -8,6 +8,7 @@ import { Arrow } from '../../components/Arrow'
 import { answerLetters, cellKey, getCellInfo, layoutClues, normalizeLetter, pictureAt } from '../../boardRender'
 import { imageUrl } from '../../boardImages'
 import { cx } from '../../cx'
+import { pathShapeOk } from '../../pathRules'
 import { useAuthorCopy } from './authorCopy'
 
 // The "+ clue" slot is offered only while cells are big enough to tap it at the grid's usual 560px width.
@@ -51,6 +52,7 @@ function NoText({ options, inWords }) {
 function ClueHalf({ pi, n, count, placement: p, isSel, editable, onSelect, setDragging, options, inWords }) {
   const a = useAuthorCopy().grid
   const needsPath = p.path.length === 0
+  const badShape = !needsPath && !pathShapeOk(p.clueCellPos, p.path)
   const text = p.snapshot.clue
   return (
     // Not a tab stop: a click focuses the grid cell around it, and the grid handles its keys.
@@ -71,10 +73,23 @@ function ClueHalf({ pi, n, count, placement: p, isSel, editable, onSelect, setDr
         setDragging(pi)
       }}
       onDragEnd={() => setDragging(null)}
-      className={cx('au-clue', needsPath && 'au-clue--pending', isSel && 'au-clue--active', !text && 'au-clue--empty')}
+      className={cx(
+        'au-clue',
+        (needsPath || badShape) && 'au-clue--pending',
+        isSel && 'au-clue--active',
+        !text && 'au-clue--empty'
+      )}
     >
       <Spoken>{a.clueOf(n + 1, count)} </Spoken>
       {text || <NoText options={options} inWords={inWords} />}
+      {badShape && (
+        <>
+          <Spoken> {a.badShape}</Spoken>
+          <span aria-hidden="true" className="au-clue__nopath">
+            {a.badShape}
+          </span>
+        </>
+      )}
       {needsPath && (
         <>
           <Spoken> {a.needsPath}</Spoken>
@@ -202,7 +217,7 @@ function pictureCell({ r, c, picture, here, info, ctx }) {
 
 // What one cell is: its class and what is in it.
 function describeCell(r, c, ctx) {
-  const { draft, analysis, renderBoard, selPathOrder, cluesAt, copy } = ctx
+  const { draft, analysis, renderBoard, selPathOrder, nextKeys, cluesAt, copy } = ctx
   if (draft.cells[r][c].role === 'block') return { kind: 'au-cell--block', content: <Spoken>{copy.block}</Spoken> }
 
   const info = analysis ? getCellInfo(renderBoard, analysis, r, c, { rtl: true }) : { type: 'empty' }
@@ -221,9 +236,10 @@ function describeCell(r, c, ctx) {
       <Spoken>, {copy.pathStep(order)}</Spoken>
     </>
   )
+  const next = !onPath && ctx.mode === 'clues' && !ctx.readOnly && nextKeys.has(cellKey(r, c))
   if (info.type !== 'answer')
     return {
-      kind: onPath && 'au-cell--path',
+      kind: cx(onPath && 'au-cell--path', next && 'au-cell--next'),
       content: (
         <>
           <Spoken>{copy.empty}</Spoken>
@@ -237,7 +253,7 @@ function describeCell(r, c, ctx) {
   const raw = answerLetters(placement.snapshot.answer)[index] ?? ''
   const letter = normalizeLetter(raw) ?? raw
   return {
-    kind: cx('au-cell--answer', onPath && 'au-cell--path'),
+    kind: cx('au-cell--answer', onPath && 'au-cell--path', next && 'au-cell--next'),
     content: (
       <>
         <Spoken>{letter ? copy.letter : copy.noLetter} </Spoken>
@@ -258,6 +274,7 @@ export default function EditorGrid({
   analysis,
   renderBoard,
   selPathOrder,
+  nextKeys,
   counts,
   cluesAt,
   canDrop,
@@ -306,6 +323,7 @@ export default function EditorGrid({
     analysis,
     renderBoard,
     selPathOrder,
+    nextKeys,
     cluesAt,
     copy,
     counts,

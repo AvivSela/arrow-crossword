@@ -27,6 +27,7 @@ import {
   pictureAt,
   pictures,
 } from '../../boardRender'
+import { allowedNext } from '../../pathRules'
 import { validateBoard } from '../../validateBoard'
 import { toBoardRow } from '../../boardSql'
 import { checkClueInput, isEmptySlot, pairKey, slotCounts } from '../../clueBankRules'
@@ -42,6 +43,7 @@ import PictureUpload from './PictureUpload'
 import { pictureFits, pictureArea } from './pictureArea'
 import { usePictureUpload } from './usePictureUpload'
 import SizeInput from './SizeInput'
+import Msg from './Msg'
 import UndoToast from './UndoToast'
 import { useUndoPick } from './useUndoPick'
 import { useMediaQuery } from './useMediaQuery'
@@ -190,6 +192,15 @@ export default function BoardEditor({
   )
   const selected = sel != null ? draft.placements[sel] : null
   const selKey = selected && entryKey(selected.snapshot)
+  // Where the selected clue's path may go next (shown on the grid and enforced on click).
+  const nextKeys = useMemo(() => {
+    if (!selected) return new Set()
+    // A picture's path may start beside any of its cells.
+    const starts =
+      selected.pictureAt && selected.path.length === 0 ? imageCells(selected.pictureAt) : [selected.clueCellPos]
+    return new Set(starts.flatMap((from) => allowedNext(from, selected.path)).map((q) => cellKey(q.r, q.c)))
+  }, [selected])
+  const [pathNotice, setPathNotice] = useState(null) // the clue whose path the last click was refused for
   const selPathOrder = useMemo(
     () => new Map((selected?.path ?? []).map((q, i) => [cellKey(q.r, q.c), i + 1])),
     [selected]
@@ -256,7 +267,12 @@ export default function BoardEditor({
       }
       const from = last ?? selected.clueCellPos
       if (isAdjacent(from, { r, c }) && !selected.path.some((q) => samePos(q, { r, c })) && free) {
-        patch(sel, (p) => ({ ...p, path: [...p.path, { r, c }] }))
+        if (nextKeys.has(cellKey(r, c))) {
+          setPathNotice(null)
+          patch(sel, (p) => ({ ...p, path: [...p.path, { r, c }] }))
+        } else {
+          setPathNotice(sel)
+        }
         return
       }
     }
@@ -415,6 +431,11 @@ export default function BoardEditor({
           {modeButton('clues', a.cluesMode)}
         </div>
         <p className="au-hint">{hint}</p>
+        {pathNotice === sel && selected && (
+          <p className="au-hint au-hint--warn" role="status">
+            <Msg m={{ key: 'pathTurn' }} />
+          </p>
+        )}
         <EditorGrid
           draft={draft}
           rows={rows}
@@ -425,6 +446,7 @@ export default function BoardEditor({
           analysis={analysis}
           renderBoard={renderBoard}
           selPathOrder={selPathOrder}
+          nextKeys={nextKeys}
           counts={counts}
           cluesAt={cluesAt}
           canDrop={canDrop}
