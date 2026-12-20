@@ -80,6 +80,8 @@ $env:VITE_SUPABASE_ANON_KEY = '...'
 
 `supabase/tests/grants-check.sql` lists what `anon` and `authenticated` are granted and compares it with the expected rows in the file. Run it on a new project and after a migration that changes a grant or adds a table or function.
 
+`supabase/tests/security-definer-check.sql` is select-only and lists database-wide settings: `SECURITY DEFINER` functions without a fixed `search_path`, tables with row level security off, policies that are a bare `true`, `pg_cron` jobs and owners, and sign-in providers and anonymous users (counts only, no email addresses). Run it on a new project and after a migration that adds a function, table, policy, job or provider.
+
 ## Writing tests
 
 - Pick the cheapest level that can prove the behaviour: unit test, SQL check, then end-to-end.
