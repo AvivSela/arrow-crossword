@@ -131,7 +131,7 @@ Implemented in `src/validateBoard.js` and run by the editor and `scripts/validat
 | `snapshot` | `snapshot.answer` is present | Error |
 | `clue-text` | Clue is 1-200 trimmed characters with no control or bidi-override characters | Error |
 | `answer-charset` | Answer is 1-30 Hebrew letters `א-ת`, single spaces between words; on failure the next two checks are skipped | Error |
-| `path-shape` | A path is straight, or turns once right after its first cell (the clue cell's arrow can show no more). Editor and `validate-board.mjs` only; the server doesn't check it, since a late turn mis-draws the arrow without breaking rendering | Error |
+| `path-shape` | A path is straight, or turns once right after its first cell (the clue cell's arrow can show no more). Editor and `validate-board.mjs` only; the server doesn't check it, since a late turn mis-draws the arrow without breaking rendering ([ADR 0052](adr/0052-answer-path-bends-once-at-start.md)) | Error |
 | `length-match` | Path length equals the number of letters | Error |
 | `crossing-agreement` | A shared cell implies the same letter in every placement | Error |
 | `clue-cell-capacity` | At most 2 clues in a cell | Error |

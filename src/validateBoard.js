@@ -170,7 +170,7 @@ export function validateBoard(board, { requireClueId = false } = {}) {
       }
     }
     // The clue cell draws one arrow, straight or bent once, so a path turns only after its first cell.
-    // Editor only: a late turn mis-draws the arrow but does not break rendering (ADR 0039).
+    // Editor only: a late turn mis-draws the arrow but does not break rendering (ADR 0052).
     if (connected && !pathShapeOk(pos, path)) {
       err('path-shape', id, 'the path may turn only after its first cell, and only once')
     }

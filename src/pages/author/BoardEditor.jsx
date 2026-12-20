@@ -200,7 +200,9 @@ export default function BoardEditor({
       selected.pictureAt && selected.path.length === 0 ? imageCells(selected.pictureAt) : [selected.clueCellPos]
     return new Set(starts.flatMap((from) => allowedNext(from, selected.path)).map((q) => cellKey(q.r, q.c)))
   }, [selected])
-  const [pathNotice, setPathNotice] = useState(null) // the clue whose path the last click was refused for
+  const [pathNotice, setPathNotice] = useState(null) // { sel, length }: the clue and path length a click was refused at
+  // Shown until the path changes, another clue is selected or the mode changes.
+  const showNotice = mode === 'clues' && pathNotice?.sel === sel && pathNotice.length === selected?.path.length
   const selPathOrder = useMemo(
     () => new Map((selected?.path ?? []).map((q, i) => [cellKey(q.r, q.c), i + 1])),
     [selected]
@@ -271,7 +273,7 @@ export default function BoardEditor({
           setPathNotice(null)
           patch(sel, (p) => ({ ...p, path: [...p.path, { r, c }] }))
         } else {
-          setPathNotice(sel)
+          setPathNotice({ sel, length: selected.path.length })
         }
         return
       }
@@ -431,11 +433,9 @@ export default function BoardEditor({
           {modeButton('clues', a.cluesMode)}
         </div>
         <p className="au-hint">{hint}</p>
-        {pathNotice === sel && selected && (
-          <p className="au-hint au-hint--warn" role="status">
-            <Msg m={{ key: 'pathTurn' }} />
-          </p>
-        )}
+        <p className="au-hint au-hint--warn" role="status">
+          {showNotice && <Msg m={{ key: 'pathTurn' }} />}
+        </p>
         <EditorGrid
           draft={draft}
           rows={rows}
