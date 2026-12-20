@@ -196,6 +196,18 @@ test.describe('keyboard', () => {
     await expect.poll(() => patches().at(-1)?.body.cells[1][0]).toEqual({ role: 'block' })
   })
 
+  test('a path turns only after its first cell: a later turn is ignored with a message', async ({ page }) => {
+    await edit(page, board(3, 4, [{ clueCellPos: { r: 0, c: 0 }, path: run(0, 1, 2), clueId: 'c9' }]))
+    await cell(page, 0, 0).click()
+    await expect(cell(page, 0, 3)).toHaveAttribute('class', /au-cell--next/)
+    await expect(cell(page, 1, 2)).not.toHaveAttribute('class', /au-cell--next/) // it would turn late
+    await cell(page, 1, 2).click()
+    await expect(page.getByRole('status').filter({ hasText: 'only after its first cell' })).toBeVisible()
+    await expect(cell(page, 1, 2)).not.toHaveAccessibleName(/step 3/)
+    await cell(page, 0, 3).click() // straight on is still accepted
+    await expect(cell(page, 0, 3)).toHaveAccessibleName(/step 3 of the selected path/)
+  })
+
   test('Enter on a shared clue cell switches between its two clues', async ({ page }) => {
     await edit(page, sample)
     await cell(page, 2, 0).focus()

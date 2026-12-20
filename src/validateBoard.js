@@ -20,6 +20,7 @@ import {
   MAX_SIZE,
 } from './boardRender.js'
 import { MAX_ALT_LENGTH } from './clueBankRules.js'
+import { pathShapeOk } from './pathRules.js'
 
 export const MAX_TITLE_LENGTH = 80
 export const MAX_DESCRIPTION_LENGTH = 300
@@ -157,13 +158,21 @@ export function validateBoard(board, { requireClueId = false } = {}) {
       if (cells[cell.r][cell.c]?.role === 'block') err('blocked-cell', id, `path[${j}] ${label(cell)} is a block cell`)
       pathCellKeys.add(cellKey(cell.r, cell.c))
     })
+    let connected = posOk && pathOk.every(Boolean)
     if (posOk && pathOk[0] && !isAdjacent(pos, path[0])) {
+      connected = false
       err('adjacency', id, `clueCellPos ${label(pos)} is not adjacent to path[0] ${label(path[0])}`)
     }
     for (let j = 1; j < path.length; j++) {
       if (pathOk[j - 1] && pathOk[j] && !isAdjacent(path[j - 1], path[j])) {
+        connected = false
         err('adjacency', id, `path[${j - 1}] ${label(path[j - 1])} is not adjacent to path[${j}] ${label(path[j])}`)
       }
+    }
+    // The clue cell draws one arrow, straight or bent once, so a path turns only after its first cell.
+    // Editor only: a late turn mis-draws the arrow but does not break rendering (ADR 0052).
+    if (connected && !pathShapeOk(pos, path)) {
+      err('path-shape', id, 'the path may turn only after its first cell, and only once')
     }
 
     // snapshot: required, length match, crossing agreement.
