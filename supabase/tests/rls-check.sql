@@ -2097,7 +2097,8 @@ begin;
     foreach stmt in array array[
       'select * from admin_picture_stats()',
       'select * from admin_pictures()',
-      'select * from admin_take_down_picture(''00000000-0000-0000-0000-0000000000f4/00000000-0000-0000-0000-0000000000a1.webp'')'
+      'select * from admin_take_down_picture(''00000000-0000-0000-0000-0000000000f4/00000000-0000-0000-0000-0000000000a1.webp'')',
+      'select * from admin_log_picture_removals(array[''x''])'
     ] loop
       begin
         execute stmt;
@@ -2160,6 +2161,10 @@ begin;
     if seen::jsonb <> '[]'::jsonb then
       raise exception 'no board should be listed under the file (drafts are private), got %', seen;
     end if;
+    -- 0035: the count of drafts is returned, nothing else about them
+    select count(*) into n from admin_pictures(false, null, now() - interval '1 day', 'z') p
+     where p.name like '%0000000000a2.webp' and p.drafts = 1;
+    if n <> 1 then raise exception 'the draft count should be 1 for the file a draft holds'; end if;
   end $$;
   -- DO (a draft keeps a file out of the unused set)
 
@@ -2176,5 +2181,35 @@ begin;
     if n <> 1 then raise exception 'expected one log row for the deleted picture, found %', n; end if;
   end $$;
   -- DO (deleting a file logs it)
+
+  -- 0035: the Storage API deletes without the user's identity, so the trigger logs admin_id null; the page then
+  -- names the moderator. Delete as the Storage API does (no claims), then name the moderator.
+  reset role;
+  select set_config('request.jwt.claims', '', true);
+  delete from storage.objects where bucket_id = 'board-images' and name like '%0000000000a2.webp';
+  do $$ declare n int; begin
+    select count(*) into n from moderation_log
+     where action = 'picture_remove' and picture like '%0000000000a2.webp' and admin_id is null;
+    if n <> 1 then raise exception 'a delete without identity should log admin_id null, found %', n; end if;
+  end $$;
+  set local role authenticated;
+  select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000f3","role":"authenticated"}', true);
+  do $$ declare n int; begin
+    -- a row that already names a moderator (the a1 delete above had the identity) is left alone
+    select admin_log_picture_removals(array['00000000-0000-0000-0000-0000000000f4/00000000-0000-0000-0000-0000000000a1.webp']) into n;
+    if n <> 0 then raise exception 'a named row must not be renamed, changed %', n; end if;
+    select admin_log_picture_removals(array['00000000-0000-0000-0000-0000000000f4/00000000-0000-0000-0000-0000000000a2.webp']) into n;
+    if n <> 1 then raise exception 'the moderator should be named on one row, named %', n; end if;
+    select admin_log_picture_removals(array['00000000-0000-0000-0000-0000000000f4/00000000-0000-0000-0000-0000000000a2.webp']) into n;
+    if n <> 0 then raise exception 'a row already named must not be named again, named %', n; end if;
+  end $$;
+  reset role;
+  do $$ declare n int; begin
+    select count(*) into n from moderation_log
+     where action = 'picture_remove' and picture like '%0000000000a2.webp'
+       and admin_id = '00000000-0000-0000-0000-0000000000f3';
+    if n <> 1 then raise exception 'the log row should name the moderator, found %', n; end if;
+  end $$;
+  -- DO (a delete through the Storage API gets its moderator)
 
 rollback;

@@ -41,6 +41,10 @@ const en = {
   boardStatus: { published: 'published', removed: 'taken down' },
   usedByClues: (n) => `${n} ${n === 1 ? 'clue' : 'clues'} in the clue bank carry it`,
   unusedPicture: 'No board and no clue uses this picture.',
+  heldByDrafts: (n) =>
+    `${n} ${n === 1 ? 'draft board holds' : 'draft boards hold'} this picture. Drafts are private, so they are not listed.`,
+  confirmDrafts: (n) =>
+    `${n === 1 ? 'A draft still uses it' : `${n} drafts still use it`}, and the author's ${n === 1 ? 'draft' : 'drafts'} will show a missing picture.`,
   storageTotal: (n, size) => `${n} ${n === 1 ? 'picture' : 'pictures'}, ${size}`,
   unusedOnly: 'Unused pictures only (at least a day old)',
   noPictures: 'No pictures.',

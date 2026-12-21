@@ -2,8 +2,7 @@
 // clues that use them. Only the page of the list on screen is read; each preview loads its own file.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { authorOf, kilobytes, listPictures, pictureStats, takeDownPicture } from '../../admin'
-import { removeImages } from '../../boardImages'
+import { authorOf, deletePictures, kilobytes, listPictures, pictureStats, takeDownPicture } from '../../admin'
 import { BTN, BTN_GHOST } from '../author/ui'
 import Author from './Author'
 import PictureRow from './PictureRow'
@@ -96,7 +95,7 @@ export default function PicturesTab({ a }) {
       if (error) break
       if (r.clues > 0) error = (await takeDownPicture(r.name)).error
     }
-    if (!error) error = (await removeImages(rows.map((r) => r.name))).error
+    if (!error) error = (await deletePictures(rows.map((r) => r.name))).error
     if (error) {
       console.error('batch delete failed', error)
       setBatch((was) => ({ ...was, busy: false, error }))

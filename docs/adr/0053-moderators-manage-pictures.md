@@ -18,6 +18,7 @@ Taking a picture down, cleaning unused files and preparing an account deletion n
 
 - The database step and the file delete are two calls: if the second fails the row stays and the same action is repeated.
 - A moderator can delete any file, used or not; the unused filter is a read aid, not a guard.
-- The Storage API and the dashboard are both logged; a dashboard deletion has no `admin_id`.
+- Every deleted file is logged by a trigger, but the Storage API does not run a delete as the signed-in user, so the trigger records `admin_id` null for every deletion (found testing on production). Migration `0035` adds `admin_log_picture_removals(names)`: the page calls it after a successful delete and it names the moderator on the null rows of the last 10 minutes for files that are gone. This is best effort: a row stays null if the call fails, and a dashboard deletion has none.
+- `admin_pictures` returns `drafts`, the number of draft boards that hold a file (a count only; drafts stay private). The row says so and the delete confirmation warns, since the per-file delete is not blocked.
 - A logged file name starts with the author's id, so account deletion also deletes those log rows ([account deletion](../guides/account-deletion.md)).
 - Cached copies of a deleted file last as long as their cache time ([pictures](../guides/pictures.md)).
