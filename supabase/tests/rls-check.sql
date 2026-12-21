@@ -2148,12 +2148,18 @@ begin;
             'draft', '00000000-0000-0000-0000-0000000000f4');
   set local role authenticated;
   select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000f3","role":"authenticated"}', true);
-  do $$ declare n int; begin
+  do $$ declare n int; seen text; begin
     select count(*) into n from admin_pictures(true) where name like '%0000000000a2.webp';
     if n <> 0 then raise exception 'a file held by a draft was listed as unused'; end if;
-    select count(*) into n from admin_pictures(false)
-     where name like '%0000000000a2.webp' and boards = '[]'::jsonb;
-    if n <> 1 then raise exception 'the file should still be listed, with no board under it (drafts are private)'; end if;
+    -- The earlier sections left many fresh test files; the list is newest first, 50 a page. Read the page
+    -- that starts a day back, where the 2-day-old test file is.
+    select count(*), string_agg(p.boards::text, ' | ') into n, seen
+      from admin_pictures(false, null, now() - interval '1 day', 'z') p
+     where p.name like '%0000000000a2.webp';
+    if n <> 1 then raise exception 'the file should still be listed once, found % rows', n; end if;
+    if seen::jsonb <> '[]'::jsonb then
+      raise exception 'no board should be listed under the file (drafts are private), got %', seen;
+    end if;
   end $$;
   -- DO (a draft keeps a file out of the unused set)
 
