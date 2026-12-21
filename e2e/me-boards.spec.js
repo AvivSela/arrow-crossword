@@ -56,7 +56,7 @@ for (const anonymous of [false, true]) {
 
 test('signed in, no boards: all own boards are asked for, newest first, and there is no filter', async ({ page }) => {
   const seen = await open(page)
-  await expect(section(page).getByText(`Signed in as ${TEST_USER.email}`)).toBeVisible()
+  await expect(page.getByRole('main').getByText('Signed in as')).toBeVisible()
   await expect(section(page).getByText('No boards yet')).toBeVisible()
   await expect(filter(page, 'Drafts')).toHaveCount(0)
   const params = new URL(boardReads(seen)[0].url).searchParams

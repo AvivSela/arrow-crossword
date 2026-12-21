@@ -15,7 +15,6 @@ const he = {
   boardMissing: 'הלוח לא נמצא.',
   boards: {
     loadError: 'לא הצלחנו לטעון את הלוחות.',
-    signedInAs: 'מחוברים בחשבון',
     newBoard: 'לוח חדש',
     form: { title: 'כותרת', rows: 'שורות', cols: 'עמודות', create: 'יצירה' },
     empty: 'עדיין אין לוחות. אפשר ליצור את הראשון.',
