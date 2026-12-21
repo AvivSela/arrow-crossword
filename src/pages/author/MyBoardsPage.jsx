@@ -274,9 +274,6 @@ export default function MyBoardsPage() {
 
   return (
     <div className="au-stack">
-      <p className="au-meta">
-        {a.boards.signedInAs} <bdi>{user.email}</bdi>
-      </p>
       {!creating && (
         <div className="au-bar">
           <button type="button" ref={newButton} onClick={() => setCreating(true)} className={BTN}>

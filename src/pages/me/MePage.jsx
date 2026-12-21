@@ -54,9 +54,30 @@ function Me({ lang, t }) {
   return (
     <section className="lp-intro lp-section">
       <h1 className="lp-title lp-title--block">{t.me.title}</h1>
+      <Who t={t} user={user} />
       <MeNav t={t} />
       <Outlet context={{ lang, t, user, likes }} />
     </section>
+  )
+}
+
+// Who is signed in: the provider's display name with the email beside it, else the email alone. User text in either
+// language, so isolated with bdi and allowed to wrap.
+function Who({ t, user }) {
+  const meta = user.user_metadata ?? {}
+  const name = [meta.full_name, meta.name].find((v) => typeof v === 'string' && v.trim())?.trim()
+  const email = typeof user.email === 'string' && user.email ? user.email : null
+  if (!name && !email) return null
+  return (
+    <p className="me-who">
+      {t.me.signedInAs} <bdi>{name ?? email}</bdi>
+      {name && email && (
+        <>
+          {' '}
+          <bdi>({email})</bdi>
+        </>
+      )}
+    </p>
   )
 }
 

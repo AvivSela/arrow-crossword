@@ -2,7 +2,16 @@
 // it relies on. The sections themselves are in likes.spec.js and me-boards.spec.js.
 
 import { test, expect } from '@playwright/test'
-import { authorizeUrl, fakeSession, fakeSignIn, gate, signInElsewhere, stubSupabase } from './helpers/auth.js'
+import {
+  authorizeUrl,
+  fakeSession,
+  fakeSignIn,
+  TEST_PROFILE,
+  TEST_USER,
+  gate,
+  signInElsewhere,
+  stubSupabase,
+} from './helpers/auth.js'
 import { expectAccessible, setLang } from './helpers/a11y.js'
 import { ORIGIN } from './env.js'
 
@@ -241,4 +250,11 @@ test('the section links that wrap on a 320px phone keep all their borders', asyn
   const links = page.getByRole('main').getByRole('navigation').getByRole('link')
   await expect(links).toHaveCount(3)
   for (const l of await links.all()) await expect(l).toHaveCSS('border-bottom-width', '2px')
+})
+
+test('signed in: /me tells the user who is signed in, with their name and email', async ({ page }) => {
+  await openSignedIn(page)
+  await expect(page.getByRole('main').getByText('Signed in as')).toContainText(
+    `${TEST_PROFILE.full_name} (${TEST_USER.email})`
+  )
 })

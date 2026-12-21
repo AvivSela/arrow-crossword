@@ -15,7 +15,6 @@ const en = {
   boardMissing: 'Board not found.',
   boards: {
     loadError: "Couldn't load your boards.",
-    signedInAs: 'Signed in as',
     newBoard: 'New board',
     form: { title: 'Title', rows: 'Rows', cols: 'Cols', create: 'Create' },
     empty: 'No boards yet. Create your first one.',
