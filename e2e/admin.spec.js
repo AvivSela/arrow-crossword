@@ -38,7 +38,7 @@ const REMOVED = board('gone', 'Removed board', {
 })
 const BOARDS = [NEWER, REMOVED, LISTED, OLDER]
 
-// Answers the two functions. Returns the request bodies of admin_moderate.
+// Answers the admin functions. Returns the request bodies of admin_moderate.
 async function stubAdmin(page, { list = () => ({ body: BOARDS }), moderate = () => ({ body: null }) } = {}) {
   await stubSupabase(page)
   const decisions = []
@@ -60,6 +60,9 @@ async function stubAdmin(page, { list = () => ({ body: BOARDS }), moderate = () 
       })
     })
   await rpc('admin_boards', list)
+  // The Pictures tab: no files, so a tab change in these tests reads empty lists, not the network.
+  await rpc('admin_picture_stats', () => ({ body: [] }))
+  await rpc('admin_pictures', () => ({ body: [] }))
   await rpc('admin_moderate', (req) => {
     decisions.push(req.postDataJSON())
     return moderate(req)

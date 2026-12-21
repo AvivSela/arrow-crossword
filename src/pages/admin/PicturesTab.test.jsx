@@ -173,6 +173,34 @@ describe('PicturesTab', () => {
     expect(calls.find(([fn]) => fn === 'admin_take_down_picture')[1]).toEqual({ p_name: carried.name })
   })
 
+  it('deletes only the files the moderator confirmed, not ones that became unused since', async () => {
+    const late = picture(4)
+    let reads = 0
+    const { user } = open({
+      list: (args) => (args.p_owner_short ? ok(++reads === 1 ? [FREE] : [FREE, late]) : ok([USED, FREE])),
+    })
+    await user.click(await screen.findByRole('button', { name: 'Delete unused pictures of Dana Levi (11111111)' }))
+    await screen.findByText('Delete 1 unused picture of Dana Levi (11111111) (2 KB) for good?')
+    await user.click(within(screen.getByRole('alert')).getByRole('button', { name: 'Delete' }))
+    await waitFor(() => expect(remove).toHaveBeenCalledWith([FREE.name]))
+  })
+
+  it('does not start a second author while one is being read, and shows the one that was read', async () => {
+    const second = { ...STATS[0], owner_short: '22222222', owner_name: 'Noa Bar', owner_email: 'noa@example.com' }
+    let release
+    const gate = new Promise((r) => (release = r))
+    const { user } = open({
+      stats: () => ok([STATS[0], second]),
+      list: (args) => (args.p_owner_short ? gate.then(() => ok([FREE])) : ok([USED, FREE])),
+    })
+    const first = await screen.findByRole('button', { name: 'Delete unused pictures of Dana Levi (11111111)' })
+    await user.click(first)
+    const other = screen.getByRole('button', { name: 'Delete unused pictures of Noa Bar (22222222)' })
+    expect(other.disabled).toBe(true)
+    release()
+    expect(await screen.findByText('Delete 1 unused picture of Dana Levi (11111111) (2 KB) for good?')).toBeTruthy()
+  })
+
   it('keeps the place in the list after a removal', async () => {
     const { user, calls } = open()
     await waitFor(() => expect(rows()).toHaveLength(2))

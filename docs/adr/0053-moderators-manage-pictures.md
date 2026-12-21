@@ -12,7 +12,7 @@ Taking a picture down, cleaning unused files and preparing an account deletion n
 - Moderators get a select and a delete policy on `board-images`; authors still cannot change or delete a file. `src/boardImages.js` deletes the files.
 - A trigger on `storage.objects` logs every deleted file in `moderation_log` (new action `picture_remove`, new `picture` column; board columns become nullable with a check). Logging does not depend on which caller deletes.
 - The take-down function accepts only upload names, because it finds boards by substring.
-- "Unused" is the guide's rule: no clue, no board that is not taken down, and a day old. For one author (account deletion) the author's own clues do not count and there is no grace.
+- "Unused" is the guide's rule: no clue, no board that is not taken down (a draft counts: migration `0034` keeps a draft's file out of the set, though the draft is not listed under it), and a day old. For one author (account deletion) the author's own clues do not count and there is no grace.
 
 ## Consequences
 

@@ -28,6 +28,7 @@ export default function PicturesTab({ a }) {
   const [removed, setRemoved] = useState(false) // something was removed in this visit: show the cache note
   const [batch, setBatch] = useState(null) // { owner, rows, error, busy }
   const latest = useRef(0)
+  const preparing = useRef(0) // the newest prepare; an older answer is dropped
 
   const loadStats = useCallback(
     () =>
@@ -71,32 +72,38 @@ export default function PicturesTab({ a }) {
   }
 
   async function prepare(author) {
+    if (batch?.busy) return
+    const mine = ++preparing.current
     const owner = author.owner_short
     const name = `${authorOf(author).label} (${owner})`
     setBatch({ owner, name, rows: [], busy: true })
     const { rows, error } = await allUnusedOf(owner)
+    if (mine !== preparing.current) return
     if (error) console.error('admin_pictures failed', error)
     setBatch({ owner, name, rows: rows ?? [], error, busy: false })
   }
 
-  // The list is read again first: a file that has been used or deleted since the confirmation was shown is
-  // not touched. The clues that still carry a file go with it, as in a take-down.
+  // Only the files shown in the confirmation are deleted. The list is read again first, and a file that has been
+  // used or deleted since is left alone; a file that has become unused since was never confirmed, so it is left
+  // too. The clues that still carry a file go with it, as in a take-down.
   async function removeBatch() {
+    const confirmed = new Set(batch.rows.map((r) => r.name))
     setBatch((was) => ({ ...was, busy: true, error: null }))
     const fresh = await allUnusedOf(batch.owner)
+    const rows = (fresh.rows ?? []).filter((r) => confirmed.has(r.name))
     let error = fresh.error
-    for (const r of fresh.rows ?? []) {
+    for (const r of rows) {
       if (error) break
       if (r.clues > 0) error = (await takeDownPicture(r.name)).error
     }
-    if (!error) error = (await removeImages((fresh.rows ?? []).map((r) => r.name))).error
+    if (!error) error = (await removeImages(rows.map((r) => r.name))).error
     if (error) {
       console.error('batch delete failed', error)
       setBatch((was) => ({ ...was, busy: false, error }))
       return
     }
     setBatch(null)
-    changed(fresh.rows.map((r) => r.name))
+    changed(rows.map((r) => r.name))
   }
 
   const authors = stats.phase === 'ready' ? stats.authors : []
@@ -122,7 +129,7 @@ export default function PicturesTab({ a }) {
             {authors.map((x) => (
               <li key={x.owner_short}>
                 <Author row={x} /> · {a.storageTotal(Number(x.pictures), kilobytes(Number(x.bytes)))}{' '}
-                <button type="button" className={BTN_GHOST} onClick={() => prepare(x)}>
+                <button type="button" className={BTN_GHOST} disabled={batch?.busy} onClick={() => prepare(x)}>
                   {a.removeUnusedOf(`${authorOf(x).label} (${x.owner_short})`)}
                 </button>
               </li>
