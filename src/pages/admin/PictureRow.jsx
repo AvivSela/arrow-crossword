@@ -4,8 +4,7 @@
 
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { authorOf, kilobytes, takeDownPicture } from '../../admin'
-import { removeImages } from '../../boardImages'
+import { authorOf, deletePictures, kilobytes, takeDownPicture } from '../../admin'
 import { BTN, BTN_GHOST } from '../author/ui'
 import { useReturnFocus } from '../author/useReturnFocus'
 import Author from './Author'
@@ -19,6 +18,7 @@ export default function PictureRow({ a, row, onChanged }) {
   const openButton = useReturnFocus(confirming)
   const live = row.boards.filter((b) => b.status !== 'removed')
   const used = !tookDown && (live.length > 0 || row.clues > 0)
+  const drafts = row.drafts ?? 0 // draft boards that hold the file; a count only, drafts are private
 
   async function remove() {
     setBusy(true)
@@ -33,7 +33,7 @@ export default function PictureRow({ a, row, onChanged }) {
       }
       setTookDown(true)
     }
-    const { error } = await removeImages([row.name])
+    const { error } = await deletePictures([row.name])
     if (error) {
       console.error('picture delete failed', error)
       setFailed(error)
@@ -51,6 +51,11 @@ export default function PictureRow({ a, row, onChanged }) {
         <bdi>{kilobytes(row.size)}</bdi> · <bdi>{new Date(row.created_at).toLocaleDateString()}</bdi> · {a.owner}{' '}
         <Author row={row} />
       </p>
+      {drafts > 0 && (
+        <p className="au-meta" role="note">
+          {a.heldByDrafts(drafts)}
+        </p>
+      )}
       {row.boards.length > 0 || used ? (
         <ul>
           {row.boards.map((b) => (
@@ -64,12 +69,15 @@ export default function PictureRow({ a, row, onChanged }) {
           {row.clues > 0 && <li>{a.usedByClues(row.clues)}</li>}
         </ul>
       ) : (
-        <p className="au-meta">{a.unusedPicture}</p>
+        drafts === 0 && <p className="au-meta">{a.unusedPicture}</p>
       )}
       <div className="au-bar">
         {confirming ? (
           <span className="au-confirm">
-            <span>{used ? a.confirmTakeDown(live.length, row.clues) : a.confirmDelete}</span>
+            <span>
+              {used ? a.confirmTakeDown(live.length, row.clues) : a.confirmDelete}
+              {drafts > 0 && ` ${a.confirmDrafts(drafts)}`}
+            </span>
             <button type="button" onClick={remove} disabled={busy} className={BTN}>
               {used ? a.remove : a.deletePicture}
             </button>

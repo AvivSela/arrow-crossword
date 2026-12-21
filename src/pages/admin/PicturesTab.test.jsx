@@ -131,6 +131,39 @@ describe('PicturesTab', () => {
     expect(calls.some(([fn]) => fn === 'admin_take_down_picture')).toBe(false)
   })
 
+  it('names the moderator in the log after a file is deleted, and keeps the delete if that fails', async () => {
+    const { user, calls } = open({
+      down: () => fail('log down'),
+    })
+    await waitFor(() => expect(rows()).toHaveLength(2))
+    await user.click(within(rows()[1]).getByRole('button', { name: 'Delete' }))
+    await user.click(within(rows()[1]).getAllByRole('button', { name: 'Delete' })[0])
+    await waitFor(() => expect(remove).toHaveBeenCalledWith([FREE.name]))
+    await waitFor(() => expect(rows()).toHaveLength(1))
+    expect(calls.find(([fn]) => fn === 'admin_log_picture_removals')[1]).toEqual({ p_names: [FREE.name] })
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('does not name a moderator for a file that was not deleted', async () => {
+    remove.mockResolvedValue({ data: [], error: null })
+    const { user, calls } = open()
+    await waitFor(() => expect(rows()).toHaveLength(2))
+    await user.click(within(rows()[1]).getByRole('button', { name: 'Delete' }))
+    await user.click(within(rows()[1]).getAllByRole('button', { name: 'Delete' })[0])
+    await screen.findByRole('alert')
+    expect(calls.some(([fn]) => fn === 'admin_log_picture_removals')).toBe(false)
+  })
+
+  it('says that a draft holds a picture, with a count only, and warns before deleting it', async () => {
+    const held = picture(5, { drafts: 2 })
+    const { user } = open({ list: () => ok([held]) })
+    await waitFor(() => expect(rows()).toHaveLength(1))
+    expect(rows()[0].textContent).toContain('2 draft boards hold this picture')
+    expect(rows()[0].textContent).not.toContain('No board and no clue uses this picture.')
+    await user.click(within(rows()[0]).getByRole('button', { name: 'Delete' }))
+    expect(rows()[0].textContent).toContain('2 drafts still use it')
+  })
+
   it('reports a failed take-down and keeps the row', async () => {
     const { user } = open({ down: () => fail('not a moderator') })
     await waitFor(() => expect(rows()).toHaveLength(2))

@@ -1,6 +1,7 @@
 // The only caller of the moderation functions (supabase/migrations/0015_admin.sql). The database decides who is a
 // moderator; see docs/architecture.md.
 
+import { removeImages } from './boardImages'
 import { supabase } from './supabaseClient'
 
 // admin_boards() raises this for anyone who is not a moderator.
@@ -36,8 +37,18 @@ export const authorOf = (row) => {
 
 export const kilobytes = (bytes) => `${Math.max(1, Math.round(bytes / 1024))} KB`
 
-// Removes the boards and clues that use the file; the file itself is deleted by removeImages afterwards.
+// Removes the boards and clues that use the file; the file itself is deleted by deletePictures afterwards.
 export const takeDownPicture = (name) => supabase.rpc('admin_take_down_picture', { p_name: name })
+
+// Deletes files through the Storage API, then names the moderator in the log: Storage deletes without the user's
+// identity, so the trigger logs admin_id null (migration 0035). A failed log call does not undo the delete.
+export async function deletePictures(names) {
+  const { error } = await removeImages(names)
+  if (error) return { error }
+  const { error: logError } = await supabase.rpc('admin_log_picture_removals', { p_names: names })
+  if (logError) console.error('admin_log_picture_removals failed', logError)
+  return {}
+}
 
 export const isStale = (error) => /the board changed/i.test(error.message ?? '')
 
