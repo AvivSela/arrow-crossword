@@ -78,3 +78,13 @@ export async function checkImage(src) {
     return 'unchecked'
   }
 }
+
+// Moderators only (the delete policy of migration 0032). Storage answers success for a file the policy hides, so
+// the count of removed files is compared. Resolves { error } or {}.
+/** @param {string[]} names */
+export async function removeImages(names) {
+  const { data, error } = await supabase.storage.from(BUCKET).remove(names)
+  if (error) return { error }
+  if ((data?.length ?? 0) < names.length) return { error: new Error('some files were not deleted') }
+  return {}
+}

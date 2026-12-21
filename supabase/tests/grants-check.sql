@@ -55,7 +55,10 @@ with expected (kind, object, role, privilege) as (
     ('function', 'is_admin()',                              'authenticated', 'EXECUTE'),
     ('function', 'admin_boards()',                          'authenticated', 'EXECUTE'),
     ('function', 'admin_moderate(text,text,timestamp with time zone)', 'authenticated', 'EXECUTE'),
-    ('function', 'board_images_under_quota()',              'authenticated', 'EXECUTE')
+    ('function', 'board_images_under_quota()',              'authenticated', 'EXECUTE'),
+    ('function', 'admin_picture_stats()',                   'authenticated', 'EXECUTE'),
+    ('function', 'admin_pictures(boolean,text,timestamp with time zone,text)', 'authenticated', 'EXECUTE'),
+    ('function', 'admin_take_down_picture(text)',           'authenticated', 'EXECUTE')
 ),
 api_roles (oid, role) as (
   select oid, rolname::text from pg_roles where rolname in ('anon', 'authenticated')

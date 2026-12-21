@@ -72,7 +72,9 @@ If the requester was a moderator, deleting the user (step 4) also removes their 
 
 ## 3. Delete their pictures that nothing else uses
 
-Copies of a board use the original author's files, so only files with no other use go. After step 2, remove the editor's row limit (an author can have up to 200 files) and run:
+Copies of a board use the original author's files, so only files with no other use go. After step 2, on `/admin`, **Pictures**: find the author in the storage list (the first 8 characters of `<uid>`) and choose **Delete this author's unused pictures**. It shows how many files and how much space, and deletes them after you confirm; the files are logged in `moderation_log`. A file that a clue of another author or a board that is not taken down still uses stays.
+
+Without `/admin`, the same list in SQL (an author can have up to 200 files; remove the editor's row limit):
 
 ```sql
 select o.name from storage.objects o
@@ -84,6 +86,8 @@ select o.name from storage.objects o
 ```
 
 Delete the listed files in the dashboard, under **Storage**, `board-images` ([pictures](pictures.md)). Deleting rows with SQL does not delete the files.
+
+Each deleted file leaves a `moderation_log` row whose `picture` is the file name, which starts with `<uid>`. Once the files are gone, remove those rows too: `delete from moderation_log where picture like '<uid>/%';`
 
 ## 4. Delete the user, then verify
 

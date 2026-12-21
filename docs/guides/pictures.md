@@ -2,31 +2,15 @@
 
 > **Status:** current how-to.
 
-Picture files live in the public `board-images` bucket, under `<author uid>/`. Authors can add files but cannot change or delete them, and deleting a clue or a board leaves its file. Run the queries in the Supabase SQL editor.
+Picture files live in the public `board-images` bucket, under `<author uid>/`. Authors can add files but cannot change or delete them, and deleting a clue or a board leaves its file. Moderators manage the files on `/admin`, in the **Pictures** tab ([ADR 0053](../adr/0053-moderators-manage-pictures.md), migration `0032`).
 
 ## Take a picture down
 
-Do all the steps in one sitting. `<name>` is the object name, `<uid>/<uuid>.webp` or `.jpg`: the end of the picture's address.
+On `/admin`, **Pictures**: find the file (the list shows what uses it) and choose **Take down**, then confirm. One action takes down the published boards that use it, deletes the clues that carry it from the clue bank, and deletes the file; each board and the file get a row in `moderation_log`. If the message says the file was not deleted, press it again: the first step can be repeated.
 
-1. Find what uses it:
+Afterwards, check the address: `curl -sI <project-url>/storage/v1/object/public/board-images/<name>` must not answer `200`. A cached copy can last as long as the file's cache time: one hour for files the app uploads, a year for files uploaded before this app version was deployed (or from a tab still running it), and whatever the uploader chose for a file sent outside the app. Browsers that already loaded it keep their copy. The name is free again after the delete, so the same author can upload to it. If the upload was deliberate, delete the account ([account deletion](account-deletion.md)).
 
-   ```sql
-   select id, title, status, listed, owner_id from boards
-    where placements::text like '%<name>%' order by status, id;
-   select id, owner_id, answer from clue_bank where image = '<name>';
-   ```
-
-2. Take down every published board in the list, on `/admin` or with:
-
-   ```sql
-   update boards set status = 'removed', listed = false
-    where status = 'published' and placements::text like '%<name>%';
-   ```
-
-3. Delete the clues that carry it, so it is not picked again: `delete from clue_bank where image = '<name>';`
-4. Delete the file in the dashboard, under **Storage**, `board-images`. Deleting its row with SQL does not delete the file.
-5. Check the address: `curl -sI <project-url>/storage/v1/object/public/board-images/<name>` must not answer `200`. A cached copy can last as long as the file's cache time: one hour for files the app uploads, a year for files uploaded before this app version was deployed (or from a tab still running it), and whatever the uploader chose for a file sent outside the app. Browsers that already loaded it keep their copy. To see a file's cache time, before step 4: `select metadata->>'cacheControl' from storage.objects where name = '<name>';`
-6. The name is free again after step 4, so the same author can upload to it. If the upload was deliberate, delete the account ([account deletion](account-deletion.md)).
+The same steps in SQL, if `/admin` is not available: find the use with `select id, title, status from boards where placements::text like '%<name>%'` and `select id from clue_bank where image = '<name>'`, take the boards down, `delete from clue_bank where image = '<name>'`, and delete the file under **Storage** (deleting its row with SQL does not delete the file).
 
 ## Check the files
 
@@ -44,7 +28,7 @@ Take down each file it reports as animated or not a picture.
 
 ## Clean up unused files
 
-Files that no clue and no board uses. The day's grace leaves uploads an author has not saved yet.
+On `/admin`, **Pictures**, tick **Unused pictures only** (files a day old or older that no clue and no board uses) and delete them one by one, or delete one author's unused files from the author's line in the storage list. The same list in SQL:
 
 ```sql
 select o.name, o.created_at from storage.objects o
@@ -54,4 +38,4 @@ select o.name, o.created_at from storage.objects o
  order by o.name;
 ```
 
-Delete them under **Storage** in the dashboard.
+Delete the files under **Storage** in the dashboard.

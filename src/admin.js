@@ -14,6 +14,23 @@ export const listAdminBoards = () => supabase.rpc('admin_boards', {}, { count: '
 export const moderateBoard = (board, action) =>
   supabase.rpc('admin_moderate', { p_board_id: board.id, p_action: action, p_seen_updated_at: board.updated_at })
 
+// Pictures (migration 0032). The list is paged: pass the last row as `after` for the next page; `owner` is an
+// author's shortened id.
+export const pictureStats = () => supabase.rpc('admin_picture_stats')
+
+export const listPictures = ({ unused = false, owner = null, after = null } = {}) =>
+  supabase.rpc('admin_pictures', {
+    p_unused: unused,
+    p_owner_short: owner,
+    p_after_created: after?.created_at ?? null,
+    p_after_name: after?.name ?? null,
+  })
+
+export const kilobytes = (bytes) => `${Math.max(1, Math.round(bytes / 1024))} KB`
+
+// Removes the boards and clues that use the file; the file itself is deleted by removeImages afterwards.
+export const takeDownPicture = (name) => supabase.rpc('admin_take_down_picture', { p_name: name })
+
 export const isStale = (error) => /the board changed/i.test(error.message ?? '')
 
 export const isWaiting = (board) => board.status === 'published' && !board.reviewed_at

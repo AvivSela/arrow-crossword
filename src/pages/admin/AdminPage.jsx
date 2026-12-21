@@ -12,6 +12,7 @@ import PageMessage from '../../landing/PageMessage'
 import SiteShell from '../../landing/SiteShell'
 import Tabs from '../me/Tabs'
 import BoardRow from './BoardRow'
+import PicturesTab from './PicturesTab'
 import '../../styles/me.css'
 import '../../styles/author.css'
 import '../../styles/admin.css'
@@ -143,6 +144,7 @@ function Moderation({ a, dir }) {
         tabs={[
           { id: 'queue', name: a.tabs.queue(queue.length), render: () => list(queue, a.emptyQueue) },
           { id: 'all', name: a.tabs.all, render: () => list(newestFirst(state.boards), a.emptyAll) },
+          { id: 'pictures', name: a.tabs.pictures, render: () => <PicturesTab a={a} /> },
         ]}
       />
     </section>
