@@ -28,7 +28,7 @@ Take down each file it reports as animated or not a picture.
 
 ## Clean up unused files
 
-On `/admin`, **Pictures**, tick **Unused pictures only** (files a day old or older that no clue and no board uses) and delete them one by one, or delete one author's unused files from the author's line in the storage list. The same list in SQL:
+On `/admin`, **Pictures**, tick **Unused pictures only** (files a day old or older that no clue and no board uses, drafts included) and delete them one by one, or delete one author's unused files from the author's line in the storage list. The same list in SQL:
 
 ```sql
 select o.name, o.created_at from storage.objects o

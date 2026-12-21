@@ -2131,6 +2131,38 @@ begin;
   exception when raise_exception then
     if sqlerrm <> 'not a picture name' then raise exception 'wrong error: %', sqlerrm; end if;
   end $$;
+  -- 0034: a file that only a draft holds is in use, so it is not "unused" (and not in a batch delete); the draft
+  -- itself is not listed under the file.
+  reset role;
+  update storage.objects set created_at = now() - interval '2 days' where name like '%0000000000a2.webp';
+  set local role authenticated;
+  select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000f3","role":"authenticated"}', true);
+  do $$ declare n int; begin
+    select count(*) into n from admin_pictures(true) where name like '%0000000000a2.webp';
+    if n <> 1 then raise exception 'an old file with no use should be unused, found % rows', n; end if;
+  end $$;
+  reset role;
+  insert into boards (id, title, rows, cols, cells, placements, status, owner_id)
+    values ('draft-pic', 'draft', 1, 1, '[[{"role":"open"}]]',
+            jsonb_build_array('00000000-0000-0000-0000-0000000000f4/00000000-0000-0000-0000-0000000000a2.webp'),
+            'draft', '00000000-0000-0000-0000-0000000000f4');
+  set local role authenticated;
+  select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000f3","role":"authenticated"}', true);
+  do $$ declare n int; seen text; begin
+    select count(*) into n from admin_pictures(true) where name like '%0000000000a2.webp';
+    if n <> 0 then raise exception 'a file held by a draft was listed as unused'; end if;
+    -- The earlier sections left many fresh test files; the list is newest first, 50 a page. Read the page
+    -- that starts a day back, where the 2-day-old test file is.
+    select count(*), string_agg(p.boards::text, ' | ') into n, seen
+      from admin_pictures(false, null, now() - interval '1 day', 'z') p
+     where p.name like '%0000000000a2.webp';
+    if n <> 1 then raise exception 'the file should still be listed once, found % rows', n; end if;
+    if seen::jsonb <> '[]'::jsonb then
+      raise exception 'no board should be listed under the file (drafts are private), got %', seen;
+    end if;
+  end $$;
+  -- DO (a draft keeps a file out of the unused set)
+
   do $$ declare n int; begin
     delete from storage.objects where bucket_id = 'board-images' and name like '%0000000000a1.webp';
     get diagnostics n = row_count;
