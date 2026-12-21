@@ -50,3 +50,12 @@
 .ad-authors li {
   line-height: 2.4;
 }
+
+/* a long name or email wraps inside its row, in either direction */
+.ad-author {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.ad-summary .au-meta {
+  white-space: normal;
+}

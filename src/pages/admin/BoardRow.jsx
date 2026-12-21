@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { isStale, isWaiting, moderateBoard } from '../../admin'
+import Author from './Author'
 import Picture from './Picture'
 import { cx } from '../../cx'
 import { useReturnFocus } from '../author/useReturnFocus'
@@ -158,7 +159,7 @@ export default function BoardRow({ a, board, onChanged }) {
             {board.rows}×{board.cols}
           </bdi>{' '}
           <span className="au-meta">
-            {a.owner} <bdi>{board.owner_short ?? a.noOwner}</bdi>
+            {a.owner} <Author row={board} fallback={a.noOwner} />
           </span>{' '}
           <span className={cx('lp-badge', state === 'listed' && 'lp-badge--on')}>{a.state[state]}</span>{' '}
           {isWaiting(board) && <span className="lp-badge">{a.state.waiting}</span>}

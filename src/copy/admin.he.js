@@ -46,9 +46,10 @@ const he = {
   noPictures: 'אין תמונות.',
   loadMore: 'טעינת עוד',
   picturesLoadError: 'לא הצלחנו לטעון את התמונות.',
-  removeUnusedOf: 'מחיקת התמונות הלא־בשימוש של המחבר',
-  nothingToRemove: 'אין למחבר הזה תמונות שאין בהן שימוש.',
-  confirmBatch: (n, size) => `למחוק לצמיתות ${n === 1 ? 'תמונה אחת' : `${n} תמונות`} שאין בהן שימוש (${size})?`,
+  removeUnusedOf: (name) => `מחיקת התמונות הלא־בשימוש של ${name}`,
+  nothingToRemove: (name) => `אין תמונות שאין בהן שימוש אצל ${name}.`,
+  confirmBatch: (name, n, size) =>
+    `למחוק לצמיתות ${n === 1 ? 'תמונה אחת' : `${n} תמונות`} של ${name} שאין בהן שימוש (${size})?`,
   deletePicture: 'מחיקה',
   confirmDelete: 'למחוק את קובץ התמונה לצמיתות?',
   confirmTakeDown: (boards, clues) =>

@@ -269,4 +269,16 @@ describe('AdminPage', () => {
     expect(clues()[2]).toContain('not a WebP or JPEG')
     vi.unstubAllGlobals()
   })
+
+  it('names the author: display name, else email, else the short id', async () => {
+    const named = board('n', 'Named', { owner_name: 'Dana Levi', owner_email: 'dana@example.com' })
+    const mailed = board('m', 'Mailed', { owner_email: 'sam@example.com' })
+    const bare = board('b', 'Bare')
+    open({ list: () => ok([named, mailed, bare]) })
+    await loaded()
+    expect(row('Named').textContent).toContain('Dana Levi (dana@example.com · abcd1234)')
+    expect(row('Mailed').textContent).toContain('sam@example.com (abcd1234)')
+    expect(row('Bare').textContent).toContain('Author abcd1234')
+    expect(row('Bare').querySelector('.au-meta.ad-author')).toBeNull()
+  })
 })

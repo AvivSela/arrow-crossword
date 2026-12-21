@@ -8,7 +8,7 @@ There is no Supabase CLI or migration runner ([ADR 0004](../adr/0004-sql-applied
 
 | Folder | Contents |
 | --- | --- |
-| `supabase/migrations/` | `0000`-`0031`, run in number order |
+| `supabase/migrations/` | `0000`-`0033`, run in number order |
 | `supabase/boards/` | One-off board scripts; use them as templates. `boards` has no anon write policy, so the app can't do this |
 | `supabase/history/` | The original session scripts, now included in `0000` |
 | `supabase/tests/` | SQL checks to paste into the same editor: `rls-check.sql` after a policy change, `grants-check.sql` after a change to grants or functions, `access-check.sql` to review accounts and moderators, `security-definer-check.sql` after adding a function, table, policy, cron job or sign-in provider |
@@ -66,6 +66,7 @@ Turn off "Automatically expose new tables", run every migration in number order,
 | `0029_session_table_grants` | `anon` and `authenticated` keep only the column inserts on `solver_sessions` | No frontend deploy needed |
 | `0030_moderation_quotas_picture_checks` | `unlist` and `remove` need no current version; board and like limits lock per user; `publish_board` checks picture positions; lists published boards that fail | No frontend deploy needed. Re-run after re-running `0002`, `0013`, `0015` or `0026` |
 | `0031_picture_limit` | A trigger on `storage.objects` holds the 200-picture limit at insert, one folder at a time | No frontend deploy needed. Re-running `0020` keeps it |
+| `0033_admin_author_names` | `admin_boards`, `admin_picture_stats` and `admin_pictures` also return `owner_name` and `owner_email`, read from `auth.users` after the moderator check | Run before the frontend deploy; the old frontend ignores the new columns. Re-running `0024` or `0032` restores the old versions |
 
 ## Operator queries
 

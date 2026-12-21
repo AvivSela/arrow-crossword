@@ -2,9 +2,10 @@
 // clues that use them. Only the page of the list on screen is read; each preview loads its own file.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { kilobytes, listPictures, pictureStats, takeDownPicture } from '../../admin'
+import { authorOf, kilobytes, listPictures, pictureStats, takeDownPicture } from '../../admin'
 import { removeImages } from '../../boardImages'
 import { BTN, BTN_GHOST } from '../author/ui'
+import Author from './Author'
 import PictureRow from './PictureRow'
 
 const PAGE = 50 // the page size of admin_pictures
@@ -69,11 +70,13 @@ export default function PicturesTab({ a }) {
     setList((was) => ({ ...was, rows: was.rows.filter((r) => !names.includes(r.name)) }))
   }
 
-  async function prepare(owner) {
-    setBatch({ owner, rows: [], busy: true })
+  async function prepare(author) {
+    const owner = author.owner_short
+    const name = `${authorOf(author).label} (${owner})`
+    setBatch({ owner, name, rows: [], busy: true })
     const { rows, error } = await allUnusedOf(owner)
     if (error) console.error('admin_pictures failed', error)
-    setBatch({ owner, rows: rows ?? [], error, busy: false })
+    setBatch({ owner, name, rows: rows ?? [], error, busy: false })
   }
 
   // The list is read again first: a file that has been used or deleted since the confirmation was shown is
@@ -118,9 +121,9 @@ export default function PicturesTab({ a }) {
           <ul className="ad-authors">
             {authors.map((x) => (
               <li key={x.owner_short}>
-                <bdi>{x.owner_short}</bdi> · {a.storageTotal(Number(x.pictures), kilobytes(Number(x.bytes)))}{' '}
-                <button type="button" className={BTN_GHOST} onClick={() => prepare(x.owner_short)}>
-                  {a.removeUnusedOf}
+                <Author row={x} /> · {a.storageTotal(Number(x.pictures), kilobytes(Number(x.bytes)))}{' '}
+                <button type="button" className={BTN_GHOST} onClick={() => prepare(x)}>
+                  {a.removeUnusedOf(`${authorOf(x).label} (${x.owner_short})`)}
                 </button>
               </li>
             ))}
@@ -139,8 +142,12 @@ export default function PicturesTab({ a }) {
           ) : (
             <span>
               {batch.rows.length === 0
-                ? a.nothingToRemove
-                : a.confirmBatch(batch.rows.length, kilobytes(batch.rows.reduce((n, r) => n + Number(r.size), 0)))}
+                ? a.nothingToRemove(batch.name)
+                : a.confirmBatch(
+                    batch.name,
+                    batch.rows.length,
+                    kilobytes(batch.rows.reduce((n, r) => n + Number(r.size), 0))
+                  )}
             </span>
           )}
           {batch.rows.length > 0 && (

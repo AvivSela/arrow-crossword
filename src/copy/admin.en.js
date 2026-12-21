@@ -46,9 +46,10 @@ const en = {
   noPictures: 'No pictures.',
   loadMore: 'Load more',
   picturesLoadError: "Couldn't load the pictures.",
-  removeUnusedOf: "Delete this author's unused pictures",
-  nothingToRemove: 'This author has no unused pictures.',
-  confirmBatch: (n, size) => `Delete ${n} unused ${n === 1 ? 'picture' : 'pictures'} (${size}) for good?`,
+  removeUnusedOf: (name) => `Delete unused pictures of ${name}`,
+  nothingToRemove: (name) => `${name} has no unused pictures.`,
+  confirmBatch: (name, n, size) =>
+    `Delete ${n} unused ${n === 1 ? 'picture' : 'pictures'} of ${name} (${size}) for good?`,
   deletePicture: 'Delete',
   confirmDelete: 'Delete this picture file for good?',
   confirmTakeDown: (boards, clues) =>

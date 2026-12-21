@@ -72,7 +72,7 @@ If the requester was a moderator, deleting the user (step 4) also removes their 
 
 ## 3. Delete their pictures that nothing else uses
 
-Copies of a board use the original author's files, so only files with no other use go. After step 2, on `/admin`, **Pictures**: find the author in the storage list (the first 8 characters of `<uid>`) and choose **Delete this author's unused pictures**. It shows how many files and how much space, and deletes them after you confirm; the files are logged in `moderation_log`. A file that a clue of another author or a board that is not taken down still uses stays.
+Copies of a board use the original author's files, so only files with no other use go. After step 2, on `/admin`, **Pictures**: find the author in the storage list (after step 2 the account is gone, so the row shows the first 8 characters of `<uid>`; before that it shows the name or email, with the 8 characters beside it) and choose **Delete unused pictures of …**. It shows how many files and how much space, and deletes them after you confirm; the files are logged in `moderation_log`. A file that a clue of another author or a board that is not taken down still uses stays.
 
 Without `/admin`, the same list in SQL (an author can have up to 200 files; remove the editor's row limit):
 
