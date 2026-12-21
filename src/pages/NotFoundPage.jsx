@@ -5,7 +5,7 @@ import PageMessage from '../landing/PageMessage'
 // Unknown URLs. Unknown /author URLs use the author area's own NotFound (Message.jsx), in its language.
 export default function NotFoundPage() {
   return (
-    <SiteShell>
+    <SiteShell account>
       {({ t }) => (
         <PageMessage title={t.notFound}>
           <Link to="/play" className="lp-cta">

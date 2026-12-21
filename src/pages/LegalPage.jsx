@@ -8,7 +8,7 @@ const DOCS = { he: legalHe, en: legalEn }
 // One legal document (privacy | terms | storage | accessibility), in the language chosen with the page toggle.
 export default function LegalPage({ doc }) {
   return (
-    <SiteShell>
+    <SiteShell account>
       {({ lang }) => {
         const all = DOCS[lang]
         const d = all[doc]

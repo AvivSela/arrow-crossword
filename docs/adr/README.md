@@ -14,7 +14,7 @@ Format: Status, Context, Decision, Consequences. Keep each under a page. File na
 | [0006](0006-homepage-route-and-fonts.md) | Marketing page at `/`, list at `/play`; self-hosted fonts | accepted; font files superseded by 0013 |
 | [0007](0007-author-area-frame-and-editor.md) | Author area in the site frame; 32px editor cells and keyboard grid | accepted |
 | [0008](0008-answers-keep-spaces.md) | Answers keep their spaces; only letters fill cells | accepted |
-| [0009](0009-auth-on-public-pages.md) | Optional sign-in on the public pages; one auth provider, none on the game page | accepted |
+| [0009](0009-auth-on-public-pages.md) | Optional sign-in on the public pages; one auth provider, none on the game page | accepted; legal, contact and not-found superseded by 0054 |
 | [0010](0010-admin-moderation-page.md) | Admin page for catalog moderation | accepted; version check superseded by 0043 |
 | [0011](0011-one-personal-area.md) | One personal area at `/me`; the editor stays under `/author` | accepted |
 | [0012](0012-published-board-text-editable.md) | A published board's title and description stay editable; a change is reviewed again | accepted; `listed` rule superseded by 0037 |
@@ -59,3 +59,4 @@ Format: Status, Context, Decision, Consequences. Keep each under a page. File na
 | [0051](0051-public-reads-egress-watched.md) | Public reads have no request limit; egress is watched | accepted |
 | [0052](0052-answer-path-bends-once-at-start.md) | An answer path turns at most once, right after its first cell | accepted |
 | [0053](0053-moderators-manage-pictures.md) | Moderators manage pictures on /admin | accepted |
+| [0054](0054-account-control-on-all-site-pages.md) | The account control is on every site page except the game | accepted |
