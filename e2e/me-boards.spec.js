@@ -179,15 +179,30 @@ test('new board: quota error is readable', async ({ page }) => {
   await expect(page.getByRole('alert')).toContainText('limit of 50 boards')
 })
 
+const seedCopies = (page) =>
+  page.evaluate(() => {
+    for (const id of ['d', 'other'])
+      localStorage.setItem(`author:draft:${id}`, JSON.stringify({ draft: {}, dirty: true }))
+  })
+const copyKeys = (page) =>
+  page.evaluate(() =>
+    Object.keys(localStorage)
+      .filter((k) => k.startsWith('author:draft:'))
+      .sort()
+  )
+
 test('delete draft: confirm removes the row', async ({ page }) => {
   await open(page, {
     list: () => ({ body: [board({ id: 'd', title: 'Doomed' })] }),
     remove: () => ({ body: [{ id: 'd' }] }),
   })
+  await seedCopies(page)
   await page.getByRole('button', { name: 'Delete' }).click()
   await page.getByRole('button', { name: 'Delete' }).click()
   await expect(page.getByText('Doomed')).toHaveCount(0)
   await expect(page.getByText('No boards yet')).toBeVisible()
+  // Only the deleted board's local copy goes.
+  expect(await copyKeys(page)).toEqual(['author:draft:other'])
 })
 
 test('delete draft: refused delete (zero rows) shows an error', async ({ page }) => {
@@ -195,10 +210,13 @@ test('delete draft: refused delete (zero rows) shows an error', async ({ page })
     list: () => ({ body: [board({ id: 'd', title: 'Sticky' })] }),
     remove: () => ({ body: [] }),
   })
+  await seedCopies(page)
   await page.getByRole('button', { name: 'Delete' }).click()
   await page.getByRole('button', { name: 'Delete' }).click()
   await expect(page.getByRole('alert')).toHaveText('Could not delete this board.')
   await expect(page.getByText('Sticky')).toBeVisible()
+  // A failed delete keeps the local copy.
+  expect(await copyKeys(page)).toEqual(['author:draft:d', 'author:draft:other'])
 })
 
 test('a load error is announced with the server words and offers a retry', async ({ page }) => {
