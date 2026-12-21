@@ -1,0 +1,23 @@
+# 0053: Moderators manage pictures on /admin
+
+> **Status:** accepted. Written 2026-12-20. Amends [0046](0046-pictures-are-checked-at-review.md) (the operator no longer removes files by hand) and the "no delete policy" rule of migration `0020`.
+
+## Context
+
+Taking a picture down, cleaning unused files and preparing an account deletion needed the SQL editor and the Storage dashboard ([pictures](../guides/pictures.md)). Deleting a `storage.objects` row does not delete the file, so the file has to go through the Storage API, which needs a policy.
+
+## Decision
+
+- Migration `0032` adds three moderator functions: `admin_picture_stats()` (use per author), `admin_pictures(...)` (a keyset-paged list with the boards and clues that use each file; filters for unused files and one author) and `admin_take_down_picture(name)` (takes down the published boards that use it and deletes the clues that carry it). All check `is_admin()` first.
+- Moderators get a select and a delete policy on `board-images`; authors still cannot change or delete a file. `src/boardImages.js` deletes the files.
+- A trigger on `storage.objects` logs every deleted file in `moderation_log` (new action `picture_remove`, new `picture` column; board columns become nullable with a check). Logging does not depend on which caller deletes.
+- The take-down function accepts only upload names, because it finds boards by substring.
+- "Unused" is the guide's rule: no clue, no board that is not taken down, and a day old. For one author (account deletion) the author's own clues do not count and there is no grace.
+
+## Consequences
+
+- The database step and the file delete are two calls: if the second fails the row stays and the same action is repeated.
+- A moderator can delete any file, used or not; the unused filter is a read aid, not a guard.
+- The Storage API and the dashboard are both logged; a dashboard deletion has no `admin_id`.
+- A logged file name starts with the author's id, so account deletion also deletes those log rows ([account deletion](../guides/account-deletion.md)).
+- Cached copies of a deleted file last as long as their cache time ([pictures](../guides/pictures.md)).

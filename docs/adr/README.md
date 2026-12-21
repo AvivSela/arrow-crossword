@@ -58,3 +58,4 @@ Format: Status, Context, Decision, Consequences. Keep each under a page. File na
 | [0050](0050-realtime-channels-stay-public.md) | Realtime channels stay public; usage is watched | accepted |
 | [0051](0051-public-reads-egress-watched.md) | Public reads have no request limit; egress is watched | accepted |
 | [0052](0052-answer-path-bends-once-at-start.md) | An answer path turns at most once, right after its first cell | accepted |
+| [0053](0053-moderators-manage-pictures.md) | Moderators manage pictures on /admin | accepted |

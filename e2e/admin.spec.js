@@ -156,14 +156,15 @@ for (const lang of ['he', 'en']) {
 const tab = (page, name) => page.getByRole('tab', { name, exact: true })
 
 for (const [lang, names, next, previous] of [
-  ['he', ['ממתינים (2)', 'כל הלוחות'], 'ArrowLeft', 'ArrowRight'],
-  ['en', ['Queue (2)', 'All boards'], 'ArrowRight', 'ArrowLeft'],
+  ['he', ['ממתינים (2)', 'כל הלוחות', 'תמונות'], 'ArrowLeft', 'ArrowRight'],
+  ['en', ['Queue (2)', 'All boards', 'Pictures'], 'ArrowRight', 'ArrowLeft'],
 ]) {
   test(`the tabs by keyboard (${lang})`, async ({ page }) => {
     await setLang(page, lang)
     await open(page)
     const queue = tab(page, names[0])
     const all = tab(page, names[1])
+    const pictures = tab(page, names[2])
     // The first tab is at the start of the line: the right in Hebrew.
     const [first, second] = [await queue.boundingBox(), await all.boundingBox()]
     expect(first.x > second.x).toBe(lang === 'he')
@@ -183,7 +184,7 @@ for (const [lang, names, next, previous] of [
     await page.keyboard.press(previous)
     await expectSelected(queue, all)
     await page.keyboard.press('End')
-    await expectSelected(all, queue)
+    await expectSelected(pictures, queue)
     await page.keyboard.press('Home')
     await expectSelected(queue, all)
     await page.keyboard.press('Tab')

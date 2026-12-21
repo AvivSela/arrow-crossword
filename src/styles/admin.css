@@ -43,3 +43,10 @@
   display: inline-block;
   white-space: nowrap;
 }
+.ad-authors {
+  list-style: none;
+  padding: 0;
+}
+.ad-authors li {
+  line-height: 2.4;
+}

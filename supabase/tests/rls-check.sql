@@ -15,7 +15,7 @@
 -- the clue quota block needs 0019; the picture block needs 0020, 0021 and 0024; the search_path block needs 0022;
 -- the session write limit blocks (letter and key limits) need 0023; the unlist-on-change checks need 0025; the board structure block needs 0026;
 -- the rate limit block needs 0027;
--- the stale unlist and take down, per-user lock and picture rules need 0030; the picture limit needs 0031.
+-- the stale unlist and take down, per-user lock and picture rules need 0030; the picture limit needs 0031; picture management needs 0032.
 -- publish_board is created by 0003 (bank-only since 0008): before it exists the anon call fails with
 -- "function does not exist", afterwards with "permission denied"; both pass.
 
@@ -1726,10 +1726,15 @@ begin;
   do $$ declare found text; begin
     select string_agg(policyname || ' (' || cmd || ')', ', ') into found
       from pg_policies
-     where schemaname = 'storage' and tablename = 'objects' and cmd in ('UPDATE', 'DELETE', 'ALL');
+     where schemaname = 'storage' and tablename = 'objects' and cmd in ('UPDATE', 'DELETE', 'ALL')
+       and policyname <> 'board_images_delete_admin';
     if found is not null then raise exception 'stored files can be changed or deleted: %', found; end if;
+    if (select count(*) from pg_policies
+         where schemaname = 'storage' and tablename = 'objects' and cmd = 'DELETE') <> 1 then
+      raise exception 'expected exactly one delete policy (moderators, 0032)';
+    end if;
   end $$;
-  -- DO, DO (300 KB, WebP or JPEG; no policy updates or deletes a file)
+  -- DO, DO (300 KB, WebP or JPEG; only moderators delete a file)
   set local role authenticated;
 
   -- picture definitions (0021)
@@ -2073,5 +2078,71 @@ begin;
     if n <> 2 then raise exception 'expected 2 cleanup jobs, found %', n; end if;
   end $$;
   -- DO
+
+  ---------------------------------------------------------------- picture management (0032)
+  reset role;
+  select set_config('request.jwt.claims', '', true);
+  -- Supabase blocks direct deletes on storage.objects (storage.protect_delete); the Storage API sets this flag.
+  -- The delete policies are what is under test here, so allow the delete for this transaction.
+  select set_config('storage.allow_delete_query', 'true', true);
+  insert into auth.users (id) values ('00000000-0000-0000-0000-0000000000f3'), ('00000000-0000-0000-0000-0000000000f4');
+  insert into admins (user_id, note) values ('00000000-0000-0000-0000-0000000000f3', 'rls-check pictures');
+  insert into storage.objects (bucket_id, name, metadata) values
+    ('board-images', '00000000-0000-0000-0000-0000000000f4/00000000-0000-0000-0000-0000000000a1.webp', '{"size": 1000}'),
+    ('board-images', '00000000-0000-0000-0000-0000000000f4/00000000-0000-0000-0000-0000000000a2.webp', '{"size": 2000}');
+  -- an author with no board sees nothing of this, and cannot delete a file
+  set local role authenticated;
+  select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000f4","role":"authenticated"}', true);
+  do $$ declare stmt text; n int; begin
+    foreach stmt in array array[
+      'select * from admin_picture_stats()',
+      'select * from admin_pictures()',
+      'select * from admin_take_down_picture(''00000000-0000-0000-0000-0000000000f4/00000000-0000-0000-0000-0000000000a1.webp'')'
+    ] loop
+      begin
+        execute stmt;
+        raise exception 'UNEXPECTED SUCCESS: %', stmt;
+      exception when insufficient_privilege then null;
+      end;
+    end loop;
+    delete from storage.objects where bucket_id = 'board-images' and name like '%0000000000a1.webp';
+    get diagnostics n = row_count;
+    if n <> 0 then raise exception 'UNEXPECTED SUCCESS: an author deleted a stored picture'; end if;
+  end $$;
+  -- DO (not a moderator; no delete)
+
+  -- a moderator: stats, list, a refused name, delete and the log
+  select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000f3","role":"authenticated"}', true);
+  do $$ declare n bigint; begin
+    select sum(pictures) into n from admin_picture_stats();
+    if n < 2 then raise exception 'stats: expected at least the 2 test pictures, found %', n; end if;
+    select count(*) into n from admin_pictures(false);
+    if n < 2 then raise exception 'list: expected at least 2 pictures, found %', n; end if;
+  end $$;
+  do $$ begin
+    perform * from admin_pictures(true, '00000000');
+    raise exception 'UNEXPECTED SUCCESS: an author prefix that fits several folders';
+  exception when raise_exception then
+    if sqlerrm <> 'author id is ambiguous' then raise exception 'wrong error: %', sqlerrm; end if;
+  end $$;
+  do $$ begin
+    perform * from admin_take_down_picture('%');
+    raise exception 'UNEXPECTED SUCCESS: a name that matches every board';
+  exception when raise_exception then
+    if sqlerrm <> 'not a picture name' then raise exception 'wrong error: %', sqlerrm; end if;
+  end $$;
+  do $$ declare n int; begin
+    delete from storage.objects where bucket_id = 'board-images' and name like '%0000000000a1.webp';
+    get diagnostics n = row_count;
+    if n <> 1 then raise exception 'a moderator could not delete a stored picture'; end if;
+  end $$;
+  reset role;
+  do $$ declare n int; begin
+    select count(*) into n from moderation_log
+     where action = 'picture_remove' and picture like '%0000000000a1.webp'
+       and admin_id = '00000000-0000-0000-0000-0000000000f3' and board_id is null;
+    if n <> 1 then raise exception 'expected one log row for the deleted picture, found %', n; end if;
+  end $$;
+  -- DO (deleting a file logs it)
 
 rollback;
