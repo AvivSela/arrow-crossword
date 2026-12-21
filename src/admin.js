@@ -26,6 +26,14 @@ export const listPictures = ({ unused = false, owner = null, after = null } = {}
     p_after_name: after?.name ?? null,
   })
 
+// Who wrote a row: the display name, else the email, else the short id. `hint` tells authors with the same name
+// apart (shown on hover); it is empty when the label is already the only thing known.
+export const authorOf = (row) => {
+  const label = row.owner_name || row.owner_email || row.owner_short || null
+  const hint = [row.owner_name && row.owner_email, row.owner_short].filter(Boolean).join(' · ')
+  return { label, hint: hint === label ? '' : hint }
+}
+
 export const kilobytes = (bytes) => `${Math.max(1, Math.round(bytes / 1024))} KB`
 
 // Removes the boards and clues that use the file; the file itself is deleted by removeImages afterwards.

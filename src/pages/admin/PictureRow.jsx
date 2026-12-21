@@ -4,10 +4,11 @@
 
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { kilobytes, takeDownPicture } from '../../admin'
+import { authorOf, kilobytes, takeDownPicture } from '../../admin'
 import { removeImages } from '../../boardImages'
 import { BTN, BTN_GHOST } from '../author/ui'
 import { useReturnFocus } from '../author/useReturnFocus'
+import Author from './Author'
 import Picture from './Picture'
 
 export default function PictureRow({ a, row, onChanged }) {
@@ -45,10 +46,10 @@ export default function PictureRow({ a, row, onChanged }) {
 
   return (
     <li className="lp-card ad-row">
-      <Picture a={a} src={row.name} alt={a.pictureOf(row.owner_short)} />
+      <Picture a={a} src={row.name} alt={a.pictureOf(authorOf(row).label)} />
       <p className="au-meta">
         <bdi>{kilobytes(row.size)}</bdi> · <bdi>{new Date(row.created_at).toLocaleDateString()}</bdi> · {a.owner}{' '}
-        <bdi>{row.owner_short}</bdi>
+        <Author row={row} />
       </p>
       {row.boards.length > 0 || used ? (
         <ul>

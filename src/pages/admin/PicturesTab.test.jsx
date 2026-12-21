@@ -29,7 +29,9 @@ const picture = (n, extra) => ({
 })
 const USED = picture(1, { boards: [{ id: 'b1', title: 'Used board', status: 'published' }], clues: 2 })
 const FREE = picture(2)
-const STATS = [{ owner_short: '11111111', pictures: 2, bytes: 4096 }]
+const STATS = [
+  { owner_short: '11111111', owner_name: 'Dana Levi', owner_email: 'dana@example.com', pictures: 2, bytes: 4096 },
+]
 
 const ok = (data) => ({ data, error: null })
 const fail = (message) => ({ data: null, error: { message } })
@@ -150,8 +152,8 @@ describe('PicturesTab', () => {
 
   it("deletes an author's unused pictures after showing how many", async () => {
     const { user, calls } = open({ list: (args) => ok(args.p_owner_short ? [FREE] : [USED, FREE]) })
-    await user.click(await screen.findByRole('button', { name: "Delete this author's unused pictures" }))
-    expect(await screen.findByText('Delete 1 unused picture (2 KB) for good?')).toBeTruthy()
+    await user.click(await screen.findByRole('button', { name: 'Delete unused pictures of Dana Levi (11111111)' }))
+    expect(await screen.findByText('Delete 1 unused picture of Dana Levi (11111111) (2 KB) for good?')).toBeTruthy()
     expect(calls.at(-1)[1]).toMatchObject({ p_unused: true, p_owner_short: '11111111' })
     expect(remove).not.toHaveBeenCalled()
     const confirm = screen.getByRole('alert')
@@ -162,8 +164,8 @@ describe('PicturesTab', () => {
   it("deletes the clues that carry an author's unused file, and reads the list again before deleting", async () => {
     const carried = picture(3, { clues: 1 })
     const { user, calls } = open({ list: (args) => ok(args.p_owner_short ? [carried] : [USED]) })
-    await user.click(await screen.findByRole('button', { name: "Delete this author's unused pictures" }))
-    await screen.findByText('Delete 1 unused picture (2 KB) for good?')
+    await user.click(await screen.findByRole('button', { name: 'Delete unused pictures of Dana Levi (11111111)' }))
+    await screen.findByText('Delete 1 unused picture of Dana Levi (11111111) (2 KB) for good?')
     const reads = calls.filter(([fn, args]) => fn === 'admin_pictures' && args.p_owner_short).length
     await user.click(within(screen.getByRole('alert')).getByRole('button', { name: 'Delete' }))
     await waitFor(() => expect(remove).toHaveBeenCalledWith([carried.name]))
@@ -183,8 +185,8 @@ describe('PicturesTab', () => {
 
   it('says when an author has nothing to delete', async () => {
     const { user } = open({ list: (args) => ok(args.p_owner_short ? [] : [USED]) })
-    await user.click(await screen.findByRole('button', { name: "Delete this author's unused pictures" }))
-    expect(await screen.findByText('This author has no unused pictures.')).toBeTruthy()
+    await user.click(await screen.findByRole('button', { name: 'Delete unused pictures of Dana Levi (11111111)' }))
+    expect(await screen.findByText('Dana Levi (11111111) has no unused pictures.')).toBeTruthy()
   })
 
   it('says when a list cannot be loaded', async () => {
