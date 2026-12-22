@@ -832,3 +832,23 @@ test.describe('the session id is the fragment of the address', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('המשחק לא נמצא.')
   })
 })
+
+test('Latin keys get one hint to switch keyboards, and nothing is typed', async ({ page }) => {
+  await page.goto(URL)
+  await page.getByRole('button', { name: 'כוכב יום' }).click()
+  await page.keyboard.type('ab')
+  await expect(page.getByRole('status').filter({ hasText: 'המקלדת לא בעברית' })).toHaveCount(1)
+  await expect(page.locator('.sv-letter')).toHaveCount(0)
+  await page.keyboard.type('cd')
+  await expect(page.getByText('המקלדת לא בעברית')).toHaveCount(1)
+})
+
+test('Escape leaves the grid for a visible hint that says so', async ({ page }) => {
+  await page.goto(URL)
+  const hint = page.locator('#sv-keys-hint')
+  await expect(hint).toContainText('Esc')
+  await page.getByRole('button', { name: 'כוכב יום' }).click()
+  await expect(page.locator('.sv-input')).toHaveAttribute('aria-describedby', 'sv-keys-hint')
+  await page.keyboard.press('Escape')
+  await expect(hint).toBeFocused()
+})

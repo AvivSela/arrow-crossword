@@ -836,3 +836,20 @@
   outline: 3px solid var(--ink);
   outline-offset: -3px;
 }
+
+/* Under the grid: the keyboard keys, and the stop that Escape moves focus to. */
+.sv-keys-hint {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
+.sv-keys-hint:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.sv-keys-hint--warn {
+  color: var(--ink);
+  font-weight: 700;
+}

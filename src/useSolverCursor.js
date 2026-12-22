@@ -22,9 +22,20 @@ export const keepFocus = (e) => e.preventDefault()
 
 // The cursor (selected placement + index along its path), selection and the hidden input that
 // receives all typing. Writes go through `writeCell`; this hook never talks to Supabase.
+// A Latin letter or a digit: what a keyboard that is not set to Hebrew types.
+const FOREIGN_KEY = /[A-Za-z0-9]/
+
+// How long the wrong-keyboard hint stays up.
+const HINT_MS = 6000
+
 export function useSolverCursor({ board, analysis, byId, filled, pencil, solved, pencilMode, writeCell }) {
   const [active, setActive] = useState(null) // { pid, i }
   const inputRef = useRef(null)
+  const exitRef = useRef(null) // where focus goes on Escape: a stop after the grid
+  const [wrongKeyboard, setWrongKeyboard] = useState(false)
+  const hinted = useRef(false) // the hint comes once per visit, not on every key
+  const hintTimer = useRef(0)
+  useEffect(() => () => clearTimeout(hintTimer.current), [])
   const follow = useKeepCursorInView(inputRef, active, solved)
 
   // Solved boards are read-only: drop the keyboard.
@@ -134,12 +145,21 @@ export function useSolverCursor({ board, analysis, byId, filled, pencil, solved,
     if (e.nativeEvent.isComposing) return
     const v = e.target.value
     if (v === '') return backspace() // sentinel deleted (soft keyboard)
+    if (!hinted.current && FOREIGN_KEY.test(v)) {
+      hinted.current = true
+      setWrongKeyboard(true)
+      hintTimer.current = setTimeout(() => setWrongKeyboard(false), HINT_MS)
+    }
     typeLetters([...v].map(normalizeLetter).filter(Boolean))
   }
 
   const handleKeyDown = (e) => {
     // Tab is taken for word-jumping, so Escape is the way out of the grid for keyboard users.
-    if (e.key === 'Escape') return e.currentTarget.blur()
+    if (e.key === 'Escape') {
+      e.currentTarget.blur()
+      exitRef.current?.focus() // a visible stop, so the next Tab continues after the grid
+      return
+    }
     if (solved) return
     if (e.nativeEvent.isComposing) return
     if (e.ctrlKey || e.metaKey || e.altKey) return
@@ -169,6 +189,7 @@ export function useSolverCursor({ board, analysis, byId, filled, pencil, solved,
     autoCorrect: 'off',
     autoCapitalize: 'off',
     spellCheck: false,
+    'aria-describedby': 'sv-keys-hint',
     enterKeyHint: 'next',
     className: 'sv-input',
     style: {
@@ -197,5 +218,7 @@ export function useSolverCursor({ board, analysis, byId, filled, pencil, solved,
     selectCell,
     jumpWord,
     inputProps,
+    exitRef,
+    wrongKeyboard,
   }
 }
