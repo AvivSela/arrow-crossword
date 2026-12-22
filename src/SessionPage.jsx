@@ -272,6 +272,14 @@ function Solver({ boardId, sessionId }) {
             <input {...cursor.inputProps} aria-label={s.inputLabel} />
           </div>
         </div>
+        <p id="sv-keys-hint" ref={cursor.exitRef} tabIndex={-1} className="sv-keys-hint" dir={t.dir}>
+          {s.keysHint}
+        </p>
+        {cursor.wrongKeyboard && (
+          <p role="status" className="sv-keys-hint sv-keys-hint--warn" dir={t.dir}>
+            {s.wrongKeyboard}
+          </p>
+        )}
         {solved && !dismissed && (
           <SolvedOverlay
             t={t}
