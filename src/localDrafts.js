@@ -46,3 +46,12 @@ export function clearDrafts() {
     }
   }
 }
+
+// A deleted board's copy: call only after the server confirmed the delete.
+export function clearDraft(id) {
+  try {
+    localStorage.removeItem(DRAFT_PREFIX + id)
+  } catch {
+    // storage blocked
+  }
+}

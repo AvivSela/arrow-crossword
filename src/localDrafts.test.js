@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
-import { allowDrafts, canWriteDrafts, clearDrafts, hasUnsavedDrafts } from './localDrafts'
+import { allowDrafts, canWriteDrafts, clearDraft, clearDrafts, hasUnsavedDrafts } from './localDrafts'
 
 afterEach(() => localStorage.clear())
 
@@ -15,6 +15,16 @@ describe('clearDrafts', () => {
     put('solver:zoom:v1', '2')
     clearDrafts()
     expect(Object.keys(localStorage).sort()).toEqual(['landing:lang', 'solver:zoom:v1'])
+  })
+})
+
+describe('clearDraft', () => {
+  it('removes only the given board copy', () => {
+    put('author:draft:a', { draft: {}, dirty: true })
+    put('author:draft:b', { draft: {}, dirty: false })
+    put('landing:lang', 'en')
+    clearDraft('a')
+    expect(Object.keys(localStorage).sort()).toEqual(['author:draft:b', 'landing:lang'])
   })
 })
 
