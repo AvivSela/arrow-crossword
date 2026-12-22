@@ -696,6 +696,23 @@ test('the session menu is a plain disclosure and keeps keyboard focus', async ({
   await expect(trigger).toBeFocused()
 })
 
+test('the check and reveal menus close on Escape and on an outside press', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('landing:lang', 'en'))
+  await page.goto(URL)
+  await page.getByRole('button', { name: 'כוכב יום' }).click()
+  for (const name of ['Check', 'Reveal']) {
+    const trigger = page.getByRole('button', { name, exact: true })
+    await trigger.click()
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+    await page.keyboard.press('Escape')
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    await expect(trigger).toBeFocused()
+    await trigger.click()
+    await page.getByRole('heading', { level: 1 }).click()
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+  }
+})
+
 test('renaming returns focus to the name chip', async ({ page }) => {
   await page.addInitScript(
     (key) => localStorage.setItem(key, JSON.stringify({ name: '7', clientId: 'me' })),

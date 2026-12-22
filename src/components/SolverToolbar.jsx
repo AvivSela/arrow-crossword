@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { DEFAULT_ZOOM, ZOOM_LEVELS } from '../zoomLevels'
 
 // Pencil toggle and the Check / Reveal menus. Props in, no Supabase calls: the page owns the
@@ -22,6 +22,30 @@ export function SolverToolbar({
   // Open menu: null | 'check' | 'reveal' | { reveal: 'cell' | 'word' } (awaiting confirm)
   const [menu, setMenu] = useState(null)
   const s = t.solver
+  const triggers = useRef({})
+  const popover = useRef(null)
+  const isOpen = menu !== null && !solved && hasActive
+
+  // Escape closes the menu and puts focus back on the button that opened it; a press outside closes it.
+  useEffect(() => {
+    if (!isOpen) return
+    const name = menu === 'check' ? 'check' : 'reveal'
+    const onKey = (e) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return
+      setMenu(null)
+      triggers.current[name]?.focus()
+    }
+    const onPointer = (e) => {
+      const inside = popover.current?.contains(e.target) || triggers.current[name]?.contains(e.target)
+      if (!inside) setMenu(null)
+    }
+    window.addEventListener('keydown', onKey)
+    document.addEventListener('pointerdown', onPointer)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      document.removeEventListener('pointerdown', onPointer)
+    }
+  }, [isOpen, menu])
 
   return (
     <div className="sv-toolbar">
@@ -41,6 +65,7 @@ export function SolverToolbar({
         {['check', 'reveal'].map((name) => (
           <button
             key={name}
+            ref={(el) => (triggers.current[name] = el)}
             type="button"
             onMouseDown={keepFocus}
             onClick={() => setMenu((m) => (m === name ? null : name))}
@@ -77,7 +102,12 @@ export function SolverToolbar({
         {children}
       </div>
       {menu && !solved && hasActive && (
-        <div role="group" aria-label={menu === 'check' ? s.check : s.reveal} className="sv-menu sv-popover">
+        <div
+          ref={popover}
+          role="group"
+          aria-label={menu === 'check' ? s.check : s.reveal}
+          className="sv-menu sv-popover"
+        >
           {menu === 'check' && (
             <>
               <button
