@@ -608,3 +608,9 @@
   object-fit: cover;
   border: 1px solid var(--ink);
 }
+
+/* A clue that was added again: the row it already has. */
+.au-row--found {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}

@@ -1,7 +1,7 @@
 // The "My clues" section of /me/clues: the signed-in author's clue bank. Add a clue, fix the wording of one,
 // or archive it. The answer is read-only after creation (a different answer is a new clue).
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { imageUrl } from '../../boardImages'
 import { archiveClue, findOrCreateClue, listClues, updateClueText } from '../../clueBank'
 import {
@@ -12,6 +12,7 @@ import {
   MAX_ANSWER_LENGTH,
   MAX_CLUE_LENGTH,
 } from '../../clueBankRules'
+import { cx } from '../../cx'
 import { useAuthorCopy } from './authorCopy'
 import { toMessage } from './messages'
 import Msg from './Msg'
@@ -30,12 +31,14 @@ function Count({ id, text, max }) {
   )
 }
 
+// `onAdded(row)` returns true when that clue was already listed.
 function AddForm({ onAdded }) {
   const a = useAuthorCopy()
   const [clue, setClue] = useState('')
   const [answer, setAnswer] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
+  const [existing, setExisting] = useState(false)
 
   async function add(e) {
     e.preventDefault()
@@ -46,13 +49,14 @@ function AddForm({ onAdded }) {
     }
     setBusy(true)
     setError(null)
+    setExisting(false)
     const { data, error: err } = await findOrCreateClue({ clue, answer })
     setBusy(false)
     if (err) {
       setError(toMessage(err))
       return
     }
-    onAdded(data)
+    setExisting(onAdded(data))
     setClue('')
     setAnswer('')
   }
@@ -93,11 +97,14 @@ function AddForm({ onAdded }) {
           <Msg m={error} />
         </p>
       )}
+      {existing && <p role="status">{a.clues.exists}</p>}
     </form>
   )
 }
 
-function ClueRow({ row, onChanged, onArchived }) {
+// `found` is { id }, a new object for each re-add, so the row is scrolled to again.
+function ClueRow({ row, found, onChanged, onArchived }) {
+  const highlighted = found?.id === row.id
   const a = useAuthorCopy()
   const [editing, setEditing] = useState(false)
   const [text, setText] = useState(row.clue)
@@ -106,6 +113,11 @@ function ClueRow({ row, onChanged, onArchived }) {
   const [error, setError] = useState(null)
   const editButton = useReturnFocus(editing)
   const archiveButton = useReturnFocus(confirming)
+  const item = useRef(null)
+  // A re-added clue is shown where it already is: scroll to it and mark it.
+  useEffect(() => {
+    if (highlighted) item.current?.scrollIntoView({ block: 'nearest' })
+  }, [found]) // eslint-disable-line react-hooks/exhaustive-deps -- only a new re-add scrolls
 
   async function save() {
     if (text.trim() === row.clue) {
@@ -200,7 +212,7 @@ function ClueRow({ row, onChanged, onArchived }) {
   }
 
   return (
-    <li className="lp-card lp-row">
+    <li ref={item} className={cx('lp-card lp-row', highlighted && 'au-row--found')}>
       {row.image && <img className="au-thumb" src={imageUrl(row.image)} alt={row.clue || a.form.pictureOption} />}
       {editing ? (
         <input
@@ -240,6 +252,7 @@ export default function MyCluesPage() {
   const [clues, setClues] = useState(null)
   const [error, setError] = useState('')
   const [query, setQuery] = useState('')
+  const [found, setFound] = useState(null) // { id } of a clue that was added again
 
   useEffect(() => {
     listClues().then(({ data, error: e }) => (e ? setError(e.message) : setClues(data)))
@@ -251,7 +264,14 @@ export default function MyCluesPage() {
   if (!clues) return <p role="status">{a.loading}</p>
 
   // A re-added pair is already listed (find-or-create returns the same row): replace, never duplicate.
-  const added = (row) => setClues((cs) => [row, ...cs.filter((c) => c.id !== row.id)])
+  // It keeps its place, and the search is cleared so that it shows.
+  const added = (row) => {
+    const listed = clues.some((c) => c.id === row.id)
+    setFound(listed ? { id: row.id } : null)
+    if (listed) setQuery('')
+    else setClues((cs) => [row, ...cs])
+    return listed
+  }
 
   return (
     <div className="au-stack">
@@ -277,6 +297,7 @@ export default function MyCluesPage() {
             <ClueRow
               key={r.id}
               row={r}
+              found={found}
               onChanged={(next) => setClues((cs) => cs.map((c) => (c.id === next.id ? next : c)))}
               onArchived={(id) => setClues((cs) => cs.filter((c) => c.id !== id))}
             />
