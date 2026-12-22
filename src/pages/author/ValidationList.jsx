@@ -13,6 +13,8 @@ function details(p) {
   }
 }
 
+const clueText = (p) => (typeof p?.snapshot?.clue === 'string' ? p.snapshot.clue.trim() : '')
+
 // Each issue in plain words, with the clue it is about: no rule code, no placement id. A clue's issue is
 // a button that selects that clue.
 function Issues({ items, placements, onSelect, className }) {
@@ -20,15 +22,23 @@ function Issues({ items, placements, onSelect, className }) {
   return (
     <ul className={className}>
       {items.map((e, i) => {
-        const at = e.placementId == null ? -1 : placements.findIndex((p, j) => (p.id ?? `#${j}`) === e.placementId)
+        const at = e.placementId == null ? -1 : placements.findIndex((p, j) => (p?.id ?? `#${j}`) === e.placementId)
         // A rule without wording would show the validator's English message; the copy test keeps that from happening.
         const text = a.issues.rules[e.rule]?.(details(placements[at])) ?? e.message
-        if (at < 0) return <li key={i}>{text}</li>
-        const who = a.issues.clue(at + 1, placements[at].snapshot?.clue?.trim())
+        const fallback = a.issues.rules[e.rule] == null
+        const body = fallback ? (
+          <bdi dir="ltr" lang="en">
+            {text}
+          </bdi>
+        ) : (
+          text
+        )
+        if (at < 0) return <li key={i}>{body}</li>
+        const who = a.issues.clue(at + 1, clueText(placements[at]))
         return (
           <li key={i}>
             <button type="button" className="au-issue" onClick={() => onSelect(at)}>
-              <bdi>{who}</bdi>: {text}
+              <bdi>{who}</bdi>: {body}
             </button>
           </li>
         )
