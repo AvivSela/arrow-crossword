@@ -129,6 +129,25 @@ for (const lang of ['he', 'en']) {
       await expectAccessible(page)
     })
 
+    test('validation errors are plain words with the clue named, and each one selects its clue', async ({ page }) => {
+      const broken = board(3, 4, [
+        { clueCellPos: { r: 0, c: 0 }, path: run(0, 1, 2), clueId: 'c9' },
+        { clueCellPos: { r: 1, c: 0 }, path: [] },
+      ])
+      await edit(page, broken)
+      const list = page.locator('.au-issues--error')
+      await expect(list).toContainText(
+        text('בתשובה יש 3 אותיות, אבל הנתיב כולל 2 משבצות.', 'The answer has 3 letters, but the path has 2 cells.')
+      )
+      await expect(list).toContainText(text('לא סומן נתיב לתשובה', 'No path is drawn for the answer'))
+      const shown = await list.innerText()
+      expect(shown).not.toMatch(/\[[a-z-]+\]/) // no rule code
+      expect(shown).not.toMatch(/\bp\d+\b/) // no placement id
+      await expect(page.locator('fieldset')).toHaveCount(0)
+      await list.getByRole('button').first().click()
+      await expect(page.locator('fieldset')).toBeVisible()
+    })
+
     test('save conflict warning sits above the grid', async ({ page }) => {
       await edit(page, sample, { patch: () => ({ body: [] }) })
       await page.getByLabel(text('כותרת', 'title'), { exact: true }).fill('חדש')

@@ -125,10 +125,10 @@ test('an uncommitted placement blocks publish; committing enables it', async ({ 
   await stubSupabase(page, draftStubs(pending))
   await page.goto('/author/b1')
   const publish = page.getByRole('button', { name: 'Publish' })
-  await expect(page.getByText(/\[clue-uncommitted\]/)).toBeVisible()
+  await expect(page.getByText(/not saved to your clue bank/)).toBeVisible()
   await expect(publish).toBeDisabled()
   await typePair(page, 'כוכב יום', 'שמש')
-  await expect(page.getByText(/\[clue-uncommitted\]/)).toHaveCount(0)
+  await expect(page.getByText(/not saved to your clue bank/)).toHaveCount(0)
   await expect(page.getByText('Saved', { exact: true })).toBeVisible()
   await expect(publish).toBeEnabled()
 })
@@ -155,7 +155,7 @@ test('a clueId missing from the bank loads blank with the usual errors, no crash
   const gone = { clueCellPos: { r: 0, c: 0 }, path, clueId: 'gone' }
   const seen = await stubSupabase(page, draftStubs([gone]))
   await page.goto('/author/b1')
-  await expect(page.getByText(/\[clue-text\]/)).toBeVisible()
+  await expect(page.getByText(/clue text is missing/)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Publish' })).toBeDisabled()
   await page.getByRole('button', { name: /^Clue 1 of 1/ }).click()
   await expect(page.getByText('from bank')).toHaveCount(0)
@@ -192,7 +192,7 @@ test('a repeated clueId is a muted warning and Publish stays available', async (
   ]
   await stubSupabase(page, draftStubs(twice, { bank: [sunClue] }))
   await page.goto('/author/b1')
-  await expect(page.getByText(/\[clue-duplicate\]/)).toBeVisible()
+  await expect(page.getByText(/same clue is used more than once/)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Publish' })).toBeEnabled()
 })
 

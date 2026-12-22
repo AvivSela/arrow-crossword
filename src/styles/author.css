@@ -608,3 +608,15 @@
   object-fit: cover;
   border: 1px solid var(--ink);
 }
+
+/* An issue about a clue: a link-like button that selects the clue. */
+.lp-page .au-issue {
+  padding: 4px 0;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}

@@ -84,6 +84,8 @@ const en = {
     pictureFile: 'Picture file',
     uploading: 'Uploading the picture…',
     pictureAlt: 'Picture description (optional)',
+    pictureAltMissing:
+      'Describe the picture: without a description, screen reader users cannot tell what the clue asks.',
     pictureAltHint: 'Screen readers read this to solvers, so leave the answer out.',
     replacePicture: 'Replace picture',
     confirmShrink: (n) => `Making the board smaller will delete clues (${n}). Continue?`,
@@ -169,6 +171,45 @@ const en = {
     addSecond: 'Add second clue here',
     done: 'Done',
     cellFull: 'This cell holds two clues (the maximum). Click a half of the cell to switch between them.',
+  },
+  // The validation rules in plain words (src/validateBoard.js). `x` has what a rule may mention:
+  // { letters, cells, noPath, maxAnswer, maxPerCell }. validateBoard.test.js checks that every rule is here.
+  issues: {
+    clue: (n, text) => (text ? `Clue ${n} ("${text}")` : `Clue ${n}`),
+    board: 'The board',
+    rules: {
+      description: () => "The board's description is too long or has characters that are not allowed.",
+      structure: (x) =>
+        x.noPath
+          ? 'No path is drawn for the answer. Click the cells in order.'
+          : "The board's structure is not valid: check the grid size and the number of clues and pictures.",
+      'in-bounds': () => 'Part of the path or the clue cell is outside the grid.',
+      'blocked-cell': () => 'The path or the clue cell goes through a blocked cell.',
+      'clue-cell-capacity': (x) => `A cell can hold up to ${x.maxPerCell} clues.`,
+      adjacency: () =>
+        'The path is broken: each cell must touch the one before it, and the first must touch the clue cell.',
+      'path-shape': () => 'The path can turn only after its first cell, and only once.',
+      snapshot: () => 'The clue has no answer.',
+      'image-src': () => 'The picture file is not valid. Upload it again.',
+      'image-alt': () => "The picture's description is too long or has characters that are not allowed.",
+      'image-no-description': () =>
+        'The picture has no description. Without one, screen reader users cannot tell what the clue asks.',
+      'clue-text': () => 'The clue text is missing, too long, or has characters that are not allowed.',
+      'answer-charset': (x) =>
+        `The answer must use Hebrew letters only, up to ${x.maxAnswer}, with single spaces between words.`,
+      'length-match': (x) => `The answer has ${x.letters} letters, but the path has ${x.cells} cells.`,
+      'crossing-agreement': () => 'In one cell, the letter differs from the one in an answer that crosses it.',
+      'clue-in-path': () => 'The clue cell is also part of an answer path.',
+      'clue-uncommitted': () => 'The clue is not saved to your clue bank yet.',
+      'clue-duplicate': () => 'The same clue is used more than once on the board.',
+      'no-clues': () => 'The board needs at least one clue.',
+      'image-bounds': () => 'The picture does not fit inside the grid.',
+      'image-block': () => 'The picture covers a blocked cell.',
+      'image-overlap': () => 'The picture overlaps another one.',
+      'image-path': () => 'The picture covers an answer path.',
+      'image-clue-cell': () => "The picture's clue cell must be under it.",
+      'image-clue': () => 'Another clue starts from under the picture.',
+    },
   },
   messages: {
     clueEmpty: 'Enter a clue.',

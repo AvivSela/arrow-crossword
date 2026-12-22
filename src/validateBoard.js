@@ -22,6 +22,36 @@ import {
 import { MAX_ALT_LENGTH } from './clueBankRules.js'
 import { pathShapeOk } from './pathRules.js'
 
+// Every rule an error or a warning can carry. The editor words each one in the interface language
+// (`issues` in src/copy/author.*.js); validateBoard.test.js fails when a rule is missing from either list.
+export const RULES = [
+  'description',
+  'structure',
+  'in-bounds',
+  'blocked-cell',
+  'clue-cell-capacity',
+  'adjacency',
+  'path-shape',
+  'snapshot',
+  'image-src',
+  'image-alt',
+  'image-no-description',
+  'clue-text',
+  'answer-charset',
+  'length-match',
+  'crossing-agreement',
+  'clue-in-path',
+  'clue-uncommitted',
+  'clue-duplicate',
+  'no-clues',
+  'image-bounds',
+  'image-block',
+  'image-overlap',
+  'image-path',
+  'image-clue-cell',
+  'image-clue',
+]
+
 export const MAX_TITLE_LENGTH = 80
 export const MAX_DESCRIPTION_LENGTH = 300
 const MAX_PLACEMENTS = 150
@@ -182,7 +212,11 @@ export function validateBoard(board, { requireClueId = false } = {}) {
       return
     }
 
-    checkDefinition(p, (rule, message) => err(rule, id, message))
+    checkDefinition(
+      p,
+      (rule, message) => err(rule, id, message),
+      (rule, message) => warnings.push({ rule, placementId: id, message })
+    )
     const letters = answerLetters(answer)
     if (!ANSWER_RE.test(answer) || letters.length > MAX_ANSWER_LENGTH) {
       err(
@@ -219,8 +253,8 @@ export function validateBoard(board, { requireClueId = false } = {}) {
 }
 
 // The definition: a clue text, or a picture with an optional description.
-/** @param {any} p @param {(rule: string, message: string) => void} err */
-function checkDefinition(p, err) {
+/** @param {any} p @param {(rule: string, message: string) => void} err @param {(rule: string, message: string) => void} warn */
+function checkDefinition(p, err, warn) {
   const { clue, image } = p.snapshot
   const picture = isPicture(p)
   if (picture && (typeof image !== 'string' || !IMAGE_SRC_RE.test(image))) {
@@ -229,6 +263,9 @@ function checkDefinition(p, err) {
   const text = typeof clue === 'string' ? clue.trim() : null
   if (picture && (text === null || text.length > MAX_ALT_LENGTH || BAD_CLUE_CHARS.test(text))) {
     err('image-alt', `a picture's description must be a plain string of at most ${MAX_ALT_LENGTH} characters`)
+  } else if (picture && text === '') {
+    // Screen readers have only this text (WCAG 1.1.1). A warning, not an error: ADR 0055.
+    warn('image-no-description', 'a picture clue has no description for screen readers')
   } else if (!picture && (!text || text.length > MAX_CLUE_LENGTH)) {
     err('clue-text', `snapshot.clue must be a string of 1-${MAX_CLUE_LENGTH} characters`)
   } else if (!picture && BAD_CLUE_CHARS.test(clue)) {

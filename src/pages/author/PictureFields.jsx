@@ -57,6 +57,7 @@ export default function PictureFields({ placement, uploading, canMove, onMove, o
         />
       </label>
       <p className="au-hint">{a.pictureAltHint}</p>
+      {snapshot.clue.trim() === '' && <p className="au-hint au-hint--warn">{a.pictureAltMissing}</p>}
     </>
   )
 }
