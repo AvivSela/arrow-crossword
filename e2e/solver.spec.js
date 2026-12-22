@@ -116,6 +116,7 @@ test('a rejected name is explained in the page language', async ({ page }) => {
   )
   await page.goto(URL)
   await page.getByRole('button', { name: 'אני 7, לחיצה לשינוי שם' }).click()
+  await expect(page.getByText('עד 12 תווים: אותיות, ספרות ורווחים')).toBeVisible()
   await page.getByRole('textbox', { name: 'השם שלך' }).fill('!')
   await page.getByRole('button', { name: 'שמירה' }).click()
   await expect(page.getByRole('alert')).toHaveText('אותיות, ספרות ורווחים בלבד')
