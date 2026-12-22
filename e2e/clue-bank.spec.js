@@ -131,7 +131,10 @@ test('add: checks first, then creates; the same pair again shows one row and ins
   await expect(page.getByRole('alert')).toContainText('Enter a clue')
   await clueBox.fill('x'.repeat(201))
   await add.click()
-  await expect(page.getByRole('alert')).toContainText('limited to 200')
+  // The counter already says it: announced once, with no second message.
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await expect(page.locator('[aria-live=polite]', { hasText: 'limited to 200' })).toHaveCount(1)
+  await expect(page.getByText('limited to 200')).toHaveCount(2) // the visible counter and its announcement
   // Only list reads (the effect runs twice in dev StrictMode): no lookup or write for invalid input.
   const bank = seen.filter((r) => r.table === 'clue_bank')
   expect(bank.every((r) => r.method === 'GET' && new URL(r.url).searchParams.has('archived_at'))).toBe(true)
