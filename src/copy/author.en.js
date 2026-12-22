@@ -49,6 +49,7 @@ const en = {
     searchHint: 'Clues and answers',
     empty: 'No clues yet. Add your first one above.',
     noMatch: 'No clues match.',
+    exists: 'This clue is already in your list, marked below. Nothing was added.',
     letters: (n) => (n === 1 ? '1 letter' : `${n} letters`),
     edit: 'Edit',
     editLabel: 'Edit clue',
