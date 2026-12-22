@@ -59,7 +59,7 @@ for (const lang of ['he', 'en']) {
         'הקטנת הלוח תמחק הגדרות (2). להמשיך?',
         'Making the board smaller will delete clues (2). Continue?'
       )
-      const clues = page.getByRole('button', { name: new RegExp(text('^הגדרה', '^Clue')) })
+      const clues = page.getByRole('button', { name: new RegExp(text('^הגדרה \\d+ מתוך', '^Clue \\d+ of')) })
       const before = await clues.count()
 
       let seen = ''
@@ -121,7 +121,7 @@ for (const lang of ['he', 'en']) {
     test('draft with errors, pending and shared clue cells', async ({ page }) => {
       await edit(page, sample)
       await page.getByRole('button', { name: new RegExp(text('^הגדרה 1 מתוך 2', '^Clue 1 of 2')) }).click()
-      await expect(page.locator('.au-issues--error')).toHaveAttribute('lang', 'en')
+      await expect(page.locator('.au-issues--error')).not.toHaveAttribute('lang')
       await expectAccessible(page)
       await page.getByRole('button', { name: text('משבצות (חסומה / פתוחה)', 'Cells (block / open)') }).click()
       await cell(page, 3, 3).click()
