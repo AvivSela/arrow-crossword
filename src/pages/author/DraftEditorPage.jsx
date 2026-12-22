@@ -15,6 +15,7 @@ import { findOrCreateClue, listAllForResolution } from '../../clueBank'
 import { uploadImage } from '../../boardImages'
 import { lastUsedById } from '../../clueBankRules'
 import { validateBoard } from '../../validateBoard'
+import { withClueRequirement } from './requireClue'
 import { boardToSql, toBoardRow } from '../../boardSql'
 import { canWriteDrafts, DRAFT_PREFIX } from '../../localDrafts'
 import { LoadError, Loading, NotFound } from '../Message'
@@ -394,7 +395,10 @@ function Editor({ row, initialBank, onReload }) {
 
   const board = useMemo(() => toBoardRow(draft), [draft])
   // Every placement must be in the bank before publishing; Copy SQL only needs a valid board.
-  const { errors } = useMemo(() => validateBoard(board, { requireClueId: !readOnly }), [board, readOnly])
+  const { errors } = useMemo(
+    () => withClueRequirement(validateBoard(board, { requireClueId: !readOnly }), board),
+    [board, readOnly]
+  )
   const sqlErrors = errors.filter((e) => e.rule !== 'clue-uncommitted')
   const publishBlocked = errors.length > 0 || status !== 'saved' || publishing || uploading || restorable != null
   const sql = useMemo(() => boardToSql(draft), [draft])
