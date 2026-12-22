@@ -108,7 +108,8 @@ const en = {
   picker: {
     title: 'Choose a board',
     loading: 'Loading puzzles…',
-    empty: 'No puzzles here yet. Come back soon.',
+    empty: 'No puzzles here yet. You can create the first one.',
+    emptyAction: 'Create a puzzle',
     error: "We couldn't load the puzzles.",
     retry: 'Try again',
   },
