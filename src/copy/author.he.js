@@ -16,7 +16,14 @@ const he = {
   boards: {
     loadError: 'לא הצלחנו לטעון את הלוחות.',
     newBoard: 'לוח חדש',
-    form: { title: 'כותרת', rows: 'שורות', cols: 'עמודות', create: 'יצירה' },
+    form: {
+      title: 'כותרת',
+      rows: 'שורות',
+      cols: 'עמודות',
+      create: 'יצירה',
+      sizeHint: (max) => `גודל מ־1 עד ${max}`,
+      sizeError: (max) => `השורות והעמודות צריכות להיות מספר שלם מ־1 עד ${max}.`,
+    },
     empty: 'עדיין אין לוחות. אפשר ליצור את הראשון.',
     filter: {
       label: 'סינון',

@@ -16,7 +16,14 @@ const en = {
   boards: {
     loadError: "Couldn't load your boards.",
     newBoard: 'New board',
-    form: { title: 'Title', rows: 'Rows', cols: 'Cols', create: 'Create' },
+    form: {
+      title: 'Title',
+      rows: 'Rows',
+      cols: 'Cols',
+      create: 'Create',
+      sizeHint: (max) => `Size from 1 to ${max}`,
+      sizeError: (max) => `Rows and columns must be a whole number from 1 to ${max}.`,
+    },
     empty: 'No boards yet. Create your first one.',
     filter: {
       label: 'Show',
