@@ -48,6 +48,7 @@ import UndoToast from './UndoToast'
 import { useUndoPick } from './useUndoPick'
 import { useMediaQuery } from './useMediaQuery'
 import ValidationList from './ValidationList'
+import { withClueRequirement } from './requireClue'
 
 const samePos = (a, b) => a.r === b.r && a.c === b.c
 
@@ -163,7 +164,10 @@ export default function BoardEditor({
 
   const { rows, cols } = draft
   const board = useMemo(() => toBoardRow(draft), [draft])
-  const { errors, warnings } = useMemo(() => validateBoard(board, { requireClueId }), [board, requireClueId])
+  const { errors, warnings } = useMemo(
+    () => withClueRequirement(validateBoard(board, { requireClueId }), board),
+    [board, requireClueId]
+  )
 
   // analyzeBoard/getCellInfo throw on malformed data (e.g. an imported board),
   // so fall back to a plain grid. Placements without a path yet are drawn by hand.
