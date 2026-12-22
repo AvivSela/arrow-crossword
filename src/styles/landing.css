@@ -125,10 +125,22 @@
   text-decoration: none;
   font: 400 22px var(--font-display);
 }
+/* The name wraps over two lines, which fit the 44px row at 18px, and a long one breaks anywhere. Only a
+   third line is cut, so the header never grows past the height the page offsets assume (--lp-header-h). */
 .lp-logo__name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  min-width: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  font-size: 18px;
+  line-height: 1.1;
+}
+@media (min-width: 640px) {
+  .lp-logo__name {
+    font-size: 22px;
+  }
 }
 .lp-logo__mark {
   flex: none;
@@ -144,6 +156,7 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
+  white-space: nowrap;
   color: var(--ink) !important;
 }
 .lp-lang,
@@ -228,17 +241,22 @@
   background: var(--paper);
   border: var(--lp-border);
 }
-/* The landing page also has the section links: one line does not fit them too until 880px. */
+/* Until 880px one line does not fit the logo, the buttons and the account control (and, on the landing page, the
+   section links too), so the control keeps its own row under the others. */
 @media (min-width: 640px) and (max-width: 879.98px) {
-  .lp-page--account.lp-page--home {
-    --lp-header-h: 130px; /* the section links on two lines */
-  }
-  .lp-page--account.lp-page--home .lp-header__inner {
+  .lp-page--account .lp-header__inner {
     padding-bottom: 62px;
   }
-  .lp-page--home .lp-account {
+  .lp-page--account .lp-account {
     position: absolute;
     min-width: 0;
+  }
+  /* Tighter, so the name keeps room beside the section links. */
+  .lp-page--account .lp-header__inner {
+    gap: 10px;
+  }
+  .lp-page--home .lp-nav {
+    gap: 12px;
   }
 }
 /* The height of this taller header, stated once: the jump margins below and the editor's first screen (author.css)
@@ -253,12 +271,10 @@
 .lp-page--account footer * {
   scroll-margin-top: var(--lp-header-clear);
 }
-@media (min-width: 640px) {
+@media (min-width: 880px) {
   .lp-page--account {
     --lp-header-h: 62px;
   }
-}
-@media (min-width: 880px) {
   .lp-page--account.lp-page--home {
     --lp-header-h: 76px;
   }

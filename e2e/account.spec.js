@@ -241,7 +241,7 @@ for (const lang of ['he', 'en']) {
   }
 }
 
-// The control has its own row on phones, and on the landing page (which also has the section links) up to 880px.
+// The control has its own row up to 880px: one line does not fit the name, the buttons and the control before that.
 for (const lang of ['he', 'en']) {
   for (const signedIn of [false, true]) {
     for (const path of [...PAGES, '/author/b1']) {
@@ -254,7 +254,7 @@ for (const lang of ['he', 'en']) {
           expect(await headerProblems(page), `${width}px`).toEqual([])
           const toggle = await c.toggle.boundingBox()
           const control = await (signedIn ? c.signOut : c.signIn).boundingBox()
-          const ownRow = width < 640 || (path === '/' && width < 880)
+          const ownRow = width < 880
           expect(control.y >= toggle.y + toggle.height, `own row at ${width}px`).toBe(ownRow)
         }
       })
@@ -507,3 +507,37 @@ test('a sign-out that fails keeps the session and says so', async ({ page }) => 
   }).toPass()
   await expectSignedIn(page)
 })
+
+// The name and the section links read in full: the name is not cut with an ellipsis, and no link breaks over two lines.
+const headerTextProblems = (page) =>
+  page.evaluate(async () => {
+    /* eslint-disable no-undef -- the callback runs in the browser */
+    await new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn)))
+    const problems = []
+    const name = document.querySelector('.lp-logo__name')
+    if (name && (name.scrollWidth > name.clientWidth + 1 || name.getBoundingClientRect().height > 50))
+      problems.push(
+        `the name is cut off or takes more than two lines: ${Math.round(name.getBoundingClientRect().width)}x${Math.round(name.getBoundingClientRect().height)}`
+      )
+    for (const link of document.querySelectorAll('.lp-nav__link')) {
+      const lines = link.getClientRects().length
+      const line = parseFloat(getComputedStyle(link).lineHeight) || link.getBoundingClientRect().height
+      if (lines > 1 || link.getBoundingClientRect().height > Math.max(44, line * 1.5))
+        problems.push(`wraps: ${link.textContent}`)
+    }
+    return problems
+    /* eslint-enable no-undef */
+  })
+
+for (const lang of ['he', 'en']) {
+  for (const path of ['/', '/me/boards']) {
+    test(`signed in: the name and links stay whole from 390 to 1440px (${path}, ${lang})`, async ({ page }) => {
+      await openAs(page, path, lang, true)
+      for (const width of [390, 651, 768, 1440]) {
+        await page.setViewportSize({ width, height: 800 })
+        expect(await headerTextProblems(page), `${width}px`).toEqual([])
+        expect(await headerProblems(page), `${width}px`).toEqual([])
+      }
+    })
+  }
+}
