@@ -117,7 +117,7 @@ const en = {
     loading: 'Loading puzzle…',
     error: "We couldn't load the puzzle.",
     retry: 'Try again',
-    missing: "This puzzle isn't available right now.",
+    missing: "We couldn't find this puzzle.",
     back: 'Back to puzzles',
     size: 'Board size:',
     start: 'Start a new game',

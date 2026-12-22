@@ -244,7 +244,7 @@ for (const path of ['/', '/play', '/b/b1']) {
 
 test('an unavailable board has no heart', async ({ page }) => {
   await open(page, '/b/nope')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText("This puzzle isn't available right now.")
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText("We couldn't find this puzzle.")
   await expect(page.locator('main [aria-pressed]')).toHaveCount(0)
 })
 
