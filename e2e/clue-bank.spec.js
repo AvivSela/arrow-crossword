@@ -174,6 +174,40 @@ test('edit: patches only the clue text; the answer has no input', async ({ page 
   expect(new URL(patch[0].url).searchParams.get('id')).toBe('eq.c1')
 })
 
+test('edit: Enter saves, Escape restores the old text, an invalid edit stays open with the reason', async ({
+  page,
+}) => {
+  await fakeSignIn(page)
+  const seen = await stubSupabase(page, {
+    clues: {
+      GET: () => ({ body: [clue()] }),
+      PATCH: (req) => ({ body: clue({ clue: JSON.parse(req.postData()).clue }) }),
+    },
+  })
+  await page.goto('/me/clues')
+  const box = page.getByRole('textbox', { name: 'Edit clue' })
+
+  await page.getByRole('button', { name: 'Edit' }).click()
+  await box.fill('פרי עגול')
+  await box.press('Escape')
+  await expect(box).toHaveCount(0)
+  await expect(page.getByText('פרי אדום')).toBeVisible()
+  expect(bankRequests(seen, 'PATCH')).toHaveLength(0)
+
+  await page.getByRole('button', { name: 'Edit' }).click()
+  await expect(box).toHaveValue('פרי אדום')
+  await box.fill('   ')
+  await box.press('Enter')
+  await expect(page.getByRole('alert')).toBeVisible()
+  await expect(box).toBeVisible()
+  expect(bankRequests(seen, 'PATCH')).toHaveLength(0)
+
+  await box.fill('פרי עגול')
+  await box.press('Enter')
+  await expect(page.getByText('פרי עגול')).toBeVisible()
+  expect(bankRequests(seen, 'PATCH')).toHaveLength(1)
+})
+
 test('archive: cancel keeps the row, confirm removes it', async ({ page }) => {
   await fakeSignIn(page)
   const seen = await stubSupabase(page, {

@@ -130,6 +130,17 @@ function ClueRow({ row, onChanged, onArchived }) {
     setError(null)
   }
 
+  function onEditKey(e) {
+    if (e.nativeEvent.isComposing || busy) return
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      save()
+    } else if (e.key === 'Escape') {
+      e.preventDefault()
+      cancelEdit()
+    }
+  }
+
   let actions
   if (editing) {
     actions = (
@@ -187,6 +198,7 @@ function ClueRow({ row, onChanged, onArchived }) {
           // eslint-disable-next-line jsx-a11y/no-autofocus -- inline edit input opens on a user click; focus is the expected result
           autoFocus
           onChange={(e) => setText(e.target.value)}
+          onKeyDown={onEditKey}
           className="au-input au-row__edit"
         />
       ) : (
