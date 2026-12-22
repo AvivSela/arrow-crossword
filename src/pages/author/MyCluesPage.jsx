@@ -20,14 +20,22 @@ import SectionLoadFailed from './SectionLoadFailed'
 import { useReturnFocus } from './useReturnFocus'
 import { BTN, BTN_GHOST } from './ui'
 
+const VISUALLY_HIDDEN = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }
+
 // The limit, shown while typing; over it, the counter turns into the error instead of cutting the text.
 function Count({ id, text, max }) {
   const a = useAuthorCopy()
   const over = text.trim().length > max
+  // The visible counter changes on every key, so only the limit message is announced (once, by the status).
   return (
-    <span id={id} aria-hidden="true" className={over ? 'au-error' : 'au-hint'}>
-      {over ? a.clues.tooLong(max) : a.clues.count(text.length, max)}
-    </span>
+    <>
+      <span id={id} aria-hidden="true" className={over ? 'au-error' : 'au-hint'}>
+        {over ? a.clues.tooLong(max) : a.clues.count(text.length, max)}
+      </span>
+      <span aria-live="polite" style={VISUALLY_HIDDEN}>
+        {over ? a.clues.tooLong(max) : ''}
+      </span>
+    </>
   )
 }
 
@@ -44,7 +52,8 @@ function AddForm({ onAdded }) {
     e.preventDefault()
     const failed = [checkClue(clue), checkAnswer(answer)].find((check) => check.error)
     if (failed) {
-      setError({ key: failed.reason })
+      // The counter already shows (and announces) the clue limit.
+      setError(failed.reason === 'clueTooLong' ? null : { key: failed.reason })
       return
     }
     setBusy(true)
@@ -129,7 +138,8 @@ function ClueRow({ row, found, onChanged, onArchived }) {
     const { data, error: err } = await updateClueText(row.id, text, Boolean(row.image))
     setBusy(false)
     if (err) {
-      setError(toMessage(err))
+      // The counter already shows (and announces) the clue limit.
+      if (err.reason !== 'clueTooLong') setError(toMessage(err))
       return
     }
     onChanged(data)
