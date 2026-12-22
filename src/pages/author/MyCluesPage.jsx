@@ -19,6 +19,17 @@ import SectionLoadFailed from './SectionLoadFailed'
 import { useReturnFocus } from './useReturnFocus'
 import { BTN, BTN_GHOST } from './ui'
 
+// The limit, shown while typing; over it, the counter turns into the error instead of cutting the text.
+function Count({ id, text, max }) {
+  const a = useAuthorCopy()
+  const over = text.trim().length > max
+  return (
+    <span id={id} aria-hidden="true" className={over ? 'au-error' : 'au-hint'}>
+      {over ? a.clues.tooLong(max) : a.clues.count(text.length, max)}
+    </span>
+  )
+}
+
 function AddForm({ onAdded }) {
   const a = useAuthorCopy()
   const [clue, setClue] = useState('')
@@ -48,17 +59,20 @@ function AddForm({ onAdded }) {
 
   return (
     <form onSubmit={add} className="lp-card au-form">
-      <label className="au-field au-field--grow">
-        {a.clues.clue}
-        <input
-          value={clue}
-          disabled={busy}
-          dir="auto"
-          maxLength={MAX_CLUE_LENGTH + 20}
-          onChange={(e) => setClue(e.target.value)}
-          className="au-input"
-        />
-      </label>
+      <div className="au-field au-field--grow">
+        <label className="au-field">
+          {a.clues.clue}
+          <input
+            value={clue}
+            disabled={busy}
+            dir="auto"
+            aria-describedby="clue-count"
+            onChange={(e) => setClue(e.target.value)}
+            className="au-input"
+          />
+        </label>
+        <Count id="clue-count" text={clue} max={MAX_CLUE_LENGTH} />
+      </div>
       <label className="au-field au-field--grow">
         {a.clues.answer}
         <input
@@ -194,7 +208,7 @@ function ClueRow({ row, onChanged, onArchived }) {
           disabled={busy}
           dir="auto"
           aria-label={a.clues.editLabel}
-          maxLength={row.image ? MAX_ALT_LENGTH : undefined}
+          aria-describedby={`edit-count-${row.id}`}
           // eslint-disable-next-line jsx-a11y/no-autofocus -- inline edit input opens on a user click; focus is the expected result
           autoFocus
           onChange={(e) => setText(e.target.value)}
@@ -210,6 +224,7 @@ function ClueRow({ row, onChanged, onArchived }) {
         <bdi lang="he">{row.answer}</bdi>
       </span>
       <span className="au-meta">{a.clues.letters(row.length)}</span>
+      {editing && <Count id={`edit-count-${row.id}`} text={text} max={row.image ? MAX_ALT_LENGTH : MAX_CLUE_LENGTH} />}
       {actions}
       {error && (
         <p role="alert" className="au-error">
