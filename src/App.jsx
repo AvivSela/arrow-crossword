@@ -76,7 +76,7 @@ export default function App() {
           <Route path="/storage" element={legal('storage')} />
           <Route path="/accessibility" element={legal('accessibility')} />
           <Route path="/contact" element={lazyPage('contact', <ContactPage />)} />
-          <Route path="*" element={<NotFoundPage />} />
+          <Route path="*" element={<NotFoundPage account />} />
         </Route>
         <Route path="/b/:boardId/s" element={lazyPage('session', <SessionPage />)} />
       </Routes>

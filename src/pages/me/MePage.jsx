@@ -28,7 +28,7 @@ export default function MePage() {
         <Route path="boards" element={<Authoring section="boards" />} />
         <Route path="clues" element={<Authoring section="clues" />} />
       </Route>
-      <Route path="*" element={<NotFoundPage />} />
+      <Route path="*" element={<NotFoundPage account />} />
     </Routes>
   )
 }
