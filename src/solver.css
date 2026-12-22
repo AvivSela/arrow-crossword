@@ -70,17 +70,20 @@
   touch-action: manipulation;
 }
 
-/* One width rule per zoom level (data-zoom, src/zoomLevels.js); --cell derives from it. */
+/* One width rule per zoom level (data-zoom, src/zoomLevels.js); --cell derives from it.
+   Each level caps the cell size (48, 72, 104px), so a small board changes with every step instead
+   of filling the same width at all three; the floors keep wide boards at 44px and 64px cells,
+   scrolling sideways. */
 .sv-frame[data-zoom='fit'] {
-  width: min(100%, 960px);
+  width: min(100%, 960px, calc(var(--cols) * 48px));
 }
 
 .sv-frame[data-zoom='comfortable'] {
-  width: max(min(100%, 960px), calc(var(--cols) * 44px));
+  width: max(min(100%, 960px, calc(var(--cols) * 72px)), calc(var(--cols) * 44px));
 }
 
 .sv-frame[data-zoom='large'] {
-  width: max(min(100%, 960px), calc(var(--cols) * 64px));
+  width: max(min(100%, calc(var(--cols) * 104px)), calc(var(--cols) * 64px));
 }
 
 /* The real cell width: the 1px gaps come out of the frame's width. */
@@ -112,8 +115,10 @@
   background: var(--ink);
 }
 
+/* Unused: a hatch on the paper tone, so the difference is a shape, not only a shade
+   (the lines are --ink-soft, about 6:1 against both tones). */
 .sv-cell--empty {
-  background: var(--paper);
+  background: repeating-linear-gradient(135deg, var(--ink-soft) 0 1px, var(--paper) 1px 7px);
 }
 
 .sv-cell--clue {
