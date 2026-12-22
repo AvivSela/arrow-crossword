@@ -96,6 +96,7 @@ const en = {
     discard: 'Discard',
     conflict: 'This board changed elsewhere. Your edits are kept here but not saved.',
     reload: 'Reload',
+    confirmReload: 'Reloading discards your local changes, which are not saved on the server. Continue?',
     overwrite: 'Overwrite',
     publishedReadOnly: (listed) =>
       `This board is published, ${listed ? 'listed' : 'unlisted'}: the grid and clues are read-only.`,

@@ -368,6 +368,7 @@ function Editor({ row, initialBank, onReload }) {
   }
 
   function reload() {
+    if (!window.confirm(a.editor.confirmReload)) return
     try {
       localStorage.removeItem(localKey(id))
     } catch {

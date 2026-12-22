@@ -525,6 +525,22 @@ test.describe('saving, restoring and publishing', () => {
     await expect(page.getByRole('alert')).toContainText('Could not re-read the board')
   })
 
+  test('Reload asks first, and cancelling keeps the local edit', async ({ page }) => {
+    await edit(page, board(1, 4), { patch: () => ({ body: [] }) })
+    await title(page).fill('שינוי')
+    await expect(page.getByRole('alert')).toContainText('This board changed elsewhere')
+    const asked = []
+    page.on('dialog', (d) => {
+      asked.push(d.message())
+      return d.dismiss()
+    })
+    await page.getByRole('button', { name: 'Reload', exact: true }).click()
+    await expect.poll(() => asked).toHaveLength(1)
+    expect(asked[0]).toContain('discards your local changes')
+    await expect(title(page)).toHaveValue('שינוי')
+    await expect(page.getByRole('alert')).toContainText('This board changed elsewhere')
+  })
+
   test('confirming Publish while saves are failing tries only once', async ({ page }) => {
     const failing = () => ({ status: 503, body: { code: 'PGRST002', message: 'schema cache' } })
     const patches = await edit(page, board(1, 4, linked), { patch: failing })
