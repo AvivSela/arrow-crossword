@@ -102,7 +102,9 @@ function AddForm({ onAdded }) {
   )
 }
 
-function ClueRow({ row, highlighted, onChanged, onArchived }) {
+// `found` is { id }, a new object for each re-add, so the row is scrolled to again.
+function ClueRow({ row, found, onChanged, onArchived }) {
+  const highlighted = found?.id === row.id
   const a = useAuthorCopy()
   const [editing, setEditing] = useState(false)
   const [text, setText] = useState(row.clue)
@@ -115,7 +117,7 @@ function ClueRow({ row, highlighted, onChanged, onArchived }) {
   // A re-added clue is shown where it already is: scroll to it and mark it.
   useEffect(() => {
     if (highlighted) item.current?.scrollIntoView({ block: 'nearest' })
-  }, [highlighted])
+  }, [found]) // eslint-disable-line react-hooks/exhaustive-deps -- only a new re-add scrolls
 
   async function save() {
     if (text.trim() === row.clue) {
@@ -250,7 +252,7 @@ export default function MyCluesPage() {
   const [clues, setClues] = useState(null)
   const [error, setError] = useState('')
   const [query, setQuery] = useState('')
-  const [found, setFound] = useState(null) // the id of a clue that was added again
+  const [found, setFound] = useState(null) // { id } of a clue that was added again
 
   useEffect(() => {
     listClues().then(({ data, error: e }) => (e ? setError(e.message) : setClues(data)))
@@ -265,7 +267,7 @@ export default function MyCluesPage() {
   // It keeps its place, and the search is cleared so that it shows.
   const added = (row) => {
     const listed = clues.some((c) => c.id === row.id)
-    setFound(listed ? row.id : null)
+    setFound(listed ? { id: row.id } : null)
     if (listed) setQuery('')
     else setClues((cs) => [row, ...cs])
     return listed
@@ -295,7 +297,7 @@ export default function MyCluesPage() {
             <ClueRow
               key={r.id}
               row={r}
-              highlighted={r.id === found}
+              found={found}
               onChanged={(next) => setClues((cs) => cs.map((c) => (c.id === next.id ? next : c)))}
               onArchived={(id) => setClues((cs) => cs.filter((c) => c.id !== id))}
             />
