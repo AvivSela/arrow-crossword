@@ -10,6 +10,7 @@ import { MAX_SIZE } from '../../boardRender'
 import { blankCells } from './boardCells'
 import { useAuthorCopy } from './authorCopy'
 import { forkBoard } from './boardActions'
+import { clearDraft } from '../../localDrafts'
 import { insertMessage, toMessage } from './messages'
 import Msg from './Msg'
 import SectionLoadFailed from './SectionLoadFailed'
@@ -165,6 +166,7 @@ function BoardRow({ board, hidden, onDeleted }) {
     if (e) setError(toMessage(e))
     else if (!data?.length) setError({ key: 'deleteFailed' })
     else {
+      clearDraft(board.id)
       onDeleted(board.id)
       return
     }
