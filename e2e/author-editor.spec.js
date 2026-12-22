@@ -59,7 +59,7 @@ for (const lang of ['he', 'en']) {
         'הקטנת הלוח תמחק הגדרות (2). להמשיך?',
         'Making the board smaller will delete clues (2). Continue?'
       )
-      const clues = page.getByRole('button', { name: new RegExp(text('^הגדרה', '^Clue')) })
+      const clues = page.getByRole('button', { name: new RegExp(text('^הגדרה \\d+ מתוך', '^Clue \\d+ of')) })
       const before = await clues.count()
 
       let seen = ''
@@ -123,12 +123,31 @@ for (const lang of ['he', 'en']) {
     test('draft with errors, pending and shared clue cells', async ({ page }) => {
       await edit(page, sample)
       await page.getByRole('button', { name: new RegExp(text('^הגדרה 1 מתוך 2', '^Clue 1 of 2')) }).click()
-      await expect(page.locator('.au-issues--error')).toHaveAttribute('lang', 'en')
+      await expect(page.locator('.au-issues--error')).not.toHaveAttribute('lang')
       await expectAccessible(page)
       await page.getByRole('button', { name: text('משבצות (חסומה / פתוחה)', 'Cells (block / open)') }).click()
       await cell(page, 3, 3).click()
       await expect(cell(page, 3, 3)).toHaveAccessibleName(text('חסומה', 'block'))
       await expectAccessible(page)
+    })
+
+    test('validation errors are plain words with the clue named, and each one selects its clue', async ({ page }) => {
+      const broken = board(3, 4, [
+        { clueCellPos: { r: 0, c: 0 }, path: run(0, 1, 2), clueId: 'c9' },
+        { clueCellPos: { r: 1, c: 0 }, path: [] },
+      ])
+      await edit(page, broken)
+      const list = page.locator('.au-issues--error')
+      await expect(list).toContainText(
+        text('בתשובה יש 3 אותיות, אבל הנתיב כולל 2 משבצות.', 'The answer has 3 letters, but the path has 2 cells.')
+      )
+      await expect(list).toContainText(text('לא סומן נתיב לתשובה', 'No path is drawn for the answer'))
+      const shown = await list.innerText()
+      expect(shown).not.toMatch(/\[[a-z-]+\]/) // no rule code
+      expect(shown).not.toMatch(/\bp\d+\b/) // no placement id
+      await expect(page.locator('fieldset')).toHaveCount(0)
+      await list.getByRole('button').first().click()
+      await expect(page.locator('fieldset')).toBeVisible()
     })
 
     test('save conflict warning sits above the grid', async ({ page }) => {

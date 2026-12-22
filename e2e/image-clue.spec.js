@@ -158,6 +158,8 @@ test('a definition can be a picture: uploaded, saved to the bank, moved and turn
   await expect(page.locator('.au-cell--picture-active')).toHaveCount(4)
   expect(uploads[0]).toContain(`/board-images/${TEST_USER.id}/`)
   await expect(page.getByLabel('הגדרה', { exact: true })).toHaveCount(0)
+  // No description yet: the form asks for one.
+  await expect(page.getByText('כדאי לתאר את התמונה')).toBeVisible()
   await expect.poll(saved).toEqual([{ clueCellPos: { r: 0, c: 0 }, pictureAt: { r: 0, c: 0 }, path: [], image }])
 
   // Its path may start beside any of its cells; only the answer is typed.
@@ -165,6 +167,8 @@ test('a definition can be a picture: uploaded, saved to the bank, moved and turn
   await page.getByLabel('תשובה', { exact: true }).fill('א')
   await page.getByLabel('תשובה', { exact: true }).press('Enter')
   await expect.poll(() => saved()?.[0].clueId).toBe('pic1')
+  // With a path and an answer the list warns too (it does not block).
+  await expect(page.locator('.au-issues').filter({ hasText: 'לתמונה אין תיאור' })).toBeVisible()
   expect(seen.find((r) => r.method === 'POST' && r.table === 'clue_bank').body).toMatchObject([
     { clue: '', answer: 'א', image },
   ])

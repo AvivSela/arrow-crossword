@@ -171,9 +171,15 @@ describe('pictures', () => {
     })
   const withPlacements = (...placements) => board({ rows: 3, placements })
 
-  it('a picture clue has no errors or warnings, with or without a description', () => {
-    expect(validateBoard(withPlacements(answer()))).toEqual({ errors: [], warnings: [] })
+  it('a picture clue with a description has no errors or warnings', () => {
     expect(validateBoard(withPlacements(answer(snapshot({ clue: 'נוף' }))))).toEqual({ errors: [], warnings: [] })
+  })
+
+  it('a picture clue with no description is a warning, not an error (ADR 0055)', () => {
+    const { errors, warnings } = validateBoard(withPlacements(answer()))
+    expect(errors).toEqual([])
+    expect(warnings.map((w) => w.rule)).toEqual(['image-no-description'])
+    expect(validateBoard(withPlacements(answer(snapshot({ clue: '  ' })))).warnings).toHaveLength(1)
   })
 
   fires('outside the grid', () => withPlacements(answer({ pictureAt: { r: 2, c: 0 } })), 'image-bounds')

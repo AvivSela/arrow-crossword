@@ -532,7 +532,15 @@ export default function BoardEditor({
 
         {onUploadImage && !readOnly && <PictureUpload upload={upload} />}
 
-        <ValidationList errors={errors} warnings={warnings} />
+        <ValidationList
+          errors={errors}
+          warnings={warnings}
+          placements={board.placements}
+          onSelect={(i) => {
+            setMode('clues')
+            select(i)
+          }}
+        />
 
         {children}
       </div>

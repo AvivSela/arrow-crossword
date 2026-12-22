@@ -18,6 +18,7 @@ const MOVES = [
 export default function PictureFields({ placement, uploading, canMove, onMove, onReplace, onDescribe, onEnter }) {
   const a = useAuthorCopy().editor
   const { pictureAt, snapshot } = placement
+  const described = typeof snapshot.clue === 'string' && snapshot.clue.trim() !== ''
   return (
     <>
       {snapshot.image && <img className="au-picture" src={imageUrl(snapshot.image)} alt={snapshot.clue || a.picture} />}
@@ -51,12 +52,18 @@ export default function PictureFields({ placement, uploading, canMove, onMove, o
           dir="rtl"
           lang="he"
           maxLength={MAX_ALT_LENGTH}
+          aria-describedby={described ? undefined : 'picture-alt-missing'}
           onChange={(e) => onDescribe(oneLine(e.target.value))}
           onKeyDown={(e) => e.key === 'Enter' && onEnter()}
           className="au-input"
         />
       </label>
       <p className="au-hint">{a.pictureAltHint}</p>
+      {described ? null : (
+        <p id="picture-alt-missing" className="au-hint au-hint--warn">
+          {a.pictureAltMissing}
+        </p>
+      )}
     </>
   )
 }
