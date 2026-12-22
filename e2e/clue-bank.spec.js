@@ -151,6 +151,9 @@ test('add: checks first, then creates; the same pair again shows one row and ins
   await expect(page.getByRole('listitem')).toHaveCount(1)
   await expect(page.getByRole('alert')).toHaveCount(0)
   expect(bankRequests(seen, 'POST')).toHaveLength(1)
+  // It says so, and marks the row it already has.
+  await expect(page.getByRole('status')).toHaveText(/already in your list/)
+  await expect(page.getByRole('listitem')).toHaveClass(/au-row--found/)
 })
 
 test('edit: patches only the clue text; the answer has no input', async ({ page }) => {

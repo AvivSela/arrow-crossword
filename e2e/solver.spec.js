@@ -116,6 +116,7 @@ test('a rejected name is explained in the page language', async ({ page }) => {
   )
   await page.goto(URL)
   await page.getByRole('button', { name: 'אני 7, לחיצה לשינוי שם' }).click()
+  await expect(page.getByText('עד 12 תווים: אותיות, ספרות ורווחים')).toBeVisible()
   await page.getByRole('textbox', { name: 'השם שלך' }).fill('!')
   await page.getByRole('button', { name: 'שמירה' }).click()
   await expect(page.getByRole('alert')).toHaveText('אותיות, ספרות ורווחים בלבד')
@@ -184,6 +185,62 @@ test('the zoom level only changes the cell width, with no horizontal page scroll
   // eslint-disable-next-line no-undef -- the callback runs in the browser
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
   expect(overflow).toBeLessThanOrEqual(0)
+})
+
+test('on a 5x5 board each zoom step changes the grid, the smallest fits a laptop screen, and the level is kept', async ({
+  page,
+}) => {
+  await stubSolver(page, { size: { rows: 5, cols: 5 } })
+  await page.setViewportSize({ width: 1440, height: 849 })
+  await page.goto(URL)
+  const frame = page.locator('.sv-frame')
+  const width = async () => Math.round((await frame.boundingBox()).width)
+  const out = page.getByRole('button', { name: 'הקטנה' })
+  const bigger = page.getByRole('button', { name: 'הגדלה' })
+  const mid = await width()
+  await out.click()
+  const small = await width()
+  expect(small).toBeLessThan(mid)
+  expect((await frame.boundingBox()).height).toBeLessThan(849 - 200)
+  await bigger.click()
+  await bigger.click()
+  expect(await width()).toBeGreaterThan(mid)
+  await page.reload()
+  await expect(frame).toHaveAttribute('data-zoom', 'large')
+})
+
+test('unused cells are told apart by a pattern, not only a shade', async ({ page }) => {
+  // A clue and two answer cells, then a cell no word uses.
+  await page.route('**/rest/v1/boards*', (route) =>
+    route.request().method() === 'OPTIONS'
+      ? route.fallback()
+      : route.fulfill({
+          status: 200,
+          headers: { ...CORS, 'content-type': 'application/json' },
+          body: JSON.stringify({
+            id: 'b1',
+            title: 'לוח',
+            status: 'published',
+            rows: 1,
+            cols: 4,
+            cells: [Array(4).fill({ role: 'open' })],
+            placements: [
+              {
+                id: 'p1',
+                clueCellPos: { r: 0, c: 0 },
+                path: [
+                  { r: 0, c: 1 },
+                  { r: 0, c: 2 },
+                ],
+                snapshot: { clue: 'כוכב יום', answer: 'שמ', length: 2 },
+              },
+            ],
+          }),
+        })
+  )
+  await page.goto(URL)
+  const empty = page.locator('.sv-cell--empty').first()
+  await expect(empty).toHaveCSS('background-image', /repeating-linear-gradient/)
 })
 
 for (const lang of ['he', 'en']) {
@@ -831,4 +888,24 @@ test.describe('the session id is the fragment of the address', () => {
     }, OTHER)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('המשחק לא נמצא.')
   })
+})
+
+test('Latin keys get one hint to switch keyboards, and nothing is typed', async ({ page }) => {
+  await page.goto(URL)
+  await page.getByRole('button', { name: 'כוכב יום' }).click()
+  await page.keyboard.type('ab')
+  await expect(page.getByRole('status').filter({ hasText: 'המקלדת לא בעברית' })).toHaveCount(1)
+  await expect(page.locator('.sv-letter')).toHaveCount(0)
+  await page.keyboard.type('cd')
+  await expect(page.getByText('המקלדת לא בעברית')).toHaveCount(1)
+})
+
+test('Escape leaves the grid for a visible hint that says so', async ({ page }) => {
+  await page.goto(URL)
+  const hint = page.locator('#sv-keys-hint')
+  await expect(hint).toContainText('Esc')
+  await page.getByRole('button', { name: 'כוכב יום' }).click()
+  await expect(page.locator('.sv-input')).toHaveAttribute('aria-describedby', 'sv-keys-hint')
+  await page.keyboard.press('Escape')
+  await expect(hint).toBeFocused()
 })

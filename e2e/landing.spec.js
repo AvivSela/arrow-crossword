@@ -149,10 +149,10 @@ test('an unknown URL shows the not-found page in the site frame', async ({ page 
   await expect(page).toHaveURL(/\/play$/)
 })
 
-test('an unavailable board says so and links back to the list', async ({ page }) => {
+test('an unknown board says not found and links back to the list', async ({ page }) => {
   await stubSupabase(page, { list: () => ({ body: [] }) })
   await page.goto('/b/nope')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('התשבץ הזה לא זמין כרגע.')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('התשבץ הזה לא נמצא.')
   await page.getByRole('link', { name: 'חזרה לתשבצים' }).click()
   await expect(page).toHaveURL(/\/play$/)
 })

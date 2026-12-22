@@ -103,6 +103,8 @@ for (const lang of ['he', 'en']) {
       await expect(page.getByRole('contentinfo')).toBeAttached()
       await expect(page.locator('.au-grid')).toHaveCSS('direction', 'rtl')
       await expect(page.getByRole('status').first()).toHaveText(text('נשמר', 'Saved'))
+      await expect(page.getByRole('button', { name: /SQL/ })).toHaveCount(0)
+      await expect(page.locator('.au-sql')).toHaveCount(0)
       await page.getByRole('button', { name: new RegExp(text('^הגדרה 1 מתוך 1', '^Clue 1 of 1')) }).click()
       await expectAccessible(page)
 
@@ -542,6 +544,22 @@ test.describe('saving, restoring and publishing', () => {
     })
     await page.getByRole('button', { name: 'Overwrite' }).click()
     await expect(page.getByRole('alert')).toContainText('Could not re-read the board')
+  })
+
+  test('Reload asks first, and cancelling keeps the local edit', async ({ page }) => {
+    await edit(page, board(1, 4), { patch: () => ({ body: [] }) })
+    await title(page).fill('שינוי')
+    await expect(page.getByRole('alert')).toContainText('This board changed elsewhere')
+    const asked = []
+    page.on('dialog', (d) => {
+      asked.push(d.message())
+      return d.dismiss()
+    })
+    await page.getByRole('button', { name: 'Reload', exact: true }).click()
+    await expect.poll(() => asked).toHaveLength(1)
+    expect(asked[0]).toContain('discards your local changes')
+    await expect(title(page)).toHaveValue('שינוי')
+    await expect(page.getByRole('alert')).toContainText('This board changed elsewhere')
   })
 
   test('confirming Publish while saves are failing tries only once', async ({ page }) => {

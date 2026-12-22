@@ -75,6 +75,11 @@ function NewBoardForm({ onCancel }) {
       setError({ key: 'titleRequired' })
       return
     }
+    // Checked here, not by the browser, whose message is in the browser's language.
+    if (![rows, cols].every((n) => Number.isInteger(n) && n >= 1 && n <= MAX_SIZE)) {
+      setError({ text: a.boards.form.sizeError(MAX_SIZE) })
+      return
+    }
     const r = clampSize(rows)
     const c = clampSize(cols)
     setBusy(true)
@@ -101,6 +106,7 @@ function NewBoardForm({ onCancel }) {
         type="number"
         min={1}
         max={MAX_SIZE}
+        aria-describedby="size-hint"
         value={value}
         disabled={busy}
         className="au-input au-input--num"
@@ -110,7 +116,7 @@ function NewBoardForm({ onCancel }) {
   )
 
   return (
-    <form onSubmit={create} className="lp-card au-form">
+    <form onSubmit={create} noValidate className="lp-card au-form">
       <label className="au-field au-field--grow">
         {a.boards.form.title}
         <input
@@ -126,6 +132,9 @@ function NewBoardForm({ onCancel }) {
       </label>
       {size(a.boards.form.rows, rows, setRows)}
       {size(a.boards.form.cols, cols, setCols)}
+      <p id="size-hint" className="au-hint">
+        {a.boards.form.sizeHint(MAX_SIZE)}
+      </p>
       <div className="au-bar">
         <button type="submit" disabled={busy} className={BTN}>
           {a.boards.form.create}
@@ -136,7 +145,7 @@ function NewBoardForm({ onCancel }) {
       </div>
       {error && (
         <p role="alert" className="au-error">
-          <Msg m={error} />
+          {error.text ?? <Msg m={error} />}
         </p>
       )}
     </form>

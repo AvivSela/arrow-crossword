@@ -620,3 +620,9 @@
   border: 0;
   cursor: pointer;
 }
+
+/* A clue that was added again: the row it already has. */
+.au-row--found {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}

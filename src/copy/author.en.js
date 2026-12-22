@@ -16,7 +16,14 @@ const en = {
   boards: {
     loadError: "Couldn't load your boards.",
     newBoard: 'New board',
-    form: { title: 'Title', rows: 'Rows', cols: 'Cols', create: 'Create' },
+    form: {
+      title: 'Title',
+      rows: 'Rows',
+      cols: 'Cols',
+      create: 'Create',
+      sizeHint: (max) => `Size from 1 to ${max}`,
+      sizeError: (max) => `Rows and columns must be a whole number from 1 to ${max}.`,
+    },
     empty: 'No boards yet. Create your first one.',
     filter: {
       label: 'Show',
@@ -49,6 +56,7 @@ const en = {
     searchHint: 'Clues and answers',
     empty: 'No clues yet. Add your first one above.',
     noMatch: 'No clues match.',
+    exists: 'This clue is already in your list, marked below. Nothing was added.',
     letters: (n) => (n === 1 ? '1 letter' : `${n} letters`),
     edit: 'Edit',
     editLabel: 'Edit clue',
@@ -98,6 +106,7 @@ const en = {
     discard: 'Discard',
     conflict: 'This board changed elsewhere. Your edits are kept here but not saved.',
     reload: 'Reload',
+    confirmReload: 'Reloading discards your local changes, which are not saved on the server. Continue?',
     overwrite: 'Overwrite',
     publishedReadOnly: (listed) =>
       `This board is published, ${listed ? 'listed' : 'unlisted'}: the grid and clues are read-only.`,
@@ -111,8 +120,6 @@ const en = {
     publishing: 'Publishing…',
     fixErrors: (n) => `Fix the ${n} validation error${n === 1 ? '' : 's'} above to publish.`,
     waitingSave: 'Waiting for the draft to save.',
-    copySql: 'Copy SQL',
-    sql: 'SQL script',
     picked: 'Clue replaced.',
     undo: 'Undo',
     dismiss: 'Dismiss',
@@ -233,8 +240,6 @@ const en = {
     imageRefused: 'The picture could not be uploaded. Try again. There is a limit of 200 pictures.',
     imageDropped: 'The clue changed during the upload, so the picture was not added.',
     imageSpace: 'No room for a picture here: it needs 2×2 free cells, and a board holds up to 6.',
-    sqlCopied: 'SQL copied',
-    copyBlocked: 'Copy blocked by the browser: select the text below and copy it',
   },
   signIn: { prompt: 'Sign in to author boards.', button: site.account.signIn },
 }

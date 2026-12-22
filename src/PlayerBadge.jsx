@@ -59,6 +59,7 @@ export default function PlayerBadge({ t, name, clientId, onRename }) {
             maxLength={MAX_NAME}
             aria-label={s.nameLabel}
             aria-invalid={!!error}
+            aria-describedby="name-rules"
             onChange={(e) => {
               setDraft(e.target.value)
               setError(null)
@@ -75,9 +76,13 @@ export default function PlayerBadge({ t, name, clientId, onRename }) {
             {s.cancel}
           </button>
         </span>
-        {error && (
-          <span role="alert" style={{ fontSize: 13, color: 'var(--tomato-deep)' }}>
+        {error ? (
+          <span id="name-rules" role="alert" style={{ fontSize: 13, color: 'var(--tomato-deep)' }}>
             {error === 'long' ? s.nameErrors.long(MAX_NAME) : s.nameErrors[error]}
+          </span>
+        ) : (
+          <span id="name-rules" style={{ fontSize: 13, color: 'var(--ink-soft)' }}>
+            {s.nameHint(MAX_NAME)}
           </span>
         )}
       </form>

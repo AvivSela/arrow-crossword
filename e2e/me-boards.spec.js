@@ -168,6 +168,19 @@ test('new board: posts blank board and opens the editor', async ({ page }) => {
   expect(post.body.cells).toHaveLength(5)
 })
 
+test('new board: the size range is shown, and an out-of-range size is explained in the page language', async ({
+  page,
+}) => {
+  const seen = await open(page, { list: () => ({ body: [] }) })
+  await page.getByRole('button', { name: 'New board' }).click()
+  await expect(page.getByText('Size from 1 to 21')).toBeVisible()
+  await page.getByLabel('Title').fill('Big')
+  await page.getByLabel('Rows').fill('999')
+  await page.getByRole('button', { name: 'Create' }).click()
+  await expect(page.getByRole('alert')).toHaveText('Rows and columns must be a whole number from 1 to 21.')
+  expect(seen.some((r) => r.method === 'POST')).toBe(false)
+})
+
 test('new board: quota error is readable', async ({ page }) => {
   await open(page, {
     list: () => ({ body: [] }),
