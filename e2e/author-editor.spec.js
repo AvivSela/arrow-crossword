@@ -103,6 +103,8 @@ for (const lang of ['he', 'en']) {
       await expect(page.getByRole('contentinfo')).toBeAttached()
       await expect(page.locator('.au-grid')).toHaveCSS('direction', 'rtl')
       await expect(page.getByRole('status').first()).toHaveText(text('נשמר', 'Saved'))
+      await expect(page.getByRole('button', { name: /SQL/ })).toHaveCount(0)
+      await expect(page.locator('.au-sql')).toHaveCount(0)
       await page.getByRole('button', { name: new RegExp(text('^הגדרה 1 מתוך 1', '^Clue 1 of 1')) }).click()
       await expectAccessible(page)
 
