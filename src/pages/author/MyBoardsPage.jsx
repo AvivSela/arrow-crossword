@@ -10,6 +10,7 @@ import { MAX_SIZE } from '../../boardRender'
 import { blankCells } from './boardCells'
 import { useAuthorCopy } from './authorCopy'
 import { forkBoard } from './boardActions'
+import { formatAgo } from './relativeTime'
 import { clearDraft } from '../../localDrafts'
 import { insertMessage, toMessage } from './messages'
 import Msg from './Msg'
@@ -37,8 +38,7 @@ function relativeTime(iso, { lang, boards }) {
   // Days are counted on the calendar, so "yesterday" is never two days back.
   const count =
     name === 'day' ? Math.round((startOfDay(Date.now()) - startOfDay(iso)) / (size * 1000)) : Math.floor(s / size)
-  // 'auto' reads naturally in Hebrew; with 'always' one hour comes out as "לפני שעה (1)".
-  return new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }).format(-count, name)
+  return formatAgo(lang, count, name)
 }
 
 const FILTERS = {
