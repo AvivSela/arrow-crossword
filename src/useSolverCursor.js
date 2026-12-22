@@ -22,8 +22,8 @@ export const keepFocus = (e) => e.preventDefault()
 
 // The cursor (selected placement + index along its path), selection and the hidden input that
 // receives all typing. Writes go through `writeCell`; this hook never talks to Supabase.
-// A Latin letter or a digit: what a keyboard that is not set to Hebrew types.
-const FOREIGN_KEY = /[A-Za-z0-9]/
+// A Latin letter: what a keyboard that is not set to Hebrew types (digits are typed on any keyboard).
+const FOREIGN_KEY = /[A-Za-z]/
 
 // How long the wrong-keyboard hint stays up.
 const HINT_MS = 6000
