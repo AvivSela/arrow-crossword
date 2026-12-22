@@ -183,6 +183,7 @@ const en = {
       invalid: 'Letters, digits and spaces only',
       taken: 'That name is taken',
     },
+    nameHint: (max) => `Up to ${max} characters: letters, digits and spaces`,
     nameClash: (from, to) => `Someone else took the name "${from}", so you are now ${to}`,
     solved: 'Solved!',
     viewGrid: 'View the board',
