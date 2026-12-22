@@ -1,6 +1,6 @@
 # 0009: Optional sign-in on the public pages
 
-> **Status:** accepted (implemented).
+> **Status:** accepted (implemented); the legal, contact and not-found exclusion is superseded by [0054](0054-account-control-on-all-site-pages.md).
 
 **Context.** The accounts epic ([0018](0018-optional-accounts-private-likes.md)) let a visitor sign in to keep a personal page. Until now `AuthProvider` wrapped only the author routes and sign-in always returned to `/author` (the authoring design, now [0016](0016-thin-server-authoring.md)). Anonymous play must stay fully supported.
 

@@ -392,7 +392,7 @@ test.describe('the sticky header does not cover what the page jumps to', () => {
   })
 })
 
-for (const path of ['/privacy', GAME, '/author/local']) {
+for (const path of [GAME, '/author/local']) {
   test(`no room is kept for the header where it has no account control or scrolls away: ${path}`, async ({ page }) => {
     await fakeSignIn(page)
     await stubSolver(page)
@@ -400,6 +400,18 @@ for (const path of ['/privacy', GAME, '/author/local']) {
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await expect(page.locator('html')).toHaveCSS('scroll-padding-top', 'auto')
     await expect(page.locator('main')).toHaveCSS('scroll-margin-top', '0px')
+  })
+}
+
+for (const path of ['/privacy', '/contact', '/no-such-page']) {
+  test(`the account controls work on ${path}`, async ({ page }) => {
+    await fakeSignIn(page)
+    await stubBoards(page)
+    await page.goto(path)
+    await expectSignedIn(page)
+    await expect(controls(page).mine).toHaveAttribute('href', '/me')
+    await controls(page).signOut.click()
+    await expectSignedOut(page)
   })
 }
 

@@ -55,12 +55,7 @@ export default function App() {
     <>
       <BuildTag />
       <Routes>
-        <Route path="/privacy" element={legal('privacy')} />
-        <Route path="/terms" element={legal('terms')} />
-        <Route path="/storage" element={legal('storage')} />
-        <Route path="/accessibility" element={legal('accessibility')} />
-        <Route path="/contact" element={lazyPage('contact', <ContactPage />)} />
-        {/* The pages with optional sign-in share one auth provider (ADR 0009). */}
+        {/* Every page but the game shares one auth provider (ADRs 0009, 0054). */}
         <Route
           element={
             <AuthProvider>
@@ -76,9 +71,14 @@ export default function App() {
           <Route path="/author" element={<Moved to="/me/boards" />} />
           <Route path="/author/clues" element={<Moved to="/me/clues" />} />
           <Route path="/author/*" element={lazyPage('author', <AuthorRoutes />)} />
+          <Route path="/privacy" element={legal('privacy')} />
+          <Route path="/terms" element={legal('terms')} />
+          <Route path="/storage" element={legal('storage')} />
+          <Route path="/accessibility" element={legal('accessibility')} />
+          <Route path="/contact" element={lazyPage('contact', <ContactPage />)} />
+          <Route path="*" element={<NotFoundPage account />} />
         </Route>
         <Route path="/b/:boardId/s" element={lazyPage('session', <SessionPage />)} />
-        <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </>
   )

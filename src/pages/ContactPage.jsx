@@ -9,7 +9,7 @@ const DOCS = { he: legalHe, en: legalEn }
 // Contact details only: no form, no data collected (docs/guides/launch.md).
 export default function ContactPage() {
   return (
-    <SiteShell>
+    <SiteShell account>
       {({ lang }) => {
         const d = DOCS[lang].contact
         return (
