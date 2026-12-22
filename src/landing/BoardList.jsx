@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useListedBoards } from '../useListedBoards'
 import { useLikes } from '../useLikes'
 import BoardCard from './BoardCard'
@@ -12,7 +13,17 @@ export default function BoardList({ t }) {
 
   if (failed) return <LoadFailed message={p.error} retry={p.retry} />
   if (!boards) return <p role="status">{p.loading}</p>
-  if (boards.length === 0) return <p>{p.empty}</p>
+  if (boards.length === 0)
+    return (
+      <>
+        <p>{p.empty}</p>
+        <p>
+          <Link to="/me/boards" className="lp-cta lp-cta--sm">
+            {p.emptyAction}
+          </Link>
+        </p>
+      </>
+    )
 
   return (
     <>
