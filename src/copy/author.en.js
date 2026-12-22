@@ -52,6 +52,8 @@ const en = {
     letters: (n) => (n === 1 ? '1 letter' : `${n} letters`),
     edit: 'Edit',
     editLabel: 'Edit clue',
+    count: (n, max) => `${n} / ${max}`,
+    tooLong: (max) => `The clue is limited to ${max} characters.`,
     save: 'Save',
     archive: 'Archive',
     confirmArchive: 'Archive this clue?',

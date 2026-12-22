@@ -52,6 +52,8 @@ const he = {
     letters: (n) => (n === 1 ? 'אות אחת' : `${n} אותיות`),
     edit: 'עריכה',
     editLabel: 'עריכת ההגדרה',
+    count: (n, max) => `${n} / ${max}`,
+    tooLong: (max) => `ההגדרה מוגבלת ל-${max} תווים.`,
     save: 'שמירה',
     archive: 'העברה לארכיון',
     confirmArchive: 'להעביר את ההגדרה לארכיון?',

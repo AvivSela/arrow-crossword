@@ -230,3 +230,15 @@ for (const [lang, message] of [
     await expect(form.locator('input').nth(1)).toHaveValue('תפוח')
   })
 }
+
+test('the clue field shows its 200-character limit and keeps pasted text whole', async ({ page }) => {
+  await setLang(page, 'en')
+  await fakeSignIn(page)
+  await stubSupabase(page, { clues: { GET: () => ({ body: [] }) } })
+  await page.goto('/me/clues')
+  const clueBox = page.getByLabel('Clue', { exact: true })
+  await expect(page.locator('#clue-count')).toHaveText('0 / 200')
+  await clueBox.fill('א'.repeat(230))
+  await expect(clueBox).toHaveValue('א'.repeat(230))
+  await expect(page.locator('#clue-count')).toHaveText('The clue is limited to 200 characters.')
+})
