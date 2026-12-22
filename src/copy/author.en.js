@@ -109,8 +109,6 @@ const en = {
     publishing: 'Publishing…',
     fixErrors: (n) => `Fix the ${n} validation error${n === 1 ? '' : 's'} above to publish.`,
     waitingSave: 'Waiting for the draft to save.',
-    copySql: 'Copy SQL',
-    sql: 'SQL script',
     picked: 'Clue replaced.',
     undo: 'Undo',
     dismiss: 'Dismiss',
@@ -192,8 +190,6 @@ const en = {
     imageRefused: 'The picture could not be uploaded. Try again. There is a limit of 200 pictures.',
     imageDropped: 'The clue changed during the upload, so the picture was not added.',
     imageSpace: 'No room for a picture here: it needs 2×2 free cells, and a board holds up to 6.',
-    sqlCopied: 'SQL copied',
-    copyBlocked: 'Copy blocked by the browser: select the text below and copy it',
   },
   signIn: { prompt: 'Sign in to author boards.', button: site.account.signIn },
 }
