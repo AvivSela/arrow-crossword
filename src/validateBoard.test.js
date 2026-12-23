@@ -110,6 +110,16 @@ describe('validateBoard', () => {
       ],
     })
   const dupWarnings = (b) => validateBoard(b).warnings.filter((w) => w.rule === 'clue-duplicate')
+  it('clue-long: warns over 40 characters, without an error', () => {
+    const long = (n) => {
+      const b = twoPlacements('c-1', 'c-2')
+      b.placements[0].snapshot = { ...b.placements[0].snapshot, clue: 'א'.repeat(n) }
+      return validateBoard(b)
+    }
+    expect(long(40).warnings).toEqual([])
+    expect(long(41).warnings.map((w) => w.rule)).toEqual(['clue-long'])
+    expect(long(41).errors).toEqual([])
+  })
   it('clue-duplicate: same clueId twice warns once', () =>
     expect(dupWarnings(twoPlacements('c-1', 'c-1'))).toHaveLength(1))
   it('clue-duplicate: is not an error', () => expect(rules(twoPlacements('c-1', 'c-1'))).toEqual([]))

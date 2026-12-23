@@ -8,6 +8,7 @@ import { Arrow } from '../../components/Arrow'
 import { answerLetters, cellKey, getCellInfo, layoutClues, normalizeLetter, pictureAt } from '../../boardRender'
 import { imageUrl } from '../../boardImages'
 import { cx } from '../../cx'
+import { fitEditorClues } from '../../fitClues'
 import { pathShapeOk } from '../../pathRules'
 import { useAuthorCopy } from './authorCopy'
 
@@ -396,6 +397,7 @@ export default function EditorGrid({
         <div className="au-gridframe" style={{ '--cols': cols }}>
           {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- the cells hold the focus (roving tabindex) */}
           <div
+            ref={fitEditorClues}
             role="grid"
             aria-label={copy.label}
             aria-describedby={keysId}
