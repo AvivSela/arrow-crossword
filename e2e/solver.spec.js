@@ -996,3 +996,43 @@ test('Escape leaves the grid for a visible hint that says so', async ({ page }) 
   await page.keyboard.press('Escape')
   await expect(hint).toBeFocused()
 })
+
+// Too long to read in its cell at any size, so the clue bar has to carry it.
+test('the clue bar shows a 200-character clue in full', async ({ page }) => {
+  const long = 'כוכב יום '.repeat(22) + 'זה'
+  await page.route('**/rest/v1/boards*', (route) =>
+    route.request().method() === 'OPTIONS'
+      ? route.fulfill({ status: 204, headers: CORS })
+      : route.fulfill({
+          headers: CORS,
+          json: {
+            id: 'b1',
+            title: 'לוח',
+            status: 'published',
+            rows: 1,
+            cols: 4,
+            cells: [Array(4).fill({ role: 'open' })],
+            placements: [
+              {
+                id: 'p1',
+                clueCellPos: { r: 0, c: 0 },
+                path: [1, 2, 3].map((c) => ({ r: 0, c })),
+                snapshot: { clue: long, answer: 'שמש', length: 3 },
+              },
+            ],
+          },
+        })
+  )
+  await page.setViewportSize({ width: 360, height: 640 })
+  await page.goto(URL)
+  await page.locator('.sv-clue').click()
+  const bar = page.locator('.sv-cluebar-text [lang="he"]')
+  await expect(bar).toHaveText(long)
+  // Nothing of it spills out of the bar.
+  const spill = await bar.evaluate((el) => {
+    const text = el.getBoundingClientRect()
+    const box = el.closest('.sv-cluebar').getBoundingClientRect()
+    return [box.top - text.top, box.left - text.left, text.right - box.right, text.bottom - box.bottom]
+  })
+  expect(Math.max(...spill)).toBeLessThanOrEqual(0)
+})

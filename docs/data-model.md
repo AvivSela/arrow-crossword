@@ -38,7 +38,7 @@ Table `clue_bank`, private to its owner ([ADR 0003](adr/0003-immutable-clue-answ
 | `answer` | string | 1-30 Hebrew letters, single spaces allowed between words. **Immutable.** |
 | `length` | number | Letters only (spaces excluded), derived by the database. |
 | `tags` | string\[\] | Column exists; the app does not use it. |
-| `archived_at` | timestamp | Archived entries are hidden from the picker but still resolve. There is no delete. |
+| `archived_at` | timestamp | Archived entries are hidden from the picker but still resolve. The author can restore them in "My clues". There is no delete. |
 | `created_at`, `updated_at` | timestamp | |
 
 `(owner_id, clue, answer)` is unique.
@@ -138,6 +138,7 @@ Implemented in `src/validateBoard.js` and run by the editor and `scripts/validat
 | `clue-in-path` | A clue cell is not also an answer cell | Error |
 | `description` | A string of at most 300 characters with no control or bidi-override characters | Error |
 | `clue-uncommitted` | With `requireClueId`: every placement has a `clueId` | Error |
+| `clue-long` | A clue over 40 characters, which may not fit in its grid cell | Warning |
 | `image-no-description` | A picture clue with no description (screen readers have only this text; [ADR 0055](adr/0055-picture-descriptions-warn.md)) | Warning |
 | `image-*` | Picture clues: at most 6, inside the grid, on open cells, apart from each other, from every path and from other clues, with their clue cell under them, a plain file name and a short description | Error |
 | `clue-duplicate` | The same `clueId` used twice on a board | Warning |

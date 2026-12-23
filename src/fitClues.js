@@ -1,5 +1,5 @@
-// Callback ref for the grid: shrinks each clue from its CSS size (the print's
-// ~0.25 x cell) just enough to fit its box, never below MIN_PX, and refits on resize.
+// Callback refs for a grid: shrink each clue from its CSS size (in the solver, the print's
+// ~0.25 x cell) just enough to fit its box, never below MIN_PX, and refit on resize.
 const MIN_PX = 6
 const STEP = 0.25
 
@@ -7,8 +7,8 @@ function fits(el) {
   return el.scrollHeight <= el.clientHeight + 0.5 && el.scrollWidth <= el.clientWidth + 0.5
 }
 
-function fit(grid) {
-  const clues = [...grid.querySelectorAll('.sv-clue')]
+function fit(grid, selector) {
+  const clues = [...grid.querySelectorAll(selector)]
   for (const el of clues) el.style.fontSize = ''
   for (const el of clues) {
     let size = parseFloat(getComputedStyle(el).fontSize)
@@ -19,14 +19,27 @@ function fit(grid) {
   }
 }
 
-// React 18 ignores a callback ref's return value, so the observer lives here.
-let observer = null
-
-export function fitClues(grid) {
-  observer?.disconnect()
-  observer = null
-  if (!grid) return
-  observer = new ResizeObserver(() => fit(grid))
-  observer.observe(grid)
-  document.fonts?.ready.then(() => fit(grid))
+// React 18 ignores a callback ref's return value, so the observers live here. `watchText` also
+// refits when the grid's clues change, for the editor, where they are typed.
+function fitter(selector, { watchText = false } = {}) {
+  let observers = []
+  return (grid) => {
+    for (const o of observers) o.disconnect()
+    observers = []
+    if (!grid) return
+    const refit = () => fit(grid, selector)
+    const size = new ResizeObserver(refit)
+    size.observe(grid)
+    observers.push(size)
+    if (watchText) {
+      // Attributes are left out: fit() writes style, which would call it again.
+      const text = new MutationObserver(refit)
+      text.observe(grid, { subtree: true, childList: true, characterData: true })
+      observers.push(text)
+    }
+    document.fonts?.ready.then(refit)
+  }
 }
+
+export const fitClues = fitter('.sv-clue')
+export const fitEditorClues = fitter('.au-clue', { watchText: true })

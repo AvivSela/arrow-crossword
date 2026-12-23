@@ -37,6 +37,7 @@ export const RULES = [
   'image-alt',
   'image-no-description',
   'clue-text',
+  'clue-long',
   'answer-charset',
   'length-match',
   'crossing-agreement',
@@ -56,6 +57,8 @@ export const MAX_TITLE_LENGTH = 80
 export const MAX_DESCRIPTION_LENGTH = 300
 const MAX_PLACEMENTS = 150
 const MAX_CLUE_LENGTH = 200
+// Longer than this, a clue is shrunk past reading or cut off in its cell. A rough limit: it depends on the screen.
+const FITTING_CLUE_LENGTH = 40
 const MAX_ANSWER_LENGTH = 30
 // A storage object name: no scheme, no leading slash, no "..".
 const IMAGE_SRC_RE = /^[\w-]+(\/[\w-]+)*\.(webp|jpg|png)$/
@@ -270,6 +273,8 @@ function checkDefinition(p, err, warn) {
     err('clue-text', `snapshot.clue must be a string of 1-${MAX_CLUE_LENGTH} characters`)
   } else if (!picture && BAD_CLUE_CHARS.test(clue)) {
     err('clue-text', 'snapshot.clue contains control or bidi-override characters')
+  } else if (!picture && text && text.length > FITTING_CLUE_LENGTH) {
+    warn('clue-long', `a clue over ${FITTING_CLUE_LENGTH} characters may not fit in its cell`)
   }
 }
 

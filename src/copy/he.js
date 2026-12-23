@@ -141,6 +141,8 @@ const he = {
     syncSaved: 'כל השינויים נשמרו.',
     cellPending: 'טרם נשמר',
     picture: 'תמונת רמז',
+    enlarge: 'הגדלת התמונה',
+    close: 'סגירה',
     dismiss: 'סגירה',
     solvedLine: 'פתרתם! ✓',
     inputLabel: 'הקלידו אות לתשובה',

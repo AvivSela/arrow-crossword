@@ -1,9 +1,9 @@
 // Asserts the bank reads page past the API row cap, which cuts a select without an error.
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { findOrCreateClue, listAllForResolution, listClues } from './clueBank.js'
+import { findOrCreateClue, listAllForResolution, listArchivedClues, listClues, restoreClue } from './clueBank.js'
 
-const server = vi.hoisted(() => ({ rows: [], cap: 1000, error: null, insertError: null }))
+const server = vi.hoisted(() => ({ rows: [], cap: 1000, error: null, insertError: null, calls: [] }))
 
 vi.mock('./supabaseClient', () => {
   const query = () => {
@@ -12,6 +12,9 @@ vi.mock('./supabaseClient', () => {
     const q = {
       select: () => q,
       is: () => q,
+      not: (...args) => (server.calls.push(['not', ...args]), q),
+      update: (...args) => (server.calls.push(['update', ...args]), q),
+      eq: (...args) => (server.calls.push(['eq', ...args]), q),
       in: () => q,
       insert: () => ({ select: () => Promise.resolve({ data: null, error: server.insertError }) }),
       order: () => q,
@@ -34,10 +37,12 @@ beforeEach(() => {
   server.rows = Array.from({ length: 2345 }, (_, i) => ({ id: `c${i}` }))
   server.cap = 1000
   server.error = null
+  server.calls = []
 })
 
 describe.each([
   ['listClues', listClues],
+  ['listArchivedClues', listArchivedClues],
   ['listAllForResolution', listAllForResolution],
 ])('%s', (_, list) => {
   it.each([1000, 300, 5000])('returns every row when the server caps a response at %i', async (cap) => {
@@ -48,6 +53,22 @@ describe.each([
   it('reports an error and no rows', async () => {
     server.error = { message: 'nope' }
     expect(await list()).toEqual({ data: null, error: server.error })
+  })
+})
+
+describe('archived clues', () => {
+  it('lists only rows that have an archive time', async () => {
+    server.rows = []
+    await listArchivedClues()
+    expect(server.calls).toEqual([['not', 'archived_at', 'is', null]])
+  })
+
+  it('restores one row by clearing its archive time', async () => {
+    await restoreClue('c1')
+    expect(server.calls).toEqual([
+      ['update', { archived_at: null }],
+      ['eq', 'id', 'c1'],
+    ])
   })
 })
 

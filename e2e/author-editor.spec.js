@@ -31,14 +31,14 @@ const sample = board(4, 4, [
 ])
 
 // Opens the editor on `row`; returns the board patches sent so far.
-async function edit(page, row, { patch, list } = {}) {
+async function edit(page, row, { patch, list, clues = [clue] } = {}) {
   await fakeSignIn(page)
   let version = 0
   const seen = await stubSupabase(page, {
     // The editor reads one board object; My boards reads a list.
     list: list ?? ((req) => ({ body: req.headers().accept?.includes('vnd.pgrst.object') ? row : [row] })),
     patch: patch ?? (() => ({ body: [{ updated_at: `2026-01-01T00:00:0${++version}Z` }] })),
-    clues: { GET: () => ({ body: [clue] }) },
+    clues: { GET: () => ({ body: clues }) },
   })
   await page.goto('/author/b1')
   await expect(page.getByRole('grid')).toBeVisible()
@@ -704,3 +704,27 @@ for (const [what, status, start, stubs] of [
     await expect(page).toHaveURL(/\/me\/boards$/)
   })
 }
+
+test('long clues shrink to fit their cells, clear of the path label, and are warned about', async ({ page }) => {
+  await setLang(page, 'en')
+  const long = 'הגדרה ארוכה מאוד על כוכב שמאיר את היום שלנו בחום'
+  const at = (r, path) => ({ clueCellPos: { r, c: 0 }, path, clueId: 'c9' })
+  await edit(page, board(8, 8, [at(0, run(0, 1, 3)), at(2, run(2, 1, 3)), at(2, [])]), {
+    clues: [{ ...clue, clue: long }],
+  })
+  const clues = page.locator('.au-clue')
+  await expect(clues).toHaveCount(3)
+  // Every clue's text is inside its box, and above the label where there is one.
+  const fits = () =>
+    clues.evaluateAll((els) =>
+      els.every((el) => {
+        const text = el.ownerDocument.createRange()
+        text.selectNode([...el.childNodes].find((n) => n.nodeType === 3 && n.textContent.length > 8) ?? el)
+        const label = el.querySelector('.au-clue__nopath')
+        const bottom = label ? label.getBoundingClientRect().top : el.getBoundingClientRect().bottom
+        return el.scrollHeight <= el.clientHeight + 1 && text.getBoundingClientRect().bottom <= bottom + 1
+      })
+    )
+  await expect.poll(fits).toBe(true)
+  await expect(page.getByText('may not fit in its cell').first()).toBeVisible()
+})

@@ -65,6 +65,11 @@ const en = {
     save: 'Save',
     archive: 'Archive',
     confirmArchive: 'Archive this clue?',
+    archived: 'Archived clues',
+    archivedLoadError: "Couldn't load the archived clues.",
+    noArchived: 'No archived clues.',
+    restore: 'Restore',
+    restored: 'The clue was restored to your list.',
   },
   editor: {
     loadError: "Couldn't load the board.",
@@ -204,6 +209,7 @@ const en = {
       'image-no-description': () =>
         'The picture has no description. Without one, screen reader users cannot tell what the clue asks.',
       'clue-text': () => 'The clue text is missing, too long, or has characters that are not allowed.',
+      'clue-long': () => 'The clue is long and may not fit in its cell. Consider shortening it.',
       'answer-charset': (x) =>
         `The answer must use Hebrew letters only, up to ${x.maxAnswer}, with single spaces between words.`,
       'length-match': (x) => `The answer has ${x.letters} letters, but the path has ${x.cells} cells.`,
@@ -229,6 +235,7 @@ const en = {
     answerTooLong: `The answer is limited to ${MAX_ANSWER_LENGTH} letters.`,
     answerNotHebrew: 'The answer may contain only Hebrew letters (א-ת) and spaces.',
     archiveFailed: 'Could not archive this clue.',
+    restoreFailed: 'Could not restore this clue.',
     clueDuplicate: 'You already have this clue with this answer.',
     clueArchivedMeanwhile: 'This clue was archived, so the change was not kept.',
     titleRequired: 'Enter a title.',
