@@ -148,6 +148,8 @@ const en = {
     syncSaved: 'All changes saved.',
     cellPending: 'not saved yet',
     picture: 'Picture clue',
+    enlarge: 'Enlarge picture',
+    close: 'Close',
     dismiss: 'Dismiss',
     solvedLine: 'Solved! ✓',
     inputLabel: 'Type the answer letter',

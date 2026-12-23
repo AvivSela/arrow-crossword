@@ -1,0 +1,49 @@
+import { useEffect, useRef } from 'react'
+import { imageUrl } from './boardImages'
+
+// A picture definition, large, over the page. `alt` is its description.
+export default function PictureViewer({ t, image, alt, onClose }) {
+  const dialogRef = useRef(null)
+  const closeRef = useRef(null)
+
+  // As in SolvedOverlay: browsers without showModal (Safari before 15.4) get the card without the inert background.
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (typeof dialog.showModal === 'function') {
+      if (!dialog.open) dialog.showModal()
+    } else {
+      dialog.setAttribute('open', '')
+    }
+    closeRef.current.focus()
+    return () => {
+      if (typeof dialog.close === 'function') dialog.close()
+      else dialog.removeAttribute('open')
+    }
+  }, [])
+
+  return (
+    <dialog
+      ref={dialogRef}
+      aria-label={alt}
+      className="sv-overlay"
+      // Escape: handled here, so it also works without native dialogs.
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape') return
+        e.preventDefault()
+        onClose()
+      }}
+      // A close the browser makes itself (the Android back gesture).
+      onCancel={(e) => {
+        e.preventDefault()
+        onClose()
+      }}
+    >
+      <div className="sv-menu sv-card sv-viewer">
+        <img className="sv-viewer__img" src={imageUrl(image)} alt={alt} />
+        <button type="button" ref={closeRef} onClick={onClose} className="sv-btn">
+          {t.solver.close}
+        </button>
+      </div>
+    </dialog>
+  )
+}
