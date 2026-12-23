@@ -51,6 +51,7 @@ export function clearDrafts() {
 export function clearDraft(id) {
   try {
     localStorage.removeItem(DRAFT_PREFIX + id)
+    localStorage.removeItem(`${DRAFT_PREFIX}${id}:conflict`)
   } catch {
     // storage blocked
   }
