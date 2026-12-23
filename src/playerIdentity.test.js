@@ -3,10 +3,12 @@ import {
   MAX_CLASH_RENAMES,
   MAX_NAME,
   MAX_PLAYERS,
+  initial,
   loses,
   nameError,
   parseIdentity,
   pickFree,
+  pickSlots,
   resolveClash,
   roster,
 } from './playerIdentity'
@@ -175,5 +177,31 @@ describe('roster', () => {
     ['missing', undefined],
   ])('drops a name that is %s', (_, name) => {
     expect(roster(state({ clientId: 'c1', name }), 'me')).toEqual([])
+  })
+})
+
+describe('pickSlots', () => {
+  it('gives the first four players different colours, whatever order they are listed in', () => {
+    const slots = pickSlots(['d', 'a', 'c', 'b'])
+    expect(new Set(slots.values()).size).toBe(4)
+    expect([...slots]).toEqual([...pickSlots(['b', 'c', 'a', 'd'])])
+  })
+
+  it('repeats colours after four and counts a client once', () => {
+    const slots = pickSlots(['a', 'a', 'b', 'c', 'd', 'e'])
+    expect(slots.size).toBe(5)
+    expect(slots.get('e')).toBe(slots.get('a'))
+  })
+})
+
+describe('initial', () => {
+  it('is the number, or the first character of a name', () => {
+    expect([initial('7'), initial('42'), initial('1234'), initial('דנה'), initial('Noa')]).toEqual([
+      '7',
+      '42',
+      '12',
+      'ד',
+      'N',
+    ])
   })
 })

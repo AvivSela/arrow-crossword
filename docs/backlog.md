@@ -16,7 +16,7 @@ Code for these is merged; the checks were not recorded as done when this list wa
 - Privacy text (`legal.he.js`, `legal.en.js`): players can rename themselves, but it says the session name is a random number. Proposed start of the item, the rest unchanged; bump `updated`.
   - he: `שם בפגישה: מספר שנבחר אוטומטית לכל משתתף, ואפשר להחליף אותו בשם לבחירתכם, שמשתתפים אחרים רואים.`
   - en: `Session name: a number picked automatically for each participant, which you can change to a name of your choice that other participants see.`
-- Landing screenshot caption `together` (`he.js`): it promises a colour per player, but colours repeat. Drop the `[ASSUMPTION]` comment too.
+- Landing screenshot caption `together` (`he.js`): it promises a colour per player, which holds for the first four only. Then drop the `[ASSUMPTION]` comment too.
   - he: `שחקנים נוספים, לכל אחד תג משלו`
 
 **Live checks**
@@ -69,7 +69,7 @@ Code for these is merged; the checks were not recorded as done when this list wa
 ## Sessions and sharing
 
 - A tab that stays connected while its session expires learns of it only on the next rejoin or reload; until then its writes look saved
-- **Shared clue focus:** show which clue a partner is on. Use the existing `presence:${sessionId}` channel with `{ clientId, name, focus: { cell, placement } }`; no schema change. Tint the partner's path in their colour without hiding letters, follow the active placement at crossings and two-clue cells, hide once solved.
+- **Shared clue focus:** the partner's cell is shown (ADR 0058); tinting the whole path of their clue in their colour, without hiding letters, is not.
 - "N people here", or a collapsed roster on narrow phones
 - Suggest the last custom name; reserve names while offline; tell same-browser tabs apart
 - `/my-sessions` via `localStorage`; "solved" and "in progress" lists for accounts

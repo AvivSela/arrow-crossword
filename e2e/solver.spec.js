@@ -1072,3 +1072,32 @@ test('the clue bar shows a 200-character clue in full', async ({ page }) => {
   })
   expect(Math.max(...spill)).toBeLessThanOrEqual(0)
 })
+
+test('another player is shown on the grid in their own colour, and is told where I am', async ({ page }) => {
+  await page.addInitScript((key) => {
+    localStorage.setItem('landing:lang', 'en')
+    localStorage.setItem(key, JSON.stringify({ name: '7', clientId: 'me' }))
+  }, `player:${SID}`)
+  const server = await stubRealtime(page)
+  await page.goto(URL)
+  await expect.poll(() => server.presence != null).toBe(true)
+  await page.getByRole('button', { name: 'כוכב יום' }).click()
+  const sent = () => server.frames.filter((f) => f.includes('cursor'))
+  // Alone: nobody to tell.
+  expect(sent()).toHaveLength(0)
+
+  server.presence({ friend: { metas: [{ phx_ref: '1', clientId: 'friend', name: 'דנה' }] } })
+  await expect.poll(() => sent().some((f) => f.includes('"key":"0,1"'))).toBe(true)
+  const chip = page.getByLabel('Player דנה')
+  const colour = (locator) => locator.evaluate((el) => el.computedStyleMap().get('background-color').toString())
+  expect(await colour(chip)).not.toBe(await colour(page.getByRole('button', { name: /^You are 7/ })))
+
+  server.cursor({ clientId: 'friend', key: '0,2' })
+  const theirs = page.getByRole('gridcell', { name: /also here: דנה/ })
+  await expect(theirs).toHaveAttribute('id', 'sv-cell-0-2')
+  await expect(theirs.locator('.sv-peer-mark')).toHaveText('ד')
+  expect(await colour(theirs.locator('.sv-peer-mark'))).toBe(await colour(chip))
+
+  server.cursor({ clientId: 'friend', key: null })
+  await expect(page.locator('.sv-peer')).toHaveCount(0)
+})

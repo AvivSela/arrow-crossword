@@ -4,6 +4,20 @@ import { PictureCell } from './PictureCell'
 import { fitClues } from '../fitClues'
 import { cx } from '../cx'
 
+// Where other players are: a ring in the first one's colour and a marker for each, so colour is not the only sign.
+// Hidden from screen readers: the cell's label names them.
+function PeerCursor({ players }) {
+  return (
+    <span className={`sv-peer sv-peer--${players[0].slot}`} aria-hidden="true">
+      {players.slice(0, 2).map((p) => (
+        <bdi key={p.clientId} className={`sv-peer-mark sv-peer--${p.slot}`}>
+          {p.mark}
+        </bdi>
+      ))}
+    </span>
+  )
+}
+
 // The solver grid. Pure rendering: all state comes in as props and every
 // interaction goes out through the callbacks, so there are no Supabase calls here.
 export function Grid({
@@ -22,6 +36,7 @@ export function Grid({
   gridLabel,
   cellLabel,
   flash,
+  peers = new Map(),
   onSelectPlacement,
   onSelectCell,
   keepFocus,
@@ -117,13 +132,15 @@ export function Grid({
               const isPending = pendingSet.has(cellId)
               const clues = info.entries.map((e) => e.placement)
               const current = clues.filter((p) => p.id === active?.pid)
+              const here = peers.get(cellId) ?? []
               const label = cellLabel(
                 r + 1,
                 col,
                 filled[cellId],
                 pencil[cellId],
                 isPending ? pendingText : '',
-                (current.length ? current : clues).map((p) => p.snapshot.clue || pictureText)
+                (current.length ? current : clues).map((p) => p.snapshot.clue || pictureText),
+                here.map((p) => p.name)
               )
               return (
                 // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/interactive-supports-focus -- answer cells are a pointer shortcut only: a keyboard user selects a word via its clue button (Enter/Space) and then moves with arrows/Tab in the hidden input, so a tab stop on every cell would only add noise.
@@ -151,6 +168,7 @@ export function Grid({
                   ) : (
                     pencil[cellId] && <span className="sv-pencil">{pencil[cellId]}</span>
                   )}
+                  {here.length > 0 && <PeerCursor players={here} />}
                 </div>
               )
             }

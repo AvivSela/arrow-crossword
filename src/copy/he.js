@@ -151,12 +151,13 @@ const he = {
     square: (n, of, letter, pencil) =>
       `משבצת ${n} מתוך ${of}, ${letter ? `${letter}${pencil ? ' בעיפרון' : ''}` : 'ריקה'}`,
     grid: 'רשת התשבץ',
-    cellLabel: (row, col, letter, pencil, pending, clues) =>
+    cellLabel: (row, col, letter, pencil, pending, clues, players = []) =>
       [
         `שורה ${row}, עמודה ${col}`,
         letter ? `${letter}${pencil ? ' בעיפרון' : ''}` : 'ריקה',
         pending,
         clues.length > 0 && `הגדרה: ${clues.join('; ')}`,
+        players.length > 0 && `גם כאן: ${players.join(', ')}`,
       ]
         .filter(Boolean)
         .join(', '),

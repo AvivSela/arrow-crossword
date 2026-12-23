@@ -158,12 +158,13 @@ const en = {
     square: (n, of, letter, pencil) =>
       `Square ${n} of ${of}, ${letter ? `${letter}${pencil ? ', pencil' : ''}` : 'empty'}`,
     grid: 'Crossword grid',
-    cellLabel: (row, col, letter, pencil, pending, clues) =>
+    cellLabel: (row, col, letter, pencil, pending, clues, players = []) =>
       [
         `Row ${row}, column ${col}`,
         letter ? `${letter}${pencil ? ', pencil' : ''}` : 'empty',
         pending,
         clues.length > 0 && `clue: ${clues.join('; ')}`,
+        players.length > 0 && `also here: ${players.join(', ')}`,
       ]
         .filter(Boolean)
         .join(', '),

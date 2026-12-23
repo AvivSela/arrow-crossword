@@ -63,3 +63,4 @@ Format: Status, Context, Decision, Consequences. Keep each under a page. File na
 | [0055](0055-picture-descriptions-warn.md) | A picture without a description is a warning, not an error | accepted |
 | [0056](0056-solver-grid-semantics.md) | The solver grid is an ARIA grid; the live line stays the typing announcement | accepted |
 | [0057](0057-last-game-kept-in-the-browser.md) | The last unfinished game is kept in the browser | accepted |
+| [0058](0058-player-cursors-broadcast.md) | Players' cursors are broadcast on the presence channel | accepted |

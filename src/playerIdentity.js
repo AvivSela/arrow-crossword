@@ -6,6 +6,18 @@ export const MAX_PLAYERS = 100
 // join and the first pick.
 export const MAX_CLASH_RENAMES = 2
 
+// Chip and cursor colours, as class suffixes.
+const SLOTS = ['sky', 'pink', 'sunshine', 'teal']
+
+// The colour of everyone in the game, by clientId: ranked by id, so every browser computes the same ones and they
+// differ while there are colours left. A player's colour may change when another joins or leaves.
+export function pickSlots(clientIds) {
+  return new Map([...new Set(clientIds)].sort().map((id, rank) => [id, SLOTS[rank % SLOTS.length]]))
+}
+
+// What stands for a name in a cursor marker: a number (up to two digits), else the first character.
+export const initial = (name) => (/^\p{N}+$/u.test(name) ? name.slice(0, 2) : [...name][0])
+
 export const clean = (s) =>
   String(s ?? '')
     .trim()

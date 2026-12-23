@@ -6,6 +6,8 @@ import NotFoundPage from './pages/NotFoundPage'
 import InviteButton from './InviteButton'
 import PlayerBadge, { PlayerChips } from './PlayerBadge'
 import { usePlayers } from './usePlayers'
+import { pickSlots } from './playerIdentity'
+import { peersByCell } from './cursorSignal'
 import SolvedOverlay from './SolvedOverlay'
 import PictureViewer from './PictureViewer'
 import { useReturnFocus } from './pages/author/useReturnFocus'
@@ -13,7 +15,7 @@ import SessionMenu from './SessionMenu'
 import { useStartSession } from './sessions'
 import { clearLastGame } from './lastGame'
 import { useSessionState } from './useSessionState'
-import { boardFill, isSolved } from './boardRender'
+import { boardFill, cellKey, isSolved } from './boardRender'
 import { keepFocus, useSolverCursor } from './useSolverCursor'
 import { Grid } from './components/Grid'
 import { OverviewMapHost } from './components/OverviewMapHost'
@@ -73,9 +75,13 @@ function Solver({ boardId, sessionId }) {
   const [scroller, setScroller] = useState(null)
   const [frame, setFrame] = useState(null)
   const { start: playAgain, starting: playingAgain, failed: playAgainFailed } = useStartSession(boardId, board?.title)
-  const { name: myName, clientId, others, rename, notice } = usePlayers(sessionId, solved)
+  const { name: myName, clientId, others, rename, notice, cursors, sendCursor } = usePlayers(sessionId, solved)
   const cursor = useSolverCursor({ ...session, pencilMode })
   const { active, activePlacement, activeCell, activePathKeys, keyAt, focusInput, jumpWord } = cursor
+
+  // A solved board has no cursors.
+  const myCell = !solved && activeCell ? cellKey(activeCell.r, activeCell.c) : null
+  useEffect(() => sendCursor(myCell), [myCell, sendCursor])
 
   usePinchZoom(frame, scroller, {
     enabled: !solved,
@@ -155,6 +161,8 @@ function Solver({ boardId, sessionId }) {
     // Pencil letters a Check passed over are said on screen, for as long as one of them is still in pencil.
     const showCheckResult = checkResult?.penciled.some((k) => session.pencil[k])
     const section = sectionFor(board)
+    const slots = pickSlots([clientId, ...others.map((o) => o.clientId)])
+    const peers = peersByCell(solved ? [] : others, cursors, slots)
     // Focus stays in one input whatever the square, so a live line says where the cursor is.
     const here = activePlacement && keyAt(activePlacement, active.i)
     const squareText = here
@@ -183,8 +191,8 @@ function Solver({ boardId, sessionId }) {
           t={t}
           top={
             <>
-              <PlayerBadge t={t} name={myName} clientId={clientId} onRename={rename} />
-              <PlayerChips t={t} others={others} />
+              <PlayerBadge t={t} name={myName} slot={slots.get(clientId)} onRename={rename} />
+              <PlayerChips t={t} others={others} slots={slots} />
               <InviteButton t={t} title={board.title} />
             </>
           }
@@ -318,6 +326,7 @@ function Solver({ boardId, sessionId }) {
               cellLabel={s.cellLabel}
               pendingLang={t.dir === 'rtl' ? 'he' : 'en'}
               flash={session.flash}
+              peers={peers}
               onSelectPlacement={cursor.selectPlacement}
               onSelectCell={cursor.selectCell}
               keepFocus={keepFocus}
