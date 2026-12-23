@@ -92,6 +92,11 @@
   --cell: calc((100cqw - (var(--cols) - 1) * 1px) / var(--cols));
 }
 
+.sv-row {
+  /* Rows only group cells for assistive tech: the cells stay grid items of .sv-grid. */
+  display: contents;
+}
+
 .sv-grid {
   display: grid;
   gap: 1px;

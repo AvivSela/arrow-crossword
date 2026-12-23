@@ -119,3 +119,7 @@ Code for these is merged; the checks were not recorded as done when this list wa
 ## Tests
 
 - `e2e/navigation.spec.js`, the late "Start" test: it ends with a fixed 200 ms wait and failed twice in CI on a stale base. If it fails again, replace the wait with a real signal.
+
+## Accessibility
+
+- Solver grid (#196): check with a real screen reader (NVDA, VoiceOver; Hebrew) that rows, cells and the live line read well together, and whether `aria-activedescendant` on the hidden input would help (see ADR 0056).
