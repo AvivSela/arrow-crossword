@@ -29,6 +29,11 @@ export async function listClues() {
   return readAll(() => supabase.from('clue_bank').select('*').is('archived_at', null))
 }
 
+// Archived clues, newest first.
+export async function listArchivedClues() {
+  return readAll(() => supabase.from('clue_bank').select('*').not('archived_at', 'is', null))
+}
+
 // Every clue including archived ones: drafts keep resolving a clue after it is archived.
 export async function listAllForResolution() {
   return readAll(() => supabase.from('clue_bank').select('*'))
@@ -99,4 +104,9 @@ export async function updateClueText(id, clue, picture = false) {
 /** @param {string} id */
 export async function archiveClue(id) {
   return supabase.from('clue_bank').update({ archived_at: new Date().toISOString() }).eq('id', id).select('id')
+}
+
+/** @param {string} id */
+export async function restoreClue(id) {
+  return supabase.from('clue_bank').update({ archived_at: null }).eq('id', id).select('*')
 }

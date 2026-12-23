@@ -1,9 +1,16 @@
 // The "My clues" section of /me/clues: the signed-in author's clue bank. Add a clue, fix the wording of one,
-// or archive it. The answer is read-only after creation (a different answer is a new clue).
+// or archive it; archived ones can be listed and restored. The answer is read-only after creation (a different answer is a new clue).
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { imageUrl } from '../../boardImages'
-import { archiveClue, findOrCreateClue, listClues, updateClueText } from '../../clueBank'
+import {
+  archiveClue,
+  findOrCreateClue,
+  listArchivedClues,
+  listClues,
+  restoreClue,
+  updateClueText,
+} from '../../clueBank'
 import {
   checkAnswer,
   checkClue,
@@ -35,6 +42,25 @@ function Count({ id, text, max }) {
       <span aria-live="polite" style={VISUALLY_HIDDEN}>
         {over ? a.clues.tooLong(max) : ''}
       </span>
+    </>
+  )
+}
+
+function Thumb({ row }) {
+  const a = useAuthorCopy()
+  return row.image ? (
+    <img className="au-thumb" src={imageUrl(row.image)} alt={row.clue || a.form.pictureOption} />
+  ) : null
+}
+
+function Answer({ row, id }) {
+  const a = useAuthorCopy()
+  return (
+    <>
+      <span id={id} className="au-answer">
+        <bdi lang="he">{row.answer}</bdi>
+      </span>
+      <span className="au-meta">{a.clues.letters(row.length)}</span>
     </>
   )
 }
@@ -228,7 +254,7 @@ function ClueRow({ row, found, onChanged, onArchived }) {
 
   return (
     <li ref={item} className={cx('lp-card lp-row', highlighted && 'au-row--found')}>
-      {row.image && <img className="au-thumb" src={imageUrl(row.image)} alt={row.clue || a.form.pictureOption} />}
+      <Thumb row={row} />
       {editing ? (
         <input
           value={text}
@@ -247,10 +273,7 @@ function ClueRow({ row, found, onChanged, onArchived }) {
           <bdi>{row.clue}</bdi>
         </span>
       )}
-      <span className="au-answer">
-        <bdi lang="he">{row.answer}</bdi>
-      </span>
-      <span className="au-meta">{a.clues.letters(row.length)}</span>
+      <Answer row={row} />
       {editing && <Count id={`edit-count-${row.id}`} text={text} max={row.image ? MAX_ALT_LENGTH : MAX_CLUE_LENGTH} />}
       {actions}
       {error && (
@@ -262,6 +285,134 @@ function ClueRow({ row, found, onChanged, onArchived }) {
   )
 }
 
+function ArchivedRow({ row, onRestoring, onRestored }) {
+  const a = useAuthorCopy()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(null)
+
+  // aria-disabled rather than disabled, so a failed restore leaves focus on the button.
+  async function restore() {
+    if (busy) return
+    setBusy(true)
+    setError(null)
+    onRestoring()
+    // RLS turns a refused update into zero rows rather than an error.
+    const { data, error: err } = await restoreClue(row.id)
+    if (data?.length) {
+      onRestored(data[0])
+      return
+    }
+    setError(err ? toMessage(err) : { key: 'restoreFailed' })
+    setBusy(false)
+  }
+
+  return (
+    <li className="lp-card lp-row">
+      <Thumb row={row} />
+      <span id={`archived-${row.id}`} className="au-cluetext">
+        <bdi>{row.clue}</bdi>
+      </span>
+      <Answer row={row} id={`archived-answer-${row.id}`} />
+      <button
+        type="button"
+        onClick={restore}
+        aria-disabled={busy}
+        aria-describedby={`archived-${row.id} archived-answer-${row.id}`}
+        className={BTN_GHOST}
+      >
+        {a.clues.restore}
+      </button>
+      {error && (
+        <p role="alert" className="au-error">
+          <Msg m={error} />
+        </p>
+      )}
+    </li>
+  )
+}
+
+// The archived clues, read when the list is opened and again after `changes` (a clue archived or added meanwhile).
+function ArchivedClues({ changes, onRestored }) {
+  const a = useAuthorCopy()
+  const [open, setOpen] = useState(false)
+  const [rows, setRows] = useState(null)
+  const [error, setError] = useState(null)
+  const [restored, setRestored] = useState(false)
+  const toggle = useRef(null)
+  const list = useRef(null)
+  const focusAt = useRef(null) // the place of a restored row: focus goes to the button that takes it
+
+  useEffect(() => {
+    if (!open) return
+    let current = true // a later read, or closing the list, makes this answer stale
+    listArchivedClues().then(({ data, error: err }) => {
+      if (!current) return
+      setError(err ? toMessage(err) : null)
+      if (!err) setRows(data)
+    })
+    return () => {
+      current = false
+    }
+  }, [open, changes])
+
+  useEffect(() => {
+    const at = focusAt.current
+    focusAt.current = null
+    // Only when the focus went away with the row, never from somewhere the author has moved to.
+    if (at === null || document.activeElement !== document.body) return
+    const buttons = list.current?.querySelectorAll('button') ?? []
+    const next = buttons[Math.min(at, buttons.length - 1)] ?? toggle.current
+    next.focus()
+  }, [rows])
+
+  function flip() {
+    setOpen(!open)
+    setRows(null)
+    setError(null)
+    setRestored(false)
+  }
+
+  return (
+    <div className="au-stack">
+      <div className="au-bar">
+        <button type="button" ref={toggle} onClick={flip} aria-expanded={open} className={BTN_GHOST}>
+          {a.clues.archived}
+        </button>
+      </div>
+      {open && (
+        <>
+          {error && (
+            <p role="alert" className="au-error">
+              {a.clues.archivedLoadError} <Msg m={error} />
+            </p>
+          )}
+          <p role="status">
+            {!rows && !error && a.loading}
+            {restored && a.clues.restored} {rows?.length === 0 && a.clues.noArchived}
+          </p>
+          {rows?.length > 0 && (
+            <ul ref={list} className="lp-list">
+              {rows.map((r, i) => (
+                <ArchivedRow
+                  key={r.id}
+                  row={r}
+                  onRestoring={() => setRestored(false)}
+                  onRestored={(next) => {
+                    focusAt.current = i
+                    setRestored(true)
+                    setRows((rs) => rs && rs.filter((c) => c.id !== next.id))
+                    onRestored(next)
+                  }}
+                />
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+    </div>
+  )
+}
+
 export default function MyCluesPage() {
   const a = useAuthorCopy()
   const [clues, setClues] = useState(null)
@@ -269,6 +420,7 @@ export default function MyCluesPage() {
   const [error, setError] = useState('')
   const [query, setQuery] = useState('')
   const [found, setFound] = useState(null) // { id } of a clue that was added again
+  const [changes, setChanges] = useState(0) // counts what may have altered the archived list
 
   useEffect(() => {
     listClues().then(({ data, error: e }) => (e ? setError(e.message) : setClues(data)))
@@ -282,6 +434,7 @@ export default function MyCluesPage() {
   // A re-added pair is already listed (find-or-create returns the same row): replace, never duplicate.
   // It keeps its place, and the search is cleared so that it shows.
   const added = (row) => {
+    setChanges((n) => n + 1) // adding an archived pair again restores it
     const listed = clues.some((c) => c.id === row.id)
     setFound(listed ? { id: row.id } : null)
     if (listed) setQuery('')
@@ -326,11 +479,21 @@ export default function MyCluesPage() {
               onArchived={(id, message = null) => {
                 setNotice(message)
                 setClues((cs) => cs.filter((c) => c.id !== id))
+                setChanges((n) => n + 1)
               }}
             />
           ))}
         </ul>
       )}
+      <ArchivedClues
+        changes={changes}
+        onRestored={(row) => {
+          setNotice(null)
+          setQuery('') // so that the restored clue shows
+          // It may still be listed: archived in another tab, or added again meanwhile.
+          setClues((cs) => [row, ...cs.filter((c) => c.id !== row.id)])
+        }}
+      />
     </div>
   )
 }
