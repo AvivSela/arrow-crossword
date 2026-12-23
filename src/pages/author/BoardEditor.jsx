@@ -436,7 +436,14 @@ export default function BoardEditor({
           {modeButton('cells', a.cellsMode)}
           {modeButton('clues', a.cluesMode)}
         </div>
-        <p className="au-hint">{hint}</p>
+        {/* Every hint takes the same place, so the tallest holds it and the grid stays still. */}
+        <div className="au-modehint">
+          {[a.hintCells, a.hintIdle, a.hintSelected].map((text) => (
+            <p key={text} className={cx('au-hint', text !== hint && 'au-hint--off')}>
+              {text}
+            </p>
+          ))}
+        </div>
         <p className="au-hint au-hint--warn" role="status">
           {showNotice && <Msg m={{ key: 'pathTurn' }} />}
         </p>

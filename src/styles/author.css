@@ -182,6 +182,16 @@
   font-size: 14px;
   color: var(--ink-soft);
 }
+/* the mode hints are stacked in one cell; only the current one shows */
+.au-modehint {
+  display: grid;
+}
+.au-modehint > * {
+  grid-area: 1 / 1;
+}
+.au-hint--off {
+  visibility: hidden;
+}
 .lp-page .au-editor .au-btn {
   padding: 4px 12px;
   font-size: 15px;
@@ -214,6 +224,11 @@
   align-items: center;
   gap: 8px 12px;
   flex-basis: 100%;
+}
+/* messages above the grid keep two lines, so it stays still when they appear or grow */
+.au-savestate,
+.au-editor__main > .au-hint--warn {
+  min-height: 2lh;
 }
 .au-savestate {
   font-weight: 700;
