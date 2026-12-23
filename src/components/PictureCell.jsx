@@ -9,6 +9,7 @@ export function PictureCell({
   board,
   analysis,
   image,
+  col,
   active,
   fallbackAlt,
   fallbackLang,
@@ -23,7 +24,7 @@ export function PictureCell({
   const [clue] = quads.flatMap((q) => q.clues)
   const selected = clue != null && active?.pid === clue.placement.id
   return (
-    <div className="sv-cell sv-picture">
+    <div className="sv-cell sv-picture" role="gridcell" aria-colindex={col} aria-colspan={2} aria-rowspan={2}>
       <img
         className="sv-picture__img"
         src={imageUrl(image.src)}

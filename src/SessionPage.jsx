@@ -263,6 +263,8 @@ function Solver({ boardId, sessionId }) {
               pendingCells={session.pendingCells}
               pendingText={s.cellPending}
               pictureText={s.picture}
+              gridLabel={s.grid}
+              cellLabel={s.cellLabel}
               pendingLang={t.dir === 'rtl' ? 'he' : 'en'}
               flash={session.flash}
               onSelectPlacement={cursor.selectPlacement}
