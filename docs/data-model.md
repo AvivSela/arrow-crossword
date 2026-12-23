@@ -38,7 +38,7 @@ Table `clue_bank`, private to its owner ([ADR 0003](adr/0003-immutable-clue-answ
 | `answer` | string | 1-30 Hebrew letters, single spaces allowed between words. **Immutable.** |
 | `length` | number | Letters only (spaces excluded), derived by the database. |
 | `tags` | string\[\] | Column exists; the app does not use it. |
-| `archived_at` | timestamp | Archived entries are hidden from the picker but still resolve. There is no delete. |
+| `archived_at` | timestamp | Archived entries are hidden from the picker but still resolve. The author can restore them in "My clues". There is no delete. |
 | `created_at`, `updated_at` | timestamp | |
 
 `(owner_id, clue, answer)` is unique.

@@ -236,6 +236,81 @@ test('archive: cancel keeps the row, confirm removes it', async ({ page }) => {
   expect(typeof patch[0].body.archived_at).toBe('string')
 })
 
+for (const [lang, toggle, restore, done, none] of [
+  ['he', 'הגדרות בארכיון', 'שחזור', 'ההגדרה שוחזרה וחזרה לרשימה.', 'אין הגדרות בארכיון.'],
+  ['en', 'Archived clues', 'Restore', 'The clue was restored to your list.', 'No archived clues.'],
+]) {
+  test(`archived clues are listed on demand and restored (${lang})`, async ({ page }) => {
+    await setLang(page, lang)
+    await fakeSignIn(page)
+    const gone = [
+      clue({ archived_at: '2026-02-01T00:00:00Z' }),
+      clue({ id: 'c2', clue: 'עיר בירה', answer: 'ירושלים', length: 7, archived_at: '2026-02-01T00:00:00Z' }),
+    ]
+    let allowed = false
+    const seen = await stubSupabase(page, {
+      clues: {
+        GET: (req) => ({ body: new URL(req.url()).searchParams.get('archived_at') === 'is.null' ? [] : gone }),
+        PATCH: (req) => {
+          const id = new URL(req.url()).searchParams.get('id').replace('eq.', '')
+          return { body: allowed ? [{ ...gone.find((c) => c.id === id), archived_at: null }] : [] }
+        },
+      },
+    })
+    await page.goto('/me/clues')
+    const button = page.getByRole('button', { name: toggle })
+    await expect(button).toHaveAttribute('aria-expanded', 'false')
+    await expect(page.getByRole('listitem')).toHaveCount(0)
+    await button.click()
+    await expect(button).toHaveAttribute('aria-expanded', 'true')
+    await expect(page.getByRole('listitem')).toHaveCount(2)
+    await expectAccessible(page)
+
+    // A refused restore is explained and keeps the row.
+    const first = page.getByRole('button', { name: restore, exact: true }).first()
+    await first.click()
+    await expect(page.getByRole('alert')).toBeVisible()
+    await expect(first).toBeFocused()
+
+    allowed = true
+    await first.click()
+    await expect(page.getByText(done)).toBeVisible()
+    // Moved to the active list, above the toggle; focus is on the next row's button.
+    await expect(page.getByRole('listitem')).toHaveCount(2)
+    await expect(page.getByRole('button', { name: restore, exact: true })).toHaveCount(1)
+    await expect(page.getByRole('button', { name: restore, exact: true })).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(button).toBeFocused()
+    await expect(page.getByText(none)).toBeVisible()
+    expect(bankRequests(seen, 'PATCH').map((r) => r.body)).toEqual(Array(3).fill({ archived_at: null }))
+  })
+}
+
+test('a clue archived while the archived list is open appears in it', async ({ page }) => {
+  await fakeSignIn(page)
+  let archived = false
+  await stubSupabase(page, {
+    clues: {
+      GET: (req) => {
+        const active = new URL(req.url()).searchParams.get('archived_at') === 'is.null'
+        return { body: active !== archived ? [clue()] : [] }
+      },
+      PATCH: () => {
+        archived = true
+        return { body: [{ id: 'c1' }] }
+      },
+    },
+  })
+  await page.goto('/me/clues')
+  await page.getByRole('button', { name: 'Archived clues' }).click()
+  await expect(page.getByText('No archived clues.')).toBeVisible()
+  const row = page.getByRole('listitem')
+  await row.getByRole('button', { name: 'Archive' }).click()
+  await row.getByRole('button', { name: 'Archive' }).click()
+  await expect(row.getByRole('button', { name: 'Restore' })).toBeVisible()
+  await expect(page.getByText('No archived clues.')).toHaveCount(0)
+})
+
 test('search narrows by clue or answer', async ({ page }) => {
   await fakeSignIn(page)
   await stubSupabase(page, {
