@@ -5,6 +5,7 @@ import SiteShell from '../landing/SiteShell'
 import PageMessage from '../landing/PageMessage'
 import LikeButton from '../components/LikeButton'
 import { useStartSession } from '../sessions'
+import { gamePath, getLastGame } from '../lastGame'
 import { useLikes } from '../useLikes'
 
 // The heart among the board's actions. Rendered only once the board is shown.
@@ -35,7 +36,8 @@ function Landing({ boardId }) {
   // Set by the draft editor's Publish; read once, then cleared so a refresh doesn't repeat it.
   const [justPublished] = useState(() => !!location.state?.published)
   const [copied, setCopied] = useState(false)
-  const { start, starting, failed: startFailed } = useStartSession(boardId)
+  const { start, starting, failed: startFailed } = useStartSession(boardId, board?.title)
+  const [lastGame] = useState(getLastGame)
   // Here rather than in the heart, so the likes load alongside the board.
   const likes = useLikes()
 
@@ -127,6 +129,11 @@ function Landing({ boardId }) {
                 <button type="button" className="lp-cta" onClick={start} disabled={starting}>
                   {starting ? p.starting : p.start}
                 </button>
+                {lastGame?.boardId === boardId && (
+                  <Link to={gamePath(lastGame)} className="lp-cta lp-cta--ghost">
+                    {p.resume}
+                  </Link>
+                )}
                 {back}
                 <BoardHeart t={t} likes={likes} board={board} />
               </div>

@@ -4,7 +4,7 @@ import { CONTACT_EMAIL, GAME_NAME_EN, OPERATOR_ADDRESS, OPERATOR_NAME } from '..
 // [REVIEW] = needs a lawyer; [ASSUMPTION] = not verified in the code.
 const legalEn = {
   updatedLabel: 'Last updated',
-  updated: '2026-12-17 [REVIEW: real effective date]',
+  updated: '2026-12-23 [REVIEW: real effective date]',
   draftNote:
     'Draft: this text has not been reviewed by a professional. Clauses marked [REVIEW] need legal review before launch.',
   privacy: {
@@ -23,6 +23,7 @@ const legalEn = {
           'Random session name: a number picked automatically for each participant. It is stored in your browser (`localStorage`, key `player:<session id>`) together with a random browser id, and shared with the other participants of the session while you are connected (Supabase Realtime Presence). It is not stored in a server table.',
           'Session progress: ink and pencil letters, check marks, completion time, and creation and last-activity timestamps. Stored in the database (Supabase) against the session id and the board, not against an account or a person.',
           'Language choice: key `landing:lang` in your browser `localStorage` only.',
+          'Last unfinished game: the board id, session id and board title are kept in your browser `localStorage` (key `solver:last-game:v1`), so the site can offer you a way back to it.',
           'Request logs: when your browser loads the site, the board list or a session, it contacts our web host (Cloudflare) and database provider (Supabase), who may log your IP address, browser type and request time. We have not turned on request logging of our own at our web host. The providers keep internal logs that we do not control. Our web host also asks your browser (Network Error Logging) to send it a report when a connection to the site fails. [REVIEW]',
           'If you choose to sign in with Google (optional): Supabase stores your email address and basic Google profile details (which may include your name and a picture address), a sign-in token is kept in your browser, and we store which boards you liked and when. [REVIEW]',
           'Puzzle authors (the board list at `/me/boards`, the clue bank at `/me/clues` and the board editor under `/author`), in addition: your board drafts, published boards and clue bank are saved on the server, and a local copy of drafts is kept in the browser. A published board carries an opaque account id that anyone can read: it holds no name or email, but it links boards by the same author. [REVIEW]',
@@ -182,6 +183,7 @@ const legalEn = {
           '`player:<session id>`: your name in a session (random, or the one you chose) and a random browser id, so you keep the same name when you return to a game. Needed for the service to work. The entry includes the session id, which is what opens the game. It is removed after 30 days without use, or once the game is solved.',
           '`landing:lang`: the page language you chose (Hebrew or English).',
           '`solver:zoom:v1`: the board zoom level on this device.',
+          '`solver:last-game:v1`: the last game you started and have not finished (board id, session id and board title), so the site can offer you a way back to it. The session id opens the game, so anyone using this browser can enter it. The entry is replaced when you start another game, and removed when the game is opened and is solved or no longer exists.',
           'If you sign in: the Supabase sign-in token (`sb-…-auth-token`) and, during sign-in, temporary keys that start the same way and end in `code-verifier`. They may remain in the browser if sign-in is not completed. [REVIEW]',
           'Puzzle authors: draft copies (`author:draft` and `author:draft:<board id>`). They are deleted when you sign out.',
         ],

@@ -9,6 +9,7 @@ import { usePlayers } from './usePlayers'
 import SolvedOverlay from './SolvedOverlay'
 import SessionMenu from './SessionMenu'
 import { useStartSession } from './sessions'
+import { clearLastGame } from './lastGame'
 import { useSessionState } from './useSessionState'
 import { keepFocus, useSolverCursor } from './useSolverCursor'
 import { Grid } from './components/Grid'
@@ -53,7 +54,7 @@ function Solver({ boardId, sessionId }) {
   const [zoom, setZoom] = useZoomLevel()
   const [scroller, setScroller] = useState(null)
   const [frame, setFrame] = useState(null)
-  const { start: playAgain, starting: playingAgain, failed: playAgainFailed } = useStartSession(boardId)
+  const { start: playAgain, starting: playingAgain, failed: playAgainFailed } = useStartSession(boardId, board?.title)
   const { name: myName, clientId, others, rename, notice } = usePlayers(sessionId, solved)
   const cursor = useSolverCursor({ ...session, pencilMode })
   const { active, activePlacement, activeCell, activePathKeys, keyAt, focusInput, jumpWord } = cursor
@@ -63,6 +64,11 @@ function Solver({ boardId, sessionId }) {
     zoom,
     onSteps: (n) => n && setZoom((z) => stepZoom(z, n)),
   })
+
+  // A solved or expired game is not one to come back to.
+  useEffect(() => {
+    if (solved || status === 'no-session') clearLastGame(sessionId)
+  }, [solved, status, sessionId])
 
   // The dialog was modal, so focus can only move once it has closed. A solved board takes no typing,
   // so focus lands on the "solved" line.

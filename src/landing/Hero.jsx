@@ -1,8 +1,11 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { gamePath, getLastGame } from '../lastGame'
 import Placeholder from './Placeholder'
 
 export default function Hero({ t }) {
   const h = t.hero
+  const [lastGame] = useState(getLastGame)
   return (
     <section className="lp-hero lp-section" aria-labelledby="hero-title">
       <div className="lp-hero__text">
@@ -15,6 +18,18 @@ export default function Hero({ t }) {
           <Link to="/play" className="lp-cta">
             {h.primary}
           </Link>
+          {lastGame && (
+            <Link to={gamePath(lastGame)} className="lp-cta lp-cta--ghost">
+              <span>
+                {t.board.resume}
+                {lastGame.title && (
+                  <>
+                    : <bdi>{lastGame.title}</bdi>
+                  </>
+                )}
+              </span>
+            </Link>
+          )}
           <a href="#how" className="lp-cta lp-cta--ghost">
             {h.secondary}
           </a>

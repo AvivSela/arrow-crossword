@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 import { supabase } from './supabaseClient'
+import { gamePath, setLastGame } from './lastGame'
 import { useNavigateWhileMounted } from './useNavigateWhileMounted'
 
 // crypto.randomUUID only exists in secure contexts (HTTPS/localhost), so it's
@@ -25,7 +26,8 @@ async function createSession(boardId) {
 
 // Create a session on the board, then go to its URL, unless the visitor has left meanwhile. `starting` stays true
 // after success so the button can't double-fire while the route changes. `failed` is null or the message's copy key.
-export function useStartSession(boardId) {
+// The new game is remembered in this browser under `title` (ADR 0057).
+export function useStartSession(boardId, title) {
   const navigate = useNavigateWhileMounted()
   const [starting, setStarting] = useState(false)
   const [failed, setFailed] = useState(null)
@@ -39,8 +41,10 @@ export function useStartSession(boardId) {
       setFailed(failure)
       return
     }
-    navigate(`/b/${boardId}/s#${id}`)
-  }, [boardId, navigate])
+    const game = { boardId, sessionId: id, title }
+    // A game the visitor left before seeing does not replace the one they were playing.
+    if (navigate(gamePath(game))) setLastGame(game)
+  }, [boardId, title, navigate])
 
   return { start, starting, failed }
 }
