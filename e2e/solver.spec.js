@@ -770,6 +770,36 @@ test('the check and reveal menus close on Escape and on an outside press', async
   }
 })
 
+test('with others in the game, the reveal confirmation says everyone sees it, and they are told', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('landing:lang', 'en'))
+  await stubSolver(page)
+  const server = await stubRealtime(page)
+  await page.goto(URL)
+  await page.getByRole('button', { name: 'כוכב יום' }).click()
+  const reveal = page.getByRole('button', { name: 'Reveal', exact: true })
+  const askForWord = async () => {
+    await reveal.click()
+    await page.getByRole('button', { name: 'Word', exact: true }).click()
+  }
+  await askForWord()
+  await expect(page.getByText('Reveal the word?', { exact: true })).toBeVisible()
+  await page.keyboard.press('Escape')
+
+  await expect.poll(() => server.presence != null).toBe(true)
+  server.presence({ friend: { metas: [{ phx_ref: '1', clientId: 'friend', name: 'דנה' }] } })
+  await expect(page.getByLabel('Player דנה')).toBeVisible()
+  await askForWord()
+  await expect(page.getByText('Reveal the word? Everyone in the game will see the letters.')).toBeVisible()
+  await page.getByRole('button', { name: 'Yes, reveal' }).click()
+  await expect.poll(() => server.frames.some((f) => f.includes('reveal'))).toBe(true)
+
+  const note = page.getByText('Another player revealed letters')
+  await expect(note).toHaveCount(0)
+  server.reveal()
+  await expect(note).toBeVisible()
+  await expect(note).toHaveCount(0, { timeout: 8000 })
+})
+
 test('renaming returns focus to the name chip', async ({ page }) => {
   await page.addInitScript(
     (key) => localStorage.setItem(key, JSON.stringify({ name: '7', clientId: 'me' })),

@@ -176,6 +176,11 @@ const en = {
     cell: 'Square',
     word: 'Word',
     confirmReveal: { cell: 'Reveal the square?', word: 'Reveal the word?' },
+    confirmRevealAll: {
+      cell: 'Reveal the square? Everyone in the game will see the letter.',
+      word: 'Reveal the word? Everyone in the game will see the letters.',
+    },
+    revealedByOther: 'Another player revealed letters',
     revealConfirm: 'Yes, reveal',
     cancel: 'Cancel',
     menu: 'Menu',

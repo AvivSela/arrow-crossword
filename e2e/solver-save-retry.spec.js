@@ -167,6 +167,21 @@ test('when one of the writes of a Reveal fails, the game is finished only after 
   expect(server.row.filled_cells).toEqual(SOLVED)
 })
 
+test('the others are told of a Reveal only once a letter is saved', async ({ page }) => {
+  const server = await open(page)
+  const told = () => server.realtime.frames.filter((f) => f.includes('reveal')).length
+  server.hold('set_cell')
+  await cell(page, 1).click()
+  await useMenu(page, 'חשיפה', 'מילה')
+  await page.getByRole('button', { name: 'לחשוף', exact: true }).click()
+  await expect.poll(() => calls(server, 'set_cell').length).toBeGreaterThan(0)
+  // Nothing marks a broadcast that is not sent, so give a wrong one time to arrive.
+  await page.waitForTimeout(500)
+  expect(told()).toBe(0)
+  server.release('set_cell')
+  await expect.poll(told).toBe(1)
+})
+
 test('the game is not stamped as finished while the last letter is still on its way', async ({ page }) => {
   const server = await open(page, { row: ALMOST })
   server.hold('set_cell')

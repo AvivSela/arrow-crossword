@@ -14,6 +14,7 @@ export function SolverToolbar({
   onTogglePencil,
   onCheck,
   onReveal,
+  othersPresent,
   zoom,
   onZoomStep,
   onZoomReset,
@@ -156,7 +157,7 @@ export function SolverToolbar({
           )}
           {menu.reveal && (
             <>
-              <span>{s.confirmReveal[menu.reveal]}</span>
+              <span>{(othersPresent ? s.confirmRevealAll : s.confirmReveal)[menu.reveal]}</span>
               <button
                 type="button"
                 onMouseDown={keepFocus}

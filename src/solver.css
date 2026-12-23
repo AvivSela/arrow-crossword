@@ -863,3 +863,8 @@
   color: var(--ink);
   font-weight: 700;
 }
+
+/* The empty live region takes no gap in the page. */
+.sv-revealed:empty {
+  position: absolute;
+}
