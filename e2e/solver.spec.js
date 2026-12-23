@@ -848,6 +848,42 @@ test('a Check announces how many letters are right and wrong, and marks a right 
   await expect(announced).toBeAttached()
 })
 
+test('a board full of letters says why it is not solved', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('landing:lang', 'en'))
+  await stubSessionServer(page, { row: { filled_cells: { '0,1': 'ש', '0,2': 'ת' } } })
+  await page.goto(URL)
+  const wrong = page.getByRole('status').filter({ hasText: 'The board is full, but there is a mistake' })
+  const pencil = page.getByRole('status').filter({ hasText: 'Some letters are in pencil' })
+  await expect(page.locator('.sv-letter')).toHaveCount(2)
+  await expect(wrong).toHaveCount(0)
+
+  // The last square in pencil.
+  await page.getByRole('button', { name: 'כוכב יום' }).click()
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('Alt+p')
+  await page.keyboard.type('ש')
+  await expect(pencil).toBeVisible()
+
+  await page.getByRole('button', { name: 'Check', exact: true }).click()
+  await page.getByRole('button', { name: 'Word', exact: true }).click()
+  const result = page.getByText('Right: 1, wrong: 1, pencil not checked')
+  await expect(result).toBeVisible()
+  expect((await result.boundingBox()).height).toBeGreaterThan(5) // on screen, not only for screen readers
+
+  // The same letter in pen: the board is full and wrong.
+  await page.keyboard.press('Alt+p')
+  await page.keyboard.type('ש')
+  await expect(wrong).toBeVisible()
+  await expect(pencil).toHaveCount(0)
+
+  // Fixing the mistake solves the board.
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.type('מ')
+  await expect(page.getByRole('dialog', { name: 'Solved!' })).toBeVisible()
+  await expect(wrong).toHaveCount(0)
+})
+
 test('renaming returns focus to the name chip', async ({ page }) => {
   await page.addInitScript(
     (key) => localStorage.setItem(key, JSON.stringify({ name: '7', clientId: 'me' })),

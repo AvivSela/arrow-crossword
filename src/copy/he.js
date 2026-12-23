@@ -169,8 +169,12 @@ const he = {
     zoomLevels: { fit: 'מצומצם', comfortable: 'רגיל', large: 'גדול' },
     check: 'בדיקה',
     reveal: 'חשיפה',
-    checkResult: (right, wrong, skipped) =>
-      [right + wrong > 0 && `נכונות: ${right}, שגויות: ${wrong}`, skipped > 0 && `לא נבדקו כי לא נשמרו: ${skipped}`]
+    checkResult: ({ right, wrong, skipped, penciled }) =>
+      [
+        right + wrong > 0 && `נכונות: ${right}, שגויות: ${wrong}`,
+        skipped > 0 && `לא נבדקו כי לא נשמרו: ${skipped}`,
+        penciled.length > 0 && 'עיפרון לא נבדק',
+      ]
         .filter(Boolean)
         .join(', ') || 'אין אותיות לבדיקה',
     cell: 'תא',
@@ -180,6 +184,8 @@ const he = {
       cell: 'לחשוף את התא? האות תופיע אצל כל מי שבמשחק.',
       word: 'לחשוף את המילה? האותיות יופיעו אצל כל מי שבמשחק.',
     },
+    fullNotSolved: 'הלוח מלא, אבל יש טעות',
+    pencilNotCounted: 'יש אותיות בעיפרון, הן עדיין לא נספרות',
     revealedByOther: 'נחשפו אותיות על ידי שחקן אחר',
     revealConfirm: 'לחשוף',
     cancel: 'ביטול',

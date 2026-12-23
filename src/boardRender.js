@@ -297,3 +297,17 @@ export function isSolved(board, filled) {
     return path.every((cell, i) => filled[cellKey(cell.r, cell.c)] === normalizeLetter(answer[i]))
   })
 }
+
+/**
+ * How far the answer cells are filled: 'partial' while one is empty, then 'pencil' while one holds only a pencil
+ * letter, then 'full'. Whether a full board is right is for isSolved.
+ * @param {import('./types.js').Analysis} analysis
+ * @param {Record<string, string>} filled
+ * @param {Record<string, string>} pencil
+ * @returns {'partial' | 'pencil' | 'full'}
+ */
+export function boardFill(analysis, filled, pencil) {
+  const keys = [...analysis.pathCells.keys()]
+  if (!keys.every((k) => filled[k] || pencil[k])) return 'partial'
+  return keys.every((k) => filled[k]) ? 'full' : 'pencil'
+}
