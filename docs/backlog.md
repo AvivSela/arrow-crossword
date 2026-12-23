@@ -40,6 +40,10 @@ Code for these is merged; the checks were not recorded as done when this list wa
 - Clue picker sheet on iOS Safari and Android Chrome: with the keyboard open the search box and list stay usable; closing it returns to the right place; the undo toast does not hide anything needed. Review the Hebrew of the option counts, the toast and the sheet.
 - Clue picker save timing on iOS Safari ([ADR 0023](adr/0023-save-on-leaving-the-picker.md)): after typing in a field, tapping "Choose from bank", or blank space in the picker, saves nothing.
 - Solver on iOS Safari and Android Chrome with the keyboard open, portrait and landscape: the cursor cell and clue bar stay visible.
+- Solver grid roles ([ADR 0056](adr/0056-solver-grid-roles-without-activedescendant.md)) with NVDA and VoiceOver in Hebrew and English: browsing by row and column works, each cell reads position, letter and clue once, a picture reads as one cell, and nothing is announced twice while typing.
+- Accessibility statement, solver grid: add that the grid can be read by row and column, but clue buttons are separate tab stops and arrow keys skip clue cells; bump `updated`.
+  - he: `לוח התשבץ נחשף לקורא מסך כטבלה של שורות ותאים, אך הרמזים הם כפתורים נפרדים במקלדת וחצים מדלגים עליהם.`
+  - en: `The grid is exposed to screen readers as rows and cells, but clues are separate keyboard stops and the arrow keys skip them.`
 - Solver square announcement with a screen reader in Hebrew and English: moving and typing say the square, a single Hebrew letter is pronounced properly, and moving to another word still reads its clue.
 - Typing on Android (suspected: letters composed by the keyboard are dropped, `handleInput` in `useSolverCursor.js`): in Chrome with Gboard set to Hebrew, type and delete letters, also with a tapped suggestion, swipe typing and SwiftKey. Note any letter missing, doubled or in the wrong square.
 - Pinch to zoom on both: browser page zoom doesn't interfere; no lasting blur (Safari, Firefox).

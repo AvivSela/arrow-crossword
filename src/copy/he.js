@@ -138,7 +138,16 @@ const he = {
     checkFailed: 'לא הצלחנו לשתף את תוצאת הבדיקה. נסו לבדוק שוב.',
     finishRejected: 'לא הצלחנו לשמור את סיום המשחק.',
     syncSaved: 'כל השינויים נשמרו.',
-    cellPending: 'טרם נשמר',
+    gridLabel: 'לוח התשבץ',
+    cellLabel: (row, col, letter, pencil, pending, clues) =>
+      [
+        `שורה ${row}, עמודה ${col}`,
+        letter ? `${letter}${pencil ? ' בעיפרון' : ''}` : 'ריקה',
+        pending && 'טרם נשמר',
+        clues.filter(Boolean).join(' / '),
+      ]
+        .filter(Boolean)
+        .join(', '),
     picture: 'תמונת רמז',
     dismiss: 'סגירה',
     solvedLine: 'פתרתם! ✓',

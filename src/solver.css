@@ -99,6 +99,11 @@
   background: var(--ink);
 }
 
+/* Rows exist for assistive technology only: no box, so the cells stay direct grid items. */
+.sv-row {
+  display: contents;
+}
+
 /* No z-index, transform, opacity, filter or isolation here: the arrow's svg
    (z-index 1) must paint over the neighbouring cell. */
 .sv-cell {

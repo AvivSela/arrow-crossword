@@ -145,7 +145,16 @@ const en = {
     checkFailed: "We couldn't share the check result. Try checking again.",
     finishRejected: "We couldn't save that the game is finished.",
     syncSaved: 'All changes saved.',
-    cellPending: 'not saved yet',
+    gridLabel: 'Crossword grid',
+    cellLabel: (row, col, letter, pencil, pending, clues) =>
+      [
+        `Row ${row}, column ${col}`,
+        letter ? `${letter}${pencil ? ', pencil' : ''}` : 'empty',
+        pending && 'not saved yet',
+        clues.filter(Boolean).join(' / '),
+      ]
+        .filter(Boolean)
+        .join(', '),
     picture: 'Picture clue',
     dismiss: 'Dismiss',
     solvedLine: 'Solved! ✓',

@@ -36,7 +36,7 @@ for (const lang of ['he', 'en']) {
   test(`the hidden input sits on the cursor cell (${lang})`, async ({ page }) => {
     await page.addInitScript((l) => localStorage.setItem('landing:lang', l), lang)
     await page.goto(URL)
-    await page.locator('.sv-grid > div').nth(3).click()
+    await page.locator('.sv-grid .sv-cell').nth(3).click()
     const cell = await page.locator('.is-cursor').boundingBox()
     const input = await page.locator('.sv-input').boundingBox()
     expect(Math.abs(cell.x - input.x)).toBeLessThanOrEqual(1)
@@ -147,7 +147,7 @@ for (const target of ['answer square', 'clue']) {
     const cell =
       target === 'clue'
         ? page.getByRole('button', { name: 'שורה 20' })
-        : page.locator('.sv-grid > div').nth(20 * 15 - 1)
+        : page.locator('.sv-grid .sv-cell').nth(20 * 15 - 1)
     await cell.scrollIntoViewIfNeeded()
     const before = await cell.boundingBox()
     await cell.click()
@@ -400,7 +400,7 @@ test.describe('the view follows the cursor', () => {
     const edge = await page.evaluate(() => {
       /* eslint-disable no-undef -- runs in the browser */
       const area = document.querySelector('.sv-scroll').getBoundingClientRect()
-      const cells = [...document.querySelectorAll('.sv-grid > div')]
+      const cells = [...document.querySelectorAll('.sv-grid .sv-cell')]
       return cells.findIndex((el) => {
         const r = el.getBoundingClientRect()
         const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
@@ -409,7 +409,7 @@ test.describe('the view follows the cursor', () => {
       /* eslint-enable no-undef */
     })
     expect(edge).toBeGreaterThanOrEqual(0)
-    const box = await page.locator('.sv-grid > div').nth(edge).boundingBox()
+    const box = await page.locator('.sv-grid .sv-cell').nth(edge).boundingBox()
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
     await page.waitForTimeout(500)
     expect(await spot()).toEqual(before)
@@ -474,7 +474,7 @@ test.describe('the view follows the cursor', () => {
     await expect.poll(() => !!server.push).toBe(true)
     row = { ...session, filled_cells: { '19,14': 'א' }, revision: 1 }
     server.push(row)
-    await expect(page.locator('.sv-grid > div').nth(20 * 15 - 1)).toContainText('א')
+    await expect(page.locator('.sv-grid .sv-cell').nth(20 * 15 - 1)).toContainText('א')
     await page.waitForTimeout(500)
     expect(await spot()).toEqual(before)
   })
@@ -497,7 +497,7 @@ test('the overview map shows only when the board overflows, follows the view and
   // A tap near the bottom-left corner (the far corner of the right-to-left grid) brings the last cell into view.
   const box = await map.boundingBox()
   await page.mouse.click(box.x + 2, box.y + box.height - 2)
-  const last = page.locator('.sv-grid > *').nth(20 * 15 - 1)
+  const last = page.locator('.sv-grid .sv-cell').nth(20 * 15 - 1)
   await expect
     .poll(async () => {
       const r = await last.boundingBox()

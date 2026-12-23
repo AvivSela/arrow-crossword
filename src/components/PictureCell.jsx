@@ -6,6 +6,7 @@ import { cx } from '../cx'
 // A picture clue in the solver grid: the image over 2x2 cells, all of it one button for its answer. The
 // arrow sits in the quarter the answer leaves from, and the question shows in the clue bar.
 export function PictureCell({
+  cell,
   board,
   analysis,
   image,
@@ -23,7 +24,7 @@ export function PictureCell({
   const [clue] = quads.flatMap((q) => q.clues)
   const selected = clue != null && active?.pid === clue.placement.id
   return (
-    <div className="sv-cell sv-picture">
+    <div {...cell} aria-colspan={2} aria-rowspan={2} className="sv-cell sv-picture">
       <img
         className="sv-picture__img"
         src={imageUrl(image.src)}

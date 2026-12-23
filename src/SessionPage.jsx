@@ -261,7 +261,7 @@ function Solver({ boardId, sessionId }) {
               pencil={session.pencil}
               checked={session.checked}
               pendingCells={session.pendingCells}
-              pendingText={s.cellPending}
+              labels={{ grid: s.gridLabel, cell: s.cellLabel }}
               pictureText={s.picture}
               pendingLang={t.dir === 'rtl' ? 'he' : 'en'}
               flash={session.flash}

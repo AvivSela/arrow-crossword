@@ -26,7 +26,7 @@ async function open(page, options) {
   return server
 }
 
-const cell = (page, n) => page.locator('.sv-grid > div').nth(n)
+const cell = (page, n) => page.locator('.sv-grid .sv-cell').nth(n)
 const letters = (page) => page.locator('.sv-letter')
 const alert = (page) => page.getByRole('alert')
 const dialog = (page) => page.getByRole('dialog')
@@ -492,11 +492,11 @@ test('a cell whose letter failed to save is marked and read as not saved, and th
   await type(page, 2, 'מ')
   await expect(alert(page)).toContainText(RETRYING)
   await expect(pending(page)).toHaveCount(1)
-  await expect(pending(page)).toHaveText('מ, טרם נשמר')
+  await expect(pending(page)).toHaveAttribute('aria-label', /, מ, טרם נשמר/)
   await cell(page, 1).click()
   await page.keyboard.press('Backspace')
   await expect(pending(page)).toHaveCount(2)
-  await expect(pending(page).nth(0)).toHaveText(/טרם נשמר/)
+  await expect(pending(page).nth(0)).toHaveAttribute('aria-label', /טרם נשמר/)
   await expect(status(page).filter({ hasText: 'כל השינויים נשמרו' })).toHaveCount(0)
   server.fail('set_cell', { times: 0 })
   await expect(pending(page)).toHaveCount(0)
