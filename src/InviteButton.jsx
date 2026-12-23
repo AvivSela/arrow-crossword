@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { cx } from './cx'
 
 // Native share sheet on touch devices (WhatsApp etc.); clipboard copy elsewhere, where the sheet gets in the way.
 export default function InviteButton({ t, title }) {
   const [copied, setCopied] = useState(false)
+  const [failedLink, setFailedLink] = useState('') // the link, shown to copy by hand when the clipboard refuses
+  const messageId = useId()
   const timer = useRef(null)
   useEffect(() => () => clearTimeout(timer.current), [])
 
@@ -19,11 +21,14 @@ export default function InviteButton({ t, title }) {
     }
     try {
       await navigator.clipboard.writeText(url)
+      setFailedLink('')
       setCopied(true)
       clearTimeout(timer.current)
       timer.current = setTimeout(() => setCopied(false), 3000)
     } catch {
-      window.prompt(t.board.copyPrompt, url)
+      clearTimeout(timer.current)
+      setCopied(false)
+      setFailedLink(url)
     }
   }
 
@@ -32,9 +37,20 @@ export default function InviteButton({ t, title }) {
       <button onClick={invite} className={cx('sv-btn sv-btn--primary', copied && 'sv-btn--copied')}>
         {copied ? t.solver.inviteCopied : t.solver.invite}
       </button>
-      <span aria-live="polite" className="lp-sr">
-        {copied ? t.solver.inviteCopied : ''}
+      {/* One live region for both outcomes, mounted before either; only the failure needs to be seen. */}
+      <span id={messageId} aria-live="polite" className={failedLink ? 'sv-invite-msg' : 'lp-sr'}>
+        {failedLink ? t.solver.inviteCopyFailed : copied ? t.solver.inviteCopied : ''}
       </span>
+      {failedLink && (
+        <input
+          readOnly
+          value={failedLink}
+          dir="ltr"
+          aria-labelledby={messageId}
+          onFocus={(e) => e.target.select()}
+          className="sv-invite-link"
+        />
+      )}
     </>
   )
 }

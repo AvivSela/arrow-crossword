@@ -184,6 +184,7 @@ const en = {
     toList: 'Back to puzzles',
     invite: 'Invite friends',
     inviteCopied: 'Link copied, paste it in a chat',
+    inviteCopyFailed: "We couldn't copy the link. Copy it from here:",
     inviteMessage: (title) => ['Solve a crossword with me', title?.trim()].filter(Boolean).join(': '),
     you: 'You',
     youLabel: (name) => `You are ${name}, press to change your name`,

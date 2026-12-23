@@ -31,6 +31,29 @@ test('switching to English translates the controls, keeps the grid right-to-left
   await expect(page.getByRole('link', { name: 'Back to puzzles' })).toBeVisible()
 })
 
+test('invite announces that the link was copied', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-write'])
+  await page.goto(URL)
+  const status = page.locator('.sv-toolbar [aria-live]')
+  await expect(status).toBeEmpty()
+  await page.getByRole('button', { name: 'הזמינו חברים' }).click()
+  await expect(status).toHaveText("הקישור הועתק, הדביקו בצ'אט")
+})
+
+test('invite shows the link to copy by hand when the clipboard refuses', async ({ page }) => {
+  await page.addInitScript(() => {
+    navigator.clipboard.writeText = () => Promise.reject(new Error('blocked'))
+  })
+  await page.goto(URL)
+  await page.getByRole('button', { name: 'הזמינו חברים' }).click()
+  const field = page.getByRole('textbox', { name: 'לא הצלחנו להעתיק. העתיקו את הקישור מכאן:' })
+  await expect(field).toHaveValue(page.url())
+  await field.click()
+  expect(await field.evaluate((el) => el.value.slice(el.selectionStart, el.selectionEnd))).toBe(page.url())
+  const { violations } = await new AxeBuilder({ page }).include('.sv-toolbar').analyze()
+  expect(violations).toEqual([])
+})
+
 for (const lang of ['he', 'en']) {
   // The hidden input has to stay on the cursor cell, or the phone keyboard scrolls to the wrong place.
   test(`the hidden input sits on the cursor cell (${lang})`, async ({ page }) => {
