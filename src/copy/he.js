@@ -127,8 +127,8 @@ const he = {
   solver: {
     noSession: 'המשחק לא נמצא.',
     newSession: 'התחילו משחק חדש בלוח הזה',
-    prevClue: 'החידה הקודמת',
-    nextClue: 'החידה הבאה',
+    prevClue: 'ההגדרה הקודמת',
+    nextClue: 'ההגדרה הבאה',
     clueHint: 'לחצו על משבצת או על הגדרה כדי להתחיל',
     syncError: 'לא הצלחנו לשמור את כל השינויים. ממשיכים לנסות.',
     syncThrottled: 'יש יותר מדי שינויים בבת אחת, ולכן השמירה מתעכבת. ממשיכים לנסות.',
@@ -147,7 +147,7 @@ const he = {
     wrongKeyboard: 'המקלדת לא בעברית: עברו למקלדת עברית כדי להקליד.',
     square: (n, of, letter, pencil) =>
       `משבצת ${n} מתוך ${of}, ${letter ? `${letter}${pencil ? ' בעיפרון' : ''}` : 'ריקה'}`,
-    grid: 'רשת התשחץ',
+    grid: 'רשת התשבץ',
     cellLabel: (row, col, letter, pencil, pending, clues) =>
       [
         `שורה ${row}, עמודה ${col}`,
@@ -174,7 +174,7 @@ const he = {
     menu: 'תפריט',
     newOnBoard: 'משחק חדש בלוח הזה',
     leaveWarning: 'הקישור הנוכחי ימשיך לעבוד, אבל חברים שנמצאים בו לא יעברו למשחק החדש.',
-    toList: 'חזרה לחידות',
+    toList: 'חזרה לתשבצים',
     invite: 'הזמינו חברים',
     inviteCopied: "הקישור הועתק, הדביקו בצ'אט",
     inviteMessage: (title) => ['בואו לפתור איתי תשבץ', title?.trim()].filter(Boolean).join(': '),

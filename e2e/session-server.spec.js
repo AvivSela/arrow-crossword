@@ -232,7 +232,7 @@ test('coming back before the old channel has left still receives letters and the
   // StrictMode's double mount has already left once.
   const left = server.realtime.leaves.length
   await page.getByRole('button', { name: 'תפריט' }).click()
-  await page.getByRole('link', { name: 'חזרה לחידות' }).click()
+  await page.getByRole('link', { name: 'חזרה לתשבצים' }).click()
   await expect(page).toHaveURL(/\/play$/)
   // The URL changes before React renders the new page: going back that early would never unmount the solver.
   await expect(page.locator('.sv-grid')).toHaveCount(0)
