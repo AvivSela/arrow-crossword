@@ -245,7 +245,7 @@ function Solver({ boardId, sessionId }) {
         </p>
         {solved && dismissed && (
           <p ref={solvedLineRef} tabIndex={-1} style={{ margin: 0, fontWeight: 700 }}>
-            {s.solvedLine}
+            {session.usedReveal ? s.completedLine : s.solvedLine}
           </p>
         )}
         <div className="sv-cluebar" dir="rtl" aria-live="polite">
@@ -319,6 +319,7 @@ function Solver({ boardId, sessionId }) {
               filled={filled}
               pencil={session.pencil}
               checked={session.checked}
+              revealedCells={session.revealedCells}
               pendingCells={session.pendingCells}
               pendingText={s.cellPending}
               pictureText={s.picture}
@@ -349,6 +350,7 @@ function Solver({ boardId, sessionId }) {
         {solved && !dismissed && (
           <SolvedOverlay
             t={t}
+            usedReveal={session.usedReveal}
             onViewGrid={() => setDismissed(true)}
             onPlayAgain={playAgain}
             playingAgain={playingAgain}

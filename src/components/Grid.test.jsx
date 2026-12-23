@@ -130,4 +130,12 @@ describe('other players', () => {
     expect(cell.querySelector('.sv-peer').className).toContain('sv-peer--sky')
     expect(document.querySelectorAll('.sv-peer')).toHaveLength(1)
   })
+
+  it('marks a revealed cell and says so in its label', () => {
+    const { container } = renderGrid({ revealedCells: { [cellKey(2, 1)]: true } })
+    const marks = container.querySelectorAll('.sv-reveal-mark')
+    expect(marks).toHaveLength(1)
+    expect(marks[0].closest('[role="gridcell"]').getAttribute('aria-label')).toContain('revealed')
+    expect(screen.getAllByRole('gridcell', { name: /revealed/ })).toHaveLength(1)
+  })
 })

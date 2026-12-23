@@ -145,16 +145,18 @@ const he = {
     close: 'סגירה',
     dismiss: 'סגירה',
     solvedLine: 'פתרתם! ✓',
+    completedLine: 'הלוח הושלם ✓',
     inputLabel: 'הקלידו אות לתשובה',
     keysHint: 'Tab עובר למילה הבאה, Esc יוצא מהרשת.',
     wrongKeyboard: 'המקלדת לא בעברית: עברו למקלדת עברית כדי להקליד.',
     square: (n, of, letter, pencil) =>
       `משבצת ${n} מתוך ${of}, ${letter ? `${letter}${pencil ? ' בעיפרון' : ''}` : 'ריקה'}`,
     grid: 'רשת התשבץ',
-    cellLabel: (row, col, letter, pencil, pending, clues, players = []) =>
+    cellLabel: (row, col, letter, pencil, pending, clues, players = [], revealed = false) =>
       [
         `שורה ${row}, עמודה ${col}`,
         letter ? `${letter}${pencil ? ' בעיפרון' : ''}` : 'ריקה',
+        revealed && 'נחשפה',
         pending,
         clues.length > 0 && `הגדרה: ${clues.join('; ')}`,
         players.length > 0 && `גם כאן: ${players.join(', ')}`,
@@ -212,6 +214,7 @@ const he = {
     nameHint: (max) => `עד ${max} תווים: אותיות, ספרות ורווחים`,
     nameClash: (from, to) => `השם "${from}" נתפס על ידי מישהו אחר, קיבלת את השם ${to}`,
     solved: 'פתרתם!',
+    completed: 'הלוח הושלם!',
     viewGrid: 'הציגו את הלוח',
     playAgain: 'שחקו שוב',
   },
