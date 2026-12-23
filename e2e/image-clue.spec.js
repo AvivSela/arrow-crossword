@@ -65,6 +65,30 @@ test.describe('solving', () => {
     await expect(page.locator('.sv-letter')).toHaveCount(2)
   })
 
+  test('the clue bar picture can be enlarged, on a narrow phone too', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 })
+    await page.locator('.sv-picture').click()
+    const enlarge = page.getByRole('button', { name: 'הגדלת התמונה' })
+    // The buttons beside the picture leave the description readable.
+    await expect(page.locator('.sv-cluebar-text').getByText('מי בתמונה')).toBeVisible()
+    const text = await page.locator('.sv-cluebar-text > span[lang="he"]').boundingBox()
+    expect(text.width).toBeGreaterThan(60)
+
+    const dialog = page.getByRole('dialog', { name: 'מי בתמונה' })
+    await enlarge.click()
+    await expect(dialog.getByRole('img', { name: 'מי בתמונה' })).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'סגירה' })).toBeFocused()
+    const { violations } = await new AxeBuilder({ page }).include('dialog').analyze()
+    expect(violations).toEqual([])
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    await expect(enlarge).toBeFocused()
+
+    await enlarge.click()
+    await dialog.getByRole('button', { name: 'סגירה' }).click()
+    await expect(dialog).toHaveCount(0)
+  })
+
   test('axe: a board with a picture has no violations', async ({ page }) => {
     await expect(page.getByRole('img', { name: 'מי בתמונה' })).toBeVisible()
     const { violations } = await new AxeBuilder({ page })

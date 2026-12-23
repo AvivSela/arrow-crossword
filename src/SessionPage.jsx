@@ -7,6 +7,8 @@ import InviteButton from './InviteButton'
 import PlayerBadge, { PlayerChips } from './PlayerBadge'
 import { usePlayers } from './usePlayers'
 import SolvedOverlay from './SolvedOverlay'
+import PictureViewer from './PictureViewer'
+import { useReturnFocus } from './pages/author/useReturnFocus'
 import SessionMenu from './SessionMenu'
 import { useStartSession } from './sessions'
 import { clearLastGame } from './lastGame'
@@ -24,12 +26,22 @@ import { usePinchZoom } from './usePinchZoom'
 import { useZoomLevel } from './useZoomLevel'
 import './solver.css'
 
-// The selected answer's definition in the clue bar: its text, or its picture with the description.
-function CluebarDefinition({ snapshot, fallback }) {
+// The selected answer's definition in the clue bar: its text, or its picture with the description and a button
+// that shows it large (`enlargeRef` gets the focus back afterwards).
+function CluebarDefinition({ snapshot, fallback, enlargeLabel, enlargeRef, onEnlarge }) {
   if (!snapshot.image) return <span lang="he">{snapshot.clue}</span>
   return (
     <>
       <img className="sv-cluebar-picture" src={imageUrl(snapshot.image)} alt="" />
+      <button
+        type="button"
+        ref={enlargeRef}
+        onClick={onEnlarge}
+        className="sv-btn sv-cluebar-enlarge"
+        aria-label={enlargeLabel}
+      >
+        <span aria-hidden="true">⤢</span>
+      </button>
       {snapshot.clue ? <span lang="he">{snapshot.clue}</span> : <span>{fallback}</span>}
     </>
   )
@@ -51,6 +63,8 @@ function Solver({ boardId, sessionId }) {
   const { status, board, filled, solved, checkKeys, revealKeys } = session
   const [pencilMode, setPencilMode] = useState(false)
   const [dismissed, setDismissed] = useState(false)
+  const [viewing, setViewing] = useState(null) // the snapshot whose picture is shown large
+  const enlargeButton = useReturnFocus(viewing !== null)
   const [zoom, setZoom] = useZoomLevel()
   const [scroller, setScroller] = useState(null)
   const [frame, setFrame] = useState(null)
@@ -227,7 +241,13 @@ function Solver({ boardId, sessionId }) {
                   {activePlacement.path.filter((_, i) => filled[keyAt(activePlacement, i)]).length}/
                   {activePlacement.path.length}
                 </span>
-                <CluebarDefinition snapshot={activePlacement.snapshot} fallback={s.picture} />
+                <CluebarDefinition
+                  snapshot={activePlacement.snapshot}
+                  fallback={s.picture}
+                  enlargeLabel={s.enlarge}
+                  enlargeRef={enlargeButton}
+                  onEnlarge={() => setViewing(activePlacement.snapshot)}
+                />
               </>
             ) : (
               <span className="sv-cluebar-hint" dir={t.dir}>
@@ -292,6 +312,10 @@ function Solver({ boardId, sessionId }) {
           <p role="status" className="sv-keys-hint sv-keys-hint--warn" dir={t.dir}>
             {s.wrongKeyboard}
           </p>
+        )}
+        {/* Outside the clue bar, which is a live region. */}
+        {viewing && (
+          <PictureViewer t={t} image={viewing.image} alt={viewing.clue || s.picture} onClose={() => setViewing(null)} />
         )}
         {solved && !dismissed && (
           <SolvedOverlay
