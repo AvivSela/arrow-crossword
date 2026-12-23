@@ -29,6 +29,7 @@ export function Grid({
   filled,
   pencil,
   checked,
+  revealedCells = {},
   pendingCells = [],
   pendingText,
   pendingLang,
@@ -140,7 +141,8 @@ export function Grid({
                 pencil[cellId],
                 isPending ? pendingText : '',
                 (current.length ? current : clues).map((p) => p.snapshot.clue || pictureText),
-                here.map((p) => p.name)
+                here.map((p) => p.name),
+                !!revealedCells[cellId]
               )
               return (
                 // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/interactive-supports-focus -- answer cells are a pointer shortcut only: a keyboard user selects a word via its clue button (Enter/Space) and then moves with arrows/Tab in the hidden input, so a tab stop on every cell would only add noise.
@@ -168,6 +170,7 @@ export function Grid({
                   ) : (
                     pencil[cellId] && <span className="sv-pencil">{pencil[cellId]}</span>
                   )}
+                  {revealedCells[cellId] && <span className="sv-reveal-mark" aria-hidden="true" />}
                   {here.length > 0 && <PeerCursor players={here} />}
                 </div>
               )

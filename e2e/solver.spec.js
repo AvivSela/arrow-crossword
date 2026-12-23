@@ -1101,3 +1101,44 @@ test('another player is shown on the grid in their own colour, and is told where
   server.cursor({ clientId: 'friend', key: null })
   await expect(page.locator('.sv-peer')).toHaveCount(0)
 })
+
+const revealWord = async (page) => {
+  await page.getByRole('button', { name: 'Reveal', exact: true }).click()
+  await page.getByRole('button', { name: 'Word', exact: true }).click()
+  await page.getByRole('button', { name: 'Yes, reveal' }).click()
+}
+
+const openClue = async (page, options) => {
+  await page.addInitScript(() => localStorage.setItem('landing:lang', 'en'))
+  const server = await stubSessionServer(page, options)
+  await page.goto(URL)
+  await page.getByRole('button', { name: 'כוכב יום' }).click()
+  return server
+}
+
+test('a board finished by revealing is marked and only "complete"', async ({ page }) => {
+  await openClue(page)
+  await revealWord(page)
+  await expect(page.getByRole('heading', { name: 'Board complete!' })).toBeVisible()
+  await page.getByRole('button', { name: 'View the board' }).click()
+  await expect(page.getByText('Board complete ✓')).toBeVisible()
+  await expect(page.locator('.sv-reveal-mark')).toHaveCount(3)
+})
+
+test('a board finished by typing is "solved" and has no reveal marks', async ({ page }) => {
+  await openClue(page)
+  await page.keyboard.type('שמש')
+  await expect(page.getByRole('heading', { name: 'Solved!' })).toBeVisible()
+  await expect(page.locator('.sv-reveal-mark')).toHaveCount(0)
+})
+
+test('after another player reveals, the finish says "complete" without marks', async ({ page }) => {
+  const server = await openClue(page)
+  await expect.poll(() => server.realtime.reveal != null).toBe(true)
+  server.realtime.reveal()
+  await expect(page.getByText('Another player revealed letters')).toBeVisible()
+  await page.getByRole('textbox').focus()
+  await page.keyboard.type('שמש')
+  await expect(page.getByRole('heading', { name: 'Board complete!' })).toBeVisible()
+  await expect(page.locator('.sv-reveal-mark')).toHaveCount(0)
+})

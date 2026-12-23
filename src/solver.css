@@ -358,6 +358,18 @@
   clip-path: polygon(100% 0, 0 0, 100% 100%);
 }
 
+/* A revealed letter: a corner shape, so colour is not its only signal. Cells are always rtl, so this is the bottom
+   left, clear of the pending, tick and player marks at the top. */
+.sv-reveal-mark {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 24%;
+  height: 24%;
+  background: var(--ink);
+  clip-path: polygon(0 0, 0 100%, 100% 100%);
+}
+
 .sv-letter {
   line-height: 1;
   color: var(--navy);

@@ -66,6 +66,9 @@ export function useSessionState(boardId, sessionId) {
   // Another player just revealed letters.
   const [revealed, setRevealed] = useState(false)
   const revealedTimer = useRef(null)
+  // What this tab knows about reveals, for the cell marks and the finish message. Never stored, so a reload loses it.
+  const [ownReveals, setOwnReveals] = useState(() => new Set())
+  const [heardReveal, setHeardReveal] = useState(false)
   // Cells this client revealed that the others have not been told about yet.
   const untold = useRef(new Set())
   const channelRef = useRef(null)
@@ -82,6 +85,7 @@ export function useSessionState(boardId, sessionId) {
       .on('broadcast', { event: 'reveal' }, () => {
         clearTimeout(revealedTimer.current)
         setRevealed(true)
+        setHeardReveal(true)
         revealedTimer.current = setTimeout(() => setRevealed(false), 4000)
       })
       // Broadcasts are not replayed, so every join (the first and each rejoin) reads what it may have missed.
@@ -147,6 +151,7 @@ export function useSessionState(boardId, sessionId) {
     const changed = keys
       .map((k) => [k, expectedLetter(analysis, k)])
       .filter(([k, letter]) => letter && filled[k] !== letter)
+    if (!solved) setOwnReveals((prev) => new Set([...prev, ...changed.map(([k]) => k)]))
     changed.forEach(([k, letter]) => {
       untold.current.add(k)
       writeCell(k, letter)
@@ -173,6 +178,9 @@ export function useSessionState(boardId, sessionId) {
   // Marks are stored by cell, so one that raced a friend's letter can sit on a right or empty cell: not shown.
   const marked = Object.keys(checked).filter((k) => analysis && filled[k] && filled[k] !== expectedLetter(analysis, k))
 
+  // A cell typed over keeps its place in the set, and shows the mark again only with the right letter.
+  const shown = [...ownReveals].filter((k) => filled[k] === expectedLetter(analysis, k))
+
   return {
     // A row that expired under an open page is not found: writes to it would be silently ignored.
     status: snapshot.gone ? 'no-session' : status,
@@ -186,6 +194,8 @@ export function useSessionState(boardId, sessionId) {
     flash: Object.fromEntries(right.map((k) => [k, true])),
     solved,
     revealed,
+    revealedCells: Object.fromEntries(shown.map((k) => [k, true])),
+    usedReveal: ownReveals.size > 0 || heardReveal,
     warning: snapshot.warning,
     throttled: snapshot.throttled,
     pendingCells: snapshot.pendingCells,

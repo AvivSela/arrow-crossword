@@ -152,16 +152,18 @@ const en = {
     close: 'Close',
     dismiss: 'Dismiss',
     solvedLine: 'Solved! ✓',
+    completedLine: 'Board complete ✓',
     inputLabel: 'Type the answer letter',
     keysHint: 'Tab jumps to the next word, Esc leaves the grid.',
     wrongKeyboard: 'The keyboard is not in Hebrew: switch to a Hebrew keyboard to type.',
     square: (n, of, letter, pencil) =>
       `Square ${n} of ${of}, ${letter ? `${letter}${pencil ? ', pencil' : ''}` : 'empty'}`,
     grid: 'Crossword grid',
-    cellLabel: (row, col, letter, pencil, pending, clues, players = []) =>
+    cellLabel: (row, col, letter, pencil, pending, clues, players = [], revealed = false) =>
       [
         `Row ${row}, column ${col}`,
         letter ? `${letter}${pencil ? ', pencil' : ''}` : 'empty',
+        revealed && 'revealed',
         pending,
         clues.length > 0 && `clue: ${clues.join('; ')}`,
         players.length > 0 && `also here: ${players.join(', ')}`,
@@ -219,6 +221,7 @@ const en = {
     nameHint: (max) => `Up to ${max} characters: letters, digits and spaces`,
     nameClash: (from, to) => `Someone else took the name "${from}", so you are now ${to}`,
     solved: 'Solved!',
+    completed: 'Board complete!',
     viewGrid: 'View the board',
     playAgain: 'Play again',
   },

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 
-export default function SolvedOverlay({ t, onViewGrid, onPlayAgain, playingAgain, playAgainFailed }) {
+export default function SolvedOverlay({ t, usedReveal, onViewGrid, onPlayAgain, playingAgain, playAgainFailed }) {
   const s = t.solver
   const dialogRef = useRef(null)
   const firstRef = useRef(null)
@@ -46,7 +46,7 @@ export default function SolvedOverlay({ t, onViewGrid, onPlayAgain, playingAgain
           <i />
         </span>
         <h2 id="solved-title" className="sv-stamp">
-          {s.solved}
+          {usedReveal ? s.completed : s.solved}
         </h2>
         <button ref={firstRef} onClick={onViewGrid} className="sv-btn">
           {s.viewGrid}
