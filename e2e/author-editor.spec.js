@@ -82,6 +82,27 @@ for (const lang of ['he', 'en']) {
       await expect(clues).toHaveCount(before - 2)
     })
 
+    test('the grid stays still when the messages above it change, at 320px', async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 700 })
+      await edit(page, board(3, 4, [{ clueCellPos: { r: 0, c: 0 }, path: run(0, 1, 2), clueId: 'c9' }]), {
+        patch: () => ({ status: 400, body: { code: '23514', message: 'title check' } }),
+      })
+      // From the top of the document, so scrolling to a cell doesn't count as moving.
+      const top = () =>
+        page.getByRole('grid').evaluate((el) => el.getBoundingClientRect().top + el.ownerDocument.defaultView.scrollY)
+      const start = await top()
+      await cell(page, 0, 0).click() // the hint for a selected clue
+      expect(await top()).toBe(start)
+      await cell(page, 1, 2).click() // the path cannot turn here
+      await expect(page.locator('.au-editor__main > [role="status"]')).not.toBeEmpty()
+      expect(await top()).toBe(start)
+      await page.getByRole('button', { name: text('משבצות (חסומה / פתוחה)', 'Cells (block / open)') }).click()
+      expect(await top()).toBe(start)
+      await cell(page, 2, 3).click()
+      await expect(page.locator('.au-savestate')).toContainText(text('השמירה נדחתה', 'Save rejected'))
+      expect(await top()).toBe(start)
+    })
+
     test('a resize that deletes nothing does not ask', async ({ page }) => {
       await edit(page, sample)
       let asked = false
