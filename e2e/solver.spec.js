@@ -357,7 +357,7 @@ test('a short viewport (keyboard open) keeps the cursor cell and the clue bar vi
   await page.setViewportSize({ width: 360, height: 320 })
   await page.goto(URL)
   await page.getByRole('button', { name: 'שורה 1', exact: true }).click()
-  await page.getByRole('button', { name: 'החידה הקודמת' }).click()
+  await page.getByRole('button', { name: 'ההגדרה הקודמת' }).click()
   for (let i = 0; i < 6; i++) {
     await page.keyboard.type('א')
     await expect.poll(() => cursorVisible(page)).toBe(true)
@@ -370,7 +370,7 @@ test('a short viewport (keyboard open) keeps the cursor cell and the clue bar vi
 test('previous clue with nothing selected goes to the last clue', async ({ page }) => {
   await stubSolver(page, { size: { rows: 20, cols: 15 } })
   await page.goto(URL)
-  await page.getByRole('button', { name: 'החידה הקודמת' }).click()
+  await page.getByRole('button', { name: 'ההגדרה הקודמת' }).click()
   await expect(page.locator('.sv-cluebar-text [lang="he"]')).toHaveText('שורה 20')
 })
 
@@ -405,9 +405,9 @@ test.describe('the view follows the cursor', () => {
   })
 
   test('previous and next clue to a far word', async ({ page }) => {
-    await page.getByRole('button', { name: 'החידה הקודמת' }).click() // wraps to the last row
+    await page.getByRole('button', { name: 'ההגדרה הקודמת' }).click() // wraps to the last row
     await expect.poll(() => cursorVisible(page)).toBe(true)
-    await page.getByRole('button', { name: 'החידה הבאה' }).click()
+    await page.getByRole('button', { name: 'ההגדרה הבאה' }).click()
     await expect.poll(() => cursorVisible(page)).toBe(true)
   })
 
@@ -440,7 +440,7 @@ test.describe('the view follows the cursor', () => {
 
   test('with reduced motion the move is immediate', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    await page.getByRole('button', { name: 'החידה הקודמת' }).click()
+    await page.getByRole('button', { name: 'ההגדרה הקודמת' }).click()
     await expect(page.locator('.sv-cluebar-text')).toContainText('שורה 20')
     expect(await cursorVisible(page)).toBe(true)
   })
