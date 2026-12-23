@@ -20,7 +20,7 @@ const legalEn = {
         id: 'collect',
         h: 'What data is collected',
         ul: [
-          'Random session name: a number picked automatically for each participant. It is stored in your browser (`localStorage`, key `player:<session id>`) together with a random browser id, and shared with the other participants of the session while you are connected (Supabase Realtime Presence). It is not stored in a server table.',
+          'Random session name: a number picked automatically for each participant. It is stored in your browser (`localStorage`, key `player:<session id>`) together with a random browser id, and shared with the other participants of the session while you are connected (Supabase Realtime Presence). The square you are on is shared with them in the same way (Supabase Realtime Broadcast). Neither is stored in a server table.',
           'Session progress: ink and pencil letters, check marks, completion time, and creation and last-activity timestamps. Stored in the database (Supabase) against the session id and the board, not against an account or a person.',
           'Language choice: key `landing:lang` in your browser `localStorage` only.',
           'Last unfinished game: the board id, session id and board title are kept in your browser `localStorage` (key `solver:last-game:v1`), so the site can offer you a way back to it.',

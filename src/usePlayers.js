@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from './supabaseClient'
+import { CURSOR_MS, readCursor, throttle, withCursor } from './cursorSignal'
 import { MAX_NAME, nameError, norm, pickFree, parseIdentity, resolveClash, roster, clean } from './playerIdentity'
 
 export { MAX_NAME }
@@ -82,11 +83,15 @@ export function renamedElsewhere(raw, clientId, mine) {
 // set when my name was taken away by a clash. The page turns both into text.
 // A name given by a clash lasts for this visit only; the stored one is kept.
 // A solved game keeps nothing in storage.
+// `sendCursor(key)` tells the others which cell I am on (null: none); `cursors` maps their clientIds to theirs.
 export function usePlayers(sessionId, solved) {
   const [identity] = useState(() => loadIdentity(sessionId))
   const [name, setName] = useState(identity.name)
   const [others, setOthers] = useState([])
   const [notice, setNotice] = useState(null)
+  const [cursors, setCursors] = useState(() => new Map())
+  const myCursorRef = useRef(null)
+  const signalRef = useRef(null)
   const { clientId } = identity
 
   const channelRef = useRef(null)
@@ -106,12 +111,26 @@ export function usePlayers(sessionId, solved) {
     let cancelled = false
     const channel = supabase.channel(`presence:${sessionId}`, { config: { presence: { key: clientId } } })
     channelRef.current = channel
+    // Nobody to tell while I am alone: whoever joins is told then.
+    const signal = throttle(() => {
+      // Not while disconnected: `send` would fall back to an HTTP request for a position that is soon stale.
+      if (channel.state !== 'joined' || !othersRef.current.length) return
+      channel.send({ type: 'broadcast', event: 'cursor', payload: { clientId, key: myCursorRef.current } })
+    }, CURSOR_MS)
+    signalRef.current = signal
+    // Broadcasts are not replayed: someone new, or everyone after I reconnect, has not heard where I am.
+    const tellWhereIAm = () => myCursorRef.current != null && signal()
 
     const resolve = () => {
       if (cancelled) return
       const list = roster(channel.presenceState(), clientId)
+      const missingFrom = (some) => (o) => !some.some((p) => p.clientId === o.clientId)
+      const left = othersRef.current.filter(missingFrom(list))
+      const arrived = list.some(missingFrom(othersRef.current))
       othersRef.current = list
       setOthers(list)
+      if (left.length) setCursors((prev) => left.reduce((map, o) => withCursor(map, { ...o, key: null }), prev))
+      if (arrived) tellWhereIAm()
       const mine = mineRef.current
       let next
       if (mine == null) {
@@ -129,15 +148,26 @@ export function usePlayers(sessionId, solved) {
       publish()
     }
 
-    channel.on('presence', { event: 'sync' }, resolve).subscribe((status) => {
-      if (cancelled || status !== 'SUBSCRIBED') return
-      subscribedRef.current = true
-      // First join (no name yet) waits for the first sync to pick one.
-      publish()
-    })
+    channel
+      .on('presence', { event: 'sync' }, resolve)
+      .on('broadcast', { event: 'cursor' }, ({ payload }) => {
+        const cursor = readCursor(payload)
+        if (cursor && cursor.clientId !== clientId) setCursors((prev) => withCursor(prev, cursor))
+      })
+      .subscribe((status) => {
+        if (cancelled || status !== 'SUBSCRIBED') return
+        subscribedRef.current = true
+        // Moves made while I was away are lost: show none until each is sent again, rather than old positions.
+        setCursors(new Map())
+        // First join (no name yet) waits for the first sync to pick one.
+        publish()
+        tellWhereIAm()
+      })
 
     return () => {
       cancelled = true
+      signal.cancel()
+      signalRef.current = null
       if (subscribedRef.current) channel.untrack()
       subscribedRef.current = false
       channelRef.current = null
@@ -181,5 +211,11 @@ export function usePlayers(sessionId, solved) {
     [sessionId, clientId, publish, solved]
   )
 
-  return { name, clientId, others, rename, notice }
+  const sendCursor = useCallback((key) => {
+    if (key === myCursorRef.current) return
+    myCursorRef.current = key
+    signalRef.current?.()
+  }, [])
+
+  return { name, clientId, others, rename, notice, cursors, sendCursor }
 }

@@ -3,23 +3,8 @@ import { MAX_NAME } from './usePlayers'
 
 const MAX_CHIPS = 5
 
-const SLOTS = ['sky', 'pink', 'sunshine', 'teal']
-
-// Chip colour from the clientId alone, so it never changes when others join,
-// leave or reconnect and every browser computes the same one.
-const slotFor = (clientId) => {
-  // FNV-1a plus a final avalanche, so ids differing by one character still
-  // land on different slots.
-  let h = 0x811c9dc5
-  for (const ch of String(clientId)) h = Math.imul(h ^ ch.codePointAt(0), 0x01000193)
-  h ^= h >>> 16
-  h = Math.imul(h, 0x85ebca6b)
-  h ^= h >>> 13
-  return SLOTS[(h >>> 0) % SLOTS.length]
-}
-
 // My own chip. Tap to rename.
-export default function PlayerBadge({ t, name, clientId, onRename }) {
+export default function PlayerBadge({ t, name, slot, onRename }) {
   const s = t.solver
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
@@ -95,14 +80,14 @@ export default function PlayerBadge({ t, name, clientId, onRename }) {
       type="button"
       onClick={start}
       aria-label={s.youLabel(name)}
-      className={`sv-chip sv-chip--me sv-chip--${slotFor(clientId)}`}
+      className={`sv-chip sv-chip--me sv-chip--${slot}`}
     >
       {s.you} <bdi dir="auto">{name}</bdi>
     </button>
   )
 }
 
-export function PlayerChips({ t, others }) {
+export function PlayerChips({ t, others, slots }) {
   if (!others.length) return null
   const shown = others.slice(0, MAX_CHIPS)
   const extra = others.length - shown.length
@@ -112,7 +97,7 @@ export function PlayerChips({ t, others }) {
         <span
           key={o.clientId}
           aria-label={t.solver.playerLabel(o.name)}
-          className={`sv-chip sv-chip--${slotFor(o.clientId)}`}
+          className={`sv-chip sv-chip--${slots.get(o.clientId)}`}
         >
           <bdi dir="auto">{o.name}</bdi>
         </span>

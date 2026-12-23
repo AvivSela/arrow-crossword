@@ -111,3 +111,23 @@ describe('solver grid roles', () => {
     expect(within(screen.getAllByRole('row')[2]).getAllByRole('gridcell', { selected: true })).toHaveLength(1)
   })
 })
+
+describe('other players', () => {
+  const peers = new Map([
+    [
+      cellKey(2, 1),
+      [
+        { clientId: 'a', name: 'Dana', mark: 'D', slot: 'sky' },
+        { clientId: 'b', name: '7', mark: '7', slot: 'pink' },
+      ],
+    ],
+  ])
+
+  it('marks their cell with a letter or number each and names them in its label', () => {
+    renderGrid({ peers })
+    const cell = screen.getByRole('gridcell', { name: 'Row 3, column 2, א, clue: שמש, also here: Dana, 7' })
+    expect([...cell.querySelectorAll('.sv-peer-mark')].map((m) => m.textContent)).toEqual(['D', '7'])
+    expect(cell.querySelector('.sv-peer').className).toContain('sv-peer--sky')
+    expect(document.querySelectorAll('.sv-peer')).toHaveLength(1)
+  })
+})

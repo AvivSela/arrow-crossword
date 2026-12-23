@@ -265,6 +265,37 @@
     inset 0 0 0 4px var(--ink);
 }
 
+/* Another player's cursor. Inside my own cursor ring when both are on one cell. */
+.sv-peer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 1px;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 0 1px var(--ink),
+    inset 0 0 0 4px var(--slot),
+    inset 0 0 0 5px var(--ink);
+}
+
+.is-cursor .sv-peer {
+  inset: 5px;
+}
+
+.sv-peer-mark {
+  min-width: 1.4em;
+  padding: 0 1px;
+  font:
+    700 max(9px, calc(var(--cell) * 0.24)) / 1.3 'Heebo',
+    sans-serif;
+  text-align: center;
+  color: var(--ink);
+  background: var(--slot);
+  border: 1px solid var(--ink);
+}
+
 /* Solved boards are inert: no active word, no cursor, no pointer. */
 :where(.sv-page--solved) .sv-cell--answer.is-word,
 :where(.sv-page--solved) .sv-cell--answer.is-cursor {
@@ -723,23 +754,28 @@
     600 13px/1.4 'Heebo',
     sans-serif;
   color: var(--ink);
-  background: var(--paper-light);
+  background: var(--slot, var(--paper-light));
   border: 2px solid var(--ink);
   border-radius: 999px;
   box-shadow: var(--shadow-sm);
 }
 
-.sv-chip--sky {
-  background: var(--sky);
+/* A player's colour (`pickSlots`), on their chip and on their cursor. */
+.sv-chip--sky,
+.sv-peer--sky {
+  --slot: var(--sky);
 }
-.sv-chip--pink {
-  background: var(--pink);
+.sv-chip--pink,
+.sv-peer--pink {
+  --slot: var(--pink);
 }
-.sv-chip--sunshine {
-  background: var(--sunshine);
+.sv-chip--sunshine,
+.sv-peer--sunshine {
+  --slot: var(--sunshine);
 }
-.sv-chip--teal {
-  background: var(--teal);
+.sv-chip--teal,
+.sv-peer--teal {
+  --slot: var(--teal);
 }
 
 .sv-chip--me {
