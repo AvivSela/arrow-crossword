@@ -92,16 +92,16 @@
   --cell: calc((100cqw - (var(--cols) - 1) * 1px) / var(--cols));
 }
 
+.sv-row {
+  /* Rows only group cells for assistive tech: the cells stay grid items of .sv-grid. */
+  display: contents;
+}
+
 .sv-grid {
   display: grid;
   gap: 1px;
   direction: rtl;
   background: var(--ink);
-}
-
-/* Rows exist for assistive technology only: no box, so the cells stay direct grid items. */
-.sv-row {
-  display: contents;
 }
 
 /* No z-index, transform, opacity, filter or isolation here: the arrow's svg

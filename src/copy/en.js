@@ -145,16 +145,7 @@ const en = {
     checkFailed: "We couldn't share the check result. Try checking again.",
     finishRejected: "We couldn't save that the game is finished.",
     syncSaved: 'All changes saved.',
-    gridLabel: 'Crossword grid',
-    cellLabel: (row, col, letter, pencil, pending, clues) =>
-      [
-        `Row ${row}, column ${col}`,
-        letter ? `${letter}${pencil ? ', pencil' : ''}` : 'empty',
-        pending && 'not saved yet',
-        clues.filter(Boolean).join(' / '),
-      ]
-        .filter(Boolean)
-        .join(', '),
+    cellPending: 'not saved yet',
     picture: 'Picture clue',
     dismiss: 'Dismiss',
     solvedLine: 'Solved! ✓',
@@ -163,6 +154,16 @@ const en = {
     wrongKeyboard: 'The keyboard is not in Hebrew: switch to a Hebrew keyboard to type.',
     square: (n, of, letter, pencil) =>
       `Square ${n} of ${of}, ${letter ? `${letter}${pencil ? ', pencil' : ''}` : 'empty'}`,
+    grid: 'Crossword grid',
+    cellLabel: (row, col, letter, pencil, pending, clues) =>
+      [
+        `Row ${row}, column ${col}`,
+        letter ? `${letter}${pencil ? ', pencil' : ''}` : 'empty',
+        pending,
+        clues.length > 0 && `clue: ${clues.join('; ')}`,
+      ]
+        .filter(Boolean)
+        .join(', '),
     pencil: 'Pencil',
     pencilTitle: 'Pencil mode (Alt+P)',
     zoom: 'Zoom',

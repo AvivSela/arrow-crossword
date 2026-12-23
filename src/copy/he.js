@@ -138,16 +138,7 @@ const he = {
     checkFailed: 'לא הצלחנו לשתף את תוצאת הבדיקה. נסו לבדוק שוב.',
     finishRejected: 'לא הצלחנו לשמור את סיום המשחק.',
     syncSaved: 'כל השינויים נשמרו.',
-    gridLabel: 'לוח התשבץ',
-    cellLabel: (row, col, letter, pencil, pending, clues) =>
-      [
-        `שורה ${row}, עמודה ${col}`,
-        letter ? `${letter}${pencil ? ' בעיפרון' : ''}` : 'ריקה',
-        pending && 'טרם נשמר',
-        clues.filter(Boolean).join(' / '),
-      ]
-        .filter(Boolean)
-        .join(', '),
+    cellPending: 'טרם נשמר',
     picture: 'תמונת רמז',
     dismiss: 'סגירה',
     solvedLine: 'פתרתם! ✓',
@@ -156,6 +147,16 @@ const he = {
     wrongKeyboard: 'המקלדת לא בעברית: עברו למקלדת עברית כדי להקליד.',
     square: (n, of, letter, pencil) =>
       `משבצת ${n} מתוך ${of}, ${letter ? `${letter}${pencil ? ' בעיפרון' : ''}` : 'ריקה'}`,
+    grid: 'רשת התשחץ',
+    cellLabel: (row, col, letter, pencil, pending, clues) =>
+      [
+        `שורה ${row}, עמודה ${col}`,
+        letter ? `${letter}${pencil ? ' בעיפרון' : ''}` : 'ריקה',
+        pending,
+        clues.length > 0 && `הגדרה: ${clues.join('; ')}`,
+      ]
+        .filter(Boolean)
+        .join(', '),
     pencil: 'עיפרון',
     pencilTitle: 'מצב עיפרון (Alt+P)',
     zoom: 'זום',

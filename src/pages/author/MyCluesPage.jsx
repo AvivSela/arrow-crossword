@@ -142,6 +142,11 @@ function ClueRow({ row, found, onChanged, onArchived }) {
       if (err.reason !== 'clueTooLong') setError(toMessage(err))
       return
     }
+    // Archived in another tab meanwhile: the edit is saved but the clue is out of the list, so say so.
+    if (data.archived_at) {
+      onArchived(row.id, { key: 'clueArchivedMeanwhile' })
+      return
+    }
     onChanged(data)
     setEditing(false)
   }
@@ -260,6 +265,7 @@ function ClueRow({ row, found, onChanged, onArchived }) {
 export default function MyCluesPage() {
   const a = useAuthorCopy()
   const [clues, setClues] = useState(null)
+  const [notice, setNotice] = useState(null) // e.g. an edited clue found to be archived
   const [error, setError] = useState('')
   const [query, setQuery] = useState('')
   const [found, setFound] = useState(null) // { id } of a clue that was added again
@@ -286,6 +292,11 @@ export default function MyCluesPage() {
   return (
     <div className="au-stack">
       <AddForm onAdded={added} />
+      {notice && (
+        <p role="status">
+          <Msg m={notice} />
+        </p>
+      )}
       <label className="au-field au-search">
         {a.clues.search}
         <input
@@ -308,8 +319,14 @@ export default function MyCluesPage() {
               key={r.id}
               row={r}
               found={found}
-              onChanged={(next) => setClues((cs) => cs.map((c) => (c.id === next.id ? next : c)))}
-              onArchived={(id) => setClues((cs) => cs.filter((c) => c.id !== id))}
+              onChanged={(next) => {
+                setNotice(null)
+                setClues((cs) => cs.map((c) => (c.id === next.id ? next : c)))
+              }}
+              onArchived={(id, message = null) => {
+                setNotice(message)
+                setClues((cs) => cs.filter((c) => c.id !== id))
+              }}
             />
           ))}
         </ul>

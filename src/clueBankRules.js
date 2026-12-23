@@ -12,13 +12,19 @@ export const MAX_ALT_LENGTH = 100
 // Control characters and bidi overrides/isolates (U+202A-202E, U+2066-2069).
 // eslint-disable-next-line no-control-regex -- rejecting control characters is the point
 const BAD_CLUE_CHARS = /[\u0001-\u001F‪-‮⁦-⁩]/
+// Whether a text has a character a reader can see: not only spaces and invisible format characters (zero-width
+// spaces, direction marks).
+export const hasVisibleText = (s) => /[^\s\p{Cf}]/u.test(s)
 const ANSWER_RE = /^[א-ת]+( [א-ת]+)*$/ // words separated by single spaces
 
 // Each returns the cleaned value (trimmed; runs of spaces in an answer become one) as { value } or { error, reason }: the problem in English, and a code
 // the author pages translate (copy/author.*.js, messages).
 export function checkClue(clue = '', picture = false) {
-  const c = clue.trim()
-  if (!c && !picture) return { error: 'Enter a clue.', reason: 'clueEmpty' }
+  let c = clue.trim()
+  if (!hasVisibleText(c)) {
+    if (!picture) return { error: 'Enter a clue.', reason: 'clueEmpty' }
+    c = '' // a picture's description of invisible characters is no description
+  }
   const max = picture ? MAX_ALT_LENGTH : MAX_CLUE_LENGTH
   if (c.length > max) return { error: `The clue is limited to ${max} characters.`, reason: 'clueTooLong' }
   if (BAD_CLUE_CHARS.test(c))

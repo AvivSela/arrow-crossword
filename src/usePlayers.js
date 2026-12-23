@@ -70,6 +70,13 @@ export function prunePlayers(now) {
   }
 }
 
+// The name another tab of this browser gave this player, from the changed storage value; null when it is
+// not a rename of mine (other player, removed, unchanged or invalid).
+export function renamedElsewhere(raw, clientId, mine) {
+  const stored = parseIdentity(raw)
+  return stored.clientId === clientId && stored.name != null && norm(stored.name) !== norm(mine) ? stored.name : null
+}
+
 // Live roster via Supabase Presence. Returns my name, the other members, a
 // rename(name) that returns an error code (or null), and a notice { from, to }
 // set when my name was taken away by a clash. The page turns both into text.
@@ -137,6 +144,21 @@ export function usePlayers(sessionId, solved) {
       supabase.removeChannel(channel)
     }
   }, [sessionId, clientId, publish])
+
+  // Another tab of this browser renamed me: follow it, or this tab keeps announcing the old name over the new one.
+  useEffect(() => {
+    const onStorage = (e) => {
+      if (e.key !== PREFIX + sessionId || solved || mineRef.current == null) return
+      const next = renamedElsewhere(e.newValue, clientId, mineRef.current)
+      if (next == null) return
+      mineRef.current = next
+      setName(next)
+      setNotice(null)
+      publish()
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [sessionId, clientId, solved, publish])
 
   // `name` is a dependency because the first pick stores it, possibly after the game is known to be solved.
   useEffect(() => {

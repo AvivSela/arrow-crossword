@@ -7,6 +7,8 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../../auth/useAuth'
 import { supabase } from '../../supabaseClient'
 import { MAX_SIZE } from '../../boardRender'
+import { hasVisibleText } from '../../clueBankRules'
+import { MAX_TITLE_LENGTH } from '../../validateBoard'
 import { blankCells } from './boardCells'
 import { useAuthorCopy } from './authorCopy'
 import { forkBoard } from './boardActions'
@@ -71,7 +73,7 @@ function NewBoardForm({ onCancel }) {
   async function create(e) {
     e.preventDefault()
     const t = title.trim()
-    if (!t) {
+    if (!hasVisibleText(t)) {
       setError({ key: 'titleRequired' })
       return
     }
@@ -122,7 +124,7 @@ function NewBoardForm({ onCancel }) {
         <input
           value={title}
           disabled={busy}
-          maxLength={100}
+          maxLength={MAX_TITLE_LENGTH}
           dir="auto"
           // eslint-disable-next-line jsx-a11y/no-autofocus -- the form opens on a user click; focus is the expected result
           autoFocus

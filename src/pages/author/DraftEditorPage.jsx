@@ -13,7 +13,7 @@ import { useAuth } from '../../auth/useAuth'
 import { fromRow, toRow } from '../../boardDrafts'
 import { findOrCreateClue, listAllForResolution } from '../../clueBank'
 import { uploadImage } from '../../boardImages'
-import { lastUsedById } from '../../clueBankRules'
+import { hasVisibleText, lastUsedById } from '../../clueBankRules'
 import { validateBoard } from '../../validateBoard'
 import { withClueRequirement } from './requireClue'
 import { toBoardRow } from '../../boardSql'
@@ -23,7 +23,7 @@ import { useAuthorCopy } from './authorCopy'
 import BoardEditor from './BoardEditor'
 import PublishedTextForm from './PublishedTextForm'
 import { forkBoard } from './boardActions'
-import { publishMessage, toMessage } from './messages'
+import { publishMessage, saveRejectedDetail, toMessage } from './messages'
 import Msg from './Msg'
 import { useNavigateWhileMounted } from './useNavigateWhileMounted'
 import { useReturnFocus } from './useReturnFocus'
@@ -42,30 +42,58 @@ const closing = new Map()
 const owner = new Map()
 
 const localKey = (id) => `${DRAFT_PREFIX}${id}`
+// A tab in conflict keeps its edits here, so another tab's saves (which rewrite `localKey`) cannot erase them.
+const conflictKey = (id) => `${DRAFT_PREFIX}${id}:conflict`
 // toRow omits a pending placement's text, so compare the working snapshots as well.
 const sameContent = (a, b) =>
   JSON.stringify([toRow(a), a.placements.map((p) => p.snapshot)]) ===
   JSON.stringify([toRow(b), b.placements.map((p) => p.snapshot)])
 
-function readLocal(id) {
+function readKey(key) {
   try {
-    const v = JSON.parse(localStorage.getItem(localKey(id)))
+    const v = JSON.parse(localStorage.getItem(key))
     return v?.draft && typeof v.dirty === 'boolean' ? v : null
   } catch {
     return null
   }
 }
 
+// A conflicted tab's copy comes first: it holds edits the shared copy never saw.
+function readLocal(id) {
+  const held = readKey(conflictKey(id))
+  return held?.dirty ? held : readKey(localKey(id))
+}
+
+function removeConflictCopy(id) {
+  try {
+    localStorage.removeItem(conflictKey(id))
+  } catch {
+    // nothing to clear
+  }
+}
+
 // Text the row cannot hold (a clue not yet in the bank): only the local copy keeps it.
 const hasPendingText = (d) => d.placements.some((p) => p.clueId == null && (p.snapshot.clue || p.snapshot.answer))
 
-// `base` is the `updated_at` of the saved row the draft was edited from.
-function writeLocal(id, draft, dirty, base) {
-  if (!canWriteDrafts()) return // signed out: the copies were deleted on purpose
+// `base` is the `updated_at` of the saved row the draft was edited from. Returns false when no copy could be
+// written (storage full or blocked).
+function writeLocal(id, draft, dirty, base, conflict = false) {
+  if (!canWriteDrafts()) return true // signed out: the copies were deleted on purpose
   try {
-    localStorage.setItem(localKey(id), JSON.stringify({ draft, dirty, base }))
+    localStorage.setItem(conflict ? conflictKey(id) : localKey(id), JSON.stringify({ draft, dirty, base }))
+    return true
   } catch {
-    // storage blocked: the server copy is still the source of truth
+    return false
+  }
+}
+
+// Zero rows from a guarded save: true when the board itself is gone, not just changed.
+async function boardIsGone(id) {
+  try {
+    const { data, error } = await supabase.from('boards').select('updated_at').eq('id', id).maybeSingle()
+    return !error && !data
+  } catch {
+    return false
   }
 }
 
@@ -116,7 +144,8 @@ function Loader({ boardId }) {
 
 // Above the grid: the way back, edits found in this browser, and the save state or the conflict warning.
 function DraftNotice(props) {
-  const { readOnly, restorable, onRestore, onDiscard, status, detail, onReload, onOverwrite, overwriteFailed } = props
+  const { readOnly, restorable, onRestore, onDiscard, status, noCopy, detail, onReload, onOverwrite, overwriteFailed } =
+    props
   const a = useAuthorCopy()
   const e = a.editor
   return (
@@ -134,9 +163,14 @@ function DraftNotice(props) {
         </div>
       )}
       {!readOnly &&
-        (status === 'conflict' ? (
+        (status === 'deleted' ? (
+          <div role="alert" className="au-banner au-banner--warn">
+            <span>{e.deleted}</span>
+          </div>
+        ) : status === 'conflict' ? (
           <div role="alert" className="au-banner au-banner--warn">
             <span>{e.conflict}</span>
+            {noCopy && <span>{e.noLocalCopy}</span>}
             <button type="button" onClick={onReload} className={BTN}>
               {e.reload}
             </button>
@@ -150,9 +184,10 @@ function DraftNotice(props) {
             {e.status[status]}
             {status === 'error' && detail && (
               <>
-                : <Msg m={{ raw: detail }} />
+                : <Msg m={detail} />
               </>
             )}
+            {noCopy && status !== 'saved' && <> {e.noLocalCopy}</>}
           </p>
         ))}
     </>
@@ -203,9 +238,10 @@ function Editor({ row, initialBank, onReload }) {
   })
   const [draft, setDraft] = useState(serverDraft)
   const [status, setStatus] = useState('saved') // saved | saving | retrying | error | conflict
-  const [detail, setDetail] = useState('')
+  const [detail, setDetail] = useState(null) // a message descriptor (messages.js), shown after "Save rejected"
   const [message, setMessage] = useState(null)
   const [overwriteFailed, setOverwriteFailed] = useState(false)
+  const [noCopy, setNoCopy] = useState(false) // the last attempt to keep a browser copy failed
   const [confirmingPublish, setConfirmingPublish] = useState(false)
   const publishButton = useReturnFocus(confirmingPublish)
   const [publishing, setPublishing] = useState(false)
@@ -232,12 +268,36 @@ function Editor({ row, initialBank, onReload }) {
   const halted = useRef(false) // conflict: no autosave until the author decides
   const dirty = useRef(false)
   const left = useRef(false) // the editor is closed: no more retries or debounce
+  const gone = useRef(false) // the board was deleted elsewhere: nothing can be saved or kept
+
+  // Mirrors the draft to the browser copy; a tab in conflict writes to its own copy.
+  const keep = useCallback(
+    (next, isDirty, base) => {
+      if (gone.current) return
+      setNoCopy(!writeLocal(id, next, isDirty, base, halted.current))
+    },
+    [id]
+  )
+
+  const markGone = useCallback(() => {
+    gone.current = true
+    halted.current = true
+    clearTimeout(timer.current)
+    setNoCopy(false)
+    setStatus('deleted')
+  }, [])
 
   const saveRef = useRef(null) // lets save() reschedule itself
   const save = useCallback(async () => {
     clearTimeout(timer.current)
     if (inFlight.current || halted.current) return
     const sent = draftRef.current
+    // Not sent: the database would refuse it with a message the author can't read. The next edit saves again.
+    if (!hasVisibleText(sent.title)) {
+      setDetail({ key: 'titleRequired' })
+      setStatus('error')
+      return
+    }
     inFlight.current = true
     setStatus('saving')
     const reply = await supabase
@@ -254,7 +314,7 @@ function Editor({ row, initialBank, onReload }) {
       // The server refused it (e.g. empty title): wait for the next edit. Anything else may pass later: keep retrying.
       if (isPermanentWrite(reply)) {
         failures.current = 0
-        setDetail(error.message)
+        setDetail(saveRejectedDetail(error))
         setStatus('error')
       } else {
         failures.current += 1
@@ -269,7 +329,9 @@ function Editor({ row, initialBank, onReload }) {
     }
     if (!data?.length) {
       halted.current = true
-      setStatus('conflict')
+      keep(draftRef.current, true, loadedAt.current)
+      if (await boardIsGone(id)) markGone()
+      else setStatus('conflict')
       return
     }
     failures.current = 0
@@ -277,10 +339,10 @@ function Editor({ row, initialBank, onReload }) {
     const edited = draftRef.current !== sent // while saving
     dirty.current = edited
     // Stays offered for restore while it holds anything the row doesn't, such as a clue not yet in the bank.
-    writeLocal(id, draftRef.current, edited || hasPendingText(sent), loadedAt.current)
+    keep(draftRef.current, edited || hasPendingText(sent), loadedAt.current)
     setStatus(edited ? 'saving' : 'saved')
     if (edited && !left.current) timer.current = setTimeout(() => saveRef.current(), SAVE_DELAY)
-  }, [id])
+  }, [id, keep, markGone])
   useEffect(() => {
     saveRef.current = save
   }, [save])
@@ -298,14 +360,14 @@ function Editor({ row, initialBank, onReload }) {
       draftRef.current = next
       dirty.current = true
       setDraft(next)
-      writeLocal(id, next, true, loadedAt.current)
+      keep(next, true, loadedAt.current)
       if (halted.current) return
       setStatus((s) => (s === 'retrying' ? s : 'saving'))
       clearTimeout(timer.current)
       if (left.current) closing.set(id, sendRest())
       else timer.current = setTimeout(save, SAVE_DELAY)
     },
-    [id, save, sendRest]
+    [id, keep, save, sendRest]
   )
 
   useEffect(() => {
@@ -324,11 +386,18 @@ function Editor({ row, initialBank, onReload }) {
   }, [id, save, sendRest])
 
   async function overwrite() {
-    const { data, error } = await supabase.from('boards').select('updated_at').eq('id', id).single()
-    setOverwriteFailed(!!error || !data)
-    if (error || !data) return
+    const { data, error } = await supabase.from('boards').select('updated_at').eq('id', id).maybeSingle()
+    if (!error && !data) {
+      markGone() // deleted after the warning appeared
+      return
+    }
+    setOverwriteFailed(!!error)
+    if (error) return
     loadedAt.current = data.updated_at
     halted.current = false
+    // Until this save lands the edits stay in the shared copy; the conflict copy is no longer needed.
+    keep(draftRef.current, true, loadedAt.current)
+    removeConflictCopy(id)
     setMessage(null)
     save()
   }
@@ -374,8 +443,23 @@ function Editor({ row, initialBank, onReload }) {
     } catch {
       // nothing to clear
     }
+    removeConflictCopy(id)
     onReload()
   }
+
+  function discard() {
+    removeConflictCopy(id)
+    setRestorable(null)
+  }
+
+  // Leaving now would lose edits: the board is gone, or nothing is unsaved-safe in this browser.
+  const losing = status === 'deleted' || (noCopy && status !== 'saved')
+  useEffect(() => {
+    if (!losing) return
+    const warn = (ev) => ev.preventDefault()
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [losing])
 
   function restore() {
     // Edits made on top of an older save would replace what was saved since: stop and let the author choose.
@@ -384,6 +468,7 @@ function Editor({ row, initialBank, onReload }) {
       loadedAt.current = restorable.base
       setStatus('conflict')
     }
+    if (!halted.current) removeConflictCopy(id)
     onChange({ ...restorable.draft, id }) // a copy may carry an id typed before the field was fixed
     setRestorable(null)
   }
@@ -440,8 +525,9 @@ function Editor({ row, initialBank, onReload }) {
           readOnly={readOnly}
           restorable={restorable}
           onRestore={restore}
-          onDiscard={() => setRestorable(null)}
+          onDiscard={discard}
           status={status}
+          noCopy={noCopy}
           detail={detail}
           onReload={reload}
           onOverwrite={overwrite}

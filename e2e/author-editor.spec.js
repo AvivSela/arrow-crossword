@@ -31,12 +31,12 @@ const sample = board(4, 4, [
 ])
 
 // Opens the editor on `row`; returns the board patches sent so far.
-async function edit(page, row, { patch } = {}) {
+async function edit(page, row, { patch, list } = {}) {
   await fakeSignIn(page)
   let version = 0
   const seen = await stubSupabase(page, {
     // The editor reads one board object; My boards reads a list.
-    list: (req) => ({ body: req.headers().accept?.includes('vnd.pgrst.object') ? row : [row] }),
+    list: list ?? ((req) => ({ body: req.headers().accept?.includes('vnd.pgrst.object') ? row : [row] })),
     patch: patch ?? (() => ({ body: [{ updated_at: `2026-01-01T00:00:0${++version}Z` }] })),
     clues: { GET: () => ({ body: [clue] }) },
   })
@@ -438,7 +438,8 @@ test.describe('saving, restoring and publishing', () => {
     await title(page).fill('ראשון')
     await expect.poll(() => patches().length, { timeout: 10_000 }).toBe(2)
     await title(page).fill('שני')
-    await expect(page.getByText('title check')).toBeVisible()
+    await expect(page.getByRole('status').filter({ hasText: /השמירה נדחתה|Save rejected/ })).toBeVisible()
+    await expect(page.getByText('title check')).toHaveCount(0) // a constraint's text is not shown
     await page.waitForTimeout(2500) // longer than the first retry delay
     expect(patches()).toHaveLength(3)
   })
@@ -560,6 +561,59 @@ test.describe('saving, restoring and publishing', () => {
     expect(asked[0]).toContain('discards your local changes')
     await expect(title(page)).toHaveValue('שינוי')
     await expect(page.getByRole('alert')).toContainText('This board changed elsewhere')
+  })
+
+  test('a save in one tab does not remove the unsaved edits of a tab in conflict', async ({ page, context }) => {
+    const row = board(1, 4)
+    await edit(page, row) // tab A
+    const b = await context.newPage()
+    await edit(b, row, { patch: () => ({ body: [] }) })
+    await title(page).fill('מ-א')
+    await expect(page.getByRole('status').first()).toHaveText('Saved')
+    await title(b).fill('מ-ב')
+    await expect(b.getByRole('alert')).toContainText('This board changed elsewhere')
+    await title(page).fill('מ-א שוב')
+    await expect(page.getByRole('status').first()).toHaveText('Saved')
+    await b.reload()
+    await restoreButton(b).click()
+    await expect(title(b)).toHaveValue('מ-ב')
+  })
+
+  test('with no browser copy possible, an unsaved edit says so and leaving asks first', async ({ page }) => {
+    await page.addInitScript(() => {
+      const set = Storage.prototype.setItem
+      Storage.prototype.setItem = function (key, value) {
+        if (key.startsWith('author:draft:')) throw new DOMException('full', 'QuotaExceededError')
+        return set.call(this, key, value)
+      }
+    })
+    const failing = () => ({ status: 503, body: { code: 'PGRST002', message: 'schema cache' } })
+    await edit(page, board(1, 4), { patch: failing })
+    await title(page).fill('שינוי')
+    await expect(page.getByRole('status').first()).toContainText("can't keep a backup copy")
+    const dialog = page.waitForEvent('dialog')
+    await page.close({ runBeforeUnload: true })
+    expect((await dialog).type()).toBe('beforeunload')
+  })
+
+  test('a board deleted elsewhere says so and offers no Reload or Overwrite', async ({ page }) => {
+    let deleted = false
+    const row = board(1, 4)
+    const patches = await edit(page, row, {
+      patch: () => {
+        deleted = true
+        return { body: [] }
+      },
+      list: (req) => ({
+        body: deleted ? [] : req.headers().accept?.includes('vnd.pgrst.object') ? row : [row],
+      }),
+    })
+    await title(page).fill('שינוי')
+    await expect(page.getByRole('alert')).toContainText('deleted elsewhere')
+    await expect(page.getByRole('button', { name: 'Overwrite' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Reload', exact: true })).toHaveCount(0)
+    await expect(title(page)).toHaveValue('שינוי')
+    expect(patches()).toHaveLength(1)
   })
 
   test('confirming Publish while saves are failing tries only once', async ({ page }) => {

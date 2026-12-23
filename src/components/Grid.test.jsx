@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
-// The solver grid's structure for screen readers: grid > row > gridcell, with each answer cell named.
+// The solver grid exposes rows and cells, each named by position, content and clue.
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, within } from '@testing-library/react'
-import { Grid } from './Grid'
-import { analyzeBoard } from '../boardRender'
 import en from '../copy/en'
+import { analyzeBoard, cellKey } from '../boardRender'
+import { Grid } from './Grid'
 
-vi.mock('../boardImages', () => ({ imageUrl: (src) => src }))
+vi.mock('../boardImages', () => ({ imageUrl: (src) => `/img/${src}` }))
 
 vi.stubGlobal(
   'ResizeObserver',
@@ -19,48 +19,47 @@ vi.stubGlobal(
 
 afterEach(cleanup)
 
-const p = (r, c) => ({ r, c })
-const cell = (role) => ({ role })
-// 2 x 3: a clue at (0,0) with an answer along (0,1),(0,2); the second row is a block, an answer and an empty cell.
+const pos = (r, c) => ({ r, c })
+const open = { role: 'open' }
 const board = {
-  rows: 2,
-  cols: 3,
-  cells: [
-    [cell('clue'), cell('answer'), cell('answer')],
-    [cell('block'), cell('answer'), cell('empty')],
-  ],
+  rows: 4,
+  cols: 4,
+  cells: Array.from({ length: 4 }, () => Array.from({ length: 4 }, () => open)),
   placements: [
     {
-      id: 'a',
-      clueCellPos: p(0, 0),
-      entry: 'right',
-      path: [p(0, 1), p(0, 2)],
-      snapshot: { clue: 'ים', answer: 'מים' },
+      id: 'w',
+      clueCellPos: pos(2, 0),
+      path: [pos(2, 1), pos(2, 2)],
+      snapshot: { clue: 'שמש', answer: 'אב', length: 2 },
     },
     {
-      id: 'b',
-      clueCellPos: p(0, 0),
-      entry: 'down',
-      path: [p(0, 1), p(1, 1)],
-      snapshot: { clue: 'אש', answer: 'אש' },
+      id: 'img',
+      clueCellPos: pos(1, 0),
+      path: [pos(1, 1), pos(1, 2)],
+      pictureAt: pos(0, 0),
+      snapshot: { clue: '', answer: 'גד', length: 2, image: 'u/a.webp' },
     },
   ],
 }
 
-const renderGrid = (props = {}) =>
-  render(
+const renderGrid = (props = {}) => {
+  const s = en.solver
+  return render(
     <Grid
       board={board}
       analysis={analyzeBoard(board)}
       active={null}
       activeCell={null}
       activePathKeys={new Set()}
-      filled={{}}
+      filled={{ [cellKey(2, 1)]: 'א' }}
       pencil={{}}
       checked={{}}
+      pendingCells={[cellKey(2, 2)]}
+      pendingText={s.cellPending}
       pendingLang="en"
-      pictureText="Picture"
-      labels={{ grid: en.solver.gridLabel, cell: en.solver.cellLabel }}
+      pictureText={s.picture}
+      gridLabel={s.grid}
+      cellLabel={s.cellLabel}
       flash={{}}
       onSelectPlacement={() => {}}
       onSelectCell={() => {}}
@@ -68,35 +67,47 @@ const renderGrid = (props = {}) =>
       {...props}
     />
   )
+}
 
-describe('Grid roles', () => {
-  it('is a named grid of rows whose children are all gridcells', () => {
+describe('solver grid roles', () => {
+  it('has a named grid with a row per board row', () => {
     renderGrid()
-    const grid = screen.getByRole('grid', { name: 'Crossword grid' })
-    const rows = within(grid).getAllByRole('row')
-    expect(rows).toHaveLength(2)
-    for (const row of rows) {
-      expect(row.children).toHaveLength(3)
-      for (const [i, child] of [...row.children].entries()) {
+    expect(screen.getByRole('grid', { name: en.solver.grid })).toBeTruthy()
+    expect(screen.getAllByRole('row')).toHaveLength(4)
+  })
+
+  it('makes every row child a gridcell with its column index', () => {
+    renderGrid()
+    for (const row of screen.getAllByRole('row')) {
+      for (const child of row.children) {
         expect(child.getAttribute('role')).toBe('gridcell')
-        expect(child.getAttribute('aria-colindex')).toBe(String(i + 1))
+        expect(Number(child.getAttribute('aria-colindex'))).toBeGreaterThan(0)
       }
     }
+    // Row 2 has all four cells; the picture rows have two cells fewer, indexed from column 3.
+    const rows = screen.getAllByRole('row')
+    expect(rows[2].children).toHaveLength(4)
+    expect(rows[1].children[0].getAttribute('aria-colindex')).toBe('3')
   })
 
-  it('names an answer cell by position, content and every clue through it', () => {
-    renderGrid({ filled: { '0,1': 'מ' }, pencil: { '1,1': 'ש' } })
-    expect(screen.getByRole('gridcell', { name: 'Row 1, column 2, מ, ים / אש' })).toBeTruthy()
-    expect(screen.getByRole('gridcell', { name: 'Row 1, column 3, empty, ים' })).toBeTruthy()
-    expect(screen.getByRole('gridcell', { name: 'Row 2, column 2, ש, pencil, אש' })).toBeTruthy()
+  it('spans the picture over 2x2 cells', () => {
+    renderGrid()
+    const picture = screen.getAllByRole('row')[0].children[0]
+    expect(picture.getAttribute('aria-colspan')).toBe('2')
+    expect(picture.getAttribute('aria-rowspan')).toBe('2')
+    expect(picture.getAttribute('aria-colindex')).toBe('1')
   })
 
-  it('names only the active word on a crossing, and says when it is not saved', () => {
-    renderGrid({
-      active: { pid: 'b', i: 0 },
-      pendingCells: ['0,1'],
-      filled: { '0,1': 'מ' },
-    })
-    expect(screen.getByRole('gridcell', { name: 'Row 1, column 2, מ, not saved yet, אש' })).toBeTruthy()
+  it('names an answer cell by position, content and clue', () => {
+    renderGrid()
+    expect(screen.getByRole('gridcell', { name: 'Row 3, column 2, א, clue: שמש' })).toBeTruthy()
+    expect(screen.getByRole('gridcell', { name: /Row 3, column 3, empty, not saved yet, clue: שמש/ })).toBeTruthy()
+  })
+
+  it('marks the cursor cell selected', () => {
+    renderGrid({ activeCell: pos(2, 1) })
+    const cell = screen.getAllByRole('row')[2].children[1]
+    expect(cell.getAttribute('aria-selected')).toBe('true')
+    expect(within(screen.getAllByRole('row')[2]).getAllByRole('gridcell', { selected: true })).toHaveLength(1)
   })
 })

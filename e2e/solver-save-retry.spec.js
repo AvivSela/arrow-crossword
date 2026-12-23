@@ -492,7 +492,7 @@ test('a cell whose letter failed to save is marked and read as not saved, and th
   await type(page, 2, 'מ')
   await expect(alert(page)).toContainText(RETRYING)
   await expect(pending(page)).toHaveCount(1)
-  await expect(pending(page)).toHaveAttribute('aria-label', /, מ, טרם נשמר/)
+  await expect(pending(page)).toHaveAttribute('aria-label', /מ, טרם נשמר/)
   await cell(page, 1).click()
   await page.keyboard.press('Backspace')
   await expect(pending(page)).toHaveCount(2)

@@ -234,6 +234,7 @@ const legalEn = {
         h: 'Known limitations',
         ul: [
           'The puzzle is a visual grid with clues inside cells and arrows. There is no text-only version of a puzzle. [VERIFY]',
+          'The solver grid exposes rows and answer cells with their position, letter and clue, but clue buttons are separate Tab stops and the arrow keys skip clue cells, so only answer cells can be explored as a grid. [VERIFY]',
           'When you use Check, wrong letters are marked only by a red tint that fades after a few seconds, so colour is the only signal. [VERIFY]',
           'The solver has no announcements for screen readers when another player changes a cell. [VERIFY]',
           'The site needs JavaScript to run.',
