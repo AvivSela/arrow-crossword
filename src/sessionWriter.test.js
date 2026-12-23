@@ -478,6 +478,16 @@ describe('check marks', () => {
     await s.ok('set_checked_cells')
     expect(s.view()).toMatchObject({ warning: false, notices: ['checkFailed'] })
   })
+  it('keeps a shared mark when checking it again fails', async () => {
+    const s = setup({ filled_cells: { [A]: 'א' }, checked_cells: { [A]: true } })
+    s.writer.check([A], [A])
+    await s.down('set_checked_cells')
+    expect(s.view().cells.checked_cells).toEqual({ [A]: true })
+    expect(s.view().notices).toEqual([])
+    s.took()
+    await s.wait(60_000)
+    expect(s.took()).toEqual([])
+  })
   it('lists the cells whose letter is not saved yet', () => {
     const s = setup()
     s.writer.writeLetter(A, 'א')

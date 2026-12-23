@@ -58,7 +58,7 @@ test('a Check that finds a right letter, which the app announces over the socket
   await page.locator('.sv-grid .sv-cell').nth(1).click()
   await page.getByRole('button', { name: 'בדיקה', exact: true }).click()
   await page.getByRole('group', { name: 'בדיקה' }).getByRole('button').first().click()
-  await expect.poll(() => server.calls.at(-1).rpc).toBe('set_checked_cells')
+  await expect.poll(() => server.calls.map((c) => c.rpc)).toContain('set_checked_cells')
   server.friend({ rpc: 'set_cell', args: { p_key: '0,2', p_letter: 'מ' } })
   await expect(page.locator('.sv-letter')).toHaveText(['ש', 'מ'])
 })

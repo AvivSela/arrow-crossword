@@ -176,6 +176,10 @@ const en = {
     zoomLevels: { fit: 'Fit', comfortable: 'Normal', large: 'Large' },
     check: 'Check',
     reveal: 'Reveal',
+    checkResult: (right, wrong, skipped) =>
+      [right + wrong > 0 && `Right: ${right}, wrong: ${wrong}`, skipped > 0 && `not saved, so not checked: ${skipped}`]
+        .filter(Boolean)
+        .join(', ') || 'No letters to check',
     cell: 'Square',
     word: 'Word',
     confirmReveal: { cell: 'Reveal the square?', word: 'Reveal the word?' },

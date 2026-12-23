@@ -64,6 +64,8 @@ function Solver({ boardId, sessionId }) {
   const { status, board, filled, solved, checkKeys, revealKeys } = session
   const [pencilMode, setPencilMode] = useState(false)
   const [dismissed, setDismissed] = useState(false)
+  // The last Check's counts, for screen readers; `n` makes a repeat of the same result a new announcement.
+  const [checkResult, setCheckResult] = useState(null)
   const [viewing, setViewing] = useState(null) // the snapshot whose picture is shown large
   const enlargeButton = useReturnFocus(viewing !== null)
   const [zoom, setZoom] = useZoomLevel()
@@ -186,7 +188,8 @@ function Solver({ boardId, sessionId }) {
             focusInput()
           }}
           onCheck={(scope) => {
-            checkKeys(cursor.scopeKeys(scope))
+            const result = checkKeys(cursor.scopeKeys(scope))
+            setCheckResult((last) => ({ ...result, n: (last?.n ?? 0) + 1 }))
             focusInput()
           }}
           onReveal={(scope) => {
@@ -282,6 +285,11 @@ function Solver({ boardId, sessionId }) {
           {/* A new node for each square, so one that reads like the last is announced too. */}
           {squareText && <span key={`${active.pid}:${active.i}`}>{squareText}</span>}
         </p>
+        <div className="lp-sr" aria-live="polite" aria-atomic="true">
+          {checkResult && (
+            <span key={checkResult.n}>{s.checkResult(checkResult.right, checkResult.wrong, checkResult.skipped)}</span>
+          )}
+        </div>
         {/* The puzzle is Hebrew whatever the page language: a wide grid starts scrolled to column 0. */}
         <div className="sv-scroll" dir="rtl" lang="he" ref={setScroller}>
           <div className="sv-frame" ref={setFrame} data-zoom={zoom} style={{ '--cols': cols }}>

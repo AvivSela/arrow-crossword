@@ -409,36 +409,43 @@ const wrong = (page) => page.locator('.is-wrong')
 const right = (page) => page.locator('.is-right')
 const checkedKeys = (server) => Object.keys(server.row.checked_cells)
 
-test('a Check mark that could not be shared is taken back, and the notice outlasts the mark timer', async ({
-  page,
-}) => {
-  await page.clock.install()
+test('a Check mark that could not be shared is taken back, and the notice stays', async ({ page }) => {
   const server = await open(page, { row: { filled_cells: { '0,1': 'ת' } } })
   server.fail('set_checked_cells')
   await cell(page, 1).click()
   await useMenu(page, 'בדיקה', 'תא')
   await expect(alert(page)).toContainText(CHECK_FAILED)
-  // Far sooner than the 3 s that clear a mark: it was never shared, so it goes at once.
-  await expect(wrong(page)).toHaveCount(0, { timeout: 1000 })
-  // Let the page's clock run past the 3 s mark timer.
-  await page.clock.runFor(3500)
-  await expect(alert(page)).toContainText(CHECK_FAILED)
+  await expect(wrong(page)).toHaveCount(0)
   // The mark may have landed with its reply lost: a clear went out, and the row has none.
+  await expect.poll(() => calls(server, 'set_checked_cells').length).toBeGreaterThan(1)
   expect(checkedKeys(server)).toEqual([])
 })
 
-test('a mark whose clear failed is cleared again, and does not come back', async ({ page }) => {
+test('a wrong mark stays until the letter changes, also after the player leaves', async ({ page }) => {
+  await page.clock.install()
   const server = await open(page, { row: { filled_cells: { '0,1': 'ת' } } })
   await cell(page, 1).click()
   await useMenu(page, 'בדיקה', 'תא')
-  await expect(wrong(page)).toHaveCount(1)
   await expect.poll(() => checkedKeys(server)).toEqual(['0,1'])
-  server.fail('set_checked_cells')
-  // The auto-clear after 3 s fails once; the mark stays on the server for now.
-  await expect(wrong(page)).toHaveCount(0, { timeout: 5000 })
-  // The clear that failed is sent again until it lands, however the retries are spaced.
-  await expect.poll(() => checkedKeys(server), { timeout: 15_000 }).toEqual([])
+  await page.clock.runFor(60_000)
+  await expect(wrong(page)).toHaveCount(1)
+  await type(page, 1, 'ש')
   await expect(wrong(page)).toHaveCount(0)
+  await type(page, 2, 'ת')
+  await cell(page, 2).click()
+  await useMenu(page, 'בדיקה', 'תא')
+  await expect.poll(() => checkedKeys(server)).toEqual(['0,2'])
+  await leave(page)
+  await page.clock.runFor(10_000)
+  expect(checkedKeys(server)).toEqual(['0,2'])
+})
+
+test('a stored mark that sits on a right letter or an empty cell is not shown', async ({ page }) => {
+  await open(page, {
+    row: { filled_cells: { '0,1': 'ש', '0,2': 'ת' }, checked_cells: { '0,1': true, '0,2': true, '0,3': true } },
+  })
+  await expect(wrong(page)).toHaveCount(1)
+  await expect(wrong(page)).toHaveText('ת')
 })
 
 test('Check leaves out a letter that failed to save: no mark, no flash, not broadcast', async ({ page }) => {
@@ -451,6 +458,7 @@ test('Check leaves out a letter that failed to save: no mark, no flash, not broa
   await useMenu(page, 'בדיקה', 'מילה')
   await expect(right(page)).toHaveCount(1)
   await expect(wrong(page)).toHaveCount(0)
+  await expect(page.getByText('נכונות: 1, שגויות: 0, לא נבדקו כי לא נשמרו: 2')).toBeAttached()
   await expect.poll(() => calls(server, 'set_checked_cells').length).toBe(1)
   expect(calls(server, 'set_checked_cells')[0].args.p_scope).toEqual(['0,1'])
   await expect.poll(() => server.realtime.frames.length).toBe(1)
@@ -667,15 +675,6 @@ test('a letter erased after coming back is not written back by the writer left b
   await runClock(page, inFlight, 35_000)
   expect(server.row.filled_cells).toEqual({})
   await expect(letters(page)).toHaveCount(0)
-})
-
-test('a Check mark showing when the player leaves is cleared', async ({ page }) => {
-  const server = await open(page, { row: { filled_cells: { '0,1': 'ת' } } })
-  await cell(page, 1).click()
-  await useMenu(page, 'בדיקה', 'תא')
-  await expect.poll(() => checkedKeys(server)).toEqual(['0,1'])
-  await leave(page)
-  await expect.poll(() => checkedKeys(server), { timeout: 5000 }).toEqual([])
 })
 
 test('a tab that becomes visible again retries at once', async ({ page }) => {
