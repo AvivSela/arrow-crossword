@@ -8,7 +8,7 @@ export default function RequireAuth({ children }) {
   if (loading) return null
   if (!user) {
     return (
-      <PageMessage title={a.signIn.prompt}>
+      <PageMessage title={a.signIn.prompt} name={a.editor.heading}>
         <button type="button" onClick={signIn} className="lp-cta">
           {a.signIn.button}
         </button>

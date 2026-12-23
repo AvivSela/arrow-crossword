@@ -2,6 +2,7 @@ import SiteShell from '../landing/SiteShell'
 import legalHe from '../copy/legal.he'
 import legalEn from '../copy/legal.en'
 import Rich from './Rich'
+import { DocumentTitle } from '../useDocumentTitle'
 
 const DOCS = { he: legalHe, en: legalEn }
 
@@ -14,6 +15,7 @@ export default function LegalPage({ doc }) {
         const d = all[doc]
         return (
           <article className="lp-section lp-legal" aria-labelledby="legal-title">
+            <DocumentTitle name={d.title} />
             <h1 id="legal-title" className="lp-title">
               {d.title}
             </h1>

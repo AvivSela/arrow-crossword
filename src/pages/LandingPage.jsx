@@ -7,6 +7,7 @@ import HowToPlay from '../landing/HowToPlay'
 import BoardPicker from '../landing/BoardPicker'
 import Faq from '../landing/Faq'
 import FinalCta from '../landing/FinalCta'
+import { DocumentTitle } from '../useDocumentTitle'
 
 // Marketing page (docs/guides/launch.md). Hebrew by default with an English toggle.
 export default function LandingPage() {
@@ -14,6 +15,7 @@ export default function LandingPage() {
     <SiteShell home account>
       {({ t }) => (
         <>
+          <DocumentTitle name={t.hero.eyebrow} />
           <Hero t={t} />
           <Gameplay t={t} />
           <Explainer t={t} />

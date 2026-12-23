@@ -38,6 +38,19 @@ for (const [path, code] of [
   })
 }
 
+test('the title names the page and the site, and follows the route and the language', async ({ page }) => {
+  await page.goto('/privacy')
+  await expect(page).toHaveTitle('מדיניות פרטיות – {{GAME_NAME}}')
+  await footerLink(page, 'תנאי שימוש').click()
+  await expect(page).toHaveTitle('תנאי שימוש – {{GAME_NAME}}')
+  await page.getByRole('button', { name: 'English' }).click()
+  await expect(page).toHaveTitle('Terms of use – {{GAME_NAME_EN}}')
+  await page.goto('/b/b1')
+  await expect(page).toHaveTitle('לוח בדיקה – {{GAME_NAME_EN}}')
+  await page.goto('/no-such-page')
+  await expect(page).toHaveTitle(/^.+ – \{\{GAME_NAME_EN\}\}$/)
+})
+
 test('a link opens the next page at its top', async ({ page }) => {
   await page.goto('/privacy')
   await expect(heading(page)).toHaveText('מדיניות פרטיות')

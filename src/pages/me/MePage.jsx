@@ -12,6 +12,7 @@ import PageLoading from '../../landing/PageLoading'
 import PageMessage from '../../landing/PageMessage'
 import SiteShell from '../../landing/SiteShell'
 import { useLikes } from '../../useLikes'
+import { DocumentTitle, useDocumentTitle } from '../../useDocumentTitle'
 import NotFoundPage from '../NotFoundPage'
 import LikedSection from './LikedSection'
 import MeNav from './MeNav'
@@ -38,10 +39,17 @@ function Me({ lang, t }) {
   // Above the sections: a like write still on its way when the section changes is accounted for on return.
   const likes = useLikes()
 
-  if (loading) return <PageLoading text={t.me.loading} />
+  if (loading) {
+    return (
+      <>
+        <DocumentTitle name={t.me.title} />
+        <PageLoading text={t.me.loading} />
+      </>
+    )
+  }
   if (!user) {
     return (
-      <PageMessage title={t.me.prompt}>
+      <PageMessage title={t.me.prompt} name={t.me.title}>
         <button type="button" className="lp-cta" onClick={signIn}>
           {t.account.signIn}
         </button>
@@ -83,6 +91,7 @@ function Who({ t, user }) {
 
 // One section's content. It takes focus when what had it goes away.
 function Section({ t, name, sectionRef, children }) {
+  useDocumentTitle(name)
   return (
     <section ref={sectionRef} aria-label={name} tabIndex={-1}>
       {/* Here, under the links, so focus stays on the pressed one while a section's code loads. */}
