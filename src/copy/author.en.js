@@ -209,6 +209,7 @@ const en = {
       'image-no-description': () =>
         'The picture has no description. Without one, screen reader users cannot tell what the clue asks.',
       'clue-text': () => 'The clue text is missing, too long, or has characters that are not allowed.',
+      'clue-long': () => 'The clue is long and may not fit in its cell. Consider shortening it.',
       'answer-charset': (x) =>
         `The answer must use Hebrew letters only, up to ${x.maxAnswer}, with single spaces between words.`,
       'length-match': (x) => `The answer has ${x.letters} letters, but the path has ${x.cells} cells.`,
