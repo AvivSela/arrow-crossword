@@ -170,6 +170,11 @@ const he = {
     cell: 'תא',
     word: 'מילה',
     confirmReveal: { cell: 'לחשוף את התא?', word: 'לחשוף את המילה?' },
+    confirmRevealAll: {
+      cell: 'לחשוף את התא? האות תופיע אצל כל מי שבמשחק.',
+      word: 'לחשוף את המילה? האותיות יופיעו אצל כל מי שבמשחק.',
+    },
+    revealedByOther: 'נחשפו אותיות על ידי שחקן אחר',
     revealConfirm: 'לחשוף',
     cancel: 'ביטול',
     menu: 'תפריט',

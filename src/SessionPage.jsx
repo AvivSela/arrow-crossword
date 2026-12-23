@@ -176,6 +176,7 @@ function Solver({ boardId, sessionId }) {
             revealKeys(cursor.scopeKeys(scope))
             focusInput()
           }}
+          othersPresent={others.length > 0}
           zoom={zoom}
           onZoomStep={(step) => setZoom((z) => stepZoom(z, step))}
           onZoomReset={() => setZoom(DEFAULT_ZOOM)}
@@ -199,6 +200,10 @@ function Solver({ boardId, sessionId }) {
             {s.nameClash(notice.from, notice.to)}
           </p>
         )}
+        {/* Always mounted, so screen readers announce the text when it appears. */}
+        <p aria-live="polite" className="sv-keys-hint sv-revealed">
+          {session.revealed && s.revealedByOther}
+        </p>
         {solved && dismissed && (
           <p ref={solvedLineRef} tabIndex={-1} style={{ margin: 0, fontWeight: 700 }}>
             {s.solvedLine}

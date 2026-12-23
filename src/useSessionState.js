@@ -63,6 +63,11 @@ export function useSessionState(boardId, sessionId) {
   // Cells a Check just found correct; a momentary flash, broadcast to the session but never stored.
   const [flash, setFlash] = useState({})
   const flashTimer = useRef(null)
+  // Another player just revealed letters.
+  const [revealed, setRevealed] = useState(false)
+  const revealedTimer = useRef(null)
+  // Cells this client revealed that the others have not been told about yet.
+  const untold = useRef(new Set())
   const channelRef = useRef(null)
   // Wrong marks fade after a few seconds: the checking client clears them for everyone.
   const wrongTimer = useRef(null)
@@ -76,6 +81,12 @@ export function useSessionState(boardId, sessionId) {
       .on('broadcast', { event: 'state' }, () => writer.refresh())
       // The green flash is not stored: the checking client broadcasts it so everyone sees the result.
       .on('broadcast', { event: 'flash' }, ({ payload }) => flashRight(setFlash, flashTimer, flashKeys(payload)))
+      // Another player revealed letters. The payload is not read, so there is nothing to validate.
+      .on('broadcast', { event: 'reveal' }, () => {
+        clearTimeout(revealedTimer.current)
+        setRevealed(true)
+        revealedTimer.current = setTimeout(() => setRevealed(false), 4000)
+      })
       // Broadcasts are not replayed, so every join (the first and each rejoin) reads what it may have missed.
       // The network is probably back, so unsaved writes are retried now.
       .subscribe((state) => {
@@ -118,6 +129,7 @@ export function useSessionState(boardId, sessionId) {
   useEffect(
     () => () => {
       clearTimeout(flashTimer.current)
+      clearTimeout(revealedTimer.current)
       clearWrongRef.current()
     },
     []
@@ -146,11 +158,28 @@ export function useSessionState(boardId, sessionId) {
   }
 
   const revealKeys = (keys) => {
-    keys.forEach((k) => {
-      const letter = expectedLetter(analysis, k)
-      if (letter && filled[k] !== letter) writeCell(k, letter)
+    const changed = keys
+      .map((k) => [k, expectedLetter(analysis, k)])
+      .filter(([k, letter]) => letter && filled[k] !== letter)
+    changed.forEach(([k, letter]) => {
+      untold.current.add(k)
+      writeCell(k, letter)
     })
   }
+
+  // The others are told once a revealed letter is saved: before that there is nothing for them to see.
+  useEffect(() => {
+    const keys = [...untold.current]
+    const unsaved = writer.unsaved(keys)
+    const saved = keys.filter((k) => !unsaved.includes(k))
+    if (!saved.length) return
+    // A rejected write leaves the queue too, but not the letter.
+    const landed = saved.some((k) => filled[k] === expectedLetter(analysis, k))
+    saved.forEach((k) => untold.current.delete(k))
+    if (!landed) return
+    untold.current.clear()
+    channelRef.current?.send({ type: 'broadcast', event: 'reveal', payload: {} })
+  }, [snapshot, filled, analysis, writer])
 
   // Never on a wrong letter. A cell still empty here flashes: the read of a friend's letter may trail their flash.
   const right = Object.keys(flash).filter((k) => analysis && (!filled[k] || filled[k] === expectedLetter(analysis, k)))
@@ -167,6 +196,7 @@ export function useSessionState(boardId, sessionId) {
     checked,
     flash: Object.fromEntries(right.map((k) => [k, true])),
     solved,
+    revealed,
     warning: snapshot.warning,
     throttled: snapshot.throttled,
     pendingCells: snapshot.pendingCells,
