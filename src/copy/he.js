@@ -177,6 +177,7 @@ const he = {
     toList: 'חזרה לחידות',
     invite: 'הזמינו חברים',
     inviteCopied: "הקישור הועתק, הדביקו בצ'אט",
+    inviteCopyFailed: 'לא הצלחנו להעתיק. העתיקו את הקישור מכאן:',
     inviteMessage: (title) => ['בואו לפתור איתי תשבץ', title?.trim()].filter(Boolean).join(': '),
     you: 'אני',
     youLabel: (name) => `אני ${name}, לחיצה לשינוי שם`,

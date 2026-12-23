@@ -25,7 +25,6 @@ beforeEach(() => {
   writeText.mockReset().mockResolvedValue()
   Object.defineProperty(navigator, 'share', { value: share, configurable: true })
   Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
-  vi.stubGlobal('prompt', vi.fn())
 })
 
 afterEach(() => {
@@ -87,12 +86,30 @@ describe('InviteButton', () => {
     expect(writeText).toHaveBeenCalledWith(url)
   })
 
-  it('shows the link in a prompt when copying fails', async () => {
+  it('shows the link to copy by hand when copying fails, until a copy succeeds', async () => {
     setPointer(false)
-    writeText.mockRejectedValue(new Error('blocked'))
+    writeText.mockRejectedValueOnce(new Error('blocked'))
     render(<InviteButton t={en} title="Sun" />)
     await click()
-    expect(window.prompt).toHaveBeenCalledWith(en.board.copyPrompt, url)
+    const field = screen.getByRole('textbox', { name: en.solver.inviteCopyFailed })
+    expect(field.value).toBe(url)
+    expect(field.readOnly).toBe(true)
+    expect(announced()).toBe(en.solver.inviteCopyFailed)
+    fireEvent.focus(field)
+    expect([field.selectionStart, field.selectionEnd]).toEqual([0, url.length])
+    await click()
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(announced()).toBe(en.solver.inviteCopied)
+  })
+
+  it('drops the confirmation when a second copy fails', async () => {
+    setPointer(false)
+    render(<InviteButton t={en} title="Sun" />)
+    await click()
+    writeText.mockRejectedValue(new Error('blocked'))
+    await click()
+    expect(screen.getByRole('button').textContent).toBe(en.solver.invite)
+    expect(announced()).toBe(en.solver.inviteCopyFailed)
   })
 
   it('leaves the colon out of the message for a blank title', () => {
