@@ -121,6 +121,7 @@ const en = {
     back: 'Back to puzzles',
     size: 'Board size:',
     start: 'Start a new game',
+    resume: 'Continue your game',
     starting: 'Starting…',
     startFailed: "We couldn't start a game. Try again.",
     startThrottled: 'Too many new games were started recently. Try again later.',

@@ -847,6 +847,15 @@ test('a solved game and an expired entry leave no player name in storage', async
   await expect.poll(players).toEqual([])
 })
 
+test('a solved game is no longer offered to continue', async ({ page }) => {
+  await stubSolver(page, { completedAt: '2026-01-01T00:00:00Z' })
+  const stored = JSON.stringify({ boardId: 'b1', sessionId: SID, title: 'לוח' })
+  await page.addInitScript((v) => localStorage.setItem('solver:last-game:v1', v), stored)
+  await page.goto(URL)
+  await expect(page.locator('dialog')).toBeVisible()
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('solver:last-game:v1'))).toBeNull()
+})
+
 test.describe('the session id is the fragment of the address', () => {
   const OTHER = '22222222-2222-4222-8222-222222222222'
 

@@ -62,3 +62,4 @@ Format: Status, Context, Decision, Consequences. Keep each under a page. File na
 | [0054](0054-account-control-on-all-site-pages.md) | The account control is on every site page except the game | accepted |
 | [0055](0055-picture-descriptions-warn.md) | A picture without a description is a warning, not an error | accepted |
 | [0056](0056-solver-grid-semantics.md) | The solver grid is an ARIA grid; the live line stays the typing announcement | accepted |
+| [0057](0057-last-game-kept-in-the-browser.md) | The last unfinished game is kept in the browser | accepted |

@@ -329,3 +329,62 @@ for (const [path, addresses] of [
     await expect(code.first()).toHaveCSS('unicode-bidi', 'isolate')
   })
 }
+
+for (const [lang, start, resume] of [
+  ['he', 'התחילו משחק חדש', 'המשיכו את המשחק'],
+  ['en', 'Start a new game', 'Continue your game'],
+]) {
+  test(`a started game is offered again on the board and home pages (${lang})`, async ({ page }) => {
+    await setLang(page, lang)
+    await stubSessions(page, 201)
+    await page.goto('/b/b1')
+    await expect(page.getByRole('button', { name: start })).toBeVisible()
+    await expect(page.getByRole('link', { name: resume })).toHaveCount(0)
+    await page.getByRole('button', { name: start }).click()
+    await expect(page).toHaveURL(/\/b\/b1\/s#[0-9a-f-]{36}$/)
+    const game = new URL(page.url())
+    const href = game.pathname + game.hash
+
+    await page.goto('/b/b1')
+    await expect(page.getByRole('link', { name: resume })).toHaveAttribute('href', href)
+    await page.goto('/')
+    await expect(page.getByRole('link', { name: `${resume}: לוח בדיקה` })).toHaveAttribute('href', href)
+    const { violations } = await new AxeBuilder({ page }).include('.lp-hero').analyze()
+    expect(violations).toEqual([])
+  })
+}
+
+// The stubbed session read finds no row, so opening the game shows it as gone.
+test('a game that no longer exists is not offered again', async ({ page }) => {
+  await stubSessions(page, 201)
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem('seeded')) return
+    sessionStorage.setItem('seeded', '1')
+    const game = { boardId: 'b1', sessionId: '00000000-0000-4000-8000-000000000000', title: 'לוח בדיקה' }
+    localStorage.setItem('solver:last-game:v1', JSON.stringify(game))
+  })
+  await page.goto('/')
+  await page.getByRole('link', { name: 'המשיכו את המשחק: לוח בדיקה' }).click()
+  await expect(page.getByRole('link', { name: 'התחילו משחק חדש' })).toBeVisible()
+  await page.goto('/')
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await expect(page.getByRole('link', { name: /המשיכו את המשחק/ })).toHaveCount(0)
+})
+
+test('a game left before it opened is not offered', async ({ page }) => {
+  await stubSessions(page, 201)
+  let release
+  const held = new Promise((resolve) => (release = resolve))
+  await page.route('**/rest/v1/solver_sessions*', async (route) => {
+    if (route.request().method() === 'POST') await held
+    await route.fallback()
+  })
+  await page.goto('/b/b1')
+  await page.getByRole('button', { name: 'התחילו משחק חדש' }).click()
+  await page.getByRole('link', { name: 'חזרה לתשבצים' }).click()
+  await expect(page).toHaveURL(/\/play$/)
+  const answered = page.waitForResponse((r) => r.url().includes('solver_sessions') && r.request().method() === 'POST')
+  release()
+  await (await answered).finished()
+  expect(await page.evaluate(() => localStorage.getItem('solver:last-game:v1'))).toBeNull()
+})

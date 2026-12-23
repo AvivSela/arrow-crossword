@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 // navigate(), doing nothing once the caller is gone: a write that resolves after the user left must not pull them away
-// from where they went.
+// from where they went. Returns whether it navigated.
 export function useNavigateWhileMounted() {
   const navigate = useNavigate()
   const mounted = useRef(false)
@@ -13,6 +13,8 @@ export function useNavigateWhileMounted() {
     }
   }, [])
   return (to, options) => {
-    if (mounted.current) navigate(to, options)
+    if (!mounted.current) return false
+    navigate(to, options)
+    return true
   }
 }
