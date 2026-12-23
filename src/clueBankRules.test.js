@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { checkClue, checkClueInput, isEmptySlot, pairKey } from './clueBankRules.js'
+import { checkClue, checkClueInput, hasVisibleText, isEmptySlot, pairKey } from './clueBankRules.js'
+
+describe('text with nothing to see', () => {
+  it('is refused as an empty clue', () => {
+    for (const clue of ['\u200B\u200B', '\u200F', ' \u200B\u200F\uFEFF '])
+      expect(checkClue(clue).reason).toBe('clueEmpty')
+  })
+
+  it('is told apart from text that shows', () => {
+    expect(hasVisibleText('\u200Fאב')).toBe(true)
+    expect(hasVisibleText('  \u200B')).toBe(false)
+    expect(checkClue('\u200B', true)).toEqual({ value: '' })
+  })
+})
 
 describe('picture clues', () => {
   const image = 'u/a.webp'

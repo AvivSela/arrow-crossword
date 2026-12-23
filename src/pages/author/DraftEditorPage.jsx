@@ -13,7 +13,7 @@ import { useAuth } from '../../auth/useAuth'
 import { fromRow, toRow } from '../../boardDrafts'
 import { findOrCreateClue, listAllForResolution } from '../../clueBank'
 import { uploadImage } from '../../boardImages'
-import { lastUsedById } from '../../clueBankRules'
+import { hasVisibleText, lastUsedById } from '../../clueBankRules'
 import { validateBoard } from '../../validateBoard'
 import { withClueRequirement } from './requireClue'
 import { toBoardRow } from '../../boardSql'
@@ -23,7 +23,7 @@ import { useAuthorCopy } from './authorCopy'
 import BoardEditor from './BoardEditor'
 import PublishedTextForm from './PublishedTextForm'
 import { forkBoard } from './boardActions'
-import { publishMessage, toMessage } from './messages'
+import { publishMessage, saveRejectedDetail, toMessage } from './messages'
 import Msg from './Msg'
 import { useNavigateWhileMounted } from './useNavigateWhileMounted'
 import { useReturnFocus } from './useReturnFocus'
@@ -184,7 +184,7 @@ function DraftNotice(props) {
             {e.status[status]}
             {status === 'error' && detail && (
               <>
-                : <Msg m={{ raw: detail }} />
+                : <Msg m={detail} />
               </>
             )}
             {noCopy && status !== 'saved' && <> {e.noLocalCopy}</>}
@@ -238,7 +238,7 @@ function Editor({ row, initialBank, onReload }) {
   })
   const [draft, setDraft] = useState(serverDraft)
   const [status, setStatus] = useState('saved') // saved | saving | retrying | error | conflict
-  const [detail, setDetail] = useState('')
+  const [detail, setDetail] = useState(null) // a message descriptor (messages.js), shown after "Save rejected"
   const [message, setMessage] = useState(null)
   const [overwriteFailed, setOverwriteFailed] = useState(false)
   const [noCopy, setNoCopy] = useState(false) // the last attempt to keep a browser copy failed
@@ -292,6 +292,12 @@ function Editor({ row, initialBank, onReload }) {
     clearTimeout(timer.current)
     if (inFlight.current || halted.current) return
     const sent = draftRef.current
+    // Not sent: the database would refuse it with a message the author can't read. The next edit saves again.
+    if (!hasVisibleText(sent.title)) {
+      setDetail({ key: 'titleRequired' })
+      setStatus('error')
+      return
+    }
     inFlight.current = true
     setStatus('saving')
     const reply = await supabase
@@ -308,7 +314,7 @@ function Editor({ row, initialBank, onReload }) {
       // The server refused it (e.g. empty title): wait for the next edit. Anything else may pass later: keep retrying.
       if (isPermanentWrite(reply)) {
         failures.current = 0
-        setDetail(error.message)
+        setDetail(saveRejectedDetail(error))
         setStatus('error')
       } else {
         failures.current += 1

@@ -229,6 +229,8 @@ const en = {
     answerTooLong: `The answer is limited to ${MAX_ANSWER_LENGTH} letters.`,
     answerNotHebrew: 'The answer may contain only Hebrew letters (א-ת) and spaces.',
     archiveFailed: 'Could not archive this clue.',
+    clueDuplicate: 'You already have this clue with this answer.',
+    clueArchivedMeanwhile: 'This clue was archived, so the change was not kept.',
     titleRequired: 'Enter a title.',
     deleteFailed: 'Could not delete this board.',
     clueLimit: "You have reached the limit of 10,000 clues in your bank. New clues can't be added.",

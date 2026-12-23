@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { prunePlayers } from './usePlayers'
+import { prunePlayers, renamedElsewhere } from './usePlayers'
 
 vi.mock('./supabaseClient', () => ({ supabase: {} }))
 
@@ -46,5 +46,20 @@ describe('prunePlayers', () => {
       throw new Error('blocked')
     })
     expect(() => prunePlayers(NOW)).not.toThrow()
+  })
+})
+
+describe('renamedElsewhere', () => {
+  const stored = (name, clientId = 'me') => JSON.stringify({ name, clientId, seen: NOW })
+
+  it('returns the new name when my other tab stored one', () => {
+    expect(renamedElsewhere(stored('Dana'), 'me', 'Noa')).toBe('Dana')
+  })
+
+  it('ignores my own name, another player, a removal and an invalid name', () => {
+    expect(renamedElsewhere(stored('noa '), 'me', 'Noa')).toBeNull()
+    expect(renamedElsewhere(stored('Dana', 'other'), 'me', 'Noa')).toBeNull()
+    expect(renamedElsewhere(null, 'me', 'Noa')).toBeNull()
+    expect(renamedElsewhere(stored('<b>'), 'me', 'Noa')).toBeNull()
   })
 })
