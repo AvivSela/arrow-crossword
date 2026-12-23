@@ -1,5 +1,9 @@
-// A whole-page state (load error, not found) inside the site frame. children are the ways out.
-export default function PageMessage({ title, children }) {
+import { useDocumentTitle } from '../useDocumentTitle'
+
+// A whole-page state (load error, not found) inside the site frame. children are the ways out. The page is named
+// by the heading, or by `name` where the heading is a sentence about the page.
+export default function PageMessage({ title, name = title, children }) {
+  useDocumentTitle(name)
   return (
     <section className="lp-intro lp-section">
       <h1 className="lp-h2">{title}</h1>

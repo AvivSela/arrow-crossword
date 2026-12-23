@@ -7,6 +7,7 @@ import LikeButton from '../components/LikeButton'
 import { useStartSession } from '../sessions'
 import { gamePath, getLastGame } from '../lastGame'
 import { useLikes } from '../useLikes'
+import { DocumentTitle } from '../useDocumentTitle'
 
 // The heart among the board's actions. Rendered only once the board is shown.
 function BoardHeart({ t, likes, board }) {
@@ -146,7 +147,13 @@ function Landing({ boardId }) {
           )
         }
 
-        return <section className="lp-intro lp-section">{body}</section>
+        return (
+          <section className="lp-intro lp-section">
+            {/* The site name alone while loading. */}
+            <DocumentTitle name={board?.title} />
+            {body}
+          </section>
+        )
       }}
     </SiteShell>
   )

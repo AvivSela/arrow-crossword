@@ -49,6 +49,7 @@ import { useUndoPick } from './useUndoPick'
 import { useMediaQuery } from './useMediaQuery'
 import ValidationList from './ValidationList'
 import { withClueRequirement } from './requireClue'
+import { DocumentTitle } from '../../useDocumentTitle'
 
 const samePos = (a, b) => a.r === b.r && a.c === b.c
 
@@ -427,6 +428,7 @@ export default function BoardEditor({
   return (
     <div className="au-editor" ref={root}>
       <div className="au-editor__head">
+        <DocumentTitle name={[a.heading, draft.title?.trim()].filter(Boolean).join(': ')} />
         <h1 className="au-editor__title">{a.heading}</h1>
         {notice}
       </div>

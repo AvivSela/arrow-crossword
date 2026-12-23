@@ -10,6 +10,7 @@ import he from '../../copy/admin.he'
 import PageLoading from '../../landing/PageLoading'
 import PageMessage from '../../landing/PageMessage'
 import SiteShell from '../../landing/SiteShell'
+import { DocumentTitle } from '../../useDocumentTitle'
 import Tabs from '../me/Tabs'
 import BoardRow from './BoardRow'
 import PicturesTab from './PicturesTab'
@@ -27,13 +28,22 @@ export default function AdminPage() {
   )
 }
 
+function AdminLoading({ a }) {
+  return (
+    <>
+      <DocumentTitle name={a.title} />
+      <PageLoading text={a.loading} />
+    </>
+  )
+}
+
 function Admin({ a, t }) {
   const { user, loading, signIn } = useAuth()
 
-  if (loading) return <PageLoading text={a.loading} />
+  if (loading) return <AdminLoading a={a} />
   if (!user) {
     return (
-      <PageMessage title={a.signInPrompt}>
+      <PageMessage title={a.signInPrompt} name={a.title}>
         <button type="button" className="lp-cta" onClick={signIn}>
           {t.account.signIn}
         </button>
@@ -85,7 +95,7 @@ function Moderation({ a, dir }) {
     setReloading(false)
   }
 
-  if (state.phase === 'loading') return <PageLoading text={a.loading} />
+  if (state.phase === 'loading') return <AdminLoading a={a} />
   if (state.phase === 'denied') {
     return (
       <PageMessage title={a.notFound}>
@@ -119,6 +129,7 @@ function Moderation({ a, dir }) {
 
   return (
     <section className="lp-intro lp-section">
+      <DocumentTitle name={a.title} />
       <h1 className="lp-title lp-title--block">{a.title}</h1>
       {state.reloadFailed && (
         <p role="alert" className="au-error">

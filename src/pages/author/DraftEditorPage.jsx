@@ -20,6 +20,7 @@ import { toBoardRow } from '../../boardSql'
 import { canWriteDrafts, DRAFT_PREFIX } from '../../localDrafts'
 import { LoadError, Loading, NotFound } from '../Message'
 import { useAuthorCopy } from './authorCopy'
+import { DocumentTitle } from '../../useDocumentTitle'
 import BoardEditor from './BoardEditor'
 import PublishedTextForm from './PublishedTextForm'
 import { forkBoard } from './boardActions'
@@ -126,7 +127,14 @@ function Loader({ boardId }) {
     }
   }, [boardId, loadKey])
 
-  if (state.phase === 'loading') return <Loading />
+  if (state.phase === 'loading') {
+    return (
+      <>
+        <DocumentTitle name={a.editor.heading} />
+        <Loading />
+      </>
+    )
+  }
   if (state.phase === 'missing') return <NotFound board />
   if (state.phase === 'error') return <LoadError title={a.editor.loadError} />
   return (

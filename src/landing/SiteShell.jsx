@@ -2,6 +2,7 @@ import Header from './Header'
 import SiteFooter from './SiteFooter'
 import { useLang } from './useLang'
 import { cx } from '../cx'
+import { SiteNameContext } from '../useDocumentTitle'
 import '../styles/landing.css'
 
 // On a game's address the fragment is the session id, so the skip link moves focus and leaves the address alone.
@@ -28,7 +29,7 @@ export default function SiteShell({ home = false, game = false, cta = !game, acc
       </a>
       <Header t={t} home={home} cta={cta} account={account} onToggleLang={toggle} />
       <main id="main" tabIndex={game ? -1 : undefined}>
-        {children({ lang, t })}
+        <SiteNameContext.Provider value={t.logo.alt}>{children({ lang, t })}</SiteNameContext.Provider>
       </main>
       <SiteFooter t={t} />
     </div>

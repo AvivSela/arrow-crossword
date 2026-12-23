@@ -24,6 +24,7 @@ import { sectionFor } from './sectionColor'
 import { DEFAULT_ZOOM, stepZoom } from './zoomLevels'
 import { usePinchZoom } from './usePinchZoom'
 import { useZoomLevel } from './useZoomLevel'
+import { DocumentTitle } from './useDocumentTitle'
 import './solver.css'
 
 // The selected answer's definition in the clue bar: its text, or its picture with the description and a button
@@ -110,6 +111,7 @@ function Solver({ boardId, sessionId }) {
     if (status === 'loading') {
       return (
         <section className="sv-page">
+          <DocumentTitle />
           <p role="status">{t.board.loading}</p>
         </section>
       )
@@ -154,6 +156,7 @@ function Solver({ boardId, sessionId }) {
         className={cx('sv-page', solved && 'sv-page--solved')}
         style={{ '--section': section.color, '--section-ink': section.ink, '--title-shadow': section.shadow }}
       >
+        <DocumentTitle name={board.title} />
         {board.title?.trim() && (
           <header className="sv-header">
             <h1 className="sv-title" lang="he" dir="auto">
