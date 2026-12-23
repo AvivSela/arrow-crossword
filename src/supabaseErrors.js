@@ -2,6 +2,7 @@
 
 // Postgres error codes this app tells apart.
 export const UNIQUE_VIOLATION = '23505'
+export const CHECK_VIOLATION = '23514'
 export const QUOTA_EXCEEDED = '54000'
 
 // The database refused a new board: this author already has as many as it allows.

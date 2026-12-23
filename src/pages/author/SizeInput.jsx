@@ -12,9 +12,14 @@ export default function SizeInput({ label, value, onCommit, disabled }) {
     setText(String(value))
   }
   const commit = () => {
-    const n = Number(text)
+    const typed = Number(text)
+    // A size above the limit means the largest one. The field then shows the real size, even when that is unchanged.
+    const n = Math.min(MAX_SIZE, typed)
     // onCommit returns false when the change is declined: show the old size again.
-    if (Number.isInteger(n) && n >= 1 && n !== value && onCommit(n) !== false) return
+    if (Number.isInteger(n) && n >= 1 && n !== value && onCommit(n) !== false) {
+      setText(String(n))
+      return
+    }
     setText(String(value))
   }
   return (

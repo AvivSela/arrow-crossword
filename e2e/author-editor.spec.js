@@ -438,7 +438,8 @@ test.describe('saving, restoring and publishing', () => {
     await title(page).fill('ראשון')
     await expect.poll(() => patches().length, { timeout: 10_000 }).toBe(2)
     await title(page).fill('שני')
-    await expect(page.getByText('title check')).toBeVisible()
+    await expect(page.getByRole('status').filter({ hasText: /השמירה נדחתה|Save rejected/ })).toBeVisible()
+    await expect(page.getByText('title check')).toHaveCount(0) // a constraint's text is not shown
     await page.waitForTimeout(2500) // longer than the first retry delay
     expect(patches()).toHaveLength(3)
   })
