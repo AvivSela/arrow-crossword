@@ -270,6 +270,18 @@
   background: var(--wrong-tint);
 }
 
+/* The right flash has a tick, so colour is not its only signal. */
+.is-right::after {
+  content: '✓';
+  content: '✓' / '';
+  position: absolute;
+  inset-block-start: 6%;
+  inset-inline-end: 8%;
+  font-size: calc(var(--cell) * 0.3);
+  font-weight: 700;
+  line-height: 1;
+}
+
 .is-wrong::after {
   content: '';
   position: absolute;

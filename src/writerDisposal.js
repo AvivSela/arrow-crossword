@@ -8,7 +8,7 @@ export function disposer(timers, { idle, dispose }) {
   let released = false
   /** @type {any} */
   let pending = null
-  // Deferred by a tick, so a remount or a cleanup that still has a write to queue gets there first.
+  // Deferred by a tick, so a remount gets there first.
   function consider() {
     if (disposed || !released || pending !== null || !idle()) return
     pending = timers.setTimeout(() => {

@@ -823,6 +823,31 @@ test('with others in the game, the reveal confirmation says everyone sees it, an
   await expect(note).toHaveCount(0, { timeout: 8000 })
 })
 
+test('a Check announces how many letters are right and wrong, and marks a right one with a tick', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('landing:lang', 'en'))
+  await stubSessionServer(page, { row: { filled_cells: { '0,1': 'ש', '0,2': 'ת' } } })
+  await page.goto(URL)
+  await page.getByRole('button', { name: 'כוכב יום' }).click()
+  const checkWord = async () => {
+    await page.getByRole('button', { name: 'Check', exact: true }).click()
+    await page.getByRole('button', { name: 'Word', exact: true }).click()
+  }
+  await checkWord()
+  const announced = page.getByText('Right: 1, wrong: 1')
+  await expect(announced).toBeAttached()
+  await expect(page.locator('.is-right')).toHaveCount(1)
+  const tick = await page.locator('.is-right').evaluate(
+    // eslint-disable-next-line no-undef -- runs in the browser
+    (el) => getComputedStyle(el, '::after').content
+  )
+  expect(tick).toContain('✓')
+  // The same result again is a new node, so it is announced again.
+  const before = await announced.elementHandle()
+  await checkWord()
+  await expect.poll(() => before.evaluate((node) => node.isConnected)).toBe(false)
+  await expect(announced).toBeAttached()
+})
+
 test('renaming returns focus to the name chip', async ({ page }) => {
   await page.addInitScript(
     (key) => localStorage.setItem(key, JSON.stringify({ name: '7', clientId: 'me' })),

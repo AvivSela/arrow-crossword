@@ -16,12 +16,6 @@ Code for these is merged; the checks were not recorded as done when this list wa
 - Privacy text (`legal.he.js`, `legal.en.js`): players can rename themselves, but it says the session name is a random number. Proposed start of the item, the rest unchanged; bump `updated`.
   - he: `שם בפגישה: מספר שנבחר אוטומטית לכל משתתף, ואפשר להחליף אותו בשם לבחירתכם, שמשתתפים אחרים רואים.`
   - en: `Session name: a number picked automatically for each participant, which you can change to a name of your choice that other participants see.`
-- Accessibility statement, Check marks: they also have a striped bar, so colour is not the only signal.
-  - he: `בבדיקה (Check) אותיות שגויות מסומנות לכמה שניות בגוון אדום ובפס מפוספס, אבל קוראי מסך לא מודיעים על הסימון.`
-  - en: `When you use Check, wrong letters are marked for a few seconds by a red tint and a striped bar, but screen readers are not told about the mark.`
-- Accessibility statement, other players' changes: the current square is now announced.
-  - he: `בפותר אין הכרזות לקורא מסך כששחקן אחר משנה משבצת, חוץ מהמשבצת שבה אתם נמצאים.`
-  - en: `The solver does not announce another player's changes to a screen reader, except on the square you are on.`
 - Landing screenshot caption `together` (`he.js`): it promises a colour per player, but colours repeat. Drop the `[ASSUMPTION]` comment too.
   - he: `שחקנים נוספים, לכל אחד תג משלו`
 

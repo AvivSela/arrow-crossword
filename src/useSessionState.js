@@ -69,9 +69,6 @@ export function useSessionState(boardId, sessionId) {
   // Cells this client revealed that the others have not been told about yet.
   const untold = useRef(new Set())
   const channelRef = useRef(null)
-  // Wrong marks fade after a few seconds: the checking client clears them for everyone.
-  const wrongTimer = useRef(null)
-  const pendingWrong = useRef(new Set())
   const { status, board, retry } = useSessionLoad(boardId, sessionId, writer)
 
   useEffect(() => {
@@ -114,23 +111,10 @@ export function useSessionState(boardId, sessionId) {
   // Only once the server holds every letter, so all clients agree.
   const solved = !!board && snapshot.solved
 
-  // Drops the marks this client still owes a clear for (also run on unmount so none are left behind).
-  const clearWrong = () => {
-    clearTimeout(wrongTimer.current)
-    const keys = [...pendingWrong.current]
-    pendingWrong.current.clear()
-    if (!keys.length) return
-    writer.check(keys, [])
-  }
-  const clearWrongRef = useRef(clearWrong)
-  useEffect(() => {
-    clearWrongRef.current = clearWrong
-  })
   useEffect(
     () => () => {
       clearTimeout(flashTimer.current)
       clearTimeout(revealedTimer.current)
-      clearWrongRef.current()
     },
     []
   )
@@ -142,19 +126,19 @@ export function useSessionState(boardId, sessionId) {
 
   // Marks the pen letters in `all` that differ from the answer; empty cells and pencil letters are skipped.
   // Letters that failed to save are skipped too: friends can't see them. Re-checking replaces the marks in scope.
+  // A mark stays until its letter changes. Returns how many letters were right, wrong and skipped as not saved.
   const checkKeys = (all) => {
     const keys = writer.checkable(all)
-    const wrong = keys.filter((k) => filled[k] && filled[k] !== expectedLetter(analysis, k))
+    const judged = keys.filter((k) => filled[k])
+    const wrong = judged.filter((k) => filled[k] !== expectedLetter(analysis, k))
     // A correct letter still on its way to the server is not flashed: friends would see an empty cell.
     const unsaved = writer.unsaved(keys)
-    const right = keys.filter((k) => filled[k] && filled[k] === expectedLetter(analysis, k) && !unsaved.includes(k))
+    const right = judged.filter((k) => !wrong.includes(k) && !unsaved.includes(k))
     flashRight(setFlash, flashTimer, right)
     if (right.length) channelRef.current?.send({ type: 'broadcast', event: 'flash', payload: { keys: right } })
-    keys.forEach((k) => pendingWrong.current.delete(k))
-    wrong.forEach((k) => pendingWrong.current.add(k))
-    clearTimeout(wrongTimer.current)
-    if (pendingWrong.current.size) wrongTimer.current = setTimeout(clearWrong, 3000)
     writer.check(keys, wrong)
+    const skipped = all.filter((k) => filled[k]).length - judged.length
+    return { right: judged.length - wrong.length, wrong: wrong.length, skipped }
   }
 
   const revealKeys = (keys) => {
@@ -184,6 +168,9 @@ export function useSessionState(boardId, sessionId) {
   // Never on a wrong letter. A cell still empty here flashes: the read of a friend's letter may trail their flash.
   const right = Object.keys(flash).filter((k) => analysis && (!filled[k] || filled[k] === expectedLetter(analysis, k)))
 
+  // Marks are stored by cell, so one that raced a friend's letter can sit on a right or empty cell: not shown.
+  const marked = Object.keys(checked).filter((k) => analysis && filled[k] && filled[k] !== expectedLetter(analysis, k))
+
   return {
     // A row that expired under an open page is not found: writes to it would be silently ignored.
     status: snapshot.gone ? 'no-session' : status,
@@ -193,7 +180,7 @@ export function useSessionState(boardId, sessionId) {
     byId,
     filled,
     pencil,
-    checked,
+    checked: Object.fromEntries(marked.map((k) => [k, true])),
     flash: Object.fromEntries(right.map((k) => [k, true])),
     solved,
     revealed,

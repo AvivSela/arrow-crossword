@@ -237,8 +237,8 @@ const legalEn = {
         ul: [
           'The puzzle is a visual grid with clues inside cells and arrows. There is no text-only version of a puzzle. [VERIFY]',
           'The solver grid exposes rows and answer cells with their position, letter and clue, but clue buttons are separate Tab stops and the arrow keys skip clue cells, so only answer cells can be explored as a grid. [VERIFY]',
-          'When you use Check, wrong letters are marked only by a red tint that fades after a few seconds, so colour is the only signal. [VERIFY]',
-          'The solver has no announcements for screen readers when another player changes a cell. [VERIFY]',
+          'When you use Check, wrong letters are marked by a red tint and a striped bar until the letter changes, and right letters briefly by a green tint and a ✓. Screen readers are told how many letters are right and wrong, but not which squares are marked. [VERIFY]',
+          'The solver does not announce another player’s changes to a screen reader, except on the square you are on and a note that letters were revealed. [VERIFY]',
           'The site needs JavaScript to run.',
         ],
       },

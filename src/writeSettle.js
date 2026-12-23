@@ -101,15 +101,25 @@ function settledCheck(now, sent, outcome) {
   return outcome === 'transient' ? { ...sent, held: true } : undefined
 }
 
+// A re-check of a mark the server already holds for this letter: its failure loses nothing, and a clear would
+// erase the shared mark.
+/** @param {State} confirmed @param {string} key @param {Check} sent */
+const alreadyShared = (confirmed, key, sent) =>
+  sent.mark && !sent.owed && marked(confirmed, key) && confirmed.filled_cells[key] === sent.letter
+
 /** @param {Queue} queue @param {State} confirmed @param {Request} request @param {Outcome} outcome @returns {{ queue: Queue, notices: Notice[] }} */
 function settleChecks(queue, confirmed, request, outcome) {
   const sent = Object.entries(request.sent ?? {})
   // A finished game takes no more checks: nothing to retry or report.
   const over = confirmed.completed_at != null
   let { checks } = queue
-  for (const [key, check] of sent)
-    checks = put(checks, key, over ? undefined : settledCheck(checks[key], check, outcome))
-  const lost = !over && outcome !== 'ok' && sent.some(([, c]) => c.mark)
+  let lost = false
+  for (const [key, check] of sent) {
+    const kept = outcome !== 'ok' && alreadyShared(confirmed, key, check)
+    const left = kept ? (checks[key] === check ? undefined : checks[key]) : settledCheck(checks[key], check, outcome)
+    checks = put(checks, key, over ? undefined : left)
+    lost ||= !over && outcome !== 'ok' && check.mark && !kept
+  }
   return { queue: { ...queue, checks }, notices: lost ? ['checkFailed'] : [] }
 }
 

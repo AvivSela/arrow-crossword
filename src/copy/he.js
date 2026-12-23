@@ -167,6 +167,10 @@ const he = {
     zoomLevels: { fit: 'מצומצם', comfortable: 'רגיל', large: 'גדול' },
     check: 'בדיקה',
     reveal: 'חשיפה',
+    checkResult: (right, wrong, skipped) =>
+      [right + wrong > 0 && `נכונות: ${right}, שגויות: ${wrong}`, skipped > 0 && `לא נבדקו כי לא נשמרו: ${skipped}`]
+        .filter(Boolean)
+        .join(', ') || 'אין אותיות לבדיקה',
     cell: 'תא',
     word: 'מילה',
     confirmReveal: { cell: 'לחשוף את התא?', word: 'לחשוף את המילה?' },
