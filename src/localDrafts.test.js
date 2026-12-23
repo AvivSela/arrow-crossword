@@ -26,6 +26,14 @@ describe('clearDraft', () => {
     clearDraft('a')
     expect(Object.keys(localStorage).sort()).toEqual(['author:draft:b', 'landing:lang'])
   })
+
+  it('also removes the copy a tab in conflict keeps apart', () => {
+    put('author:draft:a', { draft: {}, dirty: false })
+    put('author:draft:a:conflict', { draft: {}, dirty: true })
+    put('author:draft:ab:conflict', { draft: {}, dirty: true })
+    clearDraft('a')
+    expect(Object.keys(localStorage)).toEqual(['author:draft:ab:conflict'])
+  })
 })
 
 describe('hasUnsavedDrafts', () => {

@@ -105,6 +105,8 @@ const en = {
     restore: 'Restore them',
     discard: 'Discard',
     conflict: 'This board changed elsewhere. Your edits are kept here but not saved.',
+    deleted: "This board was deleted elsewhere. Your edits can't be saved and will be lost when you leave this page.",
+    noLocalCopy: "This browser can't keep a backup copy, so leaving now loses unsaved edits.",
     reload: 'Reload',
     confirmReload: 'Reloading discards your local changes, which are not saved on the server. Continue?',
     overwrite: 'Overwrite',
