@@ -89,7 +89,7 @@ function Solver({ boardId, sessionId }) {
     const s = t.solver
     if (status === 'loading') {
       return (
-        <section className="lp-intro lp-section">
+        <section className="sv-page">
           <p role="status">{t.board.loading}</p>
         </section>
       )
