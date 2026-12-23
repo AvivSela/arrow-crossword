@@ -13,6 +13,7 @@ import SessionMenu from './SessionMenu'
 import { useStartSession } from './sessions'
 import { clearLastGame } from './lastGame'
 import { useSessionState } from './useSessionState'
+import { boardFill, isSolved } from './boardRender'
 import { keepFocus, useSolverCursor } from './useSolverCursor'
 import { Grid } from './components/Grid'
 import { OverviewMapHost } from './components/OverviewMapHost'
@@ -146,6 +147,13 @@ function Solver({ boardId, sessionId }) {
       )
     }
     const { rows, cols } = board
+    // Why a board with a letter in every answer square is not solved. Not while letters have failed to save.
+    const fill = !solved && !session.pendingCells.length && boardFill(session.analysis, filled, session.pencil)
+    // Read from the letters, not `solved`: that waits for the server and would call the winning letter a mistake.
+    const fillText =
+      (fill === 'pencil' && s.pencilNotCounted) || (fill === 'full' && !isSolved(board, filled) && s.fullNotSolved)
+    // Pencil letters a Check passed over are said on screen, for as long as one of them is still in pencil.
+    const showCheckResult = checkResult?.penciled.some((k) => session.pencil[k])
     const section = sectionFor(board)
     // Focus stays in one input whatever the square, so a live line says where the cursor is.
     const here = activePlacement && keyAt(activePlacement, active.i)
@@ -224,6 +232,9 @@ function Solver({ boardId, sessionId }) {
         <p aria-live="polite" className="sv-keys-hint sv-revealed">
           {session.revealed && s.revealedByOther}
         </p>
+        <p role="status" className="sv-keys-hint sv-keys-hint--warn sv-fill">
+          {fillText}
+        </p>
         {solved && dismissed && (
           <p ref={solvedLineRef} tabIndex={-1} style={{ margin: 0, fontWeight: 700 }}>
             {s.solvedLine}
@@ -285,10 +296,8 @@ function Solver({ boardId, sessionId }) {
           {/* A new node for each square, so one that reads like the last is announced too. */}
           {squareText && <span key={`${active.pid}:${active.i}`}>{squareText}</span>}
         </p>
-        <div className="lp-sr" aria-live="polite" aria-atomic="true">
-          {checkResult && (
-            <span key={checkResult.n}>{s.checkResult(checkResult.right, checkResult.wrong, checkResult.skipped)}</span>
-          )}
+        <div className={showCheckResult ? 'sv-keys-hint' : 'lp-sr'} aria-live="polite" aria-atomic="true">
+          {checkResult && <span key={checkResult.n}>{s.checkResult(checkResult)}</span>}
         </div>
         {/* The puzzle is Hebrew whatever the page language: a wide grid starts scrolled to column 0. */}
         <div className="sv-scroll" dir="rtl" lang="he" ref={setScroller}>

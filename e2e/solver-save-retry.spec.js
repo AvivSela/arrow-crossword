@@ -505,7 +505,7 @@ test("an old mark in a friend's broadcast does not land on a new unsaved letter"
 })
 
 const pending = (page) => page.locator('.is-pending')
-const status = (page) => page.getByRole('status')
+const status = (page) => page.locator('p[role="status"].lp-sr') // SyncNotice's; the page has other status lines
 
 test('a cell whose letter failed to save is marked and read as not saved, and the player hears when all is saved', async ({
   page,

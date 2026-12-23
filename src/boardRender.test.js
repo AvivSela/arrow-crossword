@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
   analyzeBoard,
+  boardFill,
   cellKey,
   direction,
   displayArrow,
@@ -285,6 +286,27 @@ describe('expectedLetter', () => {
     const b = makeBoard()
     b.placements = [{ ...b.placements[1], snapshot: snap('הם') }]
     expect(expectedLetter(analyzeBoard(b), '0,2')).toBe('מ')
+  })
+})
+
+describe('boardFill', () => {
+  const analysis = analyzeBoard(makeBoard())
+  const full = { '1,0': 'א', '1,1': 'ב', '1,2': 'ג', '0,1': 'ה', '0,2': 'ו', '2,1': 'ד' }
+  const rest = { ...full }
+  delete rest['0,2']
+
+  it('is partial while an answer cell is empty, whatever else is pencil', () => {
+    expect(boardFill(analysis, {}, {})).toBe('partial')
+    expect(boardFill(analysis, rest, {})).toBe('partial')
+    expect(boardFill(analysis, {}, { '0,2': 'ו' })).toBe('partial')
+  })
+  it('is pencil when every cell has a letter and one is pencil, right or wrong', () => {
+    expect(boardFill(analysis, rest, { '0,2': 'ו' })).toBe('pencil')
+    expect(boardFill(analysis, { ...rest, '1,1': 'ג' }, { '0,2': 'א' })).toBe('pencil')
+  })
+  it('is full when every cell has a pen letter, right or wrong', () => {
+    expect(boardFill(analysis, full, {})).toBe('full')
+    expect(boardFill(analysis, { ...full, '1,1': 'ג' }, {})).toBe('full')
   })
 })
 

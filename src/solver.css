@@ -927,6 +927,7 @@
 }
 
 /* The empty live region takes no gap in the page. */
-.sv-revealed:empty {
+.sv-revealed:empty,
+.sv-fill:empty {
   position: absolute;
 }

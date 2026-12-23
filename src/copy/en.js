@@ -176,8 +176,12 @@ const en = {
     zoomLevels: { fit: 'Fit', comfortable: 'Normal', large: 'Large' },
     check: 'Check',
     reveal: 'Reveal',
-    checkResult: (right, wrong, skipped) =>
-      [right + wrong > 0 && `Right: ${right}, wrong: ${wrong}`, skipped > 0 && `not saved, so not checked: ${skipped}`]
+    checkResult: ({ right, wrong, skipped, penciled }) =>
+      [
+        right + wrong > 0 && `Right: ${right}, wrong: ${wrong}`,
+        skipped > 0 && `not saved, so not checked: ${skipped}`,
+        penciled.length > 0 && 'pencil not checked',
+      ]
         .filter(Boolean)
         .join(', ') || 'No letters to check',
     cell: 'Square',
@@ -187,6 +191,8 @@ const en = {
       cell: 'Reveal the square? Everyone in the game will see the letter.',
       word: 'Reveal the word? Everyone in the game will see the letters.',
     },
+    fullNotSolved: 'The board is full, but there is a mistake',
+    pencilNotCounted: 'Some letters are in pencil, and they do not count yet',
     revealedByOther: 'Another player revealed letters',
     revealConfirm: 'Yes, reveal',
     cancel: 'Cancel',
