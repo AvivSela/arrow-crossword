@@ -55,7 +55,7 @@ export const RULES = [
 
 export const MAX_TITLE_LENGTH = 80
 export const MAX_DESCRIPTION_LENGTH = 300
-const MAX_PLACEMENTS = 150
+export const MAX_PLACEMENTS = 150
 const MAX_CLUE_LENGTH = 200
 // Longer than this, a clue is shrunk past reading or cut off in its cell. A rough limit: it depends on the screen.
 const FITTING_CLUE_LENGTH = 40
