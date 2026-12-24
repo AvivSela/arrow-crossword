@@ -105,6 +105,8 @@ const KNOWN_FIELDS = new Set(
   )
 )
 const CLUE_FIELDS = new Set(['location', 'cells', 'clue', 'answer', 'image'])
+const ZONE_FIELDS = new Set(['rect', 'cells', 'style'])
+const ZONE_STYLE_FIELDS = new Set(['image'])
 // The text a refusal quotes, and a field name, are cut to this.
 const MAX_SHOWN_LENGTH = 60
 
@@ -314,8 +316,11 @@ function zoneSquare(zone) {
   if (Array.isArray(rect) && rect.length === 4) corners = [toPair(rect.slice(0, 2)), toPair(rect.slice(2))]
   else if (Array.isArray(cells) && cells.length === 4) {
     const pairs = cells.map(toPair)
-    if (pairs.some((p) => p === null) || new Set(pairs.map(String)).size !== 4) return null
+    if (pairs.some((p) => p === null)) return null
     const sorted = /** @type {[number, number][]} */ (pairs).sort((a, b) => a[0] - b[0] || a[1] - b[1])
+    const [x, y] = sorted[0]
+    const square = [[x, y], [x, y + 1], [x + 1, y], [x + 1, y + 1]] // prettier-ignore
+    if (String(sorted) !== String(square)) return null
     corners = [sorted[0], sorted[3]]
   } else return null
   const [from, to] = corners
@@ -354,22 +359,28 @@ function takeZone(zones, used, clue, location) {
   return null
 }
 
-// The letters of an answer written only in `solution`, or '' when a cell of the path holds none.
-/** @param {any[][]} solution @param {import('./types.js').Pos[]} path @param {number} cols */
-function solutionAnswer(solution, path, cols) {
-  const letters = path.map(({ r, c }) => {
-    const cell = solution[r]?.[cols - 1 - c]
-    const value = isObject(cell) ? cell.value : cell
-    return typeof value === 'string' && normalizeLetter(value) ? value : null
+// The answer of a clue that has it only in `solution`: '' unless every path cell holds one letter. `lost` says that
+// the path holds values the answer could not be read from.
+/**
+ * @param {Record<string, any>} data @param {import('./types.js').Pos[]} path @param {number} cols
+ * @returns {{ answer: string, lost: boolean }}
+ */
+function solutionAnswer(data, path, cols) {
+  const values = path.map(({ r, c }) => {
+    const cell = data.solution?.[r]?.[cols - 1 - c]
+    return isObject(cell) ? cell.value : cell
   })
-  return letters.includes(null) ? '' : letters.join('')
+  const isLetter = (/** @type {unknown} */ v) => typeof v === 'string' && [...v].length === 1 && !!normalizeLetter(v)
+  if (values.every(isLetter)) return { answer: values.join(''), lost: false }
+  const blank = [String(data.block ?? '#'), String(data.empty ?? 0)]
+  return { answer: '', lost: values.some((v) => v != null && !blank.includes(String(v))) }
 }
 
 // One clue as a placement. `open` holds the cells of a zone whose picture is left out.
 /**
  * @param {any} clue @param {number} i
  * @param {{ data: Record<string, any>, rows: number, cols: number, base: number, zones: any[], used: Set<number>,
- *   found: { formatting: boolean }, imageSrc: (url: string) => string | null }} file
+ *   found: { formatting: boolean, solution: boolean }, imageSrc: (url: string) => string | null }} file
  * @returns {{ placement: import('./types.js').Placement, open: import('./types.js').Pos[], pictureLeftOut: boolean }}
  */
 function readPlacement(clue, i, file) {
@@ -385,7 +396,12 @@ function readPlacement(clue, i, file) {
   const location = toPair(clue.location)
   const clueCellPos = toPos(location)
   const path = clue.cells.map((/** @type {unknown} */ cell) => toPos(toPair(cell)))
-  const answer = clue.answer ?? solutionAnswer(data.solution ?? [], path, cols)
+  let { answer } = clue
+  if (answer == null) {
+    const solved = solutionAnswer(data, path, cols)
+    answer = solved.answer
+    if (solved.lost) file.found.solution = true
+  }
   const snapshot = { clue: fromHtml(clue.clue ?? '', file.found), answer: answer.replace(UNSTORABLE_RE, '') }
   const placement = { clueCellPos, path, snapshot }
   if (clue.image == null || clue.image === '') return { placement, open: [], pictureLeftOut: false }
@@ -450,6 +466,10 @@ function unreadFields(data, zones, used, list) {
   const unmatched = data.zones !== undefined && (!Array.isArray(data.zones) || used.size < zones.length)
   if (unmatched) fields.add('zones')
   for (const clue of list) listUnread(clue, CLUE_FIELDS, fields)
+  for (const i of used) {
+    listUnread(zones[i], ZONE_FIELDS, fields)
+    listUnread(zones[i].style, ZONE_STYLE_FIELDS, fields)
+  }
   return fields
 }
 
@@ -471,7 +491,7 @@ function readFile(text, imageSrc) {
 
   const zones = Array.isArray(data.zones) ? data.zones : []
   const base = positionBase(data, list, zones)
-  const found = { formatting: false }
+  const found = { formatting: false, solution: false }
   /** @type {Set<number>} */
   const used = new Set()
   const file = { data, ...size, base, zones, used, found, imageSrc }
@@ -484,6 +504,7 @@ function readFile(text, imageSrc) {
       .map(({ r, c }) => cellKey(r, c))
   )
   const fields = unreadFields(data, zones, used, list)
+  if (found.solution) fields.add('solution')
   const cells = readCells(data, size, taken, fields)
   const { title, description } = readTexts(data, found)
 

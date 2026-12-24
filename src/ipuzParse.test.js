@@ -212,6 +212,33 @@ describe('positions and cells', () => {
     assert.equal(p.snapshot.answer, '')
   })
 
+  it('takes only one letter from a solution cell', () => {
+    const solution = [['שמ', 'מ', 'ש']]
+    const [p] = first({ solution, clues: { Clues: [entry({ answer: undefined })] } }).placements
+    assert.equal(p.snapshot.answer, '')
+  })
+
+  it('reports solution values it could not read an answer from', () => {
+    const listed = (row, over) =>
+      parse(file({ solution: [row], clues: { Clues: [entry({ answer: undefined })] }, ...over })).leftOut.fields
+    for (const row of [
+      ['a', 'b', 'c'],
+      ['ש', 0, 'ש'],
+      ['שמ', 'מ', 'ש'],
+      [['ש', 'מ'], 'מ', 'ש'],
+    ]) {
+      assert.deepEqual(listed(row), ['solution'], JSON.stringify(row))
+    }
+    for (const row of [
+      [0, '0', null],
+      ['#', { style: {} }],
+      ['ש', 'מ', 'ש'],
+    ]) {
+      assert.deepEqual(listed(row), [], JSON.stringify(row))
+    }
+    assert.deepEqual(listed(['.', 'X', '.'], { block: 'X', empty: '.', puzzle: [] }), [])
+  })
+
   it('accepts any clue set name, several sets, and dimensions as strings', () => {
     const { draft } = parse(
       file({ dimensions: { width: '4', height: '3' }, clues: { Across: [entry()], Down: [entry({ clue: 'ב' })] } })
@@ -404,6 +431,18 @@ describe('pictures', () => {
           style: { image: ours },
         },
       ],
+      [
+        {
+          cells: [
+            [2, 1],
+            [2, 6],
+            [3, 1],
+            [3, 2],
+          ],
+          style: { image: ours },
+        },
+      ],
+      [{ cells: [[2, 1], [3, 1], [2, 2], 'x'], style: { image: ours } }],
       [{ style: { image: ours } }],
       [{ rect: [2, 1, 3, 2], style: 'x' }],
       [null],
@@ -415,6 +454,13 @@ describe('pictures', () => {
     }
     assert.deepEqual(read(ours, undefined).leftOut.pictures, [2])
     assert.deepEqual(read(ours, 'x').leftOut.fields, ['zones'])
+  })
+
+  it('lists what a matched zone holds besides its picture', () => {
+    const zones = [{ ...zone(ours), name: 'x', style: { image: ours, color: 'FF0000' } }]
+    const { draft, leftOut } = read(ours, zones)
+    assert.equal(draft.placements[1].snapshot.image, 'u/p.webp')
+    assert.deepEqual(leftOut.fields.sort(), ['color', 'name'])
   })
 
   it('uses a zone once', () => {
