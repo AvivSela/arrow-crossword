@@ -147,7 +147,7 @@ const he = {
     solvedLine: 'פתרתם! ✓',
     completedLine: 'הלוח הושלם ✓',
     inputLabel: 'הקלידו אות לתשובה',
-    keysHint: 'Tab עובר למילה הבאה, Esc יוצא מהרשת.',
+    keysHint: 'Tab עובר למילה הבאה, Esc יוצא מהרשת, ואז Shift+Tab חוזר לסרגל הכלים.',
     wrongKeyboard: 'המקלדת לא בעברית: עברו למקלדת עברית כדי להקליד.',
     square: (n, of, letter, pencil) =>
       `משבצת ${n} מתוך ${of}, ${letter ? `${letter}${pencil ? ' בעיפרון' : ''}` : 'ריקה'}`,

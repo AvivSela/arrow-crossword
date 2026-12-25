@@ -204,6 +204,7 @@ function Solver({ boardId, sessionId }) {
           solved={solved}
           hasActive={!!activePlacement}
           pencilMode={pencilMode}
+          pencilRef={cursor.pencilRef}
           onTogglePencil={() => {
             setPencilMode((m) => !m)
             focusInput()
@@ -340,7 +341,15 @@ function Solver({ boardId, sessionId }) {
             <input {...cursor.inputProps} aria-label={s.inputLabel} />
           </div>
         </div>
-        <p id="sv-keys-hint" ref={cursor.exitRef} tabIndex={-1} className="sv-keys-hint" dir={t.dir}>
+        {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- not a control: a focus stop that only redirects Shift+Tab */}
+        <p
+          id="sv-keys-hint"
+          ref={cursor.exitRef}
+          tabIndex={-1}
+          onKeyDown={cursor.onExitKeyDown}
+          className="sv-keys-hint"
+          dir={t.dir}
+        >
           {s.keysHint}
         </p>
         {cursor.wrongKeyboard && (

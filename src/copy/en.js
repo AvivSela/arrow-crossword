@@ -154,7 +154,7 @@ const en = {
     solvedLine: 'Solved! ✓',
     completedLine: 'Board complete ✓',
     inputLabel: 'Type the answer letter',
-    keysHint: 'Tab jumps to the next word, Esc leaves the grid.',
+    keysHint: 'Tab jumps to the next word, Esc leaves the grid, then Shift+Tab goes to the toolbar.',
     wrongKeyboard: 'The keyboard is not in Hebrew: switch to a Hebrew keyboard to type.',
     square: (n, of, letter, pencil) =>
       `Square ${n} of ${of}, ${letter ? `${letter}${pencil ? ', pencil' : ''}` : 'empty'}`,
