@@ -1,4 +1,4 @@
-import { Fragment, useId, useState } from 'react'
+import { Fragment, useId, useLayoutEffect, useRef, useState } from 'react'
 
 // A notice's copy key in `t.solver`.
 const TEXT = {
@@ -42,12 +42,38 @@ function LostList({ s, lost, onGoTo, keepFocus }) {
   )
 }
 
+// The strip hangs over the top of the grid. While it would hide the cursor's square, it moves below that square.
+function useClearOfCursor() {
+  const ref = useRef(null)
+  // Every render: the cursor, the text and the clue bar's height can all change.
+  useLayoutEffect(() => {
+    const box = ref.current
+    if (!box) return
+    const place = () => {
+      box.style.marginTop = ''
+      const cell = document.querySelector('.sv-grid .is-cursor')?.getBoundingClientRect()
+      if (!cell) return
+      const { top, bottom } = box.getBoundingClientRect()
+      if (cell.bottom > top && cell.top < bottom) box.style.marginTop = `${cell.bottom - top + 4}px`
+    }
+    place()
+    window.addEventListener('scroll', place, { passive: true })
+    window.addEventListener('resize', place)
+    return () => {
+      window.removeEventListener('scroll', place)
+      window.removeEventListener('resize', place)
+    }
+  })
+  return ref
+}
+
 // What could not be saved: a warning while saves are failing, and notices that stay until closed.
 // A hidden status says once that everything is saved when the warning goes away.
 export function SyncNotice({ t, warning, throttled, notices, lost, onDismiss, onGoTo, solved, keepFocus }) {
   const s = t.solver
   const [wasWarned, setWasWarned] = useState(false)
   const [saved, setSaved] = useState(false)
+  const box = useClearOfCursor()
   if (warning !== wasWarned) {
     setWasWarned(warning)
     setSaved(wasWarned && !warning)
@@ -58,7 +84,7 @@ export function SyncNotice({ t, warning, throttled, notices, lost, onDismiss, on
         {saved && notices.length === 0 ? s.syncSaved : ''}
       </p>
       {(warning || notices.length > 0) && (
-        <div role="alert" className="sv-warning">
+        <div ref={box} role="alert" className="sv-warning" dir={t.dir}>
           {warning && (
             <p>
               <span aria-hidden="true">⚠</span> {throttled ? s.syncThrottled : s.syncError}
