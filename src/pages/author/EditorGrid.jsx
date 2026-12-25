@@ -185,7 +185,8 @@ const pictureStyle = (image, r, c) => ({
 
 // A quarter of a picture clue. The picture is the clue, so no text is drawn over it, only its answer's arrow.
 function pictureCell({ r, c, picture, here, info, ctx }) {
-  const { draft, sel, copy } = ctx
+  const { draft, sel, copy, missingPictures } = ctx
+  const missing = missingPictures.has(picture.src)
   const selected = draft.placements[sel]
   const isSelected = selected != null && picture.placement === selected
   return {
@@ -193,15 +194,22 @@ function pictureCell({ r, c, picture, here, info, ctx }) {
       'au-cell--picture',
       r === picture.r ? 'au-cell--picture-top' : 'au-cell--picture-bottom',
       c === picture.c ? 'au-cell--picture-right' : 'au-cell--picture-left',
-      isSelected && 'au-cell--picture-active'
+      isSelected && 'au-cell--picture-active',
+      missing && 'au-cell--picture-missing'
     ),
     style: pictureStyle(picture, r, c),
     content: (
       <>
         <Spoken>
           {copy.picture}
+          {missing && `, ${copy.pictureMissing}`}
           {here.length > 0 && draft.placements[here[0]].path.length === 0 && ` ${copy.needsPath}`}
         </Spoken>
+        {missing && r === picture.r && c === picture.c && (
+          <span aria-hidden="true" className="au-missing">
+            !
+          </span>
+        )}
         {(info.clues ?? []).map((cl) => (
           <Arrow
             key={cl.placement.id}
@@ -277,6 +285,7 @@ export default function EditorGrid({
   selPathOrder,
   nextKeys,
   counts,
+  missingPictures,
   cluesAt,
   canDrop,
   onCellClick,
@@ -328,6 +337,7 @@ export default function EditorGrid({
     cluesAt,
     copy,
     counts,
+    missingPictures,
     onSelect,
     onAddSecondClue,
     setDragging,

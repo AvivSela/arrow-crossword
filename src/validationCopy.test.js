@@ -11,7 +11,8 @@ describe('validation rules', () => {
   const used = new Set([
     ...[...source.matchAll(/\b(?:err|warn)\(\s*'([a-z-]+)'/g)].map((m) => m[1]),
     ...[...source.matchAll(/rule: '([a-z-]+)'/g)].map((m) => m[1]),
-    'no-clues', // added by the editor (requireClue.js)
+    'no-clues', // added by the editor (requireClue.js), like the next one
+    'image-missing',
   ])
 
   it('lists every rule that the validator or the editor can report', () => {

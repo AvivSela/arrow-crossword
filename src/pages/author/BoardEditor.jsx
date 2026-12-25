@@ -12,7 +12,8 @@
 // (async, resolves { data: row } or { error }) saves a typed pair to the bank, and `requireClueId`
 // makes an uncommitted placement a validation error. `lastUsed` (clue id -> timestamp) ranks the picker.
 // Without them it edits plain snapshots. `onUploadImage(file)` (async, resolves { data: src } or { error })
-// lets a definition be a picture, and `onUploading(busy)` reports an upload in progress.
+// lets a definition be a picture, and `onUploading(busy)` reports an upload in progress. `missingPictures` is the
+// set of picture names that have no file.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -48,10 +49,11 @@ import UndoToast from './UndoToast'
 import { useUndoPick } from './useUndoPick'
 import { useMediaQuery } from './useMediaQuery'
 import ValidationList from './ValidationList'
-import { withClueRequirement } from './requireClue'
+import { withClueRequirement, withMissingPictures } from './requireClue'
 import { DocumentTitle } from '../../useDocumentTitle'
 
 const samePos = (a, b) => a.r === b.r && a.c === b.c
+const NONE_MISSING = new Set()
 
 // Names a bank save by its text: a clue's place in the list shifts on delete, resize and undo.
 const entryKey = (snapshot) => {
@@ -69,6 +71,7 @@ export default function BoardEditor({
   onCommitClue,
   onUploadImage,
   onUploading,
+  missingPictures = NONE_MISSING,
   requireClueId = false,
   notice,
   textFields,
@@ -165,10 +168,10 @@ export default function BoardEditor({
 
   const { rows, cols } = draft
   const board = useMemo(() => toBoardRow(draft), [draft])
-  const { errors, warnings } = useMemo(
-    () => withClueRequirement(validateBoard(board, { requireClueId }), board),
-    [board, requireClueId]
-  )
+  const { errors, warnings } = useMemo(() => {
+    const result = withClueRequirement(validateBoard(board, { requireClueId }), board)
+    return withMissingPictures(result, board, missingPictures)
+  }, [board, requireClueId, missingPictures])
 
   // analyzeBoard/getCellInfo throw on malformed data (e.g. an imported board),
   // so fall back to a plain grid. Placements without a path yet are drawn by hand.
@@ -461,6 +464,7 @@ export default function BoardEditor({
           selPathOrder={selPathOrder}
           nextKeys={nextKeys}
           counts={counts}
+          missingPictures={missingPictures}
           cluesAt={cluesAt}
           canDrop={canDrop}
           onCellClick={clickCell}
@@ -506,6 +510,7 @@ export default function BoardEditor({
             index={sel}
             sharedCell={sharedCell}
             uploading={uploading}
+            pictureMissing={missingPictures.has(selected.snapshot.image)}
             onChoosePicture={onUploadImage && (() => upload.choose(sel))}
             onRemovePicture={() => removePicture(sel)}
             canMovePicture={(anchor) => canMovePicture(sel, anchor)}

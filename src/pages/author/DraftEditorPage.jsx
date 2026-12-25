@@ -17,7 +17,8 @@ import { imageUrl, uploadImage } from '../../boardImages'
 import { toIpuz } from '../../ipuz'
 import { hasVisibleText, lastUsedById } from '../../clueBankRules'
 import { validateBoard } from '../../validateBoard'
-import { withClueRequirement } from './requireClue'
+import { withClueRequirement, withMissingPictures } from './requireClue'
+import { useMissingPictures } from './useMissingPictures'
 import { toBoardRow } from '../../boardSql'
 import { conflictKey, hasPendingText, localKey, writeLocal } from '../../localDrafts'
 import { LoadError, Loading, NotFound } from '../Message'
@@ -569,11 +570,13 @@ function Editor({ row, initialBank, onReload }) {
 
   const board = useMemo(() => toBoardRow(draft), [draft])
   // Every placement must be in the bank before publishing.
-  const { errors } = useMemo(
-    () => withClueRequirement(validateBoard(board, { requireClueId: !readOnly }), board),
-    [board, readOnly]
-  )
-  const publishBlocked = errors.length > 0 || status !== 'saved' || publishing || uploading || restorable != null
+  const { missing, checking } = useMissingPictures(draft.placements)
+  const { errors } = useMemo(() => {
+    const result = withClueRequirement(validateBoard(board, { requireClueId: !readOnly }), board)
+    return withMissingPictures(result, board, missing)
+  }, [board, readOnly, missing])
+  const publishBlocked =
+    errors.length > 0 || status !== 'saved' || publishing || uploading || checking || restorable != null
 
   async function fork() {
     setForking(true)
@@ -607,6 +610,7 @@ function Editor({ row, initialBank, onReload }) {
       onCommitClue={commitClue}
       onUploadImage={(file) => uploadImage(file, user.id)}
       onUploading={setUploading}
+      missingPictures={missing}
       requireClueId={!readOnly}
       notice={
         <DraftNotice
@@ -657,7 +661,7 @@ function Editor({ row, initialBank, onReload }) {
               <button
                 type="button"
                 onClick={publish}
-                disabled={publishing || uploading || errors.length > 0}
+                disabled={publishing || uploading || checking || errors.length > 0}
                 className={BTN}
               >
                 {publishing ? e.publishing : e.publish}
