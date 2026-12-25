@@ -10,6 +10,7 @@ import { validateBoard } from '../validateBoard'
 import { boardToSql, toBoardRow } from '../boardSql'
 import BoardEditor from './author/BoardEditor'
 import { blankCells } from './author/boardCells'
+import { downloadText } from './author/downloadText'
 import { BTN, BTN_GHOST } from './author/ui'
 
 const STORAGE_KEY = 'author:draft'
@@ -87,12 +88,7 @@ export default function AuthorPage() {
   }
 
   function exportJson() {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(board, null, 2)], { type: 'application/json' }))
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `${draft.id || 'board'}.json`
-    a.click()
-    URL.revokeObjectURL(url)
+    downloadText(`${draft.id || 'board'}.json`, JSON.stringify(board, null, 2), 'application/json')
   }
 
   async function importJson(file) {

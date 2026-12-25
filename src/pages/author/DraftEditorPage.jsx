@@ -3,27 +3,30 @@
 // debounced and guarded by `updated_at` (optimistic concurrency, design §4.5): zero
 // rows updated means the row changed elsewhere, so autosave stops until the author
 // reloads or overwrites. Every change is also mirrored to localStorage
-// (`author:draft:${id}`) as a safety net for failed saves and closed tabs.
+// (`author:draft:${id}`) as a safety net for failed saves and closed tabs. Arriving from an import (router state
+// `imported`), the browser copy is applied without asking and a notice says what was left out.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import { isPermanentWrite } from '../../supabaseErrors.js'
 import { supabase } from '../../supabaseClient'
 import { useAuth } from '../../auth/useAuth'
 import { fromRow, toRow } from '../../boardDrafts'
 import { findOrCreateClue, listAllForResolution } from '../../clueBank'
-import { uploadImage } from '../../boardImages'
+import { imageUrl, uploadImage } from '../../boardImages'
+import { toIpuz } from '../../ipuz'
 import { hasVisibleText, lastUsedById } from '../../clueBankRules'
 import { validateBoard } from '../../validateBoard'
 import { withClueRequirement } from './requireClue'
 import { toBoardRow } from '../../boardSql'
-import { canWriteDrafts, DRAFT_PREFIX } from '../../localDrafts'
+import { conflictKey, hasPendingText, localKey, writeLocal } from '../../localDrafts'
 import { LoadError, Loading, NotFound } from '../Message'
 import { useAuthorCopy } from './authorCopy'
 import { DocumentTitle } from '../../useDocumentTitle'
 import BoardEditor from './BoardEditor'
 import PublishedTextForm from './PublishedTextForm'
 import { forkBoard } from './boardActions'
+import { downloadText, ipuzFileName } from './downloadText'
 import { publishMessage, saveRejectedDetail, toMessage } from './messages'
 import Msg from './Msg'
 import { useNavigateWhileMounted } from './useNavigateWhileMounted'
@@ -42,9 +45,6 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const closing = new Map()
 const owner = new Map()
 
-const localKey = (id) => `${DRAFT_PREFIX}${id}`
-// A tab in conflict keeps its edits here, so another tab's saves (which rewrite `localKey`) cannot erase them.
-const conflictKey = (id) => `${DRAFT_PREFIX}${id}:conflict`
 // toRow omits a pending placement's text, so compare the working snapshots as well.
 const sameContent = (a, b) =>
   JSON.stringify([toRow(a), a.placements.map((p) => p.snapshot)]) ===
@@ -70,21 +70,6 @@ function removeConflictCopy(id) {
     localStorage.removeItem(conflictKey(id))
   } catch {
     // nothing to clear
-  }
-}
-
-// Text the row cannot hold (a clue not yet in the bank): only the local copy keeps it.
-const hasPendingText = (d) => d.placements.some((p) => p.clueId == null && (p.snapshot.clue || p.snapshot.answer))
-
-// `base` is the `updated_at` of the saved row the draft was edited from. Returns false when no copy could be
-// written (storage full or blocked).
-function writeLocal(id, draft, dirty, base, conflict = false) {
-  if (!canWriteDrafts()) return true // signed out: the copies were deleted on purpose
-  try {
-    localStorage.setItem(conflict ? conflictKey(id) : localKey(id), JSON.stringify({ draft, dirty, base }))
-    return true
-  } catch {
-    return false
   }
 }
 
@@ -150,15 +135,44 @@ function Loader({ boardId }) {
   )
 }
 
+// What an import left out. It takes focus on arrival, so that it is read out and in view; role="alert" would
+// announce it twice.
+function ImportNotice({ pictures, textKept, onDismiss }) {
+  const e = useAuthorCopy().editor
+  const group = useRef(null)
+  const textId = useId()
+  useEffect(() => group.current.focus(), [])
+  return (
+    <div ref={group} role="group" aria-labelledby={textId} tabIndex={-1} className="au-banner au-banner--warn">
+      <span id={textId}>
+        {pictures.length > 0 && e.importedPictures(pictures)} {!textKept && e.importTextLost}
+      </span>
+      <button type="button" onClick={onDismiss} className={BTN_GHOST}>
+        {e.dismiss}
+      </button>
+    </div>
+  )
+}
+
 // Above the grid: the way back, edits found in this browser, and the save state or the conflict warning.
 function DraftNotice(props) {
   const { readOnly, restorable, onRestore, onDiscard, status, noCopy, detail, onReload, onOverwrite, overwriteFailed } =
     props
+  const { imported, onDismissImported } = props
   const a = useAuthorCopy()
   const e = a.editor
+  const back = useRef(null)
+
+  function dismissImported() {
+    back.current.focus() // the button goes with the notice
+    onDismissImported()
+  }
   return (
     <>
-      <Link to="/me/boards">{a.backToBoards}</Link>
+      <Link ref={back} to="/me/boards">
+        {a.backToBoards}
+      </Link>
+      {imported && <ImportNotice {...imported} onDismiss={dismissImported} />}
       {!readOnly && restorable && (
         <div role="alert" className="au-banner">
           <span>{e.restorable}</span>
@@ -202,6 +216,42 @@ function DraftNotice(props) {
   )
 }
 
+// Saves what is on screen as a file, saved or not. `restoring`: a restore is offered, so the screen does not show
+// the edits that were found. `uploading`: the file would lack the picture.
+function ExportFile({ draft, restoring, uploading }) {
+  const e = useAuthorCopy().editor
+  const blocked = restoring || uploading
+
+  // aria-disabled rather than disabled, so that keyboard users can reach the reason.
+  function exportFile() {
+    if (blocked) return
+    const file = JSON.stringify(toIpuz(draft, { imageUrl }), null, 2)
+    // Not a registered type: a JSON one invites a phone to preview the file or to change its extension.
+    downloadText(ipuzFileName(draft.title), file, 'application/octet-stream')
+  }
+
+  return (
+    <div role="group" aria-labelledby="au-file-heading">
+      <h2 id="au-file-heading" className="lp-h3">
+        {e.fileHeading}
+      </h2>
+      <div className="au-bar">
+        <button
+          type="button"
+          onClick={exportFile}
+          aria-disabled={blocked}
+          aria-describedby={restoring ? 'au-export-blocked' : uploading ? 'au-upload-status' : undefined}
+          className={BTN_GHOST}
+        >
+          {e.exportFile}
+        </button>
+        {restoring && <span id="au-export-blocked">{e.exportBlocked}</span>}
+      </div>
+      <p className="au-hint">{e.exportHelp}</p>
+    </div>
+  )
+}
+
 function Editor({ row, initialBank, onReload }) {
   const a = useAuthorCopy()
   const e = a.editor
@@ -214,6 +264,17 @@ function Editor({ row, initialBank, onReload }) {
   // The whole bank (archived too) resolves clueIds; `bank` grows as clues are committed here.
   const [bank, setBank] = useState(initialBank)
   const serverDraft = useMemo(() => fromRow(row, new Map(initialBank.map((c) => [c.id, c]))), [row, initialBank])
+
+  // What the import that led here left behind, read once: a refresh or a reload must not repeat it.
+  const location = useLocation()
+  const [imported] = useState(() => location.state?.imported)
+  useEffect(() => {
+    if (imported) navigate(location.pathname, { replace: true, state: null })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only: clear the router state once
+  }, [])
+  const [notice, setNotice] = useState(() =>
+    imported && (imported.pictures.length > 0 || imported.textKept === false) ? imported : null
+  )
 
   // For ranking the picker only, so the editor doesn't wait for it and a failure is ignored. The owner
   // filter matters: row-level security also lets this user read other people's published boards.
@@ -236,7 +297,7 @@ function Editor({ row, initialBank, onReload }) {
 
   // A local copy with unsaved edits that differs from the server's is offered, not applied. Until the author
   // answers, the editor is read-only: an edit would overwrite the copy.
-  const [restorable, setRestorable] = useState(() => {
+  const [found] = useState(() => {
     if (readOnly) return null
     const local = readLocal(id)
     if (!local?.dirty) return null
@@ -244,7 +305,10 @@ function Editor({ row, initialBank, onReload }) {
     const copy = { ...local, draft: { description: serverDraft.description, ...local.draft } }
     return sameContent(copy.draft, serverDraft) ? null : copy
   })
-  const [draft, setDraft] = useState(serverDraft)
+  // The exception: the copy an import just wrote, holding the text the row cannot, is applied. Nothing needs saving.
+  const arrived = imported && found && found.base === row.updated_at
+  const [restorable, setRestorable] = useState(arrived ? null : found)
+  const [draft, setDraft] = useState(arrived ? { ...found.draft, id } : serverDraft)
   const [status, setStatus] = useState('saved') // saved | saving | retrying | error | conflict
   const [detail, setDetail] = useState(null) // a message descriptor (messages.js), shown after "Save rejected"
   const [message, setMessage] = useState(null)
@@ -540,6 +604,8 @@ function Editor({ row, initialBank, onReload }) {
           onReload={reload}
           onOverwrite={overwrite}
           overwriteFailed={overwriteFailed}
+          imported={notice}
+          onDismissImported={() => setNotice(null)}
         />
       }
     >
@@ -613,6 +679,7 @@ function Editor({ row, initialBank, onReload }) {
           <Msg m={message} />
         </p>
       )}
+      {row.owner_id === user.id && <ExportFile draft={draft} restoring={restorable != null} uploading={uploading} />}
     </BoardEditor>
   )
 }

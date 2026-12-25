@@ -288,6 +288,19 @@ test('headings, paragraphs and lists keep the spacing and bullets of their class
   await expect(list).toHaveCSS('padding-inline-start', '24px')
 })
 
+test('the terms carry the ipuz trademark notice, word for word, in both languages', async ({ page }) => {
+  // The licence fixes the wording.
+  const notice = 'ipuz is a trademark of Puzzazz, Inc., used with permission'
+  await page.goto('/terms')
+  const section = page.locator('#ip')
+  await expect(section).toContainText('ipuz הוא סימן מסחרי של Puzzazz, Inc., והשימוש בו נעשה ברשות')
+  await expect(section.locator('p[lang="en"]')).toHaveText(notice)
+  await expect(page.getByText('עודכן לאחרונה: 2026-12-25')).toBeVisible()
+  await page.getByRole('button', { name: 'English' }).click()
+  await expect(section.getByText(notice, { exact: true })).toHaveCount(1)
+  await expect(page.getByText('Last updated: 2026-12-25')).toBeVisible()
+})
+
 for (const width of [320, 640]) {
   // 640 CSS px is what a 1280px window shows at 200% zoom; 320 is 400%.
   test(`no horizontal scroll at ${width}px`, async ({ page }) => {

@@ -16,6 +16,7 @@ export default defineConfig({
         'src/boardRender.js',
         'src/pictureCheck.js',
         'src/boardDrafts.js',
+        'src/ipuz.js',
         'src/boardSql.js',
         'src/clueBankRules.js',
         'src/sectionColor.js',

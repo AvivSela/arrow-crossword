@@ -1,21 +1,24 @@
 // The "My boards" section of /me/boards: the signed-in author's boards, most recently updated first, with a filter by
-// status, New, Delete (drafts), and View in editor and Fork (published). RLS also returns public rows, so the query
+// status, New, Import from file, Delete (drafts), and View in editor and Fork (published). RLS also returns public rows, so the query
 // filters by owner.
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../auth/useAuth'
 import { supabase } from '../../supabaseClient'
 import { MAX_SIZE } from '../../boardRender'
+import { cleanTitle } from '../../ipuz'
 import { hasVisibleText } from '../../clueBankRules'
 import { MAX_TITLE_LENGTH } from '../../validateBoard'
 import { blankCells } from './boardCells'
 import { useAuthorCopy } from './authorCopy'
-import { forkBoard } from './boardActions'
+import { forkBoard, importBoard } from './boardActions'
 import { formatAgo } from './relativeTime'
 import { clearDraft } from '../../localDrafts'
+import { ImportFile, ImportPreview } from './ImportBoard'
 import { insertMessage, toMessage } from './messages'
 import Msg from './Msg'
+import { readImportFile } from './readImportFile'
 import SectionLoadFailed from './SectionLoadFailed'
 import { useNavigateWhileMounted } from './useNavigateWhileMounted'
 import { useReturnFocus } from './useReturnFocus'
@@ -29,6 +32,9 @@ const UNITS = [
   ['hour', 3600],
   ['minute', 60],
 ]
+
+// The server's limit (boards_quota in supabase/), checked before an import so that it does not leave clues behind.
+const MAX_BOARDS = 50
 
 const startOfDay = (time) => new Date(time).setHours(0, 0, 0, 0)
 
@@ -61,17 +67,18 @@ function tracked(write) {
   return promise
 }
 
-function NewBoardForm({ onCancel }) {
+// `busy` is the page's, which also turns off the buttons that would close the form while Create is saving.
+function NewBoardForm({ titleRef, busy, setBusy, onCreate, onCancel }) {
   const navigate = useNavigateWhileMounted()
   const a = useAuthorCopy()
   const [title, setTitle] = useState('')
   const [rows, setRows] = useState(5)
   const [cols, setCols] = useState(5)
-  const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
 
   async function create(e) {
     e.preventDefault()
+    onCreate()
     const t = title.trim()
     if (!hasVisibleText(t)) {
       setError({ key: 'titleRequired' })
@@ -122,6 +129,7 @@ function NewBoardForm({ onCancel }) {
       <label className="au-field au-field--grow">
         {a.boards.form.title}
         <input
+          ref={titleRef}
           value={title}
           disabled={busy}
           maxLength={MAX_TITLE_LENGTH}
@@ -255,9 +263,18 @@ export default function MyBoardsPage() {
   const a = useAuthorCopy()
   const [boards, setBoards] = useState(null)
   const [error, setError] = useState(null)
-  const [creating, setCreating] = useState(false)
+  // The one open card: null, { type: 'new' } or { type: 'preview', key, preview }.
+  const [card, setCard] = useState(null)
+  const [refusal, setRefusal] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [importError, setImportError] = useState(null)
+  const navigate = useNavigateWhileMounted()
   const [filter, setFilter] = useState('all')
-  const newButton = useReturnFocus(creating)
+  const newButton = useRef(null)
+  const importButton = useRef(null)
+  const newTitle = useRef(null)
+  // Counts the actions on the cards: a file still being read when another one follows is dropped.
+  const actions = useRef(0)
 
   useEffect(() => {
     let active = true
@@ -285,16 +302,85 @@ export default function MyBoardsPage() {
 
   const matches = FILTERS[filter]
 
+  function nextAction() {
+    setRefusal(null)
+    setImportError(null)
+    return ++actions.current
+  }
+
+  async function importFile(title) {
+    if (busy) return
+    nextAction()
+    // Cleaned like a title from a file: the database refuses direction marks, and only after the clues are saved.
+    const t = cleanTitle(title.replace(/[\r\n\t]/g, ' ')).trim()
+    if (!hasVisibleText(t)) return setImportError({ key: 'titleRequired' })
+    if (boards.length >= MAX_BOARDS) return setImportError({ key: 'boardLimit' })
+    const { draft, leftOut } = card.preview
+    setBusy(true)
+    // Here rather than in the card: the import goes on if the author leaves the page.
+    const warn = (e) => e.preventDefault()
+    window.addEventListener('beforeunload', warn)
+    const result = await tracked(importBoard(draft, t, leftOut.pictures)).finally(() =>
+      window.removeEventListener('beforeunload', warn)
+    )
+    if (result.error) {
+      setImportError(result.error)
+      setBusy(false)
+    } else {
+      // The editor's notice reads this state (#258).
+      navigate(`/author/${result.id}`, {
+        state: { imported: { pictures: leftOut.pictures, textKept: result.textKept } },
+      })
+    }
+  }
+
+  function openNew() {
+    nextAction()
+    if (card?.type === 'new') newTitle.current.focus()
+    else setCard({ type: 'new' })
+  }
+
+  function close(opener) {
+    nextAction()
+    setCard(null)
+    opener.current.focus()
+  }
+
+  async function choose(file) {
+    const action = nextAction()
+    const result = await readImportFile(file)
+    if (action !== actions.current) return
+    if (result.error) setRefusal(result.error)
+    else setCard({ type: 'preview', key: action, preview: result })
+  }
+
   return (
     <div className="au-stack">
-      {!creating && (
-        <div className="au-bar">
-          <button type="button" ref={newButton} onClick={() => setCreating(true)} className={BTN}>
-            {a.boards.newBoard}
-          </button>
-        </div>
+      <div className="au-bar">
+        <button type="button" ref={newButton} disabled={busy} onClick={openNew} className={BTN}>
+          {a.boards.newBoard}
+        </button>
+        <ImportFile buttonRef={importButton} disabled={busy} refusal={refusal} onFile={choose} />
+      </div>
+      {card?.type === 'new' && (
+        <NewBoardForm
+          titleRef={newTitle}
+          busy={busy}
+          setBusy={setBusy}
+          onCreate={nextAction}
+          onCancel={() => close(newButton)}
+        />
       )}
-      {creating && <NewBoardForm onCancel={() => setCreating(false)} />}
+      {card?.type === 'preview' && (
+        <ImportPreview
+          key={card.key}
+          preview={card.preview}
+          busy={busy}
+          error={importError}
+          onImport={importFile}
+          onCancel={() => close(importButton)}
+        />
+      )}
       {boards.length === 0 ? (
         <p>{a.boards.empty}</p>
       ) : (

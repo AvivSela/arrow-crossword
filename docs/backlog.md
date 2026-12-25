@@ -30,6 +30,7 @@ Code for these is merged; the checks were not recorded as done when this list wa
 
 **Real devices**
 
+- Board files (ADR 0059), untried on any phone: on an iPhone and an Android phone, export and import a board with a Hebrew title, and check that the file keeps its name and `.ipuz` extension.
 - Clue picker in the editor on iOS Safari and Android Chrome: the keyboard does not hide the list; scrolling it does not pick or blur. With a screen reader in Hebrew: the count and the active option are announced, and marked crossing letters don't break up how an answer is read. Review the new Hebrew texts, including the crossing and "used" ones.
 - Clue picker sheet on iOS Safari and Android Chrome: with the keyboard open the search box and list stay usable; closing it returns to the right place; the undo toast does not hide anything needed. Review the Hebrew of the option counts, the toast and the sheet.
 - Clue picker save timing on iOS Safari ([ADR 0023](adr/0023-save-on-leaving-the-picker.md)): after typing in a field, tapping "Choose from bank", or blank space in the picker, saves nothing.

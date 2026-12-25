@@ -1,7 +1,9 @@
 // English copy for the author pages (the editor under /author, and My boards and My clues on /me); same shape as
 // author.he.js.
 import site from './en'
+import { MAX_SIZE } from '../boardRender'
 import { MAX_ANSWER_LENGTH, MAX_CLUE_LENGTH } from '../clueBankRules'
+import { MAX_PLACEMENTS } from '../validateBoard'
 
 const en = {
   lang: 'en',
@@ -23,6 +25,31 @@ const en = {
       create: 'Create',
       sizeHint: (max) => `Size from 1 to ${max}`,
       sizeError: (max) => `Rows and columns must be a whole number from 1 to ${max}.`,
+    },
+    import: {
+      button: 'Import from file',
+      help: `Opens arrow words in ipuz format, up to ${MAX_SIZE}×${MAX_SIZE}, such as those exported from the editor.`,
+      heading: 'Import a board',
+      clues: (n) => (n === 1 ? '1 clue' : `${n} clues`),
+      bank: (n) =>
+        n === 1
+          ? '1 clue from this file will be in My clues. If you already have it, it is reused, and restored if it was archived.'
+          : `${n} clues from this file will be in My clues. Any you already have are reused, and archived ones are restored.`,
+      pending: (n) =>
+        n === 1
+          ? '1 clue is incomplete or not valid. It is imported, and can be fixed in the editor.'
+          : `${n} clues are incomplete or not valid. They are imported, and can be fixed in the editor.`,
+      pictures: (numbers) =>
+        numbers.length === 1
+          ? `The picture in clue ${numbers[0]} can't be used here and will be left out.`
+          : `Pictures in clues ${new Intl.ListFormat('en').format(numbers.map(String))} can't be used here and will be left out.`,
+      fields: "These parts of the file aren't supported and will be left out:",
+      more: (n) => `and ${n} more`,
+      formatting: 'Text formatting, such as bold, will be left out.',
+      titleCut: 'The title was too long and was shortened.',
+      descriptionCut: 'The description was too long and was shortened.',
+      confirm: 'Import',
+      importing: 'Importing…',
     },
     empty: 'No boards yet. Create your first one.',
     filter: {
@@ -109,12 +136,19 @@ const en = {
     restorable: 'Unsaved edits from this browser were found.',
     restore: 'Restore them',
     discard: 'Discard',
-    conflict: 'This board changed elsewhere. Your edits are kept here but not saved.',
-    deleted: "This board was deleted elsewhere. Your edits can't be saved and will be lost when you leave this page.",
+    conflict:
+      'This board changed elsewhere. Your edits are kept here but not saved. To keep a copy of what is on screen, use Export to file below first.',
+    deleted:
+      "This board was deleted elsewhere. Your edits can't be saved and will be lost when you leave this page. To keep them, use Export to file below, then import the file as a new board.",
     noLocalCopy: "This browser can't keep a backup copy, so leaving now loses unsaved edits.",
     reload: 'Reload',
     confirmReload: 'Reloading discards your local changes, which are not saved on the server. Continue?',
     overwrite: 'Overwrite',
+    fileHeading: 'File',
+    exportFile: 'Export to file',
+    exportHelp:
+      'Back up this board as an ipuz file, which can be imported here again. Pictures are linked, not included. The file includes the answers. Other crossword apps may not open it, or may not show the arrows and pictures.',
+    exportBlocked: 'Before exporting, choose whether to restore the edits that were found.',
     publishedReadOnly: (listed) =>
       `This board is published, ${listed ? 'listed' : 'unlisted'}: the grid and clues are read-only.`,
     otherReadOnly: (status) => `This board is ${status}: read-only.`,
@@ -130,6 +164,12 @@ const en = {
     picked: 'Clue replaced.',
     undo: 'Undo',
     dismiss: 'Dismiss',
+    importedPictures: (numbers) =>
+      numbers.length === 1
+        ? `The picture was left out of clue ${numbers[0]}.`
+        : `Pictures were left out of clues ${new Intl.ListFormat('en').format(numbers.map(String))}.`,
+    importTextLost:
+      "This browser couldn't keep the text of the clues that are not in My clues. It is still in the file.",
   },
   grid: {
     label: 'Board grid',
@@ -251,6 +291,17 @@ const en = {
     imageRefused: 'The picture could not be uploaded. Try again. There is a limit of 200 pictures.',
     imageDropped: 'The clue changed during the upload, so the picture was not added.',
     imageSpace: 'No room for a picture here: it needs 2×2 free cells, and a board holds up to 6.',
+    ipuzTooBig: 'The file is larger than 1 MB, too large for an arrow word.',
+    fileUnreadable: 'The file could not be read. Try choosing it again.',
+    ipuzNotJson: 'This is not a valid ipuz file.',
+    ipuzVersion: 'Only ipuz version 2 files can be imported.',
+    ipuzKind: 'This file is a different kind of puzzle. Only arrow words can be imported.',
+    ipuzSize: `The board's size is missing, not valid or over ${MAX_SIZE}×${MAX_SIZE}.`,
+    ipuzInvalid: 'The file is damaged, or is not laid out as ipuz requires.',
+    ipuzTooMany: `The file has more than ${MAX_PLACEMENTS} clues, the most a board can hold.`,
+    ipuzNoPositions: 'the file does not say where it sits or where its answer runs.',
+    ipuzTooLong: `its answer path is longer than ${MAX_ANSWER_LENGTH} cells.`,
+    ipuzOutside: 'the clue, its answer or its picture is outside the board.',
   },
   signIn: { prompt: 'Sign in to author boards.', button: site.account.signIn },
 }

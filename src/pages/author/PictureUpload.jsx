@@ -20,7 +20,8 @@ export default function PictureUpload({ upload }) {
           e.target.value = '' // the same file can be chosen again
         }}
       />
-      <p role="status">
+      {/* The disabled Export button points here while a picture uploads. */}
+      <p id="au-upload-status" role="status">
         {uploading && a.uploading}
         {message && <Msg m={message} />}
       </p>

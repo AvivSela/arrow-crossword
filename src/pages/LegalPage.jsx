@@ -40,6 +40,11 @@ export default function LegalPage({ doc }) {
                     <Rich text={t} />
                   </p>
                 ))}
+                {s.en && (
+                  <p lang="en" dir="ltr">
+                    <Rich text={s.en} />
+                  </p>
+                )}
                 {s.ul && (
                   <ul className="lp-legal__list">
                     {s.ul.map((t) => (

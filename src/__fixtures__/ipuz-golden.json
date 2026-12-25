@@ -1,0 +1,53 @@
+{
+  "version": "http://ipuz.org/v2",
+  "kind": ["http://ipuz.org/crossword/arrowword#1"],
+  "origin": "arrow-crossword",
+  "title": "לוח לדוגמה",
+  "intro": "קצר &amp; קל",
+  "charset": "אבגדהוזחטיכלמנסעפצקרשת",
+  "dimensions": { "width": 4, "height": 3 },
+  "clueplacement": "blocks",
+  "puzzle": [
+    [0, 0, 0, "#"],
+    [0, 0, 0, "#"],
+    ["#", 0, 0, 0]
+  ],
+  "solution": [
+    ["ש", "מ", "ש", "#"],
+    ["ק", "ז", "ח", "#"],
+    ["#", 0, "ה", "ת"]
+  ],
+  "clues": {
+    "Clues": [
+      {
+        "location": [3, 0],
+        "cells": [
+          [2, 0],
+          [1, 0],
+          [0, 0]
+        ],
+        "clue": "כוכב יום",
+        "answer": "שמש"
+      },
+      {
+        "location": [3, 1],
+        "cells": [
+          [2, 1],
+          [1, 1],
+          [0, 1]
+        ],
+        "clue": "הפך מחלש",
+        "answer": "חזק"
+      },
+      {
+        "location": [3, 1],
+        "cells": [
+          [3, 2],
+          [2, 2]
+        ],
+        "clue": "משקה חם וגם עלה",
+        "answer": "תה"
+      }
+    ]
+  }
+}

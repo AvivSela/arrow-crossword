@@ -66,6 +66,18 @@ export function imageUrl(src) {
   return supabase.storage.from(BUCKET).getPublicUrl(src).data.publicUrl
 }
 
+// The inverse of imageUrl: the object name, or null for any other address. The pattern is the one the database
+// requires (migration 0021).
+const NAME_RE = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(webp|jpg)$/
+
+/** @param {string} url @returns {string | null} */
+export function imageSrc(url) {
+  const prefix = imageUrl('')
+  if (typeof url !== 'string' || !url.startsWith(prefix)) return null
+  const name = url.slice(prefix.length)
+  return NAME_RE.test(name) ? name : null
+}
+
 // Reads a stored file and says what is wrong with it: a result of pictureProblem, or 'unchecked' when it cannot
 // be read.
 /** @param {string} src */
