@@ -1541,15 +1541,18 @@ test.describe('typing a word whose first square is already filled', () => {
   })
 
   test('a composed whole word goes into place, and deleting it keeps the filled square', async ({ page }) => {
-    await start(page)
+    const server = await start(page)
     const cdp = await page.context().newCDPSession(page)
     const compose = (text) =>
       cdp.send('Input.imeSetComposition', { text, selectionStart: text.length, selectionEnd: text.length })
     await compose('ש')
     await compose('שמ')
-    await compose('שמש')
-    await expect(letters(page)).toHaveText(['ש', 'מ', 'ש'])
+    // Not the answer: the right word would solve the board, and a solved board ignores the deletion.
+    await compose('שמא')
+    await expect(letters(page)).toHaveText(['ש', 'מ', 'א'])
+    await expect.poll(() => server.row.filled_cells).toEqual({ '0,1': 'ש', '0,2': 'מ', '0,3': 'א' })
     await compose('')
     await expect(letters(page)).toHaveText(['ש'])
+    await expect.poll(() => server.row.filled_cells).toEqual({ '0,1': 'ש' })
   })
 })
