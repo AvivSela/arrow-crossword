@@ -1,6 +1,6 @@
 # 0044: Publishing checks picture positions
 
-> **Status:** accepted. Written 2026-12-13. Supersedes the "picture rules are F11" line of [0039](0039-server-validates-board-structure.md); the rest of 0039 stands.
+> **Status:** accepted. Supersedes in part [0039](0039-server-validates-board-structure.md) (the picture rules). Written 2026-12-13.
 
 ## Context
 

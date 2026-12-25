@@ -1,6 +1,6 @@
 # 0013: Self-hosted fonts ship as woff2, Hebrew and Latin only
 
-> **Status:** accepted (implemented). Replaces the font part of [0006](0006-homepage-route-and-fonts.md).
+> **Status:** accepted (implemented). Supersedes in part [0006](0006-homepage-route-and-fonts.md) (the font formats and subsets).
 
 **Context.** 0006 says "bundled woff2, Hebrew subset", but importing the `@fontsource` weight CSS shipped `.woff` and `.woff2` for every subset: 472 KB of the build. Latin is needed as well as Hebrew (digits, punctuation, the English UI).
 

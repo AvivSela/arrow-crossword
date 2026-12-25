@@ -1,8 +1,6 @@
 # 0030: CI runs on pull requests only
 
-## Status
-
-Accepted. Changes when the scan of [0029](0029-secret-scan-in-ci.md) runs. Changed by [0049](0049-cloudflare-workers-hosting.md): CI also runs on `main`, before a deploy. The repository is now public, so hosted minutes are free (0049).
+> **Status:** accepted. Superseded in part by [0049](0049-cloudflare-workers-hosting.md) (CI does not run on `main`). Added to by [0042](0042-sql-only-changes-skip-e2e.md) (SQL-only changes also skip E2E). Supersedes in part [0029](0029-secret-scan-in-ci.md) (the scan runs on pushes to `main`). The repository is now public, so hosted minutes are free.
 
 ## Context
 

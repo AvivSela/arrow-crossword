@@ -1,6 +1,6 @@
 # 0037: A listed board leaves the list when its text changes
 
-> **Status:** accepted. Supersedes the "`listed` is unchanged" line of [ADR 0012](0012-published-board-text-editable.md).
+> **Status:** accepted. Supersedes in part [0012](0012-published-board-text-editable.md) (`listed` is unchanged by a text change).
 
 **Context.** `set_board_text` and `refresh_snapshot` cleared `reviewed_at` but left `listed = true`, so a changed title, description or clue was in the public catalog until a moderator looked.
 

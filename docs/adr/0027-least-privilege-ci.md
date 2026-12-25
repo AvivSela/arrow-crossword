@@ -1,8 +1,6 @@
 # 0027: CI runs pinned code with the least access it needs
 
-## Status
-
-Accepted.
+> **Status:** accepted.
 
 ## Context
 
