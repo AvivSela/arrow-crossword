@@ -182,6 +182,8 @@ const he = {
         .join(', ') || 'אין אותיות לבדיקה',
     cell: 'תא',
     word: 'מילה',
+    wholeBoard: 'כל הלוח',
+    checkBoard: 'בדיקת כל הלוח',
     confirmReveal: { cell: 'לחשוף את התא?', word: 'לחשוף את המילה?' },
     confirmRevealAll: {
       cell: 'לחשוף את התא? האות תופיע אצל כל מי שבמשחק.',

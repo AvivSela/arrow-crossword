@@ -79,6 +79,17 @@ export function SolverActions({ t, solved, hasActive, onCheck, onReveal, othersP
               >
                 {s.word}
               </button>
+              <button
+                type="button"
+                onMouseDown={keepFocus}
+                onClick={() => {
+                  onCheck('board')
+                  setMenu(null)
+                }}
+                className="sv-btn"
+              >
+                {s.wholeBoard}
+              </button>
             </>
           )}
           {menu === 'reveal' && (

@@ -930,6 +930,12 @@ test('a Check announces how many letters are right and wrong, and marks a right 
   await checkWord()
   await expect.poll(() => before.evaluate((node) => node.isConnected)).toBe(false)
   await expect(announced).toBeAttached()
+
+  // The whole board, from the menu: the cursor goes to the wrong letter.
+  await page.getByRole('button', { name: 'Check', exact: true }).click()
+  await page.getByRole('button', { name: 'Whole board', exact: true }).click()
+  await expect(page.locator('.is-wrong')).toHaveCount(1)
+  await expect(page.locator('.is-wrong')).toHaveClass(/is-cursor/)
 })
 
 test('a board full of letters says why it is not solved', async ({ page }) => {
@@ -948,6 +954,7 @@ test('a board full of letters says why it is not solved', async ({ page }) => {
   await page.keyboard.press('Alt+p')
   await page.keyboard.type('ש')
   await expect(pencil).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Check the whole board' })).toHaveCount(0)
 
   await page.getByRole('button', { name: 'Check', exact: true }).click()
   await page.getByRole('button', { name: 'Word', exact: true }).click()
@@ -961,8 +968,18 @@ test('a board full of letters says why it is not solved', async ({ page }) => {
   await expect(wrong).toBeVisible()
   await expect(pencil).toHaveCount(0)
 
+  // Seen however far the page is scrolled, on a screen as short as one with the keyboard open.
+  await page.setViewportSize({ width: 360, height: 420 })
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight)) // eslint-disable-line no-undef
+  await expect(wrong).toBeInViewport()
+
+  // Its button marks the wrong letter alone and takes the cursor there.
+  await page.getByRole('button', { name: 'Check the whole board' }).click()
+  await expect(page.locator('.is-wrong')).toHaveCount(1)
+  await expect(page.locator('.is-wrong')).toHaveClass(/is-cursor/)
+  await expect(page.locator('.is-wrong')).toBeInViewport()
+
   // Fixing the mistake solves the board.
-  await page.keyboard.press('ArrowRight')
   await page.keyboard.type('מ')
   await expect(page.getByRole('dialog', { name: 'Solved!' })).toBeVisible()
   await expect(wrong).toHaveCount(0)
