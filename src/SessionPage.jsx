@@ -18,6 +18,7 @@ import { boardFill, cellKey, isSolved } from './boardRender'
 import { keepFocus, useSolverCursor } from './useSolverCursor'
 import { Grid } from './components/Grid'
 import { OverviewMapHost } from './components/OverviewMapHost'
+import { SolverActions } from './components/SolverActions'
 import { SolverToolbar } from './components/SolverToolbar'
 import { SyncNotice } from './components/SyncNotice'
 import { cx } from './cx'
@@ -220,23 +221,12 @@ function Solver({ boardId, sessionId }) {
             </>
           }
           solved={solved}
-          hasActive={!!activePlacement}
           pencilMode={pencilMode}
           pencilRef={cursor.pencilRef}
           onTogglePencil={() => {
             setPencilMode((m) => !m)
             focusInput()
           }}
-          onCheck={(scope) => {
-            const result = checkKeys(cursor.scopeKeys(scope))
-            setCheckResult((last) => ({ ...result, n: (last?.n ?? 0) + 1 }))
-            focusInput()
-          }}
-          onReveal={(scope) => {
-            revealKeys(cursor.scopeKeys(scope))
-            focusInput()
-          }}
-          othersPresent={others.length > 0}
           zoom={zoom}
           onZoomStep={(step) => zoomFromButton((z) => stepZoom(z, step))}
           onZoomReset={() => zoomFromButton(DEFAULT_ZOOM)}
@@ -272,7 +262,7 @@ function Solver({ boardId, sessionId }) {
             {session.usedReveal ? s.completedLine : s.solvedLine}
           </p>
         )}
-        <div className="sv-cluebar" dir="rtl" aria-live="polite">
+        <div className="sv-cluebar" dir="rtl">
           <button
             type="button"
             onMouseDown={keepFocus}
@@ -283,7 +273,7 @@ function Solver({ boardId, sessionId }) {
           >
             →
           </button>
-          <div className="sv-cluebar-text">
+          <div className="sv-cluebar-text" aria-live="polite">
             {activePlacement ? (
               <>
                 <span className="sv-cluebar-count">
@@ -313,6 +303,22 @@ function Solver({ boardId, sessionId }) {
           >
             ←
           </button>
+          <SolverActions
+            t={t}
+            solved={solved}
+            hasActive={!!activePlacement}
+            onCheck={(scope) => {
+              const result = checkKeys(cursor.scopeKeys(scope))
+              setCheckResult((last) => ({ ...result, n: (last?.n ?? 0) + 1 }))
+              focusInput()
+            }}
+            onReveal={(scope) => {
+              revealKeys(cursor.scopeKeys(scope))
+              focusInput()
+            }}
+            othersPresent={others.length > 0}
+            keepFocus={keepFocus}
+          />
           {scroller && (
             <OverviewMapHost
               scroller={scroller}

@@ -620,6 +620,38 @@ test.describe('zoom and rotation keep the current square in view', () => {
   })
 })
 
+test('Check and Reveal stay in reach at the bottom of a tall board', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('landing:lang', 'en'))
+  await stubSolver(page, { size: { rows: 20, cols: 15 } })
+  await page.setViewportSize({ width: 360, height: 640 })
+  await page.goto(URL)
+  await page.getByRole('button', { name: 'שורה 1', exact: true }).click()
+  await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' })) // eslint-disable-line no-undef -- browser
+  for (const name of ['Check', 'Reveal']) {
+    await expect(page.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 })
+  }
+  expect((await page.locator('.sv-cluebar').boundingBox()).height).toBeLessThanOrEqual(160)
+  await page.getByRole('button', { name: 'Reveal', exact: true }).click()
+  await page.getByRole('button', { name: 'Word', exact: true }).click()
+  await expect(page.getByRole('group', { name: 'Reveal' })).toBeInViewport({ ratio: 1 })
+})
+
+test('at 320px Check and Reveal share a row with the overview map', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('landing:lang', 'en'))
+  await stubSolver(page, { size: { rows: 20, cols: 15 } })
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.goto(URL)
+  const map = await page.getByTestId('overview-map').boundingBox()
+  for (const name of ['Check', 'Reveal']) {
+    const button = await page.getByRole('button', { name, exact: true }).boundingBox()
+    expect(button.y).toBeLessThan(map.y + map.height)
+    expect(button.y + button.height).toBeGreaterThan(map.y)
+  }
+  // eslint-disable-next-line no-undef -- the callback runs in the browser
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+  expect(overflow).toBeLessThanOrEqual(0)
+})
+
 // Playwright's touchscreen is single-touch, so two fingers are synthetic PointerEvents on the frame.
 test.describe('pinch to zoom', () => {
   test.use({ hasTouch: true })
@@ -1095,7 +1127,7 @@ test('after Escape, Shift+Tab goes back to the toolbar and Tab goes on past the 
   await expect(pencil).toBeFocused()
   await expect(pencil).toBeInViewport({ ratio: 1 })
   await page.keyboard.press('Tab')
-  await expect(page.getByRole('button', { name: 'בדיקה' })).toBeFocused()
+  await expect(page.getByRole('button', { name: 'הקטנה' })).toBeFocused()
 
   await page.getByRole('button', { name: 'כוכב יום' }).click()
   await page.keyboard.press('Escape')
