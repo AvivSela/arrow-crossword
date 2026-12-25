@@ -1,5 +1,6 @@
 // Choosing a picture for a clue, uploading it and putting it on the board. `latest` reads the draft as it is
-// now, since an upload takes a while.
+// now, since an upload takes a while. Leaving the editor doesn't stop it: the picture still goes on the board,
+// and a reason it could not is shown on the way back.
 
 import { useEffect, useRef, useState } from 'react'
 import { toMessage } from './messages'
@@ -16,27 +17,29 @@ function targetIndex({ placements }, { image, pos }) {
   return there < 0 ? placements.findIndex(holds) : there
 }
 
+// Per board id, outliving the editor: the upload under way, and why one that ended after it closed failed.
+const pending = new Map()
+const missed = new Map()
+
+// The board's upload under way (placing and saving its clue included), or undefined.
+export const pendingUpload = (boardId) => pending.get(boardId)
+
+const warnBeforeUnload = (e) => e.preventDefault()
+
 // `onPlaced(index)` follows a picture that reached the board.
-export function usePictureUpload({ latest, emit, onUploadImage, onPlaced }) {
+export function usePictureUpload({ boardId, latest, emit, onUploadImage, onPlaced }) {
   const [uploading, setUploading] = useState(false)
-  const [message, setMessage] = useState(null)
+  const [message, setMessage] = useState(() => missed.get(boardId) ?? null)
   const input = useRef(null)
   const target = useRef(null) // { pos, image? } of the clue the file is being chosen for
   const mounted = useRef(true)
   useEffect(() => {
     mounted.current = true
+    missed.delete(boardId) // shown now
     return () => {
       mounted.current = false
     }
-  }, [])
-
-  // Closing the tab now would lose the picture.
-  useEffect(() => {
-    if (!uploading) return
-    const warn = (e) => e.preventDefault()
-    window.addEventListener('beforeunload', warn)
-    return () => window.removeEventListener('beforeunload', warn)
-  }, [uploading])
+  }, [boardId])
 
   const noRoom = () => setMessage({ key: 'imageSpace' })
 
@@ -60,32 +63,51 @@ export function usePictureUpload({ latest, emit, onUploadImage, onPlaced }) {
       console.error('picture upload failed', error)
       return { error: { reason: 'imageRefused' } }
     } finally {
-      if (mounted.current) setUploading(false)
+      setUploading(false)
     }
+  }
+
+  // Why the chosen picture is not on the board.
+  function fail(why) {
+    if (mounted.current) setMessage(why)
+    else missed.set(boardId, why)
   }
 
   // The picture replaces the definition, text or picture, on the board as it is by now.
   function place(src) {
     const draft = latest.current
     const index = targetIndex(draft, target.current)
-    if (index < 0) return setMessage({ key: 'imageDropped' })
+    if (index < 0) return fail({ key: 'imageDropped' })
     const { clueId: _, ...placement } = draft.placements[index]
     const pictureAt = placement.pictureAt ?? pictureArea(draft, index)
-    if (!pictureAt) return noRoom()
+    if (!pictureAt) return fail({ key: 'imageSpace' })
     const snapshot = { clue: '', answer: placement.snapshot.answer, image: src }
     emit({
       ...draft,
       placements: draft.placements.map((p, i) => (i === index ? { ...placement, pictureAt, snapshot } : p)),
     })
-    onPlaced(index)
+    return onPlaced(index)
   }
 
-  async function receive(file) {
-    if (!file) return
+  async function uploadAndPlace(file) {
     const { data: src, error } = await upload(file)
-    if (!mounted.current) return
-    if (error) return setMessage(toMessage(error))
-    place(src)
+    if (error) return fail(toMessage(error))
+    await place(src)
+  }
+
+  function receive(file) {
+    if (!file) return
+    // Closing the tab before the picture is placed would lose it, in the editor or after leaving it.
+    window.addEventListener('beforeunload', warnBeforeUnload)
+    const job = uploadAndPlace(file)
+      .catch((error) => console.error('placing the picture failed', error))
+      .finally(() => {
+        // A reload of the board may have started a newer upload.
+        if (pending.get(boardId) !== job) return
+        pending.delete(boardId)
+        window.removeEventListener('beforeunload', warnBeforeUnload)
+      })
+    pending.set(boardId, job)
   }
 
   return { input, uploading, message, setMessage, noRoom, choose, receive }

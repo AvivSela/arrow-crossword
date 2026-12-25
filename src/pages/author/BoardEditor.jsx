@@ -162,7 +162,13 @@ export default function BoardEditor({
   }
 
   // The answer may be typed already, and no field loses focus to save it.
-  const upload = usePictureUpload({ latest: lastEmitted, emit, onUploadImage, onPlaced: commit })
+  const upload = usePictureUpload({
+    boardId: draft.id,
+    latest: lastEmitted,
+    emit,
+    onUploadImage,
+    onPlaced: commit,
+  })
   const { uploading } = upload
   useEffect(() => onUploading?.(uploading), [uploading, onUploading])
 

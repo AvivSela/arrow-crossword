@@ -31,6 +31,7 @@ import { downloadText, ipuzFileName } from './downloadText'
 import { publishMessage, saveRejectedDetail, toMessage } from './messages'
 import Msg from './Msg'
 import { useNavigateWhileMounted } from './useNavigateWhileMounted'
+import { pendingUpload } from './usePictureUpload'
 import { useReturnFocus } from './useReturnFocus'
 import { BTN, BTN_GHOST } from './ui'
 
@@ -97,8 +98,14 @@ function Loader({ boardId }) {
 
   useEffect(() => {
     let active = true
-    owner.delete(boardId) // from here on, a closed editor's late clue-bank save is dropped, not raced
-    Promise.resolve(closing.get(boardId))
+    // Arriving while a picture is still uploading for the board, the load waits for it to be placed. A reload
+    // doesn't: the author gave up the local edits.
+    Promise.resolve(loadKey === 0 ? pendingUpload(boardId) : undefined)
+      .then(() => {
+        if (!active) return
+        owner.delete(boardId) // from here on, a closed editor's late clue-bank save is dropped, not raced
+        return closing.get(boardId)
+      })
       .then(() => Promise.all([supabase.from('boards').select('*').eq('id', boardId).single(), listAllForResolution()]))
       .then(([board, bank]) => {
         if (!active) return
@@ -118,6 +125,7 @@ function Loader({ boardId }) {
       <>
         <DocumentTitle name={a.editor.heading} />
         <Loading />
+        {pendingUpload(boardId) && <p role="status">{a.editor.uploading}</p>}
       </>
     )
   }
