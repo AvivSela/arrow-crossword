@@ -1006,6 +1006,43 @@ test('a board full of letters says why it is not solved', async ({ page }) => {
   await expect(wrong).toHaveCount(0)
 })
 
+test('picking a word starts at a letter marked wrong, ahead of the empty squares', async ({ page }) => {
+  const server = await stubSessionServer(page, {
+    row: { filled_cells: { '0,1': 'ת' }, checked_cells: { '0,1': true } },
+  })
+  await page.goto(URL)
+  await expect(page.locator('.is-wrong')).toHaveCount(1)
+  await page.getByRole('button', { name: 'כוכב יום' }).click()
+  await page.keyboard.type('שמש')
+  await expect.poll(() => server.row.filled_cells).toEqual({ '0,1': 'ש', '0,2': 'מ', '0,3': 'ש' })
+})
+
+test('picking a full word goes to its letter marked wrong', async ({ page }) => {
+  const server = await stubSessionServer(page, {
+    row: { filled_cells: { '0,1': 'ש', '0,2': 'ת', '0,3': 'ש' }, checked_cells: { '0,2': true } },
+  })
+  await page.goto(URL)
+  await expect(page.locator('.is-wrong')).toHaveCount(1)
+  await page.getByRole('button', { name: 'כוכב יום' }).click()
+  await page.keyboard.type('מ')
+  await expect.poll(() => server.row.filled_cells).toEqual({ '0,1': 'ש', '0,2': 'מ', '0,3': 'ש' })
+})
+
+test('a whole-board Check that moves to another word does not move letters typed there', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('landing:lang', 'en'))
+  const server = await stubSessionServer(page, {
+    size: { rows: 2, cols: 4 },
+    row: { filled_cells: { '0,1': 'א', '1,1': 'א', '1,2': 'ב' } },
+  })
+  await page.goto(URL)
+  await page.getByRole('button', { name: 'שורה 1' }).click()
+  await page.getByRole('button', { name: 'Check', exact: true }).click()
+  await page.getByRole('button', { name: 'Whole board', exact: true }).click()
+  await expect(page.locator('.is-wrong')).toHaveClass(/is-cursor/)
+  await page.keyboard.type('אבג')
+  await expect.poll(() => server.row.filled_cells).toEqual({ '0,1': 'א', '1,1': 'א', '1,2': 'א', '1,3': 'ג' })
+})
+
 test('renaming returns focus to the name chip', async ({ page }) => {
   await page.addInitScript(
     (key) => localStorage.setItem(key, JSON.stringify({ name: '7', clientId: 'me' })),

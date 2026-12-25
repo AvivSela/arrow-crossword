@@ -28,7 +28,7 @@ const FOREIGN_KEY = /[A-Za-z]/
 // How long the wrong-keyboard hint stays up.
 const HINT_MS = 6000
 
-export function useSolverCursor({ board, analysis, byId, filled, pencil, solved, pencilMode, writeCell }) {
+export function useSolverCursor({ board, analysis, byId, filled, pencil, checked, solved, pencilMode, writeCell }) {
   const [active, setActive] = useState(null) // { pid, i }
   const inputRef = useRef(null)
   const exitRef = useRef(null) // where focus goes on Escape: a stop after the grid
@@ -75,12 +75,13 @@ export function useSolverCursor({ board, analysis, byId, filled, pencil, solved,
 
   const moveToPlacement = (p) => {
     if (solved) return
-    const firstEmpty = p.path.findIndex((_, i) => !filled[keyAt(p, i)])
-    moveAndFocus({ pid: p.id, i: Math.max(firstEmpty, 0) })
-    run.current = firstEmpty > 0 ? { start: firstEmpty, typed: [] } : null
+    // The first square still to be typed: empty, or marked wrong by a Check.
+    const first = p.path.findIndex((_, i) => !filled[keyAt(p, i)] || checked[keyAt(p, i)])
+    moveAndFocus({ pid: p.id, i: Math.max(first, 0) })
+    run.current = first > 0 ? { start: first, typed: [] } : null
   }
 
-  // A tapped clue: its first empty square may be off screen or under the keyboard.
+  // A tapped clue: the square the cursor goes to may be off screen or under the keyboard.
   const selectPlacement = (p) => {
     moveToPlacement(p)
     follow({ ifHidden: true })
@@ -109,6 +110,7 @@ export function useSolverCursor({ board, analysis, byId, filled, pencil, solved,
     const entry = entries.find((e) => e.placement.id === active?.pid) || entries[0]
     follow()
     moveAndFocus({ pid: entry.placement.id, i: entry.index })
+    run.current = null
   }
 
   const moveBySteps = ([dr, dc]) => {
