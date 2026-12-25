@@ -994,6 +994,18 @@
 }
 
 .sv-warning {
+  box-sizing: border-box;
+  position: absolute;
+  /* Just under the clue bar, as wide as the bar: 2px is its border. */
+  top: calc(100% + 2px);
+  inset-inline: -2px;
+  /* Under the Check and Reveal popover. */
+  z-index: 1;
+  /* A list of lost letters scrolls inside, so a short screen keeps most of its grid. */
+  max-height: max(120px, 35vh);
+  overflow-y: auto;
+  /* A warning alone has nothing to press: taps go to the squares under it. */
+  pointer-events: none;
   display: grid;
   gap: 8px;
   padding: 8px 12px;
@@ -1004,8 +1016,17 @@
   border: 2px solid var(--tomato-deep);
 }
 
+.sv-warning:has(.sv-notice) {
+  pointer-events: auto;
+}
+
 .sv-warning p {
   margin: 0;
+}
+
+/* A button keeps its label's width; the text beside it wraps instead. */
+.sv-warning button {
+  flex: none;
 }
 
 .sv-notice {

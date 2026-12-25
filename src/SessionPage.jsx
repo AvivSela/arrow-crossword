@@ -268,20 +268,6 @@ function Solver({ boardId, sessionId }) {
         >
           <SessionMenu t={t} boardId={boardId} solved={solved} />
         </SolverToolbar>
-        <SyncNotice
-          t={t}
-          warning={session.warning}
-          throttled={session.throttled}
-          notices={session.notices}
-          lost={session.lost}
-          onGoTo={cursor.goToCell}
-          solved={solved}
-          onDismiss={(notice) => {
-            session.dismissNotice(notice)
-            focusInput()
-          }}
-          keepFocus={keepFocus}
-        />
         {notice && (
           <p role="status" style={{ margin: 0, fontSize: 14 }}>
             {s.nameClash(notice.from, notice.to)}
@@ -348,6 +334,21 @@ function Solver({ boardId, sessionId }) {
               focusInput()
             }}
             othersPresent={others.length > 0}
+            keepFocus={keepFocus}
+          />
+          {/* Hangs under the bar, over the grid: in the page flow it would push the board down. */}
+          <SyncNotice
+            t={t}
+            warning={session.warning}
+            throttled={session.throttled}
+            notices={session.notices}
+            lost={session.lost}
+            onGoTo={cursor.goToCell}
+            solved={solved}
+            onDismiss={(notice) => {
+              session.dismissNotice(notice)
+              focusInput()
+            }}
             keepFocus={keepFocus}
           />
           {/* In the sticky bar, so the bar never covers it. The live region below is what screen readers hear. */}
