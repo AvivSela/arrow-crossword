@@ -5,7 +5,7 @@
 
 import { applyWrite, put, checkRequest, pairOf, sentPair } from './solverState.js'
 import { dropOutdated, observe, penOf, settle, stands, steps, unmark } from './writeSettle.js'
-import { needsRead } from './writeReads.js'
+import { lostLetter, needsRead, wanted } from './writeReads.js'
 
 export { applyWrite, observe, settle }
 export { abandonRead, beginRead, disagrees, needsRead, needsRetry, reconcile, replay } from './writeReads.js'
@@ -15,6 +15,7 @@ export { abandonRead, beginRead, disagrees, needsRead, needsRetry, reconcile, re
 /** @typedef {import('./writeSettle.js').Letter} Letter */
 /** @typedef {import('./writeSettle.js').Queue} Queue */
 /** @typedef {import('./writeSettle.js').Notice} Notice */
+/** @typedef {import('./writeReads.js').Lost} Lost */
 
 /** @returns {Queue} */
 export const emptyQueue = () => ({ letters: {}, checks: {}, busy: {}, crossed: {} })
@@ -67,18 +68,24 @@ export function enqueueLetter(queue, confirmed, key, letter, asPencil = false, l
 
 // Lets every `local` letter be sent. One whose cell a friend has changed meanwhile gives way to theirs. The same
 // queue if there is none.
-/** @param {Queue} queue @param {State} confirmed @returns {{ queue: Queue, notices: Notice[] }} */
+/** @param {Queue} queue @param {State} confirmed @returns {{ queue: Queue, notices: Notice[], lost: Lost[] }} */
 export function shareLetters(queue, confirmed) {
   let { letters } = queue
-  let lost = false
+  /** @type {Lost[]} */
+  const lost = []
   for (const [key, intent] of Object.entries(letters)) {
     if (!intent.local) continue
     const found = pairOf(confirmed, key)
     const ours = found === intent.base || intent.seen.includes(found)
-    lost ||= !ours
+    // A friend who wrote the very same letter cost the player nothing.
+    if (!ours && found !== wanted(intent)) lost.push(lostLetter(key, intent))
     letters = put(letters, key, ours ? { ...intent, local: false } : undefined)
   }
-  return { queue: letters === queue.letters ? queue : { ...queue, letters }, notices: lost ? ['overwritten'] : [] }
+  return {
+    queue: letters === queue.letters ? queue : { ...queue, letters },
+    notices: lost.length ? ['overwritten'] : [],
+    lost,
+  }
 }
 
 // The cells a Check may judge: not those whose letter has failed to save, which friends can't see.

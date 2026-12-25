@@ -35,6 +35,7 @@ export function session(initial) {
     queue: emptyQueue(),
     confirmed: server(initial),
     notices: [],
+    lost: [],
     pen: (key, letter) => (s.queue = enqueueLetter(s.queue, s.confirmed, key, letter)),
     pencil: (key, letter) => (s.queue = enqueueLetter(s.queue, s.confirmed, key, letter, true)),
     check: (scope, wrong) => (s.queue = enqueueCheck(s.queue, s.confirmed, scope, wrong)),
@@ -63,6 +64,7 @@ export function session(initial) {
       const out = reconcile(s.queue, state)
       s.queue = out.queue
       s.notices.push(...out.notices)
+      s.lost.push(...out.lost)
     },
     view: () => overlay(s.queue, s.confirmed),
   }

@@ -266,6 +266,9 @@ function Solver({ boardId, sessionId }) {
           warning={session.warning}
           throttled={session.throttled}
           notices={session.notices}
+          lost={session.lost}
+          onGoTo={cursor.goToCell}
+          solved={solved}
           onDismiss={(notice) => {
             session.dismissNotice(notice)
             focusInput()

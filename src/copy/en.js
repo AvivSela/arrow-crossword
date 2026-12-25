@@ -143,6 +143,11 @@ const en = {
     syncThrottled: 'Too many changes at once, so saving is delayed. Still trying.',
     syncRejected: "We couldn't save a change, so it was undone.",
     syncOverwritten: 'An unsaved change was dropped because the square changed in the meantime.',
+    syncOverwrittenMany: 'Unsaved changes were dropped because the squares changed in the meantime.',
+    lostLetter: (letter, pencil, row, col) =>
+      `${letter ? `${letter}${pencil ? ', pencil' : ''}` : 'Erase'}, row ${row}, column ${col}`,
+    lostMore: (n) => `and ${n} more`,
+    goToCell: 'Go to square',
     syncFinished: 'The game already finished, so an unsaved change was dropped.',
     checkFailed: "We couldn't share the check result. Try checking again.",
     finishRejected: "We couldn't save that the game is finished.",

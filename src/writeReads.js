@@ -8,6 +8,12 @@ import { applyWrite, put, pairOf, shows } from './solverState.js'
 /** @typedef {import('./writeSettle.js').Queue} Queue */
 /** @typedef {import('./writeSettle.js').Notice} Notice */
 
+/** A letter given up for a friend's change to its cell; an empty `letter` was an erase.
+ * @typedef {{ key: string, letter: string, pencil: boolean }} Lost */
+
+/** @param {string} key @param {Letter} intent @returns {Lost} */
+export const lostLetter = (key, { pen, pencil }) => ({ key, letter: pencil || pen || '', pencil: Boolean(pencil) })
+
 /** @template {{ held: boolean }} T @param {Record<string, T>} map @returns {Record<string, T>} */
 const judgeHeld = (map) =>
   Object.fromEntries(Object.entries(map).map(([k, v]) => [k, v.held ? { ...v, judging: true } : v]))
@@ -31,7 +37,7 @@ export const abandonRead = (queue) => ({ ...queue, saved: undefined })
 /** @param {Queue} queue @param {State} state */
 export const replay = (queue, state) => (queue.saved ?? []).reduce((s, write) => applyWrite(s, write), state)
 
-const wanted = (/** @type {Letter} */ intent) => `${intent.pen ?? ''}/${intent.pencil ?? ''}`
+export const wanted = (/** @type {Letter} */ intent) => `${intent.pen ?? ''}/${intent.pencil ?? ''}`
 
 // What a read says about a failed letter: it landed, it may be sent, or someone else changed the cell.
 /** @param {Letter} intent @param {State} state @param {string} key */
@@ -42,23 +48,24 @@ function verdict(intent, state, key) {
   return found === wanted(intent) || found === intent.base || intent.seen.includes(found) ? 'send' : 'conflict'
 }
 
-/** @param {Queue} queue @param {State} state @returns {{ queue: Queue, notices: Notice[] }} */
+/** @param {Queue} queue @param {State} state @returns {{ queue: Queue, notices: Notice[], lost: Lost[] }} */
 function finish(queue, state) {
   const dropped = Object.entries(queue.letters).some(([k, intent]) => wanted(intent) !== pairOf(state, k))
   const cleared = { ...queue, letters: {}, checks: {}, saved: undefined, stale: undefined }
-  return { queue: cleared, notices: dropped ? ['finished'] : [] }
+  return { queue: cleared, notices: dropped ? ['finished'] : [], lost: [] }
 }
 
 // Settles a retry round with the state it read: releases, confirms or drops what `beginRead` tagged.
-/** @param {Queue} queue @param {State} state @returns {{ queue: Queue, notices: Notice[] }} */
+/** @param {Queue} queue @param {State} state @returns {{ queue: Queue, notices: Notice[], lost: Lost[] }} */
 export function reconcile(queue, state) {
   if (state.completed_at) return finish(queue, state)
   let { letters, checks } = queue
-  let conflict = false
+  /** @type {Lost[]} */
+  const lost = []
   for (const [key, intent] of Object.entries(letters)) {
     if (!intent.judging) continue
     const found = verdict(intent, state, key)
-    conflict ||= found === 'conflict'
+    if (found === 'conflict') lost.push(lostLetter(key, intent))
     letters = put(letters, key, found === 'send' ? { ...intent, held: false, judging: false } : undefined)
   }
   for (const [key, check] of Object.entries(checks)) {
@@ -66,7 +73,11 @@ export function reconcile(queue, state) {
   }
   // A read due since before this one started has now been made.
   const stale = queue.stale === 'judging' ? undefined : queue.stale
-  return { queue: { ...queue, letters, checks, saved: undefined, stale }, notices: conflict ? ['overwritten'] : [] }
+  return {
+    queue: { ...queue, letters, checks, saved: undefined, stale },
+    notices: lost.length ? ['overwritten'] : [],
+    lost,
+  }
 }
 
 // The shown state may not be what the server holds: only a read can tell.

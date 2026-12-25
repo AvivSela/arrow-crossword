@@ -227,6 +227,7 @@ export function useSessionState(boardId, sessionId) {
     throttled: snapshot.throttled,
     pendingCells: snapshot.pendingCells,
     notices: snapshot.notices,
+    lost: snapshot.lost,
     dismissNotice: writer.dismiss,
     writeCell,
     shareLetters: writer.shareLetters,
