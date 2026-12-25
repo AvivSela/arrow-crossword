@@ -446,8 +446,8 @@ const localCopy = (page) => page.evaluate(() => JSON.parse(localStorage.getItem(
 test('importing saves the clues and a draft, and opens it', async ({ page }) => {
   const seen = await openBoards(page, importStubs())
   await chooseFile(page, fileOf('a.ipuz'))
-  // A pasted direction mark, which the database refuses in a title.
-  await importTitle(page).fill('Holi\u2067day')
+  // A pasted direction mark, which the database refuses in a title, and a pasted tab.
+  await importTitle(page).fill('Holi\u2067day\tfun')
   await importButton(page).click()
   await expect(page).toHaveURL(/\/author\/new1$/)
   await expect(page.getByRole('grid')).toBeVisible()
@@ -455,7 +455,7 @@ test('importing saves the clues and a draft, and opens it', async ({ page }) => 
   expect(posts(seen, 'clue_bank').map((r) => r.body)).toEqual([[pictureClue.snapshot, textClue.snapshot]])
   const [inserted] = posts(seen, undefined)
   expect(inserted.body).toEqual({
-    title: 'Holiday',
+    title: 'Holiday fun',
     description: 'תיאור',
     rows: 3,
     cols: 4,
