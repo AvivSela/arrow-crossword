@@ -49,6 +49,9 @@ export function enqueueLetter(queue, confirmed, key, letter, asPencil = false, l
   // A guess never overwrites a committed letter.
   if (asPencil && overlay(queue, confirmed).filled_cells[key]) return queue
   const old = queue.letters[key]
+  // Erasing a letter nobody was sent leaves nothing to tell, and a friend may have written there since.
+  if (!letter && old?.local && !old.seen.length && old.base === '/')
+    return { ...queue, letters: put(queue.letters, key, undefined) }
   const intent = {
     ...mergeLetter(old, letter, asPencil),
     base: !old || old.failed ? pairOf(confirmed, key) : old.base,
@@ -62,13 +65,20 @@ export function enqueueLetter(queue, confirmed, key, letter, asPencil = false, l
   return { ...queue, letters: put(queue.letters, key, intent), checks }
 }
 
-// Lets every `local` letter be sent; the same queue if there is none.
-/** @param {Queue} queue @returns {Queue} */
-export function shareLetters(queue) {
-  const local = Object.entries(queue.letters).filter(([, intent]) => intent.local)
-  if (!local.length) return queue
-  const shared = local.map(([key, intent]) => [key, { ...intent, local: false }])
-  return { ...queue, letters: { ...queue.letters, ...Object.fromEntries(shared) } }
+// Lets every `local` letter be sent. One whose cell a friend has changed meanwhile gives way to theirs. The same
+// queue if there is none.
+/** @param {Queue} queue @param {State} confirmed @returns {{ queue: Queue, notices: Notice[] }} */
+export function shareLetters(queue, confirmed) {
+  let { letters } = queue
+  let lost = false
+  for (const [key, intent] of Object.entries(letters)) {
+    if (!intent.local) continue
+    const found = pairOf(confirmed, key)
+    const ours = found === intent.base || intent.seen.includes(found)
+    lost ||= !ours
+    letters = put(letters, key, ours ? { ...intent, local: false } : undefined)
+  }
+  return { queue: letters === queue.letters ? queue : { ...queue, letters }, notices: lost ? ['overwritten'] : [] }
 }
 
 // The cells a Check may judge: not those whose letter has failed to save, which friends can't see.

@@ -195,9 +195,11 @@ export function createSessionWriter(options) {
     },
     /** Sends the `local` letters. */
     shareLetters() {
-      const shared = q.shareLetters(queue)
-      if (shared === queue) return
-      queue = shared
+      if (!confirmed) return
+      const shared = q.shareLetters(queue, confirmed)
+      if (shared.queue === queue) return
+      queue = shared.queue
+      notices = withNotices(notices, shared.notices)
       update()
     },
     /** Marks the `wrong` cells of `scope` and clears the rest. @param {string[]} scope @param {string[]} wrong */

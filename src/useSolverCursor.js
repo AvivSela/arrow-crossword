@@ -49,13 +49,18 @@ export function useSolverCursor(session) {
   useEffect(() => () => clearTimeout(hintTimer.current), [])
   const shareTimer = useRef(0)
   // Leaving the page must not strand letters that have not been sent.
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    // A hidden tab may be frozen or dropped before the timer runs.
+    const shareIfHidden = () => document.visibilityState === 'hidden' && shareLetters()
+    document.addEventListener('visibilitychange', shareIfHidden)
+    window.addEventListener('pagehide', shareLetters)
+    return () => {
+      document.removeEventListener('visibilitychange', shareIfHidden)
+      window.removeEventListener('pagehide', shareLetters)
       clearTimeout(shareTimer.current)
       shareLetters()
-    },
-    [shareLetters]
-  )
+    }
+  }, [shareLetters])
   // Sends the letters kept in this tab: at once, or with `wait` when no key follows.
   const share = (wait = false) => {
     clearTimeout(shareTimer.current)
