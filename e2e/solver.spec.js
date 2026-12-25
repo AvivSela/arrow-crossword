@@ -1175,6 +1175,8 @@ test('a selected clue without focus is a bottom bar, not the ring that focus dra
   await page.keyboard.press('Shift+Tab')
   await clue.focus()
   await expect(clue).toHaveCSS('outline-style', 'solid')
+  // Still marked as selected inside the focus outline.
+  await expect(clue).toHaveCSS('box-shadow', /0px -5px 0px 0px inset$/)
 })
 
 // Too long to read in its cell at any size, so the clue bar has to carry it.

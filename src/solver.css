@@ -173,8 +173,7 @@
 
 .sv-clue--active {
   background: var(--clue-active);
-  /* A bar on one edge, not a ring: the full ring is keyboard focus. Taller than the 3px focus outline,
-     so it still shows when the selected clue has focus. */
+  /* A bar on one edge, not a ring: the full ring is keyboard focus. */
   box-shadow: inset 0 -4px 0 var(--navy);
 }
 
@@ -302,6 +301,10 @@
 :where(.sv-page--solved) .sv-cell--answer.is-word,
 :where(.sv-page--solved) .sv-cell--answer.is-cursor {
   background: var(--paper-light);
+  box-shadow: none;
+}
+
+:where(.sv-page--solved) .sv-picture__clue--active {
   box-shadow: none;
 }
 
@@ -967,6 +970,11 @@
 .sv-clue:focus-visible {
   outline: 3px solid var(--ink);
   outline-offset: -3px;
+}
+
+/* The focus outline covers the selection bar: a light strip just inside it says the clue is also selected. */
+.sv-clue--active:focus-visible {
+  box-shadow: inset 0 -5px 0 var(--paper-light);
 }
 
 /* Under the grid: the keyboard keys, and the stop that Escape moves focus to. */
