@@ -991,6 +991,55 @@ test('a board full of letters says why it is not solved', async ({ page }) => {
   await expect(wrong).toHaveCount(0)
 })
 
+// Scroll anchoring would scroll the page as the message grows the sticky bar, and the bar would cover the grid.
+for (const width of [500, 320]) {
+  test(`the full-board message does not cover the grid as it grows (${width}px)`, async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('landing:lang', 'he'))
+    await page.setViewportSize({ width, height: 640 })
+    const filled = {}
+    for (let r = 0; r < 12; r++) for (let c = 1; c < 6; c++) filled[`${r},${c}`] = 'ב'
+    delete filled['3,3']
+    const server = await stubSessionServer(page, { size: { rows: 12, cols: 6 }, row: { filled_cells: filled } })
+    await page.goto(URL)
+    await expect(page.locator('.sv-letter')).toHaveCount(59)
+    await expect(page.locator('.sv-map')).toBeVisible() // part of the bar's height
+    await page.locator('.sv-grid .sv-cell--answer').nth(17).click()
+    /* eslint-disable no-undef -- runs in the browser */
+    const gap = () =>
+      page.evaluate(
+        () =>
+          document.querySelector('.sv-grid').getBoundingClientRect().top -
+          document.querySelector('.sv-cluebar').getBoundingClientRect().bottom
+      )
+    // The grid's top edge just under the stuck bar (8px is its `top`).
+    await page.evaluate(() =>
+      window.scrollBy(
+        0,
+        document.querySelector('.sv-grid').getBoundingClientRect().top -
+          document.querySelector('.sv-cluebar').offsetHeight -
+          8
+      )
+    )
+    /* eslint-enable no-undef */
+    expect(Math.abs(await gap())).toBeLessThan(1)
+
+    // Scrolling lands on whole pixels, so allow a little over one.
+    // Another player pencils the last letter: one line. Then in pen: the line and its button, a taller message.
+    server.friend({ rpc: 'set_pencil_cell', args: { p_key: '3,3', p_letter: 'ב' } })
+    await expect(page.locator('.sv-fill-text')).not.toBeEmpty()
+    await expect.poll(gap).toBeGreaterThan(-2)
+    server.friend({ rpc: 'set_cell', args: { p_key: '3,3', p_letter: 'ב' } })
+    const check = page.getByRole('button', { name: 'בדיקת כל הלוח' })
+    await expect(check).toBeInViewport()
+    await expect.poll(gap).toBeGreaterThan(-2)
+
+    await page.keyboard.type('ג')
+    await expect.poll(() => server.row.filled_cells['3,3']).toBe('ג')
+    await expect(check).toBeInViewport()
+    await expect.poll(gap).toBeGreaterThan(-2)
+  })
+}
+
 test('renaming returns focus to the name chip', async ({ page }) => {
   await page.addInitScript(
     (key) => localStorage.setItem(key, JSON.stringify({ name: '7', clientId: 'me' })),
