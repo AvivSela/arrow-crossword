@@ -18,6 +18,8 @@ function useSessionLoad(boardId, sessionId, writer) {
   const [board, setBoard] = useState(null)
   const [status, setStatus] = useState('loading')
   const [attempt, setAttempt] = useState(0)
+  // The game was finished before this visit, so the page does not celebrate it again.
+  const [openedFinished, setOpenedFinished] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -32,6 +34,7 @@ function useSessionLoad(boardId, sessionId, writer) {
         // A session only exists on its own board; a mismatched URL is "not found".
         if (!sessionRes.data || sessionRes.data.board_id !== boardId) return setStatus('no-session')
         setBoard(boardRes.data)
+        setOpenedFinished(!!sessionRes.data.completed_at)
         writer.receive(sessionRes.data)
         // The network answered, so unsaved writes need not wait out their backoff.
         writer.kick()
@@ -48,7 +51,7 @@ function useSessionLoad(boardId, sessionId, writer) {
     setAttempt((n) => n + 1)
   }
 
-  return { status, board, retry }
+  return { status, board, openedFinished, retry }
 }
 
 // Loads the board and session row and keeps them in sync over Realtime Broadcast. Letters and the completion
@@ -73,7 +76,7 @@ export function useSessionState(boardId, sessionId) {
   // Cells this client revealed that the others have not been told about yet.
   const untold = useRef(new Set())
   const channelRef = useRef(null)
-  const { status, board, retry } = useSessionLoad(boardId, sessionId, writer)
+  const { status, board, openedFinished, retry } = useSessionLoad(boardId, sessionId, writer)
 
   useEffect(() => {
     const channel = supabase
@@ -208,6 +211,7 @@ export function useSessionState(boardId, sessionId) {
     checked: Object.fromEntries(marked.map((k) => [k, true])),
     flash: Object.fromEntries(right.map((k) => [k, true])),
     solved,
+    openedFinished,
     revealed,
     revealedCells,
     usedReveal: reveals !== null,
@@ -215,6 +219,7 @@ export function useSessionState(boardId, sessionId) {
     throttled: snapshot.throttled,
     pendingCells: snapshot.pendingCells,
     notices: snapshot.notices,
+    lost: snapshot.lost,
     dismissNotice: writer.dismiss,
     writeCell,
     shareLetters: writer.shareLetters,

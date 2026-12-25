@@ -162,10 +162,17 @@ test('a rejected name is explained in the page language', async ({ page }) => {
   await expect(page.getByRole('alert')).toHaveText('Letters, digits and spaces only')
 })
 
-test('the solved overlay is translated and its link looks like the other buttons', async ({ page }) => {
-  await stubSolver(page, { completedAt: '2026-01-01T00:00:00Z' })
-  await page.addInitScript(() => localStorage.setItem('landing:lang', 'en'))
+// A friend finishes the game once the page is open, which is when the dialog shows.
+async function finishWhileOpen(page) {
+  const server = await stubSessionServer(page)
   await page.goto(URL)
+  await expect(page.locator('.sv-grid')).toBeVisible()
+  server.friend({ rpc: 'mark_completed', args: {} })
+}
+
+test('the solved overlay is translated and its link looks like the other buttons', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('landing:lang', 'en'))
+  await finishWhileOpen(page)
   const dialog = page.getByRole('dialog', { name: 'Solved!' })
   const ink = await dialog
     .getByRole('button', { name: 'View the board' })
@@ -826,10 +833,9 @@ test.describe('session sync', () => {
 })
 
 test('the solved dialog holds focus, returns it on close and scrolls on a short screen', async ({ page }) => {
-  await stubSolver(page, { completedAt: '2026-01-01T00:00:00Z' })
   await page.addInitScript(() => localStorage.setItem('landing:lang', 'en'))
   await page.setViewportSize({ width: 640, height: 260 })
-  await page.goto(URL)
+  await finishWhileOpen(page)
   const dialog = page.getByRole('dialog', { name: 'Solved!' })
   const inDialogOrBody = () =>
     // eslint-disable-next-line no-undef -- the callback runs in the browser
@@ -1179,7 +1185,7 @@ test('solving by typing opens the dialog; Escape closes it and focus is not left
   page,
 }) => {
   // A server that keeps the writes, so the board stays solved.
-  await stubSessionServer(page)
+  const server = await stubSessionServer(page)
   await page.addInitScript(() => localStorage.setItem('landing:lang', 'en'))
   await page.goto(URL)
   await page.getByRole('button', { name: 'כוכב יום' }).click()
@@ -1191,16 +1197,22 @@ test('solving by typing opens the dialog; Escape closes it and focus is not left
   await expect(dialog).toHaveCount(0)
   await expect(page.getByText('Solved! ✓')).toBeFocused()
   await expect(page.locator('.sv-input')).not.toBeFocused()
+
+  // A later visit opens on the grid with the line, and does not take focus to it.
+  await expect.poll(() => server.row.completed_at).not.toBeNull()
+  await page.reload()
+  await expect(page.getByText('Solved! ✓')).toBeVisible()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByText('Solved! ✓')).not.toBeFocused()
 })
 
 test('without native modal dialogs the solved card still shows and Escape closes it', async ({ page }) => {
-  await stubSolver(page, { completedAt: '2026-01-01T00:00:00Z' })
   await page.addInitScript(() => {
     localStorage.setItem('landing:lang', 'en')
     // eslint-disable-next-line no-undef -- runs in the browser; stands in for Safari before 15.4
     delete HTMLDialogElement.prototype.showModal
   })
-  await page.goto(URL)
+  await finishWhileOpen(page)
   const dialog = page.getByRole('dialog', { name: 'Solved!' })
   await expect(dialog).toBeVisible()
   await expect(dialog.getByRole('button', { name: 'View the board' })).toBeFocused()
@@ -1230,7 +1242,7 @@ test('a solved game and an expired entry leave no player name in storage', async
     localStorage.setItem('player:old', JSON.stringify({ name: '8', clientId: 'me', seen: 0 }))
   }, `player:${SID}`)
   await page.goto(URL)
-  await expect(page.locator('dialog')).toBeVisible()
+  await expect(page.getByText('פתרתם! ✓')).toBeVisible()
   const players = () => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('player:')))
   await expect.poll(players).toEqual([])
 })
@@ -1240,7 +1252,7 @@ test('a solved game is no longer offered to continue', async ({ page }) => {
   const stored = JSON.stringify({ boardId: 'b1', sessionId: SID, title: 'לוח' })
   await page.addInitScript((v) => localStorage.setItem('solver:last-game:v1', v), stored)
   await page.goto(URL)
-  await expect(page.locator('dialog')).toBeVisible()
+  await expect(page.getByText('פתרתם! ✓')).toBeVisible()
   await expect.poll(() => page.evaluate(() => localStorage.getItem('solver:last-game:v1'))).toBeNull()
 })
 
@@ -1472,11 +1484,14 @@ test('a board finished by revealing is marked and only "complete"', async ({ pag
 })
 
 test('reveal marks and the "complete" message survive a reload', async ({ page }) => {
-  await openClue(page)
+  const server = await openClue(page)
   await revealWord(page)
   await expect(page.getByRole('heading', { name: 'Board complete!' })).toBeVisible()
+  // The dialog may be up before the stamp is saved.
+  await expect.poll(() => server.row.completed_at).not.toBeNull()
   await page.reload()
-  await expect(page.getByRole('heading', { name: 'Board complete!' })).toBeVisible()
+  await expect(page.getByText('Board complete ✓')).toBeVisible()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.locator('.sv-reveal-mark')).toHaveCount(3)
 })
 

@@ -235,6 +235,13 @@ test("a friend's letter in a cell that failed to save is kept, and the player is
   await expect(letters(page)).toHaveText(['ת'])
   expect(sent(server, 'set_cell')).toEqual(['ש'])
   expect(server.row.filled_cells).toEqual({ '0,1': 'ת' })
+  await expect(alert(page)).toContainText('האות ש, שורה 1, עמודה 2')
+
+  await cell(page, 3).click()
+  await expect(cell(page, 3)).toHaveAttribute('aria-selected', 'true')
+  await alert(page).getByRole('button', { name: 'מעבר למשבצת' }).click()
+  await expect(cell(page, 1)).toHaveAttribute('aria-selected', 'true')
+  await expect(page.locator('.sv-input')).toBeFocused()
 
   await dismiss(page).click()
   await expect(alert(page)).toHaveCount(0)
@@ -387,8 +394,10 @@ test('a Check that could not be shared says so until the notice is closed', asyn
   await cell(page, 1).click()
   await useMenu(page, 'בדיקה', 'משבצת')
   await expect(alert(page)).toContainText(CHECK_FAILED)
-  // A later write that succeeds does not take the notice away.
-  await type(page, 2, 'מ')
+  // A later write that succeeds does not take the notice away. From the keyboard: a tap this soon after the
+  // menu's, where the grid is under it, counts as the second half of a double-click.
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.type('מ')
   await expect.poll(() => server.row.filled_cells).toEqual({ '0,1': 'ת', '0,2': 'מ' })
   await expect(alert(page)).toContainText(CHECK_FAILED)
   await dismiss(page).click()
@@ -555,6 +564,93 @@ for (const lang of ['he', 'en']) {
     await expectAccessible(page)
   })
 }
+
+for (const lang of ['he', 'en']) {
+  test(`axe and 320px: the notice naming a lost letter (${lang})`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 })
+    await setLang(page, lang)
+    const server = await open(page)
+    server.fail('set_cell')
+    server.hold('get_session')
+    await type(page, 1, 'ש')
+    await expect(alert(page)).toBeVisible()
+    server.friend({ rpc: 'set_cell', args: { p_key: '0,1', p_letter: 'ת' } })
+    server.release('get_session')
+    await expect(alert(page).getByRole('listitem')).toHaveCount(1)
+    await expectAccessible(page)
+  })
+}
+
+// Whether a tap in the middle of the element would reach it.
+const tappable = (locator) =>
+  locator.evaluate((el) => {
+    const { left, top, width, height } = el.getBoundingClientRect()
+    // eslint-disable-next-line no-undef -- the callback runs in the browser
+    return el.contains(document.elementFromPoint(left + width / 2, top + height / 2))
+  })
+const gridTop = async (page) => (await page.locator('.sv-grid').boundingBox()).y
+
+test('the save warning leaves the board where it is, and the squares under it take taps', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 900 })
+  const server = await open(page, { size: { rows: 6, cols: 4 } })
+  server.fail('set_cell', { times: Infinity })
+  await cell(page, 1).click()
+  const before = await gridTop(page)
+  await page.keyboard.type('א')
+  await expect(alert(page)).toContainText(RETRYING)
+  expect(await gridTop(page)).toBe(before)
+  // The warning is over the grid, but not over the square being typed in.
+  const cursor = page.locator('.sv-grid .is-cursor')
+  await expect.poll(() => tappable(cursor)).toBe(true)
+  const box = await alert(page).boundingBox()
+  const at = await cursor.boundingBox()
+  expect(box.y).toBeGreaterThanOrEqual(at.y + at.height)
+  // A tap in the middle of the warning selects the square under it.
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  await expect.poll(async () => (await cursor.boundingBox()).y).toBeGreaterThan(at.y)
+  await expect.poll(() => tappable(cursor)).toBe(true)
+})
+
+for (const lang of ['he', 'en']) {
+  test(`a short 320px screen: the notice can be used and leaves the target square in sight (${lang})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 480 })
+    await setLang(page, lang)
+    const server = await open(page, { size: { rows: 6, cols: 4 } })
+    server.fail('set_cell')
+    server.hold('get_session')
+    await type(page, 1, 'א')
+    await expect(alert(page)).toBeVisible()
+    server.friend({ rpc: 'set_cell', args: { p_key: '0,1', p_letter: 'ת' } })
+    server.release('get_session')
+    await cell(page, 21).click()
+    await alert(page).getByRole('listitem').getByRole('button').click()
+    const cursor = page.locator('.sv-grid .is-cursor')
+    await expect(cursor).toContainText('ת')
+    await expect.poll(() => tappable(cursor)).toBe(true)
+    await alert(page).locator('.sv-notice button').click()
+    await expect(alert(page)).toHaveCount(0)
+  })
+}
+
+test('with no room under a low cursor square, the warning stays on screen and off the square', async ({ page }) => {
+  await page.setViewportSize({ width: 400, height: 360 })
+  const server = await open(page, { size: { rows: 6, cols: 4 } })
+  server.fail('set_cell', { times: Infinity })
+  await type(page, 21, 'א')
+  const cursor = page.locator('.sv-grid .is-cursor')
+  await expect(alert(page)).toBeVisible()
+  // The square sits at the bottom of the window.
+  await cursor.evaluate((el) => el.scrollIntoView({ block: 'end' }))
+  await expect
+    .poll(async () => {
+      const box = await alert(page).boundingBox()
+      const at = await cursor.boundingBox()
+      return box.y + box.height <= 360 && (box.y + box.height <= at.y || box.y >= at.y + at.height)
+    })
+    .toBe(true)
+})
 
 // Opens a session whose writes all fail, with one letter typed and the failure shown.
 const openFailing = async (page) => {

@@ -354,6 +354,28 @@ describe('local letters', () => {
     expect(s.view().cells.filled_cells[A]).toBe('ת')
     expect(s.view().notices).toEqual(['overwritten'])
   })
+  it('report nothing when a friend wrote the very same letter', () => {
+    const s = setup()
+    s.writer.writeLetter(A, 'א', false, true)
+    s.writer.receive(server({ filled_cells: { [A]: 'א' }, revision: 2 }))
+    s.writer.shareLetters()
+    expect(s.took()).toEqual([])
+    expect(s.view()).toMatchObject({ notices: [], lost: [] })
+    expect(s.writer.unsaved([A])).toEqual([])
+  })
+  it('lists a cell lost twice once, with the newer letter, until the notice is closed', () => {
+    const s = setup()
+    const lose = (letter, revision) => {
+      s.writer.writeLetter(A, letter, false, true)
+      s.writer.receive(server({ filled_cells: { [A]: revision === 2 ? 'ת' : 'ג' }, revision }))
+      s.writer.shareLetters()
+    }
+    lose('א', 2)
+    lose('ב', 3)
+    expect(s.view().lost).toEqual([{ key: A, letter: 'ב', pencil: false }])
+    s.writer.dismiss('overwritten')
+    expect(s.view().lost).toEqual([])
+  })
   it('send nothing when erased before they were shared', () => {
     const s = setup()
     s.writer.writeLetter(A, 'א', false, true)

@@ -31,13 +31,13 @@ import { useZoomLevel } from './useZoomLevel'
 import { DocumentTitle } from './useDocumentTitle'
 import './solver.css'
 
-// The selected answer's definition in the clue bar: its text, or its picture with the description and a button
-// that shows it large. `onEnlarge` gets the click, to tell a pointer from a keyboard.
+// The selected answer's definition in the clue bar: its text, or its picture, which is the button that shows it
+// large, with the description (cut at two lines; the large view has all of it). `onEnlarge` gets the click, to
+// tell a pointer from a keyboard.
 function CluebarDefinition({ snapshot, fallback, enlargeLabel, onEnlarge }) {
   if (!snapshot.image) return <span lang="he">{snapshot.clue}</span>
   return (
     <>
-      <img className="sv-cluebar-picture" src={imageUrl(snapshot.image)} alt="" />
       <button
         type="button"
         onMouseDown={keepFocus}
@@ -45,9 +45,14 @@ function CluebarDefinition({ snapshot, fallback, enlargeLabel, onEnlarge }) {
         className="sv-btn sv-cluebar-enlarge"
         aria-label={enlargeLabel}
       >
-        <span aria-hidden="true">⤢</span>
+        <img className="sv-cluebar-picture" src={imageUrl(snapshot.image)} alt="" />
+        <span className="sv-cluebar-badge" aria-hidden="true">
+          ⤢
+        </span>
       </button>
-      {snapshot.clue ? <span lang="he">{snapshot.clue}</span> : <span>{fallback}</span>}
+      <span className="sv-cluebar-desc" lang={snapshot.clue ? 'he' : undefined}>
+        {snapshot.clue || fallback}
+      </span>
     </>
   )
 }
@@ -115,6 +120,8 @@ function Solver({ boardId, sessionId }) {
   const { status, board, filled, solved, checkKeys, revealKeys } = session
   const [pencilMode, setPencilMode] = useState(false)
   const [dismissed, setDismissed] = useState(false)
+  // The dialog is for a game that finishes while the page is open; a finished one opens on the grid.
+  const celebrate = solved && !dismissed && !session.openedFinished
   // The last Check's counts, for screen readers; `n` makes a repeat of the same result a new announcement.
   const [checkResult, setCheckResult] = useState(null)
   const [expiredCheck, setExpiredCheck] = useState(0) // the `n` of the last result whose time on screen is over
@@ -261,17 +268,6 @@ function Solver({ boardId, sessionId }) {
         >
           <SessionMenu t={t} boardId={boardId} solved={solved} />
         </SolverToolbar>
-        <SyncNotice
-          t={t}
-          warning={session.warning}
-          throttled={session.throttled}
-          notices={session.notices}
-          onDismiss={(notice) => {
-            session.dismissNotice(notice)
-            focusInput()
-          }}
-          keepFocus={keepFocus}
-        />
         {notice && (
           <p role="status" style={{ margin: 0, fontSize: 14 }}>
             {s.nameClash(notice.from, notice.to)}
@@ -281,7 +277,7 @@ function Solver({ boardId, sessionId }) {
         <p aria-live="polite" className="sv-keys-hint sv-revealed">
           {session.revealed && s.revealedByOther}
         </p>
-        {solved && dismissed && (
+        {solved && !celebrate && (
           <p ref={solvedLineRef} tabIndex={-1} style={{ margin: 0, fontWeight: 700 }}>
             {session.usedReveal ? s.completedLine : s.solvedLine}
           </p>
@@ -338,6 +334,21 @@ function Solver({ boardId, sessionId }) {
               focusInput()
             }}
             othersPresent={others.length > 0}
+            keepFocus={keepFocus}
+          />
+          {/* Hangs under the bar, over the grid: in the page flow it would push the board down. */}
+          <SyncNotice
+            t={t}
+            warning={session.warning}
+            throttled={session.throttled}
+            notices={session.notices}
+            lost={session.lost}
+            onGoTo={cursor.goToCell}
+            solved={solved}
+            onDismiss={(notice) => {
+              session.dismissNotice(notice)
+              focusInput()
+            }}
             keepFocus={keepFocus}
           />
           {/* In the sticky bar, so the bar never covers it. The live region below is what screen readers hear. */}
@@ -416,9 +427,15 @@ function Solver({ boardId, sessionId }) {
         )}
         {/* Outside the clue bar, which is a live region. */}
         {viewing && (
-          <PictureViewer t={t} image={viewing.image} alt={viewing.clue || s.picture} onClose={() => setViewing(null)} />
+          <PictureViewer
+            t={t}
+            image={viewing.image}
+            description={viewing.clue}
+            alt={viewing.clue || s.picture}
+            onClose={() => setViewing(null)}
+          />
         )}
-        {solved && !dismissed && (
+        {celebrate && (
           <SolvedOverlay
             t={t}
             usedReveal={session.usedReveal}

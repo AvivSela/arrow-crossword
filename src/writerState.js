@@ -5,6 +5,7 @@ import * as q from './writeQueue.js'
 
 /** @typedef {import('./solverState.js').State} State */
 /** @typedef {import('./writeQueue.js').Notice | 'finishRejected'} Notice */
+/** @typedef {import('./writeReads.js').Lost} Lost */
 /**
  * @typedef {object} Snapshot
  * @property {boolean} ready false until the first server state
@@ -16,6 +17,7 @@ import * as q from './writeQueue.js'
  * @property {boolean} warning saves are failing
  * @property {boolean} throttled they fail because the server is limiting writes
  * @property {Notice[]} notices unread, each kind once
+ * @property {Lost[]} lost the letters the unread 'overwritten' notice is about, one per cell
  */
 
 /** @returns {Snapshot} */
@@ -29,10 +31,11 @@ export const unloaded = () => ({
   warning: false,
   throttled: false,
   notices: [],
+  lost: [],
 })
 
-/** @param {q.Queue} queue @param {State} confirmed @param {q.SolvedTest} test @param {boolean} warning @param {boolean} throttled @param {Notice[]} notices @param {boolean} open whether it is shown as solved now @returns {Snapshot} */
-export const snapshotOf = (queue, confirmed, test, warning, throttled, notices, open) => ({
+/** @param {q.Queue} queue @param {State} confirmed @param {q.SolvedTest} test @param {boolean} warning @param {boolean} throttled @param {Notice[]} notices @param {boolean} open whether it is shown as solved now @param {Lost[]} lost @returns {Snapshot} */
+export const snapshotOf = (queue, confirmed, test, warning, throttled, notices, open, lost) => ({
   ready: true,
   gone: false,
   cells: q.overlay(queue, confirmed),
@@ -42,6 +45,7 @@ export const snapshotOf = (queue, confirmed, test, warning, throttled, notices, 
   warning,
   throttled: warning && throttled,
   notices,
+  lost,
 })
 
 // An incoming server state replaces the shown one only if it is newer; the first always does.
@@ -60,7 +64,7 @@ export const complete = (state, shown) => ({
 
 // Takes a retry round's read, under the writes saved while it was out, and judges the failed writes by what is
 // then shown. `overtaken`: a write of ours succeeded meanwhile.
-/** @param {q.Queue} queue @param {State} shown @param {State} read @param {boolean} overtaken @returns {{ queue: q.Queue, confirmed: State, notices: Notice[] }} */
+/** @param {q.Queue} queue @param {State} shown @param {State} read @param {boolean} overtaken @returns {{ queue: q.Queue, confirmed: State, notices: Notice[], lost: Lost[] }} */
 export function takeRead(queue, shown, read, overtaken) {
   let taken = queue
   let confirmed = shown
@@ -82,4 +86,12 @@ export function takeRead(queue, shown, read, overtaken) {
 export function withNotices(notices, added) {
   const fresh = added.filter((n) => !notices.includes(n))
   return fresh.length ? [...notices, ...fresh] : notices
+}
+
+// A cell lost again is listed once, with the newer letter.
+/** @param {Lost[]} lost @param {Lost[]} added @returns {Lost[]} */
+export function withLost(lost, added) {
+  if (!added.length) return lost
+  const keys = new Set(added.map((l) => l.key))
+  return [...lost.filter((l) => !keys.has(l.key)), ...added]
 }

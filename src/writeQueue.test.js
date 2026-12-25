@@ -397,6 +397,7 @@ describe('retry and conflicts', () => {
     s.confirmed = server({ ...theirs, revision: 2 })
     s.retry()
     expect(s.notices).toEqual(['overwritten'])
+    expect(s.lost).toEqual([{ key: A, letter: 'א', pencil: false }])
     expect(hasPending(s.queue)).toBe(false)
     expect(s.view()).toEqual(s.confirmed)
   })
@@ -407,6 +408,23 @@ describe('retry and conflicts', () => {
     s.send().forEach((r) => s.settle(r, 'transient'))
     s.retry(server({ filled_cells: { [A]: 'ת', [B]: 'ת' } }))
     expect(s.notices).toEqual(['overwritten'])
+  })
+  it.each([
+    ['a pencil letter', {}, (t) => t.pencil(A, 'א'), { letter: 'א', pencil: true }],
+    ['an erase', { filled_cells: { [A]: 'ג' } }, (t) => t.pen(A, ''), { letter: '', pencil: false }],
+    [
+      'a pencil over an erase',
+      { filled_cells: { [A]: 'ג' } },
+      (t) => {
+        t.pen(A, '')
+        t.pencil(A, 'ב')
+      },
+      { letter: 'ב', pencil: true },
+    ],
+  ])('says what was lost: %s', (_, initial, write, lost) => {
+    const s = failed(initial, write)
+    s.retry(server({ filled_cells: { [A]: 'ת' }, revision: 2 }))
+    expect(s.lost).toEqual([{ key: A, ...lost }])
   })
   it('judges only intents that had failed before the read started', () => {
     const s = session()
