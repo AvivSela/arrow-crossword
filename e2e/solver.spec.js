@@ -118,6 +118,21 @@ test('the current square is announced: position in the word, letter, pencil', as
   await expect(square).toHaveText('Square 3 of 3, ש, pencil')
 })
 
+test('Delete erases the letter in the current square and stays on it', async ({ page }) => {
+  await page.goto(URL)
+  await page.getByRole('button', { name: 'כוכב יום' }).click()
+  await page.keyboard.type('שמ')
+  const letters = page.locator('.sv-letter')
+  const square = page.locator('p[aria-live="polite"].lp-sr')
+  await page.keyboard.press('ArrowRight') // back onto the second letter
+  await page.keyboard.press('Delete')
+  await expect(letters).toHaveText(['ש'])
+  await expect(square).toHaveText('משבצת 2 מתוך 3, ריקה')
+  await page.keyboard.press('Delete') // empty: nothing to erase, and no step back
+  await expect(letters).toHaveText(['ש'])
+  await expect(square).toHaveText('משבצת 2 מתוך 3, ריקה')
+})
+
 // A live region says nothing unless its content changes, and two words' squares can read the same.
 test('a move to a square that reads the same is announced again', async ({ page }) => {
   await stubSessionServer(page, { size: { rows: 2, cols: 4 } })
