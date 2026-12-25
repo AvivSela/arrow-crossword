@@ -1,6 +1,6 @@
 # 0018: Accounts only add memory; likes are private; sessions carry no user
 
-> **Status:** accepted (implemented; legal review pending). Written 2026-12-05 from the accounts plan of 2026-12-03. Where sign-in appears is [0009](0009-auth-on-public-pages.md).
+> **Status:** accepted (implemented; legal review pending). Superseded in part by [0036](0036-sign-up-closed.md) (any Google user can sign in). Added to by [0009](0009-auth-on-public-pages.md) (where sign-in appears). Written 2026-12-05 from the accounts plan of 2026-12-03.
 
 ## Context
 

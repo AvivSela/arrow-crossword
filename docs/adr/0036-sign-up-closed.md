@@ -1,6 +1,6 @@
 # 0036: Sign-up is closed; accounts are opened by hand
 
-> **Status:** accepted. Written 2026-12-11 for the access review.
+> **Status:** accepted. Supersedes in part [0016](0016-thin-server-authoring.md) (anyone with a Google account may build boards). Supersedes in part [0018](0018-optional-accounts-private-likes.md) (any Google user can sign in). Written 2026-12-11 for the access review.
 
 ## Context
 

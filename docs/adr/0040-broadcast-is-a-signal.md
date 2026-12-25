@@ -1,6 +1,6 @@
 # 0040: A session broadcast is a signal to read the session again
 
-> **Status:** accepted (implemented). Written 2026-12-13. Changes how [0014](0014-sessions-read-by-id.md) syncs; access by id stands.
+> **Status:** accepted (implemented). Added to by [0050](0050-realtime-channels-stay-public.md) (the channels stay public). Supersedes in part [0014](0014-sessions-read-by-id.md) (the client applies the sent state). Written 2026-12-13.
 
 ## Context
 

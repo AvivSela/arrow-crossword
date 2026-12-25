@@ -1,6 +1,6 @@
 # 0019: Solver writes are queued and retried in the tab
 
-> **Status:** accepted (implemented). Written 2026-12-06. Adds to [0015](0015-shared-sessions-link-is-the-secret.md); supersedes nothing.
+> **Status:** accepted (implemented). Adds to [0015](0015-shared-sessions-link-is-the-secret.md) (queued and retried writes). Written 2026-12-06.
 
 ## Context
 

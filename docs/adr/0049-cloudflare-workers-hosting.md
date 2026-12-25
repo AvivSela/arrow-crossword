@@ -1,6 +1,6 @@
 # 0049: Production is Cloudflare Workers, deployed after CI
 
-> **Status:** accepted. Written 2026-12-16. Supersedes 0031 and 0033 (retired). Changes [0030](0030-ci-on-pull-requests-only.md) (CI also runs on `main`) and [0038](0038-content-security-policy.md) (where the headers live, and the Supabase origin).
+> **Status:** accepted. Supersedes in part [0029](0029-secret-scan-in-ci.md) (the scan does not hold back a deploy). Supersedes in part [0030](0030-ci-on-pull-requests-only.md) (CI does not run on `main`). Supersedes in part [0032](0032-main-takes-only-checked-pull-requests.md) (docker-host deploys what reaches `main`). Supersedes in part [0038](0038-content-security-policy.md) (where the headers and HSTS are set, and the Supabase origin). Supersedes in part [0042](0042-sql-only-changes-skip-e2e.md) (the image scan). Supersedes in part [0048](0048-session-id-in-url-fragment.md) (the nginx server redacts the id). Written 2026-12-16. Supersedes 0031 and 0033 (retired).
 
 ## Context
 
