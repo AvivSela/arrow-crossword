@@ -929,6 +929,29 @@ for (const lang of ['he', 'en']) {
   })
 }
 
+test('an open menu follows its button when the overview map appears and moves it', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('landing:lang', 'en'))
+  await stubSolver(page, { size: { rows: 10, cols: 5 } })
+  await page.setViewportSize({ width: 500, height: 1600 })
+  await page.goto(URL)
+  await page.getByRole('button', { name: 'שורה 1', exact: true }).click()
+  const trigger = page.getByRole('button', { name: 'Check', exact: true })
+  await trigger.click()
+  await expect(page.locator('.sv-map')).toHaveCount(0)
+  const before = await trigger.boundingBox()
+  await page.setViewportSize({ width: 500, height: 500 })
+  await expect(page.locator('.sv-map')).toBeVisible()
+  expect((await trigger.boundingBox()).x).not.toBeCloseTo(before.x, 0)
+  await expect(async () => {
+    const [menu, button, bar] = await Promise.all(
+      [page.locator('.sv-popover'), trigger, page.locator('.sv-cluebar')].map((l) => l.boundingBox())
+    )
+    const centred = button.x + button.width / 2 - menu.width / 2
+    const x = Math.max(bar.x + 2, Math.min(centred, bar.x + bar.width - 2 - menu.width))
+    expect(Math.abs(menu.x - x)).toBeLessThan(2)
+  }).toPass()
+})
+
 test('with others in the game, the reveal confirmation says everyone sees it, and they are told', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('landing:lang', 'en'))
   await stubSolver(page)

@@ -23,7 +23,13 @@ export function SolverActions({ t, solved, hasActive, onCheck, onReveal, othersP
     }
     place()
     window.addEventListener('resize', place)
-    return () => window.removeEventListener('resize', place)
+    // The overview map comes and goes without a render here, and moves the buttons along their row.
+    const observer = new MutationObserver(place)
+    observer.observe(popover.current.offsetParent, { childList: true, subtree: true })
+    return () => {
+      window.removeEventListener('resize', place)
+      observer.disconnect()
+    }
   })
 
   // Escape closes the menu and puts focus back on the button that opened it; a press outside closes it.
