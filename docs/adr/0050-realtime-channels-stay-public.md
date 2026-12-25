@@ -1,6 +1,6 @@
 # 0050: Realtime channels stay public; usage is watched
 
-> **Status:** accepted. Written 2026-12-18. Keeps the choice of [0040](0040-broadcast-is-a-signal.md): the channels are public.
+> **Status:** accepted. Added to by [0058](0058-player-cursors-broadcast.md) (a cursor message). Adds to [0040](0040-broadcast-is-a-signal.md) (the channels stay public). Written 2026-12-18.
 
 ## Context
 

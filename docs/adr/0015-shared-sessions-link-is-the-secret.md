@@ -1,6 +1,6 @@
 # 0015: Shared sessions: the link is the secret, and nobody signs up to play
 
-> **Status:** accepted (implemented); "sessions do not expire" superseded by [0041](0041-rate-limits-and-session-expiry.md); the id's place in the URL changed by [0048](0048-session-id-in-url-fragment.md). Written 2026-12-05 from the shared-session design of 2026-10-07. Access to session rows is [0014](0014-sessions-read-by-id.md).
+> **Status:** accepted (implemented). Superseded in part by [0041](0041-rate-limits-and-session-expiry.md) (sessions do not expire). Superseded in part by [0048](0048-session-id-in-url-fragment.md) (where the id sits in the address). Superseded in part by [0058](0058-player-cursors-broadcast.md) (cursors are not built). Added to by [0014](0014-sessions-read-by-id.md) (how session rows are accessed). Added to by [0019](0019-solver-writes-queued-in-the-tab.md) (queued and retried writes). Written 2026-12-05 from the shared-session design of 2026-10-07.
 
 ## Context
 

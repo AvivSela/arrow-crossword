@@ -1,6 +1,6 @@
 # 0057: The last game is kept in the browser
 
-> **Status:** accepted. Written 2026-12-23. Adds to [0048](0048-session-id-in-url-fragment.md).
+> **Status:** accepted. Adds to [0048](0048-session-id-in-url-fragment.md) (the last game's id is also kept in the browser). Written 2026-12-23.
 
 ## Context
 

@@ -1,6 +1,6 @@
 # 0011: One personal area at `/me`
 
-> **Status:** accepted (implemented).
+> **Status:** accepted (implemented). Supersedes in part [0003](0003-immutable-clue-answers.md) (clue text is edited on `/author/clues`). Supersedes in part [0007](0007-author-area-frame-and-editor.md) (no "Play now" button on the board list and clue bank, now under `/me`).
 
 **Context.** `/me` (liked and published boards) and `/author` (all own boards) both list published boards, with different links, actions, order and wording. The header links only to `/me`, so an author with drafts only reaches the board list through the empty Published tab.
 

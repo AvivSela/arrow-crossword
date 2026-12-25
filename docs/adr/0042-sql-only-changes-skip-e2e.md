@@ -1,8 +1,6 @@
 # 0042: SQL-only changes skip E2E
 
-## Status
-
-Accepted. Extends the skip rule of [0030](0030-ci-on-pull-requests-only.md), which [0033](0033-pinned-unprivileged-image.md) uses for the image scan.
+> **Status:** accepted. Superseded in part by [0049](0049-cloudflare-workers-hosting.md) (the image scan). Adds to [0030](0030-ci-on-pull-requests-only.md) (SQL-only changes also skip E2E).
 
 ## Context
 

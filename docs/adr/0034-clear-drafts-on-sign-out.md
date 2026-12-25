@@ -1,8 +1,6 @@
 # 0034: Clear local draft copies on sign-out
 
-## Status
-
-Accepted.
+> **Status:** accepted.
 
 ## Context
 

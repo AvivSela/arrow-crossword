@@ -1,8 +1,6 @@
 # 0029: Secrets are scanned in CI, not on commit
 
-## Status
-
-Accepted.
+> **Status:** accepted. Superseded in part by [0030](0030-ci-on-pull-requests-only.md) (the scan runs on pushes to `main`). Superseded in part by [0049](0049-cloudflare-workers-hosting.md) (the scan does not hold back a deploy).
 
 ## Context
 

@@ -1,6 +1,6 @@
 # 0054: The account control is on every site page
 
-> **Status:** accepted.
+> **Status:** accepted. Supersedes in part [0009](0009-auth-on-public-pages.md) (no account control on the legal pages, `/contact` and not-found).
 
 **Context.** [0009](0009-auth-on-public-pages.md) left the legal pages, `/contact` and not-found without sign-in UI. A signed-in visitor on those pages lost "My page" and "Sign out", so the header differed from page to page.
 

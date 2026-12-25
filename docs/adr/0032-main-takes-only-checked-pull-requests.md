@@ -1,8 +1,6 @@
 # 0032: `main` takes only pull requests with passing checks
 
-## Status
-
-Accepted.
+> **Status:** accepted. Superseded in part by [0049](0049-cloudflare-workers-hosting.md) (docker-host deploys what reaches `main`).
 
 ## Context
 
