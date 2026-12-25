@@ -9,7 +9,7 @@ The status is one line under the title: `> **Status:** accepted. Superseded in p
 - **Supersedes / Superseded by** (`in part` or in full): the older rule no longer holds.
 - **Adds to / Added to by**: the older rule still holds.
 
-A new ADR lists what it supersedes or adds to, and marks the older records in the same PR.
+A new ADR lists what it supersedes or adds to, and marks the older records in the same PR. `src/adrDocs.test.js` checks the status lines, the index, the links and the ADRs cited from code.
 
 | ADR | Decision | Status |
 | --- | --- | --- |
