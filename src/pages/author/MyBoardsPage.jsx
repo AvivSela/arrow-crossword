@@ -11,7 +11,7 @@ import { hasVisibleText } from '../../clueBankRules'
 import { MAX_TITLE_LENGTH } from '../../validateBoard'
 import { blankCells } from './boardCells'
 import { useAuthorCopy } from './authorCopy'
-import { forkBoard } from './boardActions'
+import { forkBoard, importBoard } from './boardActions'
 import { formatAgo } from './relativeTime'
 import { clearDraft } from '../../localDrafts'
 import { ImportFile, ImportPreview } from './ImportBoard'
@@ -31,6 +31,9 @@ const UNITS = [
   ['hour', 3600],
   ['minute', 60],
 ]
+
+// The server's limit (0019), checked before an import so that it does not leave clues behind.
+const MAX_BOARDS = 50
 
 const startOfDay = (time) => new Date(time).setHours(0, 0, 0, 0)
 
@@ -263,6 +266,8 @@ export default function MyBoardsPage() {
   const [card, setCard] = useState(null)
   const [refusal, setRefusal] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [importError, setImportError] = useState(null)
+  const navigate = useNavigateWhileMounted()
   const [filter, setFilter] = useState('all')
   const newButton = useRef(null)
   const importButton = useRef(null)
@@ -298,7 +303,33 @@ export default function MyBoardsPage() {
 
   function nextAction() {
     setRefusal(null)
+    setImportError(null)
     return ++actions.current
+  }
+
+  async function importFile(title) {
+    if (busy) return
+    nextAction()
+    const t = title.trim()
+    if (!hasVisibleText(t)) return setImportError({ key: 'titleRequired' })
+    if (boards.length >= MAX_BOARDS) return setImportError({ key: 'boardLimit' })
+    const { draft, leftOut } = card.preview
+    setBusy(true)
+    // Here rather than in the card: the import goes on if the author leaves the page.
+    const warn = (e) => e.preventDefault()
+    window.addEventListener('beforeunload', warn)
+    const result = await tracked(importBoard(draft, t, leftOut.pictures)).finally(() =>
+      window.removeEventListener('beforeunload', warn)
+    )
+    if (result.error) {
+      setImportError(result.error)
+      setBusy(false)
+    } else {
+      // The editor's notice reads this state (#258).
+      navigate(`/author/${result.id}`, {
+        state: { imported: { pictures: leftOut.pictures, textKept: result.textKept } },
+      })
+    }
   }
 
   function openNew() {
@@ -342,7 +373,9 @@ export default function MyBoardsPage() {
         <ImportPreview
           key={card.key}
           preview={card.preview}
-          onImport={nextAction}
+          busy={busy}
+          error={importError}
+          onImport={importFile}
           onCancel={() => close(importButton)}
         />
       )}

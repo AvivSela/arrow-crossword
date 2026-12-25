@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest'
-import { allowDrafts, canWriteDrafts, clearDraft, clearDrafts, hasUnsavedDrafts } from './localDrafts'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { allowDrafts, canWriteDrafts, clearDraft, clearDrafts, hasUnsavedDrafts, writeLocal } from './localDrafts'
 
 afterEach(() => localStorage.clear())
 
@@ -75,5 +75,39 @@ describe('writing after sign-out', () => {
     expect(canWriteDrafts()).toBe(false)
     allowDrafts()
     expect(canWriteDrafts()).toBe(true)
+  })
+})
+
+describe('writeLocal', () => {
+  const draft = { title: 't', placements: [] }
+  const read = (k) => JSON.parse(localStorage.getItem(k))
+
+  afterEach(() => {
+    allowDrafts()
+    vi.restoreAllMocks()
+  })
+
+  it('writes the copy under the board key', () => {
+    expect(writeLocal('a', draft, true, 'base')).toBe(true)
+    expect(Object.keys(localStorage)).toEqual(['author:draft:a'])
+    expect(read('author:draft:a')).toEqual({ draft, dirty: true, base: 'base' })
+  })
+
+  it('writes a conflicted copy apart', () => {
+    expect(writeLocal('a', draft, false, 'base', true)).toBe(true)
+    expect(Object.keys(localStorage)).toEqual(['author:draft:a:conflict'])
+  })
+
+  it('writes nothing when signed out, and does not count it as a failure', () => {
+    clearDrafts()
+    expect(writeLocal('a', draft, true, 'base')).toBe(true)
+    expect(localStorage.length).toBe(0)
+  })
+
+  it('returns false when storage throws', () => {
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('full')
+    })
+    expect(writeLocal('a', draft, true, 'base')).toBe(false)
   })
 })

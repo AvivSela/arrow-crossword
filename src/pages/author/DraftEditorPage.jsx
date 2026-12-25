@@ -18,7 +18,7 @@ import { hasVisibleText, lastUsedById } from '../../clueBankRules'
 import { validateBoard } from '../../validateBoard'
 import { withClueRequirement } from './requireClue'
 import { toBoardRow } from '../../boardSql'
-import { canWriteDrafts, DRAFT_PREFIX } from '../../localDrafts'
+import { conflictKey, hasPendingText, localKey, writeLocal } from '../../localDrafts'
 import { LoadError, Loading, NotFound } from '../Message'
 import { useAuthorCopy } from './authorCopy'
 import { DocumentTitle } from '../../useDocumentTitle'
@@ -44,9 +44,6 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const closing = new Map()
 const owner = new Map()
 
-const localKey = (id) => `${DRAFT_PREFIX}${id}`
-// A tab in conflict keeps its edits here, so another tab's saves (which rewrite `localKey`) cannot erase them.
-const conflictKey = (id) => `${DRAFT_PREFIX}${id}:conflict`
 // toRow omits a pending placement's text, so compare the working snapshots as well.
 const sameContent = (a, b) =>
   JSON.stringify([toRow(a), a.placements.map((p) => p.snapshot)]) ===
@@ -72,21 +69,6 @@ function removeConflictCopy(id) {
     localStorage.removeItem(conflictKey(id))
   } catch {
     // nothing to clear
-  }
-}
-
-// Text the row cannot hold (a clue not yet in the bank): only the local copy keeps it.
-const hasPendingText = (d) => d.placements.some((p) => p.clueId == null && (p.snapshot.clue || p.snapshot.answer))
-
-// `base` is the `updated_at` of the saved row the draft was edited from. Returns false when no copy could be
-// written (storage full or blocked).
-function writeLocal(id, draft, dirty, base, conflict = false) {
-  if (!canWriteDrafts()) return true // signed out: the copies were deleted on purpose
-  try {
-    localStorage.setItem(conflict ? conflictKey(id) : localKey(id), JSON.stringify({ draft, dirty, base }))
-    return true
-  } catch {
-    return false
   }
 }
 

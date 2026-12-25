@@ -1,5 +1,6 @@
 // ipuz files. Exporting a board from the editor: what the file holds in each state and when Export is off.
 // Previewing one on "My boards": nothing is written, one card at a time, focus, and refusals. Both at 320px with axe.
+// Importing it: what is saved, what stays in the browser, and failures.
 
 import { readFile } from 'node:fs/promises'
 import { test, expect } from '@playwright/test'
@@ -286,9 +287,6 @@ for (const lang of ['he', 'en']) {
       await expect(card(page)).toContainText('author')
       await expect(card(page)).toHaveAccessibleDescription(/3×4/)
       await expectAccessible(page)
-      // Import does nothing yet (#257).
-      await button(page, 'ייבוא', 'Import').click()
-      await expect(card(page)).toBeVisible()
       await cancel(page).click()
       await expect(card(page)).toHaveCount(0)
       await expect(importFile(page)).toBeFocused()
@@ -327,8 +325,10 @@ for (const lang of ['he', 'en']) {
       await choose(page, refused)
       await expect(alert).toHaveText(notIpuz)
       await expect(title(page)).toHaveValue('kept')
+      // A blank title stops the import; pressing Import still clears the refusal.
+      await title(page).fill(' ')
       await button(page, 'ייבוא', 'Import').click()
-      await expect(alert).toHaveCount(0)
+      await expect(alert).toHaveText(text('צריך להזין כותרת.', 'Enter a title.'))
 
       await choose(page, refused)
       await cancel(page).click()
@@ -395,3 +395,193 @@ for (const lang of ['he', 'en']) {
     })
   })
 }
+
+// ---- Importing the previewed file ----
+
+const SAVED_AT = '2026-01-02T00:00:00Z'
+
+// A clue bank and a boards table that keep what is written to them.
+function importStubs({ rows = [published], insert } = {}) {
+  const bank = []
+  const boards = [...rows]
+  const save = async (req) => {
+    const reply = insert && (await insert(req))
+    if (reply) return reply
+    boards.push({ ...published, ...req.postDataJSON(), id: 'new1', status: 'draft', updated_at: SAVED_AT })
+    return { status: 201, body: { id: 'new1', updated_at: SAVED_AT } }
+  }
+  return {
+    list: (req) => {
+      const one = req.headers().accept?.includes('vnd.pgrst.object')
+      return { body: one ? boards.find((b) => req.url().includes(`id=eq.${b.id}`)) : boards }
+    },
+    insert: save,
+    clues: {
+      GET: () => ({ body: bank }),
+      POST: (req) => {
+        const created = req.postDataJSON().map((clue, i) => ({ ...clue, id: `c${bank.length + i + 1}` }))
+        bank.push(...created)
+        return { status: 201, body: created }
+      },
+    },
+  }
+}
+
+const posts = (seen, table) => seen.filter((r) => r.method === 'POST' && r.table === table)
+const chooseFile = async (page, file) => {
+  const [chooser] = await Promise.all([
+    page.waitForEvent('filechooser'),
+    page.getByRole('button', { name: 'ייבוא מקובץ' }).click(),
+  ])
+  await chooser.setFiles(file)
+}
+const importCard = (page) => page.getByRole('form', { name: 'ייבוא לוח' })
+const importButton = (page) => importCard(page).locator('button[type="submit"]')
+const importTitle = (page) => importCard(page).getByLabel('כותרת', { exact: true })
+/* global history -- the callbacks of page.evaluate run in the browser */
+const localCopy = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('author:draft:new1')))
+
+test('importing saves the clues and a draft, and opens it', async ({ page }) => {
+  const seen = await openBoards(page, importStubs())
+  await chooseFile(page, fileOf('a.ipuz'))
+  await importButton(page).click()
+  await expect(page).toHaveURL(/\/author\/new1$/)
+  await expect(page.getByRole('grid')).toBeVisible()
+
+  expect(posts(seen, 'clue_bank').map((r) => r.body)).toEqual([[pictureClue.snapshot, textClue.snapshot]])
+  const [inserted] = posts(seen, undefined)
+  expect(inserted.body).toEqual({
+    title: 'Holiday',
+    description: 'תיאור',
+    rows: 3,
+    cols: 4,
+    cells,
+    placements: [
+      { clueCellPos: pictureClue.clueCellPos, path: pictureClue.path, pictureAt: pictureClue.pictureAt, clueId: 'c1' },
+      { clueCellPos: textClue.clueCellPos, path: textClue.path, clueId: 'c2' },
+    ],
+  })
+  expect(await localCopy(page)).toBeNull()
+  expect(await page.evaluate(() => history.state.usr)).toEqual({ imported: { pictures: [], textKept: true } })
+})
+
+test('clues that cannot go to the bank stay in the browser copy', async ({ page }) => {
+  const spaced = {
+    clueCellPos: { r: 1, c: 0 },
+    path: [
+      { r: 1, c: 1 },
+      { r: 1, c: 2 },
+    ],
+    snapshot: { clue: '  ירח  ', answer: 'לב' },
+  }
+  const blank = { ...textClue, snapshot: { clue: '', answer: 'שם' } }
+  const file = toIpuz(
+    { ...published, placements: [pictureClue, spaced, blank] },
+    { imageUrl: () => 'https://elsewhere.example.com/a.png' }
+  )
+  const seen = await openBoards(page, importStubs())
+  await chooseFile(page, { ...fileOf('a.ipuz'), buffer: Buffer.from(JSON.stringify(file)) })
+  await importButton(page).click()
+  await expect(page).toHaveURL(/\/author\/new1$/)
+
+  expect(posts(seen, 'clue_bank').map((r) => r.body)).toEqual([[{ clue: 'ירח', answer: 'לב' }]])
+  const [inserted] = posts(seen, undefined)
+  expect(inserted.body.placements.map((p) => p.clueId)).toEqual([undefined, 'c1', undefined])
+
+  const copy = await localCopy(page)
+  expect(copy).toMatchObject({ dirty: true, base: SAVED_AT, draft: { id: 'new1' } })
+  expect(copy.draft.placements.map((p) => p.snapshot.clue)).toEqual(['מי בתמונה', 'ירח', ''])
+  expect(await page.evaluate(() => history.state.usr)).toEqual({ imported: { pictures: [1], textKept: true } })
+})
+
+test('a blank title and a full list of boards write nothing', async ({ page }) => {
+  const rows = Array.from({ length: 50 }, (_, i) => ({ ...published, id: `b${i + 1}` }))
+  await fakeSignIn(page)
+  const seen = await stubSupabase(page, { ...importStubs({ rows }), likes: { GET: () => ({ body: [] }) } })
+  await page.goto('/me/boards')
+  await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(50)
+  await chooseFile(page, fileOf('a.ipuz'))
+
+  await importTitle(page).fill('  ')
+  await importTitle(page).press('Enter')
+  await expect(page.getByRole('alert')).toHaveText('צריך להזין כותרת.')
+
+  await importTitle(page).fill('x')
+  await importButton(page).click()
+  await expect(page.getByRole('alert')).toContainText('50 לוחות')
+  expect(seen.filter((r) => r.method !== 'GET')).toEqual([])
+})
+
+test('a failed insert keeps the card, and a second try reuses the clues', async ({ page }) => {
+  let failed = false
+  const insert = () => {
+    if (failed) return null
+    failed = true
+    return { status: 500, body: { message: 'stubbed failure' } }
+  }
+  const seen = await openBoards(page, importStubs({ insert }))
+  await chooseFile(page, fileOf('a.ipuz'))
+  await importTitle(page).fill('kept')
+  await importButton(page).click()
+  await expect(page.getByRole('alert')).toContainText('stubbed failure')
+  await expect(importTitle(page)).toHaveValue('kept')
+  await expect(importTitle(page)).toBeEnabled()
+  await expectAccessible(page)
+
+  await importButton(page).click()
+  await expect(page).toHaveURL(/\/author\/new1$/)
+  expect(posts(seen, 'clue_bank')).toHaveLength(1)
+  expect(posts(seen, undefined).map((r) => r.body.title)).toEqual(['kept', 'kept'])
+})
+
+// Whether leaving the page now would ask first.
+const leaveIsGuarded = (page) =>
+  page.evaluate(() => {
+    const event = new Event('beforeunload', { cancelable: true })
+    // eslint-disable-next-line no-undef -- runs in the browser
+    window.dispatchEvent(event)
+    return event.defaultPrevented
+  })
+
+test('while importing, the card is locked and leaving asks first', async ({ page }) => {
+  const write = gate(() => ({ status: 500, body: { message: 'stubbed failure' } }))
+  const seen = await openBoards(page, importStubs({ insert: write.handler }))
+  await chooseFile(page, fileOf('a.ipuz'))
+  expect(await leaveIsGuarded(page)).toBe(false)
+  await importTitle(page).press('Enter')
+  await write.asked
+
+  await expect(importButton(page)).toHaveText('מייבא…')
+  await expect(importButton(page)).toHaveAttribute('aria-disabled', 'true')
+  await expect(importButton(page)).toBeFocused()
+  await expect(importTitle(page)).toBeDisabled()
+  await expect(importCard(page).getByRole('button', { name: 'ביטול' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'לוח חדש' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'ייבוא מקובץ' })).toBeDisabled()
+  await importButton(page).click({ force: true }) // Playwright takes aria-disabled for disabled
+  expect(await leaveIsGuarded(page)).toBe(true)
+  await expectAccessible(page)
+
+  write.release()
+  await expect(page.getByRole('alert')).toContainText('stubbed failure')
+  await expect(importButton(page)).toBeFocused()
+  expect(await leaveIsGuarded(page)).toBe(false)
+  expect(posts(seen, undefined)).toHaveLength(1)
+})
+
+test('leaving "My boards" during an import does not open the editor', async ({ page }) => {
+  const write = gate(() => null) // then saved as usual
+  await openBoards(page, importStubs({ insert: write.handler }))
+  await chooseFile(page, fileOf('a.ipuz'))
+  await importButton(page).click()
+  await write.asked
+  await page.getByRole('main').getByRole('link', { name: 'ההגדרות שלי', exact: true }).click()
+  await expect(page).toHaveURL(/\/me\/clues$/)
+
+  const saved = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().includes('/rest/v1/boards'))
+  write.release()
+  await saved
+  await page.goBack()
+  await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(2)
+  await expect(page).toHaveURL(/\/me\/boards$/)
+})

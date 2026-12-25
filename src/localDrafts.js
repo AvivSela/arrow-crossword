@@ -1,8 +1,8 @@
-// The author's local draft copies (`author:draft:<id>`, written by DraftEditorPage; `author:draft` is the
-// dev-only editor's). They are removed on sign-out (ADR 0034) so the next person on a shared computer
+// The author's local draft copies (`author:draft:<id>`, written by DraftEditorPage and by importing a file;
+// `author:draft` is the dev-only editor's). They are removed on sign-out (ADR 0034) so the next person on a shared computer
 // cannot read them. Language and zoom keys are never touched.
 
-export const DRAFT_PREFIX = 'author:draft:'
+const DRAFT_PREFIX = 'author:draft:'
 const LEGACY_KEY = 'author:draft'
 
 // Set by a sign-out until the next sign-in: an editor still mounted must not write a copy back.
@@ -10,6 +10,25 @@ let signedOut = false
 export const canWriteDrafts = () => !signedOut
 export const allowDrafts = () => {
   signedOut = false
+}
+
+export const localKey = (id) => `${DRAFT_PREFIX}${id}`
+// A tab in conflict keeps its edits here, so another tab's saves (which rewrite `localKey`) cannot erase them.
+export const conflictKey = (id) => `${DRAFT_PREFIX}${id}:conflict`
+// Text the row cannot hold (a clue not yet in the bank): only the local copy keeps it.
+export const hasPendingText = (d) =>
+  d.placements.some((p) => p.clueId == null && (p.snapshot.clue || p.snapshot.answer))
+
+// `base` is the `updated_at` of the saved row the draft was edited from. Returns false when no copy could be
+// written (storage full or blocked).
+export function writeLocal(id, draft, dirty, base, conflict = false) {
+  if (!canWriteDrafts()) return true // signed out: the copies were deleted on purpose
+  try {
+    localStorage.setItem(conflict ? conflictKey(id) : localKey(id), JSON.stringify({ draft, dirty, base }))
+    return true
+  } catch {
+    return false
+  }
 }
 
 function draftKeys() {
@@ -50,8 +69,8 @@ export function clearDrafts() {
 // A deleted board's copy: call only after the server confirmed the delete.
 export function clearDraft(id) {
   try {
-    localStorage.removeItem(DRAFT_PREFIX + id)
-    localStorage.removeItem(`${DRAFT_PREFIX}${id}:conflict`)
+    localStorage.removeItem(localKey(id))
+    localStorage.removeItem(conflictKey(id))
   } catch {
     // storage blocked
   }

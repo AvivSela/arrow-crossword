@@ -77,19 +77,22 @@ function LeftOutFields({ names }) {
   )
 }
 
-// What will be imported and left out. `preview` is what readImportFile resolved. Nothing is imported yet (#257).
-export function ImportPreview({ preview, onImport, onCancel }) {
+// What will be imported and left out. `preview` is what readImportFile resolved; `busy` while it is being saved.
+export function ImportPreview({ preview, busy, error, onImport, onCancel }) {
   const a = useAuthorCopy()
   const copy = a.boards.import
   const { draft, leftOut, bankCount, pendingCount } = preview
   const [title, setTitle] = useState(preview.title)
   const heading = useId()
   const summary = useId()
+  const submit = useRef(null)
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault()
-        onImport()
+        // A submit by Enter from the title would lose focus when the input is disabled.
+        submit.current.focus()
+        onImport(title)
       }}
       noValidate
       aria-labelledby={heading}
@@ -103,6 +106,7 @@ export function ImportPreview({ preview, onImport, onCancel }) {
         {a.boards.form.title}
         <input
           value={title}
+          disabled={busy}
           maxLength={MAX_TITLE_LENGTH}
           dir="auto"
           // eslint-disable-next-line jsx-a11y/no-autofocus -- the card opens on a user's choice; focus is the expected result
@@ -127,13 +131,19 @@ export function ImportPreview({ preview, onImport, onCancel }) {
         {leftOut.descriptionCut && <p>{copy.descriptionCut}</p>}
       </div>
       <div className="au-bar">
-        <button type="submit" className={BTN}>
-          {copy.confirm}
+        {/* aria-disabled rather than disabled, so that it keeps focus; the page ignores a second press. */}
+        <button type="submit" ref={submit} aria-disabled={busy} className={BTN}>
+          {busy ? copy.importing : copy.confirm}
         </button>
-        <button type="button" onClick={onCancel} className={BTN_GHOST}>
+        <button type="button" disabled={busy} onClick={onCancel} className={BTN_GHOST}>
           {a.cancel}
         </button>
       </div>
+      {error && (
+        <p role="alert" className="au-error">
+          <Msg m={error} />
+        </p>
+      )}
     </form>
   )
 }

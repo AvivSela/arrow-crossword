@@ -49,6 +49,7 @@ const en = {
       titleCut: 'The title was too long and was shortened.',
       descriptionCut: 'The description was too long and was shortened.',
       confirm: 'Import',
+      importing: 'Importing…',
     },
     empty: 'No boards yet. Create your first one.',
     filter: {
