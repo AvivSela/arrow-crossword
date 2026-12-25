@@ -236,6 +236,13 @@ test('a definition can be a picture: uploaded, saved to the bank, moved and turn
   await expect(page.getByLabel('הגדרה', { exact: true })).toHaveCount(0)
   // No description yet: the form asks for one.
   await expect(page.getByText('כדאי לתאר את התמונה')).toBeVisible()
+  // Invisible characters are no description; visible text is.
+  const description = page.getByLabel('תיאור התמונה (לא חובה)')
+  await description.fill('\u200B\u200F')
+  await expect(page.getByText('כדאי לתאר את התמונה')).toBeVisible()
+  await description.fill('נוף')
+  await expect(page.getByText('כדאי לתאר את התמונה')).toHaveCount(0)
+  await description.fill('')
   await expect.poll(saved).toEqual([{ clueCellPos: { r: 0, c: 0 }, pictureAt: { r: 0, c: 0 }, path: [], image }])
 
   // Its path may start beside any of its cells; only the answer is typed.

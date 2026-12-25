@@ -19,7 +19,7 @@ import {
   MAX_IMAGES,
   MAX_SIZE,
 } from './boardRender.js'
-import { MAX_ALT_LENGTH } from './clueBankRules.js'
+import { hasVisibleText, MAX_ALT_LENGTH } from './clueBankRules.js'
 import { pathShapeOk } from './pathRules.js'
 
 // Every rule an error or a warning can carry. The editor words each one in the interface language
@@ -267,7 +267,7 @@ function checkDefinition(p, err, warn) {
   const text = typeof clue === 'string' ? clue.trim() : null
   if (picture && (text === null || text.length > MAX_ALT_LENGTH || BAD_CLUE_CHARS.test(text))) {
     err('image-alt', `a picture's description must be a plain string of at most ${MAX_ALT_LENGTH} characters`)
-  } else if (picture && text === '') {
+  } else if (picture && !hasVisibleText(text)) {
     // Screen readers have only this text (WCAG 1.1.1). A warning, not an error: ADR 0055.
     warn('image-no-description', 'a picture clue has no description for screen readers')
   } else if (!picture && (!text || text.length > MAX_CLUE_LENGTH)) {

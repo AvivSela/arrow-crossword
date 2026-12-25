@@ -139,7 +139,7 @@ Implemented in `src/validateBoard.js` and run by the editor and `scripts/validat
 | `description` | A string of at most 300 characters with no control or bidi-override characters | Error |
 | `clue-uncommitted` | With `requireClueId`: every placement has a `clueId` | Error |
 | `clue-long` | A clue over 40 characters, which may not fit in its grid cell | Warning |
-| `image-no-description` | A picture clue with no description (screen readers have only this text; [ADR 0055](adr/0055-picture-descriptions-warn.md)) | Warning |
+| `image-no-description` | A picture clue with no visible description (screen readers have only this text; [ADR 0055](adr/0055-picture-descriptions-warn.md)) | Warning |
 | `image-*` | Picture clues: at most 6, inside the grid, on open cells, apart from each other, from every path and from other clues, with their clue cell under them, a plain file name and a short description | Error |
 | `clue-duplicate` | The same `clueId` used twice on a board | Warning |
 
