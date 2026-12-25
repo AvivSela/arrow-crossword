@@ -37,7 +37,7 @@ Code for these is merged; the checks were not recorded as done when this list wa
 - Clue picker save timing on iOS Safari ([ADR 0023](adr/0023-save-on-leaving-the-picker.md)): after typing in a field, tapping "Choose from bank", or blank space in the picker, saves nothing.
 - Solver on iOS Safari and Android Chrome with the keyboard open, portrait and landscape: the cursor cell and clue bar stay visible.
 - Solver square announcement with a screen reader in Hebrew and English: moving and typing say the square, a single Hebrew letter is pronounced properly, and moving to another word still reads its clue.
-- Typing on Android (suspected: letters composed by the keyboard are dropped, `handleInput` in `useSolverCursor.js`): in Chrome with Gboard set to Hebrew, type and delete letters, also with a tapped suggestion, swipe typing and SwiftKey. Note any letter missing, doubled or in the wrong square.
+- Typing with a composing keyboard (#247; automated tests use Chromium's emulation): on Android with SwiftKey, and on iOS Safari, type and delete letters, also with a tapped suggestion and swipe typing, and move to another word in the middle of one.
 - Pinch to zoom on both: browser page zoom doesn't interfere; no lasting blur (Safari, Firefox).
 - The 44px and 64px zoom levels and the scroll margin feel right.
 - Solver save retry: type offline and reconnect (letters saved, warning gone); the close prompt with a letter unsaved (iOS Safari often shows none; a background-killed tab gets none); leave and return while offline.
