@@ -1648,3 +1648,25 @@ test.describe('typing a word whose first square is already filled', () => {
     await expect.poll(() => server.row.filled_cells).toEqual({ '0,1': 'ש' })
   })
 })
+
+test('a double-click in the check and reveal menus acts once and never reaches the grid', async ({ page }) => {
+  await openClue(page)
+  const cursor = page.locator('[aria-selected="true"]')
+  const at = await cursor.getAttribute('id')
+  const button = (name) => page.getByRole('button', { name, exact: true })
+
+  await button('Check').click()
+  await button('Word').dblclick()
+  await expect(cursor).toHaveAttribute('id', at)
+
+  // The first choice opens the confirmation; the second click must not answer it.
+  await button('Reveal').click()
+  await button('Square').dblclick()
+  await expect(button('Yes, reveal')).toBeVisible()
+  await expect(page.locator('.sv-reveal-mark')).toHaveCount(0)
+
+  await page.waitForTimeout(600) // past the double-click window
+  await button('Yes, reveal').dblclick()
+  await expect(page.locator('.sv-reveal-mark')).toHaveCount(1)
+  await expect(cursor).toHaveAttribute('id', at)
+})
