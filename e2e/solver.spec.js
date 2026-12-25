@@ -947,6 +947,7 @@ test('a Check announces how many letters are right and wrong, and marks a right 
 test('a board full of letters says why it is not solved', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('landing:lang', 'en'))
   await stubSessionServer(page, { row: { filled_cells: { '0,1': 'ש', '0,2': 'ת' } } })
+  await page.clock.install()
   await page.goto(URL)
   const wrong = page.getByRole('status').filter({ hasText: 'The board is full, but there is a mistake' })
   const pencil = page.getByRole('status').filter({ hasText: 'Some letters are in pencil' })
@@ -964,9 +965,14 @@ test('a board full of letters says why it is not solved', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Check', exact: true }).click()
   await page.getByRole('button', { name: 'Word', exact: true }).click()
-  const result = page.getByText('Right: 1, wrong: 1, pencil not checked')
+  // In the clue bar, which never covers it, and only for a few seconds.
+  const result = page.locator('.sv-cluebar').getByText('Right: 1, wrong: 1, pencil not checked')
   await expect(result).toBeVisible()
-  expect((await result.boundingBox()).height).toBeGreaterThan(5) // on screen, not only for screen readers
+  await page.clock.runFor(4500)
+  await expect(result).toHaveCount(0)
+  await page.getByRole('button', { name: 'Check', exact: true }).click()
+  await page.getByRole('button', { name: 'Word', exact: true }).click()
+  await expect(result).toBeVisible() // a repeat of the Check shows it again
 
   // The same letter in pen: the board is full and wrong.
   await page.keyboard.press('Alt+p')

@@ -1015,3 +1015,17 @@
   font-size: 14px;
   box-shadow: none;
 }
+
+/* The last Check's counts, when it passed over pencil letters: their own row of the clue bar, for a few seconds. */
+.sv-cluebar:has(.sv-checked) {
+  flex-wrap: wrap;
+}
+
+.sv-checked {
+  order: 5;
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 14px;
+  text-align: center;
+  color: var(--ink-soft);
+}
