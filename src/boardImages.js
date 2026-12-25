@@ -10,6 +10,7 @@ const MAX_BYTES = 300 * 1024 // the bucket's limit (migration 0020)
 const QUALITIES = [0.85, 0.7, 0.5]
 // Short, so that a file the operator removes soon stops being served (docs/guides/pictures.md).
 const CACHE_SECONDS = '3600'
+const EXISTS_TIMEOUT = 10_000
 
 /** @param {HTMLCanvasElement} canvas @param {string} type @param {number} quality @returns {Promise<Blob | null>} */
 const toBlob = (canvas, type, quality) => new Promise((resolve) => canvas.toBlob(resolve, type, quality))
@@ -103,6 +104,18 @@ export async function checkImage(src) {
     return pictureProblem(new Uint8Array(await response.arrayBuffer()))
   } catch {
     return 'unchecked'
+  }
+}
+
+// Whether there is no file under the name. Storage answers 400 (with "404" in the body) for a missing public
+// file. Only that answer counts: offline, slow or failing storage says nothing about the file.
+/** @param {string} src */
+export async function isImageMissing(src) {
+  try {
+    const response = await fetch(imageUrl(src), { method: 'HEAD', signal: AbortSignal.timeout(EXISTS_TIMEOUT) })
+    return response.status === 400 || response.status === 404
+  } catch {
+    return false
   }
 }
 

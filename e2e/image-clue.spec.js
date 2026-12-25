@@ -183,6 +183,33 @@ test('the editor draws a picture clue and keeps paths off it', async ({ page }) 
   await expect(page.locator('[data-cell] .au-clue')).toHaveCount(0)
 })
 
+test('a picture without a file is reported and blocks Publish until it is replaced', async ({ page }) => {
+  const draft = draftRow([
+    { clueCellPos: { r: 0, c: 1 }, pictureAt: { r: 0, c: 0 }, path: [], clue: 'מי', image: 'u/gone.webp' },
+  ])
+  const { cell } = await openEditor(page, draft)
+  await page.route('**/storage/v1/object/public/board-images/u/gone.webp', (route) =>
+    route.fulfill({ status: 400, headers: CORS, json: { statusCode: '404' } })
+  )
+  await page.reload()
+
+  const issue = page.getByRole('button', { name: /קובץ התמונה חסר/ })
+  await expect(issue).toBeVisible()
+  await expect(cell(0, 0)).toContainText('הקובץ חסר')
+  await expect(page.locator('.au-missing')).toHaveCount(1)
+  await expect(page.getByRole('button', { name: 'פרסום', exact: true })).toBeDisabled()
+
+  // The error selects the clue, whose form says the same in place of the picture.
+  await issue.click()
+  await expect(page.locator('.au-picture')).toHaveCount(0)
+  await expect(page.locator('.au-error')).toContainText('קובץ התמונה חסר')
+
+  // Back to text: nothing is missing any more.
+  await kind(page, 'טקסט').click()
+  await expect(issue).toHaveCount(0)
+  await expect(page.locator('.au-missing')).toHaveCount(0)
+})
+
 test('a definition can be a picture: uploaded, saved to the bank, moved and turned back to text', async ({ page }) => {
   const { seen, saved, cell } = await openEditor(page, draftRow([]))
   const uploads = []

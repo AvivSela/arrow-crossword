@@ -1,9 +1,9 @@
-// src/boardImages.js: imageSrc, the inverse of imageUrl (which picture addresses in a file are ours), and
-// uploadReason (what a failed upload is told).
+// src/boardImages.js: imageSrc, the inverse of imageUrl (which picture addresses in a file are ours),
+// uploadReason (what a failed upload is told) and isImageMissing (which answers of Storage mean no file).
 
 import { strict as assert } from 'node:assert'
-import { describe, it, vi } from 'vitest'
-import { imageSrc, imageUrl, uploadReason } from './boardImages.js'
+import { afterEach, describe, it, vi } from 'vitest'
+import { imageSrc, imageUrl, isImageMissing, uploadReason } from './boardImages.js'
 
 vi.mock('./supabaseClient', () => ({
   supabase: {
@@ -39,6 +39,43 @@ describe('imageSrc', () => {
     ]) {
       assert.equal(imageSrc(bad), null, String(bad))
     }
+  })
+})
+
+describe('isImageMissing', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  const answers = (reply) => {
+    const fetch = vi.fn(reply)
+    vi.stubGlobal('fetch', fetch)
+    return fetch
+  }
+
+  it('asks for the headers of the public file', async () => {
+    const fetch = answers(async () => ({ status: 200 }))
+    assert.equal(await isImageMissing(`${name}.webp`), false)
+    assert.equal(fetch.mock.calls[0][0], imageUrl(`${name}.webp`))
+    assert.equal(fetch.mock.calls[0][1].method, 'HEAD')
+  })
+
+  it('takes only "not found" as missing', async () => {
+    for (const [status, missing] of [
+      [400, true],
+      [404, true],
+      [403, false],
+      [429, false],
+      [500, false],
+    ]) {
+      answers(async () => ({ status }))
+      assert.equal(await isImageMissing(`${name}.webp`), missing, String(status))
+    }
+  })
+
+  it('does not call a file missing when the request fails', async () => {
+    answers(async () => {
+      throw new TypeError('offline')
+    })
+    assert.equal(await isImageMissing(`${name}.webp`), false)
   })
 })
 

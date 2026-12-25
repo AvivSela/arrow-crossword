@@ -500,6 +500,18 @@
 .au-cell--picture-left {
   --x: 1px;
 }
+/* No file to draw: the four cells are tinted and one of them says so. */
+.au-cell--picture-missing {
+  background-color: var(--au-pending);
+}
+.au-missing {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--tomato-deep);
+  font: 700 max(12px, calc(var(--cell) * 0.5)) / 1 var(--font-ui);
+}
 /* Two tones, to show on dark and light pictures. */
 .au-cell--picture-active {
   box-shadow:

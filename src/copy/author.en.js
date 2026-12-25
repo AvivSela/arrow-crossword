@@ -178,6 +178,7 @@ const en = {
     block: 'block',
     empty: 'empty',
     picture: 'picture',
+    pictureMissing: 'file missing',
     letter: 'answer letter',
     noLetter: 'answer cell',
     noText: 'empty',
@@ -245,6 +246,7 @@ const en = {
         'The path is broken: each cell must touch the one before it, and the first must touch the clue cell.',
       'path-shape': () => 'The path can turn only after its first cell, and only once.',
       snapshot: () => 'The clue has no answer.',
+      'image-missing': () => 'The picture file is missing. Replace it, or switch the clue to text.',
       'image-src': () => 'The picture file is not valid. Upload it again.',
       'image-alt': () => "The picture's description is too long or has characters that are not allowed.",
       'image-no-description': () =>
