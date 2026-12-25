@@ -452,7 +452,9 @@ for (const lang of ['he', 'en']) {
       await page.mouse.click(x, y)
       await expect(page).toHaveURL(`${ORIGIN}/play`)
       await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible()
-      await page.mouse.click(x, y, { clickCount: 2 })
+      // The pointer is already there: one more press, counted as the second of a pair.
+      await page.mouse.down({ clickCount: 2 })
+      await page.mouse.up({ clickCount: 2 })
 
       await expectSignedIn(page, lang)
       await expect(banner.getByRole('alert')).toHaveCount(0)
