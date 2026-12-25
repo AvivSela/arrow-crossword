@@ -1257,6 +1257,15 @@ test('a board finished by revealing is marked and only "complete"', async ({ pag
   await expect(page.locator('.sv-reveal-mark')).toHaveCount(3)
 })
 
+test('reveal marks and the "complete" message survive a reload', async ({ page }) => {
+  await openClue(page)
+  await revealWord(page)
+  await expect(page.getByRole('heading', { name: 'Board complete!' })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Board complete!' })).toBeVisible()
+  await expect(page.locator('.sv-reveal-mark')).toHaveCount(3)
+})
+
 test('a board finished by typing is "solved" and has no reveal marks', async ({ page }) => {
   await openClue(page)
   await page.keyboard.type('שמש')
@@ -1269,7 +1278,8 @@ test('after another player reveals, the finish says "complete" without marks', a
   await expect.poll(() => server.realtime.reveal != null).toBe(true)
   server.realtime.reveal()
   await expect(page.getByText('Another player revealed letters')).toBeVisible()
-  await page.getByRole('textbox').focus()
+  await page.reload()
+  await page.getByRole('button', { name: 'כוכב יום' }).click()
   await page.keyboard.type('שמש')
   await expect(page.getByRole('heading', { name: 'Board complete!' })).toBeVisible()
   await expect(page.locator('.sv-reveal-mark')).toHaveCount(0)
