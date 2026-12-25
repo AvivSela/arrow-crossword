@@ -81,7 +81,7 @@ export function useSolverCursor({ board, analysis, byId, filled, pencil, checked
     run.current = first > 0 ? { start: first, typed: [] } : null
   }
 
-  // A tapped clue: its first empty square may be off screen or under the keyboard.
+  // A tapped clue: the square the cursor goes to may be off screen or under the keyboard.
   const selectPlacement = (p) => {
     moveToPlacement(p)
     follow({ ifHidden: true })
@@ -110,6 +110,7 @@ export function useSolverCursor({ board, analysis, byId, filled, pencil, checked
     const entry = entries.find((e) => e.placement.id === active?.pid) || entries[0]
     follow()
     moveAndFocus({ pid: entry.placement.id, i: entry.index })
+    run.current = null
   }
 
   const moveBySteps = ([dr, dc]) => {

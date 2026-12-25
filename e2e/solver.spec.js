@@ -1013,6 +1013,21 @@ test('picking a full word goes to its letter marked wrong', async ({ page }) => 
   await expect.poll(() => server.row.filled_cells).toEqual({ '0,1': 'ש', '0,2': 'מ', '0,3': 'ש' })
 })
 
+test('a whole-board Check that moves to another word does not move letters typed there', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('landing:lang', 'en'))
+  const server = await stubSessionServer(page, {
+    size: { rows: 2, cols: 4 },
+    row: { filled_cells: { '0,1': 'א', '1,1': 'א', '1,2': 'ב' } },
+  })
+  await page.goto(URL)
+  await page.getByRole('button', { name: 'שורה 1' }).click()
+  await page.getByRole('button', { name: 'Check', exact: true }).click()
+  await page.getByRole('button', { name: 'Whole board', exact: true }).click()
+  await expect(page.locator('.is-wrong')).toHaveClass(/is-cursor/)
+  await page.keyboard.type('אבג')
+  await expect.poll(() => server.row.filled_cells).toEqual({ '0,1': 'א', '1,1': 'א', '1,2': 'א', '1,3': 'ג' })
+})
+
 test('renaming returns focus to the name chip', async ({ page }) => {
   await page.addInitScript(
     (key) => localStorage.setItem(key, JSON.stringify({ name: '7', clientId: 'me' })),
