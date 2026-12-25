@@ -1306,6 +1306,17 @@ test('a whole word typed over a revealed letter still lands in place', async ({ 
   await expect(page.getByRole('heading', { name: 'Board complete!' })).toBeVisible()
 })
 
+test('a word revealed after it was picked can be typed whole', async ({ page }) => {
+  await openClue(page)
+  await page.getByRole('button', { name: 'Reveal', exact: true }).click()
+  await page.getByRole('button', { name: 'Square', exact: true }).click()
+  await page.getByRole('button', { name: 'Yes, reveal' }).click()
+  await expect(page.locator('.sv-reveal-mark')).toHaveCount(1)
+  await page.getByRole('textbox').focus()
+  await page.keyboard.type('שמש')
+  await expect(page.getByRole('heading', { name: 'Board complete!' })).toBeVisible()
+})
+
 // A phone keyboard that holds a word before committing it, driven through Chromium's own IME calls.
 test.describe('letters the keyboard is still composing', () => {
   const start = async (page) => {
@@ -1364,6 +1375,23 @@ test.describe('letters the keyboard is still composing', () => {
     await page.getByRole('button', { name: 'כוכב יום' }).click()
     await ime.compose('ש')
     await expect(letters(page)).toHaveText(['ש', 'מ', 'ש'])
+  })
+
+  test('pass over a revealed square', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('landing:lang', 'en'))
+    await stubSessionServer(page)
+    const { compose } = await start(page)
+    await page.keyboard.press('ArrowLeft')
+    await page.getByRole('button', { name: 'Reveal', exact: true }).click()
+    await page.getByRole('button', { name: 'Square', exact: true }).click()
+    await page.getByRole('button', { name: 'Yes, reveal' }).click()
+    await page.getByRole('textbox').focus()
+    await page.keyboard.press('ArrowRight')
+    await compose('א')
+    await compose('אב')
+    await expect(letters(page)).toHaveText(['א', 'מ', 'ב'])
+    await compose('א')
+    await expect(letters(page)).toHaveText(['א', 'מ'])
   })
 
   test('composed with no word selected do not move into the word picked next', async ({ page }) => {
