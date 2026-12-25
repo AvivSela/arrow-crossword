@@ -24,7 +24,7 @@ Changing the column order, the zones or the base breaks files already exported.
 
 - Each import uses one of the author's 50 boards. Clues saved by an import that then fails stay in the bank.
 - A closed tab or a lost reply can leave a board without its pending text; importing again makes a second board. Pending text lives only in this browser, and if drafts cannot be stored, importing again does not help.
-- A blocked cell that holds a clue or sits under a picture (already a validation error) comes back open. A picture area with no image file comes back as blocks.
+- A blocked cell that holds a clue or sits under a picture (already a validation error) comes back open. A picture area with no image file is lost: its cells other than the clue cell come back as blocks.
 - A board with more than 150 clues exports, but import refuses it.
 - Pictures are links: a deleted file is missing, and in another Supabase project the picture is left out and listed.
 - The bank lookup puts all answers in one request address: about 6 KB for a valid board, up to about 27 KB for an invalid file, which may fail, and then no board is created.
