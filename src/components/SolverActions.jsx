@@ -1,5 +1,30 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
+// A menu item closes or changes the popover under the pointer, so the second press of a double-click would land on
+// whatever is there now: the grid, or a button the player hasn't read. Swallow a quick press on the same spot.
+// Not mousedown, which the grid cancels to keep the keyboard open.
+function swallowSecondPress({ detail, clientX, clientY }) {
+  if (detail === 0) return // from the keyboard
+  const types = ['pointerdown', 'click', 'keydown']
+  let timer
+  const stop = () => types.forEach((type) => window.removeEventListener(type, swallow, true))
+  const swallow = (e) => {
+    // A key, or a press elsewhere (a trigger is never under the popover): the player has moved on.
+    const elsewhere =
+      e.type === 'keydown' ||
+      Math.hypot(e.clientX - clientX, e.clientY - clientY) > 30 ||
+      e.target.closest('.sv-cluebar > button')
+    if (elsewhere) return stop()
+    e.stopPropagation()
+    e.preventDefault()
+    // A press that began in time is swallowed whole, however late it is released.
+    clearTimeout(timer)
+    if (e.type === 'click') timer = setTimeout(stop, 500)
+  }
+  types.forEach((type) => window.addEventListener(type, swallow, true))
+  timer = setTimeout(stop, 500)
+}
+
 // The Check / Reveal buttons and their popover, in the sticky clue bar. Props in, no Supabase calls: the page
 // owns the handlers that act on the cursor cell or active word. A fragment, so the bar lays the buttons out.
 export function SolverActions({ t, solved, hasActive, onCheck, onReveal, othersPresent, keepFocus }) {
@@ -76,6 +101,7 @@ export function SolverActions({ t, solved, hasActive, onCheck, onReveal, othersP
           aria-label={menu === 'check' ? s.check : s.reveal}
           className="sv-menu sv-popover"
           dir={t.dir}
+          onClickCapture={swallowSecondPress}
         >
           {menu === 'check' && (
             <>
