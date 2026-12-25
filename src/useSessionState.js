@@ -123,8 +123,14 @@ export function useSessionState(boardId, sessionId) {
     []
   )
 
+  // A cell shows its reveal mark only with the right letter. A friend may still type over it.
+  const revealedCells = Object.fromEntries(
+    [...ownReveals].filter((k) => filled[k] === expectedLetter(analysis, k)).map((k) => [k, true])
+  )
+
+  // A revealed letter is locked, whatever asks to write over it.
   const writeCell = (key, letter, asPencil = false) => {
-    if (solved) return
+    if (solved || revealedCells[key]) return
     writer.writeLetter(key, letter, asPencil)
   }
 
@@ -178,9 +184,6 @@ export function useSessionState(boardId, sessionId) {
   // Marks are stored by cell, so one that raced a friend's letter can sit on a right or empty cell: not shown.
   const marked = Object.keys(checked).filter((k) => analysis && filled[k] && filled[k] !== expectedLetter(analysis, k))
 
-  // A cell typed over keeps its place in the set, and shows the mark again only with the right letter.
-  const shown = [...ownReveals].filter((k) => filled[k] === expectedLetter(analysis, k))
-
   return {
     // A row that expired under an open page is not found: writes to it would be silently ignored.
     status: snapshot.gone ? 'no-session' : status,
@@ -194,7 +197,7 @@ export function useSessionState(boardId, sessionId) {
     flash: Object.fromEntries(right.map((k) => [k, true])),
     solved,
     revealed,
-    revealedCells: Object.fromEntries(shown.map((k) => [k, true])),
+    revealedCells,
     usedReveal: ownReveals.size > 0 || heardReveal,
     warning: snapshot.warning,
     throttled: snapshot.throttled,

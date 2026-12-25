@@ -28,7 +28,8 @@ const FOREIGN_KEY = /[A-Za-z]/
 // How long the wrong-keyboard hint stays up.
 const HINT_MS = 6000
 
-export function useSolverCursor({ board, analysis, byId, filled, pencil, solved, pencilMode, writeCell }) {
+export function useSolverCursor(session) {
+  const { board, analysis, byId, filled, pencil, revealedCells, solved, pencilMode, writeCell } = session
   const [active, setActive] = useState(null) // { pid, i }
   const inputRef = useRef(null)
   const exitRef = useRef(null) // where focus goes on Escape: a stop after the grid
@@ -52,6 +53,15 @@ export function useSolverCursor({ board, analysis, byId, filled, pencil, solved,
   const activeCell = activePlacement ? activePlacement.path[active.i] : null
   const activePathKeys = new Set(activePlacement ? activePlacement.path.map((p) => cellKey(p.r, p.c)) : [])
   const keyAt = (p, i) => cellKey(p.path[i].r, p.path[i].c)
+  // A revealed letter is locked: typing and Backspace pass over its square.
+  const locked = (p, i) => !!revealedCells[keyAt(p, i)]
+  // The square for the nth letter typed from `from`: locked ones are skipped and the last open one repeats.
+  // Undefined when no square from there on is open.
+  const squaresFrom = (from) => {
+    const { path } = activePlacement
+    const open = [...path.keys()].filter((i) => i >= Math.min(from, path.length - 1) && !locked(activePlacement, i))
+    return (n) => open[Math.min(n, open.length - 1)]
+  }
 
   const focusInput = () => !solved && inputRef.current?.focus()
 
@@ -77,7 +87,8 @@ export function useSolverCursor({ board, analysis, byId, filled, pencil, solved,
     if (solved) return
     const firstEmpty = p.path.findIndex((_, i) => !filled[keyAt(p, i)])
     moveAndFocus({ pid: p.id, i: Math.max(firstEmpty, 0) })
-    run.current = firstEmpty > 0 ? { start: firstEmpty, typed: [] } : null
+    const retyped = firstEmpty > 0 || p.path.some((_, i) => locked(p, i)) // squares a player may type again
+    run.current = retyped ? { start: Math.max(firstEmpty, 0), typed: [] } : null
   }
 
   // A tapped clue: its first empty square may be off screen or under the keyboard.
@@ -137,14 +148,15 @@ export function useSolverCursor({ board, analysis, byId, filled, pencil, solved,
     moveToPlacement(list[(at + delta + list.length) % list.length])
   }
 
-  // When what was typed since the word was picked is the whole word, filled squares included, it went in
-  // late: move it back into place. Returns whether it did.
+  // When what was typed since the word was picked is the whole word, filled and locked squares included, it
+  // went in out of place: move it back. Returns whether it did.
   const realign = (word) => {
     if (!run.current) return false
     const { start } = run.current
     const { path } = activePlacement
     if (word.length !== path.length) return false
-    if (!word.slice(0, start).every((letter, i) => letter === filled[keyAt(activePlacement, i)])) return false
+    const kept = (i) => i < start || locked(activePlacement, i)
+    if (!word.every((letter, i) => !kept(i) || letter === filled[keyAt(activePlacement, i)])) return false
     for (let i = start; i < path.length; i++) writeCell(keyAt(activePlacement, i), word[i], pencilMode)
     run.current = null
     return true
@@ -152,15 +164,14 @@ export function useSolverCursor({ board, analysis, byId, filled, pencil, solved,
 
   const typeLetters = (letters) => {
     if (!activePlacement) return
-    let i = active.i
-    for (const letter of letters) {
-      writeCell(keyAt(activePlacement, i), letter, pencilMode)
-      i = Math.min(i + 1, activePlacement.path.length - 1) // stay on the last cell
+    const at = squaresFrom(active.i)
+    letters.forEach((letter, n) => {
+      if (at(n) !== undefined) writeCell(keyAt(activePlacement, at(n)), letter, pencilMode)
       run.current?.typed.push(letter)
       if (run.current) realign(run.current.typed)
-    }
+    })
     follow()
-    setActive({ pid: active.pid, i })
+    setActive({ pid: active.pid, i: at(letters.length) ?? active.i })
   }
 
   const clear = (key) => writeCell(key, '', !filled[key])
@@ -181,8 +192,8 @@ export function useSolverCursor({ board, analysis, byId, filled, pencil, solved,
       return
     }
     const { start } = composition.current
-    const at = (n) => Math.min(start + n, activePlacement.path.length - 1) // as typeLetters: stay on the last cell
-    const squares = (word) => new Map(word.map((letter, n) => [at(n), letter]))
+    const at = squaresFrom(start) // as typeLetters
+    const squares = (word) => new Map(at(0) === undefined ? [] : word.map((letter, n) => [at(n), letter]))
     const before = squares(composition.current.letters)
     const after = squares(letters)
     for (const [i, letter] of after) {
@@ -193,18 +204,19 @@ export function useSolverCursor({ board, analysis, byId, filled, pencil, solved,
     }
     composition.current.letters = letters
     follow()
-    setActive({ pid: active.pid, i: at(letters.length) })
+    setActive({ pid: active.pid, i: at(letters.length) ?? active.i })
   }
 
   const backspace = () => {
     if (!activePlacement) return
     run.current = null
     const here = keyAt(activePlacement, active.i)
-    if (filled[here] || pencil[here]) return clear(here)
-    if (active.i > 0) {
-      clear(keyAt(activePlacement, active.i - 1))
+    if (!locked(activePlacement, active.i) && (filled[here] || pencil[here])) return clear(here)
+    const back = activePlacement.path.findLastIndex((_, i) => i < active.i && !locked(activePlacement, i))
+    if (back >= 0) {
+      clear(keyAt(activePlacement, back))
       follow()
-      setActive({ pid: active.pid, i: active.i - 1 })
+      setActive({ pid: active.pid, i: back })
     }
   }
 
