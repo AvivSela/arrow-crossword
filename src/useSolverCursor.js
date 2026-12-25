@@ -196,11 +196,20 @@ export function useSolverCursor({ board, analysis, byId, filled, pencil, solved,
     setActive({ pid: active.pid, i: at(letters.length) })
   }
 
-  const backspace = () => {
-    if (!activePlacement) return
-    run.current = null
+  // Delete: empties the cursor's square and stays on it. Returns whether there was a letter to erase.
+  const erase = () => {
+    if (!activePlacement) return false
     const here = keyAt(activePlacement, active.i)
-    if (filled[here] || pencil[here]) return clear(here)
+    if (!filled[here] && !pencil[here]) return false
+    run.current = null
+    clear(here)
+    return true
+  }
+
+  // Backspace: on an empty square it goes back one and erases there.
+  const backspace = () => {
+    if (erase() || !activePlacement) return
+    run.current = null
     if (active.i > 0) {
       clear(keyAt(activePlacement, active.i - 1))
       follow()
@@ -259,6 +268,9 @@ export function useSolverCursor({ board, analysis, byId, filled, pencil, solved,
     if (e.key === 'Backspace') {
       e.preventDefault()
       backspace()
+    } else if (e.key === 'Delete') {
+      e.preventDefault()
+      erase()
     } else if (e.key === 'Tab') {
       e.preventDefault()
       jumpWord(e.shiftKey ? -1 : 1)
