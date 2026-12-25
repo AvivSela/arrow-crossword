@@ -44,6 +44,21 @@ async function encode(canvas) {
   return null
 }
 
+// A refused token comes as HTTP 400 with statusCode "403", like a policy refusal, so its message is read first.
+const SESSION_RE = /jwt|"exp" claim|token.*expired|invalid signature|compact jws/i
+// The insert policy (which holds the quota) does not say which of its conditions failed; the trigger of migration
+// 0031 names the limit.
+const LIMIT_RE = /row-level security|picture limit/i
+
+// Which message a failed upload gets: a key of the author copy's messages.
+/** @param {{ name?: string, message?: string, status?: number, statusCode?: string }} error from supabase-js */
+export function uploadReason({ name, message = '', status, statusCode }) {
+  if (name === 'StorageUnknownError') return 'imageOffline' // no reply at all
+  if (status === 401 || statusCode === '401' || statusCode === 'InvalidJWT' || SESSION_RE.test(message))
+    return 'imageSession'
+  return LIMIT_RE.test(message) ? 'imageLimit' : 'imageRefused'
+}
+
 // Adds a file under the author's own folder; files are never replaced. Resolves { data: src } or
 // { error }, where `error.reason` is a key of the author copy's messages.
 /** @param {Blob} file @param {string} userId */
@@ -58,7 +73,7 @@ export async function uploadImage(file, userId) {
     .upload(src, blob, { contentType: blob.type, cacheControl: CACHE_SECONDS })
   if (!error) return { data: src }
   console.error('picture upload failed', error)
-  return { error: { reason: 'imageRefused' } }
+  return { error: { reason: uploadReason(error) } }
 }
 
 /** @param {string} src an object name, as stored in `clue_bank.image` and `snapshot.image` */

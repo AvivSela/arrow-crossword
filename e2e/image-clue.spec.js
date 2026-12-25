@@ -260,3 +260,35 @@ test('a picture in the clue bank can be used again from the picker', async ({ pa
     .poll(saved)
     .toEqual([{ clueCellPos: { r: 0, c: 0 }, pictureAt: { r: 0, c: 0 }, path: [], clueId: 'pic1' }])
 })
+
+test('a failed upload says why: no connection, an expired session or the picture limit', async ({ page }) => {
+  const { cell } = await openEditor(page, draftRow([]))
+  const refusal = (message) => (route) =>
+    route.fulfill({ status: 400, json: { statusCode: '403', error: 'Unauthorized', message }, headers: CORS })
+  let reply
+  await page.route('**/storage/v1/object/board-images/**', (route) =>
+    route.request().method() === 'POST' ? reply(route) : route.fulfill({ status: 204, headers: CORS })
+  )
+  await cell(0, 0).click()
+  const fail = async (how) => {
+    reply = how
+    const chooser = page.waitForEvent('filechooser')
+    await kind(page, 'תמונה').click()
+    await (await chooser).setFiles({ name: 'photo.png', mimeType: 'image/png', buffer: PIXEL })
+  }
+  const status = page.locator('#au-upload-status')
+  const signIn = page.getByRole('button', { name: 'התחברות עם Google' })
+
+  await fail((route) => route.abort())
+  await expect(status).toContainText('החיבור נכשל')
+  await expect(status).not.toContainText('200')
+  await expect(signIn).toHaveCount(0)
+
+  await fail(refusal('jwt expired'))
+  await expect(status).toContainText('להתחבר מחדש')
+  await expect(signIn).toBeVisible()
+
+  await fail(refusal('new row violates row-level security policy'))
+  await expect(status).toContainText('200')
+  await expect(signIn).toHaveCount(0)
+})
