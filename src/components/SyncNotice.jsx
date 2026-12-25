@@ -42,26 +42,58 @@ function LostList({ s, lost, onGoTo, keepFocus }) {
   )
 }
 
-// The strip hangs over the top of the grid. While it would hide the cursor's square, it moves below that square.
+const GAP = 4
+
+// Puts the strip where it leaves the cursor's square in sight: under the clue bar, else below the square, and
+// where that has no room on screen, cut short on the side of the square that has more.
+function placeClear(box) {
+  const at = box.scrollTop
+  box.style.marginTop = box.style.maxHeight = ''
+  const cell = document.querySelector('.sv-grid .is-cursor')?.getBoundingClientRect()
+  if (!cell) return
+  const strip = box.getBoundingClientRect()
+  const overlaps =
+    cell.bottom > strip.top && cell.top < strip.bottom && cell.right > strip.left && cell.left < strip.right
+  if (overlaps) {
+    const vv = window.visualViewport
+    const above = cell.top - strip.top - GAP
+    const below = (vv ? vv.offsetTop + vv.height : window.innerHeight) - cell.bottom - GAP
+    if (below >= strip.height || below >= above) {
+      box.style.marginTop = `${cell.bottom - strip.top + GAP}px`
+      if (below < strip.height) box.style.maxHeight = `${Math.max(below, 0)}px`
+    } else box.style.maxHeight = `${above}px`
+  }
+  box.scrollTop = at
+}
+
+// The strip hangs over the top of the grid, so it is placed again whenever it or the cursor may have moved.
 function useClearOfCursor() {
   const ref = useRef(null)
-  // Every render: the cursor, the text and the clue bar's height can all change.
+  // Every render: the cursor and the text can change.
   useLayoutEffect(() => {
     const box = ref.current
     if (!box) return
-    const place = () => {
-      box.style.marginTop = ''
-      const cell = document.querySelector('.sv-grid .is-cursor')?.getBoundingClientRect()
-      if (!cell) return
-      const { top, bottom } = box.getBoundingClientRect()
-      if (cell.bottom > top && cell.top < bottom) box.style.marginTop = `${cell.bottom - top + 4}px`
+    const place = () => placeClear(box)
+    let settled
+    // Only once scrolling stops, so the buttons do not move under a finger. The strip's own scroll moves nothing.
+    const onScroll = (e) => {
+      if (box.contains(e.target)) return
+      clearTimeout(settled)
+      settled = setTimeout(place, 150)
     }
     place()
-    window.addEventListener('scroll', place, { passive: true })
+    // The overview map comes and goes without a render here, and changes the clue bar's height.
+    const observer = new ResizeObserver(place)
+    observer.observe(box.offsetParent)
+    window.addEventListener('scroll', onScroll, { capture: true, passive: true }) // capture: the grid's own too
     window.addEventListener('resize', place)
+    window.visualViewport?.addEventListener('resize', place)
     return () => {
-      window.removeEventListener('scroll', place)
+      clearTimeout(settled)
+      observer.disconnect()
+      window.removeEventListener('scroll', onScroll, { capture: true })
       window.removeEventListener('resize', place)
+      window.visualViewport?.removeEventListener('resize', place)
     }
   })
   return ref

@@ -634,6 +634,24 @@ for (const lang of ['he', 'en']) {
   })
 }
 
+test('with no room under a low cursor square, the warning stays on screen and off the square', async ({ page }) => {
+  await page.setViewportSize({ width: 400, height: 360 })
+  const server = await open(page, { size: { rows: 6, cols: 4 } })
+  server.fail('set_cell', { times: Infinity })
+  await type(page, 21, 'א')
+  const cursor = page.locator('.sv-grid .is-cursor')
+  await expect(alert(page)).toBeVisible()
+  // The square sits at the bottom of the window.
+  await cursor.evaluate((el) => el.scrollIntoView({ block: 'end' }))
+  await expect
+    .poll(async () => {
+      const box = await alert(page).boundingBox()
+      const at = await cursor.boundingBox()
+      return box.y + box.height <= 360 && (box.y + box.height <= at.y || box.y >= at.y + at.height)
+    })
+    .toBe(true)
+})
+
 // Opens a session whose writes all fail, with one letter typed and the failure shown.
 const openFailing = async (page) => {
   const server = await open(page)
