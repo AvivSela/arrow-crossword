@@ -21,6 +21,7 @@ Code for these is merged; the checks were not recorded as done when this list wa
 
 **Live checks**
 
+- Picture upload messages (#244; tests use assumed Storage replies): on the live site, upload with no connection and with a rejected session, and check that each shows its own message, the second with the sign-in button.
 - Session limits: check that the `expire-idle-sessions` job has succeeded ([operator queries](guides/database-changes.md#operator-queries)).
 - Admin: list a board and see it on `/play`; take it down and see its page not-found.
 - Personal area: redirect URLs cover production and `localhost` with `/**`; a real Google round trip from `/me/boards` and `/me/clues` returns to the same page; create, publish and copy a board; an old `/author` bookmark lands on "My boards"; review the changed Hebrew texts.
