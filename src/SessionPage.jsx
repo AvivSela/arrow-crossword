@@ -146,6 +146,7 @@ function Solver({ boardId, sessionId }) {
 
   // A check of the whole board takes the cursor to the first mistake, which may be off screen.
   const runCheck = (scope) => {
+    cursor.share()
     const result = checkKeys(cursor.scopeKeys(scope))
     setCheckResult((last) => ({ ...result, n: (last?.n ?? 0) + 1 }))
     if (scope === 'board' && result.firstWrong) cursor.goToCell(result.firstWrong)
@@ -332,6 +333,7 @@ function Solver({ boardId, sessionId }) {
             hasActive={!!activePlacement}
             onCheck={runCheck}
             onReveal={(scope) => {
+              cursor.share()
               revealKeys(cursor.scopeKeys(scope))
               focusInput()
             }}
