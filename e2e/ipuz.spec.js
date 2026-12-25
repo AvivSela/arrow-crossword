@@ -444,6 +444,8 @@ const localCopy = (page) => page.evaluate(() => JSON.parse(localStorage.getItem(
 test('importing saves the clues and a draft, and opens it', async ({ page }) => {
   const seen = await openBoards(page, importStubs())
   await chooseFile(page, fileOf('a.ipuz'))
+  // A pasted direction mark, which the database refuses in a title.
+  await importTitle(page).fill('Holi\u2067day')
   await importButton(page).click()
   await expect(page).toHaveURL(/\/author\/new1$/)
   await expect(page.getByRole('grid')).toBeVisible()

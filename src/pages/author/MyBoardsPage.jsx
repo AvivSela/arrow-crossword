@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../../auth/useAuth'
 import { supabase } from '../../supabaseClient'
 import { MAX_SIZE } from '../../boardRender'
+import { cleanTitle } from '../../ipuz'
 import { hasVisibleText } from '../../clueBankRules'
 import { MAX_TITLE_LENGTH } from '../../validateBoard'
 import { blankCells } from './boardCells'
@@ -32,7 +33,7 @@ const UNITS = [
   ['minute', 60],
 ]
 
-// The server's limit (0019), checked before an import so that it does not leave clues behind.
+// The server's limit (boards_quota in supabase/), checked before an import so that it does not leave clues behind.
 const MAX_BOARDS = 50
 
 const startOfDay = (time) => new Date(time).setHours(0, 0, 0, 0)
@@ -310,7 +311,8 @@ export default function MyBoardsPage() {
   async function importFile(title) {
     if (busy) return
     nextAction()
-    const t = title.trim()
+    // Cleaned like a title from a file: the database refuses direction marks, and only after the clues are saved.
+    const t = cleanTitle(title).trim()
     if (!hasVisibleText(t)) return setImportError({ key: 'titleRequired' })
     if (boards.length >= MAX_BOARDS) return setImportError({ key: 'boardLimit' })
     const { draft, leftOut } = card.preview
