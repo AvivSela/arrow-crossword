@@ -1618,6 +1618,44 @@ test.describe('typing a word whose first square is already filled', () => {
     await expect.poll(() => server.row.filled_cells).toEqual({ '0,1': 'ש', '0,2': 'מ', '0,3': 'ש' })
   })
 
+  // Every letter the page sent, as "cell=letter".
+  const sent = (server) =>
+    server.calls.filter((c) => c.rpc === 'set_cell').map((c) => `${c.args.p_key}=${c.args.p_letter}`)
+
+  test('the others never get a letter in a square it was not typed into', async ({ page }) => {
+    const server = await start(page)
+    await page.keyboard.type('שמ')
+    await expect(letters(page)).toHaveText(['ש', 'ש', 'מ'])
+    await page.keyboard.type('ש')
+    await expect.poll(() => server.row.filled_cells).toEqual({ '0,1': 'ש', '0,2': 'מ', '0,3': 'ש' })
+    expect([...new Set(sent(server))].sort()).toEqual(['0,2=מ', '0,3=ש'])
+  })
+
+  test('nor while the keyboard is still composing the word', async ({ page }) => {
+    const server = await start(page)
+    const cdp = await page.context().newCDPSession(page)
+    for (const text of ['ש', 'שמ', 'שמש']) {
+      await cdp.send('Input.imeSetComposition', { text, selectionStart: text.length, selectionEnd: text.length })
+    }
+    await expect.poll(() => server.row.filled_cells).toEqual({ '0,1': 'ש', '0,2': 'מ', '0,3': 'ש' })
+    expect([...new Set(sent(server))].sort()).toEqual(['0,2=מ', '0,3=ש'])
+  })
+
+  test('letters that may be a retype are sent once the player stops', async ({ page }) => {
+    const server = await start(page)
+    await page.keyboard.type('ש')
+    await expect(letters(page)).toHaveText(['ש', 'ש'])
+    expect(sent(server)).toEqual([])
+    await expect.poll(() => server.row.filled_cells, { timeout: 8000 }).toEqual({ '0,1': 'ש', '0,2': 'ש' })
+  })
+
+  test('letters that may be a retype are sent when the cursor moves on', async ({ page }) => {
+    const server = await start(page)
+    await page.keyboard.type('ש')
+    await page.keyboard.press('ArrowRight')
+    await expect.poll(() => sent(server), { timeout: 2000 }).toEqual(['0,2=ש'])
+  })
+
   test('only the missing letters fill the empty squares', async ({ page }) => {
     await start(page)
     await page.keyboard.type('מש')

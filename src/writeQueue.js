@@ -43,8 +43,9 @@ function mergeLetter(old, letter, asPencil) {
 }
 
 // The latest value wins. A write to a failed cell is a new decision: sendable at once, from a new base.
+// A `local` letter is shown but not sent until `shareLetters`: it may yet move to another cell.
 /** @param {Queue} queue @param {State} confirmed @param {string} key @param {string} letter @returns {Queue} */
-export function enqueueLetter(queue, confirmed, key, letter, asPencil = false) {
+export function enqueueLetter(queue, confirmed, key, letter, asPencil = false, local = false) {
   // A guess never overwrites a committed letter.
   if (asPencil && overlay(queue, confirmed).filled_cells[key]) return queue
   const old = queue.letters[key]
@@ -54,10 +55,20 @@ export function enqueueLetter(queue, confirmed, key, letter, asPencil = false) {
     seen: old?.seen ?? [],
     failed: old?.failed ?? false,
     held: false,
+    ...(local && { local }),
   }
   // A clear waits behind a pen letter, in case that letter is never saved.
   const checks = asPencil ? queue.checks : put(queue.checks, key, unmark(queue.checks[key]))
   return { ...queue, letters: put(queue.letters, key, intent), checks }
+}
+
+// Lets every `local` letter be sent; the same queue if there is none.
+/** @param {Queue} queue @returns {Queue} */
+export function shareLetters(queue) {
+  const local = Object.entries(queue.letters).filter(([, intent]) => intent.local)
+  if (!local.length) return queue
+  const shared = local.map(([key, intent]) => [key, { ...intent, local: false }])
+  return { ...queue, letters: { ...queue.letters, ...Object.fromEntries(shared) } }
 }
 
 // The cells a Check may judge: not those whose letter has failed to save, which friends can't see.
@@ -91,7 +102,7 @@ export function nextRequests(before, confirmed) {
   /** @type {Request[]} */
   const requests = []
   for (const [key, intent] of Object.entries(letters)) {
-    if (busy[key] || intent.held) continue
+    if (busy[key] || intent.held || intent.local) continue
     const [request] = steps(intent, key)
     const pair = sentPair(request)
     letters[key] = { ...intent, seen: intent.seen.includes(pair) ? intent.seen : [...intent.seen, pair] }

@@ -133,9 +133,9 @@ export function useSessionState(boardId, sessionId) {
   )
 
   // A revealed letter is locked, whatever asks to write over it.
-  const writeCell = (key, letter, asPencil = false) => {
+  const writeCell = (key, letter, asPencil = false, local = false) => {
     if (solved || revealedCells[key]) return
-    writer.writeLetter(key, letter, asPencil)
+    writer.writeLetter(key, letter, asPencil, local)
   }
 
   // Marks the pen letters in `all` that differ from the answer; empty cells and pencil letters are skipped.
@@ -229,6 +229,7 @@ export function useSessionState(boardId, sessionId) {
     notices: snapshot.notices,
     dismissNotice: writer.dismiss,
     writeCell,
+    shareLetters: writer.shareLetters,
     checkKeys,
     revealKeys,
   }

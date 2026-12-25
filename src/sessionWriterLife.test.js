@@ -326,3 +326,23 @@ describe('replies that arrive after disposal', () => {
     await ignored(s, 'mark_completed', onUnsaved)
   })
 })
+
+describe('local letters', () => {
+  it('are shown but not sent until shared, and count as unsaved', async () => {
+    const s = setup()
+    s.writer.writeLetter(A, 'א', false, true)
+    await s.wait(60_000)
+    expect(s.took()).toEqual([])
+    expect(s.view().cells.filled_cells[A]).toBe('א')
+    expect(s.writer.unsaved([A])).toEqual([A])
+    s.writer.shareLetters()
+    expect(s.took()).toEqual(['set_cell 0,0 א'])
+  })
+  it('are replaced by a later write to the same cell', () => {
+    const s = setup()
+    s.writer.writeLetter(A, 'א', false, true)
+    s.writer.writeLetter(A, 'ב')
+    s.writer.shareLetters()
+    expect(s.took()).toEqual(['set_cell 0,0 ב'])
+  })
+})

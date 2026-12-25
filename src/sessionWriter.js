@@ -187,10 +187,17 @@ export function createSessionWriter(options) {
       stamp.setTest(solved)
       update()
     },
-    /** @param {string} key @param {string} letter an empty letter erases */
-    writeLetter(key, letter, asPencil = false) {
+    /** @param {string} key @param {string} letter an empty letter erases; `local` waits for `shareLetters` */
+    writeLetter(key, letter, asPencil = false, local = false) {
       if (!confirmed || snapshot.solved) return
-      queue = q.enqueueLetter(queue, confirmed, key, letter, asPencil)
+      queue = q.enqueueLetter(queue, confirmed, key, letter, asPencil, local)
+      update()
+    },
+    /** Sends the `local` letters. */
+    shareLetters() {
+      const shared = q.shareLetters(queue)
+      if (shared === queue) return
+      queue = shared
       update()
     },
     /** Marks the `wrong` cells of `scope` and clears the rest. @param {string[]} scope @param {string[]} wrong */
