@@ -4,11 +4,11 @@ import { analyzeBoard, expectedLetter, isSolved } from './boardRender'
 import { flashKeys } from './flashKeys'
 import { readSession, useSessionWriter } from './useSessionWriter'
 
-// Shows the green "right" flash on `keys` for a second; a later flash replaces an earlier one.
+// Shows the green "right" flash on `keys` for 4 seconds; a later flash replaces an earlier one.
 function flashRight(setFlash, timer, keys) {
   clearTimeout(timer.current)
   setFlash(Object.fromEntries(keys.map((k) => [k, true])))
-  timer.current = setTimeout(() => setFlash({}), 1000)
+  timer.current = setTimeout(() => setFlash({}), 4000)
 }
 
 // The first read of the board and the session row. `retry` reads again in place: a reload would drop the letters the
