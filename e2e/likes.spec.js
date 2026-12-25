@@ -7,15 +7,15 @@ import { ORIGIN } from './env.js'
 
 const TEXT = {
   he: {
-    label: (title) => `לב ללוח: ${title}`,
-    prompt: 'כדי לשמור לוחות שאהבתם צריך להתחבר.',
+    label: (title) => `לב לתשבץ: ${title}`,
+    prompt: 'כדי לשמור תשבצים שאהבתם צריך להתחבר.',
     signIn: 'התחברות עם Google',
     sections: 'אזורים',
     liked: 'אהבתי',
     boards: 'הלוחות שלי',
     clues: 'ההגדרות שלי',
-    empty: 'עוד לא סימנתם לוחות. לחצו על הלב ליד לוח כדי לשמור אותו כאן.',
-    browse: 'לרשימת הלוחות',
+    empty: 'עוד לא סימנתם תשבצים. לחצו על הלב ליד תשבץ כדי לשמור אותו כאן.',
+    browse: 'לרשימת התשבצים',
   },
   en: {
     label: (title) => `Like ${title}`,

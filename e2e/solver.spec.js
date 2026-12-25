@@ -118,6 +118,21 @@ test('the current square is announced: position in the word, letter, pencil', as
   await expect(square).toHaveText('Square 3 of 3, ש, pencil')
 })
 
+test('Delete erases the letter in the current square and stays on it', async ({ page }) => {
+  await page.goto(URL)
+  await page.getByRole('button', { name: 'כוכב יום' }).click()
+  await page.keyboard.type('שמ')
+  const letters = page.locator('.sv-letter')
+  const square = page.locator('p[aria-live="polite"].lp-sr')
+  await page.keyboard.press('ArrowRight') // back onto the second letter
+  await page.keyboard.press('Delete')
+  await expect(letters).toHaveText(['ש'])
+  await expect(square).toHaveText('משבצת 2 מתוך 3, ריקה')
+  await page.keyboard.press('Delete') // empty: nothing to erase, and no step back
+  await expect(letters).toHaveText(['ש'])
+  await expect(square).toHaveText('משבצת 2 מתוך 3, ריקה')
+})
+
 // A live region says nothing unless its content changes, and two words' squares can read the same.
 test('a move to a square that reads the same is announced again', async ({ page }) => {
   await stubSessionServer(page, { size: { rows: 2, cols: 4 } })
@@ -138,7 +153,7 @@ test('a rejected name is explained in the page language', async ({ page }) => {
     `player:${SID}`
   )
   await page.goto(URL)
-  await page.getByRole('button', { name: 'אני 7, לחיצה לשינוי שם' }).click()
+  await page.getByRole('button', { name: 'השם שלי: 7, לחיצה לשינוי שם' }).click()
   await expect(page.getByText('עד 12 תווים: אותיות, ספרות ורווחים')).toBeVisible()
   await page.getByRole('textbox', { name: 'השם שלך' }).fill('!')
   await page.getByRole('button', { name: 'שמירה' }).click()
@@ -186,7 +201,7 @@ test('an unknown session says so and offers a new game', async ({ page }) => {
   await stubSolver(page, { readSession: () => [] })
   await page.goto(URL)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('המשחק לא נמצא.')
-  await expect(page.getByRole('link', { name: 'התחילו משחק חדש בלוח הזה' })).toHaveAttribute('href', '/b/b1')
+  await expect(page.getByRole('link', { name: 'התחילו משחק חדש בתשבץ הזה' })).toHaveAttribute('href', '/b/b1')
 })
 
 test('the zoom level only changes the cell width, with no horizontal page scroll at 320px', async ({ page }) => {
@@ -997,13 +1012,50 @@ test('a board full of letters says why it is not solved', async ({ page }) => {
   await expect(wrong).toHaveCount(0)
 })
 
+test('picking a word starts at a letter marked wrong, ahead of the empty squares', async ({ page }) => {
+  const server = await stubSessionServer(page, {
+    row: { filled_cells: { '0,1': 'ת' }, checked_cells: { '0,1': true } },
+  })
+  await page.goto(URL)
+  await expect(page.locator('.is-wrong')).toHaveCount(1)
+  await page.getByRole('button', { name: 'כוכב יום' }).click()
+  await page.keyboard.type('שמש')
+  await expect.poll(() => server.row.filled_cells).toEqual({ '0,1': 'ש', '0,2': 'מ', '0,3': 'ש' })
+})
+
+test('picking a full word goes to its letter marked wrong', async ({ page }) => {
+  const server = await stubSessionServer(page, {
+    row: { filled_cells: { '0,1': 'ש', '0,2': 'ת', '0,3': 'ש' }, checked_cells: { '0,2': true } },
+  })
+  await page.goto(URL)
+  await expect(page.locator('.is-wrong')).toHaveCount(1)
+  await page.getByRole('button', { name: 'כוכב יום' }).click()
+  await page.keyboard.type('מ')
+  await expect.poll(() => server.row.filled_cells).toEqual({ '0,1': 'ש', '0,2': 'מ', '0,3': 'ש' })
+})
+
+test('a whole-board Check that moves to another word does not move letters typed there', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('landing:lang', 'en'))
+  const server = await stubSessionServer(page, {
+    size: { rows: 2, cols: 4 },
+    row: { filled_cells: { '0,1': 'א', '1,1': 'א', '1,2': 'ב' } },
+  })
+  await page.goto(URL)
+  await page.getByRole('button', { name: 'שורה 1' }).click()
+  await page.getByRole('button', { name: 'Check', exact: true }).click()
+  await page.getByRole('button', { name: 'Whole board', exact: true }).click()
+  await expect(page.locator('.is-wrong')).toHaveClass(/is-cursor/)
+  await page.keyboard.type('אבג')
+  await expect.poll(() => server.row.filled_cells).toEqual({ '0,1': 'א', '1,1': 'א', '1,2': 'א', '1,3': 'ג' })
+})
+
 test('renaming returns focus to the name chip', async ({ page }) => {
   await page.addInitScript(
     (key) => localStorage.setItem(key, JSON.stringify({ name: '7', clientId: 'me' })),
     `player:${SID}`
   )
   await page.goto(URL)
-  const chip = page.getByRole('button', { name: 'אני 7, לחיצה לשינוי שם' })
+  const chip = page.getByRole('button', { name: 'השם שלי: 7, לחיצה לשינוי שם' })
   for (const close of ['Escape', 'cancel', 'save']) {
     await chip.click()
     const box = page.getByRole('textbox', { name: 'השם שלך' })
@@ -1099,11 +1151,43 @@ test.describe('the session id is the fragment of the address', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('המשחק לא נמצא.')
   })
 
-  test('the skip link moves focus and keeps the id in the address', async ({ page }) => {
+  for (const [lang, name] of [
+    ['he', 'דלגו ללוח'],
+    ['en', 'Skip to the board'],
+  ]) {
+    test(`the first tab stop leads into the grid and keeps the id in the address (${lang})`, async ({ page }) => {
+      await page.addInitScript((l) => localStorage.setItem('landing:lang', l), lang)
+      await page.goto(URL)
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('לוח')
+      await page.keyboard.press('Tab')
+      const skip = page.getByRole('link', { name })
+      await expect(skip).toBeFocused()
+      await expect(skip).toBeInViewport({ ratio: 1 })
+      await page.keyboard.press('Enter')
+      await expect(page.locator('.sv-input')).toBeFocused()
+      await page.keyboard.type('ש')
+      await expect(page.locator('.sv-letter')).toHaveText('ש')
+      await expect(page).toHaveURL(new RegExp(`/b/b1/s#${SID}$`))
+    })
+  }
+
+  test('the skip link goes back to the selected word', async ({ page }) => {
     await page.goto(URL)
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('לוח')
-    await page.keyboard.press('Tab')
-    await expect(page.getByRole('link', { name: 'דלגו לתוכן' })).toBeFocused()
+    await page.getByRole('button', { name: 'כוכב יום' }).click()
+    await page.keyboard.type('ש')
+    await page.getByRole('link', { name: 'דלגו ללוח' }).focus()
+    await page.keyboard.press('Enter')
+    await expect(page.locator('.sv-input')).toBeFocused()
+    await page.keyboard.type('מ')
+    await expect(page.locator('.sv-letter')).toHaveText(['ש', 'מ'])
+  })
+
+  // With no board to solve the link still focuses main, without replacing the session id in the address.
+  test('with no board the skip link skips to the content', async ({ page }) => {
+    await stubSolver(page, { readSession: () => [] })
+    await page.goto(URL)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('המשחק לא נמצא.')
+    await page.getByRole('link', { name: 'דלגו לתוכן' }).focus()
     await page.keyboard.press('Enter')
     await expect(page.locator('main')).toBeFocused()
     await expect(page).toHaveURL(new RegExp(`/b/b1/s#${SID}$`))
@@ -1169,6 +1253,20 @@ test('after Escape, Shift+Tab goes back to the toolbar and Tab goes on past the 
     return !!(el.compareDocumentPosition(document.activeElement) & Node.DOCUMENT_POSITION_FOLLOWING)
   })
   expect(after).toBe(true)
+})
+
+test('a selected clue without focus is a bottom bar, not the ring that focus draws', async ({ page }) => {
+  await page.goto(URL)
+  const clue = page.getByRole('button', { name: 'כוכב יום' })
+  await clue.click()
+  await page.keyboard.press('Escape')
+  await expect(clue).toHaveCSS('outline-style', 'none')
+  await expect(clue).toHaveCSS('box-shadow', /0px -4px 0px 0px inset$/)
+  await page.keyboard.press('Shift+Tab')
+  await clue.focus()
+  await expect(clue).toHaveCSS('outline-style', 'solid')
+  // Still marked as selected inside the focus outline.
+  await expect(clue).toHaveCSS('box-shadow', /0px -5px 0px 0px inset$/)
 })
 
 // Too long to read in its cell at any size, so the clue bar has to carry it.
@@ -1261,6 +1359,16 @@ test('a board finished by revealing is marked and only "complete"', async ({ pag
   await page.getByRole('button', { name: 'View the board' }).click()
   await expect(page.getByText('Board complete ✓')).toBeVisible()
   await expect(page.locator('.sv-reveal-mark')).toHaveCount(3)
+  await expect(page.getByText('Revealed letter', { exact: true })).toBeVisible()
+})
+
+test('reveal marks and the "complete" message survive a reload', async ({ page }) => {
+  await openClue(page)
+  await revealWord(page)
+  await expect(page.getByRole('heading', { name: 'Board complete!' })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Board complete!' })).toBeVisible()
+  await expect(page.locator('.sv-reveal-mark')).toHaveCount(3)
 })
 
 test('a board finished by typing is "solved" and has no reveal marks', async ({ page }) => {
@@ -1268,6 +1376,7 @@ test('a board finished by typing is "solved" and has no reveal marks', async ({ 
   await page.keyboard.type('שמש')
   await expect(page.getByRole('heading', { name: 'Solved!' })).toBeVisible()
   await expect(page.locator('.sv-reveal-mark')).toHaveCount(0)
+  await expect(page.getByText('Revealed letter', { exact: true })).toBeHidden()
 })
 
 test('after another player reveals, the finish says "complete" without marks', async ({ page }) => {
@@ -1279,6 +1388,73 @@ test('after another player reveals, the finish says "complete" without marks', a
   await page.keyboard.type('שמש')
   await expect(page.getByRole('heading', { name: 'Board complete!' })).toBeVisible()
   await expect(page.locator('.sv-reveal-mark')).toHaveCount(0)
+})
+
+test('a reveal heard from another player is remembered after a reload', async ({ page }) => {
+  const server = await openClue(page)
+  await expect.poll(() => server.realtime.reveal != null).toBe(true)
+  server.realtime.reveal()
+  await expect(page.getByText('Another player revealed letters')).toBeVisible()
+  await page.reload()
+  await page.getByRole('button', { name: 'כוכב יום' }).click()
+  await page.keyboard.type('שמש')
+  await expect(page.getByRole('heading', { name: 'Board complete!' })).toBeVisible()
+})
+
+test('a revealed letter that never saved is not marked after a reload', async ({ page }) => {
+  const server = await openClue(page)
+  server.fail('set_cell', { status: 0, times: Infinity })
+  await revealWord(page)
+  await expect(page.locator('.sv-reveal-mark')).toHaveCount(3)
+  page.on('dialog', (dialog) => dialog.accept()) // the unsaved-letters warning
+  await page.reload()
+  server.fail('set_cell', { times: 0 })
+  await page.getByRole('button', { name: 'כוכב יום' }).click()
+  await page.keyboard.type('שמש')
+  await expect(page.getByRole('heading', { name: 'Solved!' })).toBeVisible()
+  await expect(page.locator('.sv-reveal-mark')).toHaveCount(0)
+})
+
+test('a revealed letter is locked: typing and Backspace skip over it', async ({ page }) => {
+  await openClue(page)
+  const letters = page.locator('.sv-letter')
+  await page.keyboard.press('ArrowLeft') // onto the middle square
+  await page.getByRole('button', { name: 'Reveal', exact: true }).click()
+  await page.getByRole('button', { name: 'Square', exact: true }).click()
+  await page.getByRole('button', { name: 'Yes, reveal' }).click()
+  await expect(letters).toHaveText(['מ'])
+  await page.getByRole('textbox').focus()
+  await page.keyboard.type('א') // on the revealed square: goes to the next one
+  await expect(letters).toHaveText(['מ', 'א'])
+  await page.keyboard.press('Backspace')
+  await page.keyboard.press('Backspace') // back over the revealed square
+  await page.keyboard.type('בג')
+  await expect(letters).toHaveText(['ב', 'מ', 'ג'])
+  await expect(page.locator('.sv-reveal-mark')).toHaveCount(1)
+})
+
+test('a whole word typed over a revealed letter still lands in place', async ({ page }) => {
+  await openClue(page)
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('ArrowLeft') // onto the last square
+  await page.getByRole('button', { name: 'Reveal', exact: true }).click()
+  await page.getByRole('button', { name: 'Square', exact: true }).click()
+  await page.getByRole('button', { name: 'Yes, reveal' }).click()
+  await expect(page.locator('.sv-reveal-mark')).toHaveCount(1)
+  await page.getByRole('button', { name: 'כוכב יום' }).click()
+  await page.keyboard.type('שמש')
+  await expect(page.getByRole('heading', { name: 'Board complete!' })).toBeVisible()
+})
+
+test('a word revealed after it was picked can be typed whole', async ({ page }) => {
+  await openClue(page)
+  await page.getByRole('button', { name: 'Reveal', exact: true }).click()
+  await page.getByRole('button', { name: 'Square', exact: true }).click()
+  await page.getByRole('button', { name: 'Yes, reveal' }).click()
+  await expect(page.locator('.sv-reveal-mark')).toHaveCount(1)
+  await page.getByRole('textbox').focus()
+  await page.keyboard.type('שמש')
+  await expect(page.getByRole('heading', { name: 'Board complete!' })).toBeVisible()
 })
 
 // A phone keyboard that holds a word before committing it, driven through Chromium's own IME calls.
@@ -1339,6 +1515,23 @@ test.describe('letters the keyboard is still composing', () => {
     await page.getByRole('button', { name: 'כוכב יום' }).click()
     await ime.compose('ש')
     await expect(letters(page)).toHaveText(['ש', 'מ', 'ש'])
+  })
+
+  test('pass over a revealed square', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('landing:lang', 'en'))
+    await stubSessionServer(page)
+    const { compose } = await start(page)
+    await page.keyboard.press('ArrowLeft')
+    await page.getByRole('button', { name: 'Reveal', exact: true }).click()
+    await page.getByRole('button', { name: 'Square', exact: true }).click()
+    await page.getByRole('button', { name: 'Yes, reveal' }).click()
+    await page.getByRole('textbox').focus()
+    await page.keyboard.press('ArrowRight')
+    await compose('א')
+    await compose('אב')
+    await expect(letters(page)).toHaveText(['א', 'מ', 'ב'])
+    await compose('א')
+    await expect(letters(page)).toHaveText(['א', 'מ'])
   })
 
   test('composed with no word selected do not move into the word picked next', async ({ page }) => {
