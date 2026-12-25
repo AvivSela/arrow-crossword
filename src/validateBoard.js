@@ -34,6 +34,7 @@ export const RULES = [
   'path-shape',
   'snapshot',
   'image-src',
+  'image-missing',
   'image-alt',
   'image-no-description',
   'clue-text',

@@ -22,6 +22,7 @@ export default function ClueForm({
   index,
   sharedCell,
   uploading,
+  pictureMissing,
   onChoosePicture,
   onRemovePicture,
   canMovePicture,
@@ -179,6 +180,7 @@ export default function ClueForm({
           <PictureFields
             placement={selected}
             uploading={uploading}
+            missing={pictureMissing}
             canMove={canMovePicture}
             onMove={onMovePicture}
             onReplace={onChoosePicture}

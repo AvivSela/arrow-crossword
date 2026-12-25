@@ -15,13 +15,19 @@ const MOVES = [
   ['moveLeft', 0, 1],
 ]
 
-export default function PictureFields({ placement, uploading, canMove, onMove, onReplace, onDescribe, onEnter }) {
-  const a = useAuthorCopy().editor
+export default function PictureFields(props) {
+  const { placement, uploading, missing, canMove, onMove, onReplace, onDescribe, onEnter } = props
+  const copy = useAuthorCopy()
+  const a = copy.editor
   const { pictureAt, snapshot } = placement
   const described = typeof snapshot.clue === 'string' && snapshot.clue.trim() !== ''
   return (
     <>
-      {snapshot.image && <img className="au-picture" src={imageUrl(snapshot.image)} alt={snapshot.clue || a.picture} />}
+      {missing ? (
+        <p className="au-error">{copy.issues.rules['image-missing']()}</p>
+      ) : (
+        snapshot.image && <img className="au-picture" src={imageUrl(snapshot.image)} alt={snapshot.clue || a.picture} />
+      )}
       <div className="au-bar">
         {onReplace && (
           <button type="button" onClick={onReplace} disabled={uploading} className={BTN_GHOST}>
