@@ -431,6 +431,45 @@ for (const [width, height] of [
   })
 }
 
+// The header's "play now" leads to /play, where it is not shown: nothing may slide under a second click (#298).
+for (const lang of ['he', 'en']) {
+  for (const width of [320, 640, 1280]) {
+    test(`double-clicking "play now" leaves the player signed in (${lang}, ${width}px)`, async ({ page }) => {
+      let signOuts = 0
+      await page.setViewportSize({ width, height: 800 })
+      await openAs(page, '/', lang, true)
+      page.on('request', (request) => request.url().includes('/auth/v1/logout') && signOuts++)
+      // A draft with unsaved edits, so that "Sign out" would warn rather than leave.
+      await page.evaluate(() => localStorage.setItem('author:draft:x', JSON.stringify({ draft: {}, dirty: true })))
+      await fontsReady(page)
+      const { banner, mine, signOut, toggle } = controls(page, lang)
+      const boxes = () => Promise.all([mine, signOut, toggle].map((c) => c.boundingBox()))
+      const before = await boxes()
+
+      const cta = await banner.locator('a.lp-cta').boundingBox()
+      const [x, y] = [cta.x + cta.width / 2, cta.y + cta.height / 2]
+      // Two clicks with the next page drawn between them: `dblclick` sends the second before it is.
+      await page.mouse.click(x, y)
+      await expect(page).toHaveURL(`${ORIGIN}/play`)
+      await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible()
+      // The pointer is already there: one more press, counted as the second of a pair.
+      await page.mouse.down({ clickCount: 2 })
+      await page.mouse.up({ clickCount: 2 })
+
+      await expectSignedIn(page, lang)
+      await expect(banner.getByRole('alert')).toHaveCount(0)
+      expect(signOuts).toBe(0)
+      await expect(page.locator('.lp-page')).toHaveAttribute('lang', lang)
+      const after = await boxes()
+      after.forEach((box, i) => {
+        expect(Math.abs(box.x - before[i].x)).toBeLessThanOrEqual(1)
+        // On the home page a long name wraps beside the section links, which makes that header a few pixels taller.
+        expect(Math.abs(box.y - before[i].y)).toBeLessThanOrEqual(5)
+      })
+    })
+  }
+}
+
 test('sign-out from the header moves focus to the sign-in button', async ({ page }) => {
   await fakeSignIn(page)
   await stubBoards(page)

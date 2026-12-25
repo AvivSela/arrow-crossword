@@ -3,7 +3,7 @@ import Placeholder from './Placeholder'
 import AccountControl from './AccountControl'
 
 export default function Header({ t, home, cta, account, onToggleLang }) {
-  // No "Play now" button on the page it leads to, during a game or while authoring (cta is false).
+  // No "Play now" button during a game or while authoring (cta is false), or on the page it leads to.
   const onPlay = useMatch('/play')
   return (
     <header className="lp-header">
@@ -30,11 +30,15 @@ export default function Header({ t, home, cta, account, onToggleLang }) {
           {t.switchTo}
         </button>
         {account && <AccountControl t={t} />}
-        {cta && !onPlay && (
-          <Link to="/play" className="lp-cta lp-cta--sm">
-            {t.nav.cta}
-          </Link>
-        )}
+        {/* On /play the button's room stays empty, so the second click of a double-click finds no other control. */}
+        {cta &&
+          (onPlay ? (
+            <span className="lp-cta lp-cta--sm lp-cta--vacant">{t.nav.cta}</span>
+          ) : (
+            <Link to="/play" className="lp-cta lp-cta--sm">
+              {t.nav.cta}
+            </Link>
+          ))}
       </div>
     </header>
   )

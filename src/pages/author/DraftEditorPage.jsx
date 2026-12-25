@@ -31,6 +31,7 @@ import { downloadText, ipuzFileName } from './downloadText'
 import { publishMessage, saveRejectedDetail, toMessage } from './messages'
 import Msg from './Msg'
 import { useNavigateWhileMounted } from './useNavigateWhileMounted'
+import { pendingUpload } from './usePictureUpload'
 import { useReturnFocus } from './useReturnFocus'
 import { BTN, BTN_GHOST } from './ui'
 
@@ -97,8 +98,14 @@ function Loader({ boardId }) {
 
   useEffect(() => {
     let active = true
-    owner.delete(boardId) // from here on, a closed editor's late clue-bank save is dropped, not raced
-    Promise.resolve(closing.get(boardId))
+    // Arriving while a picture is still uploading for the board, the load waits for it to be placed. A reload
+    // doesn't: the author gave up the local edits.
+    Promise.resolve(loadKey === 0 ? pendingUpload(boardId) : undefined)
+      .then(() => {
+        if (!active) return
+        owner.delete(boardId) // from here on, a closed editor's late clue-bank save is dropped, not raced
+        return closing.get(boardId)
+      })
       .then(() => Promise.all([supabase.from('boards').select('*').eq('id', boardId).single(), listAllForResolution()]))
       .then(([board, bank]) => {
         if (!active) return
@@ -118,6 +125,15 @@ function Loader({ boardId }) {
       <>
         <DocumentTitle name={a.editor.heading} />
         <Loading />
+        {loadKey === 0 && pendingUpload(boardId) && (
+          // The upload may hang, so the wait can be given up, and the picture with it.
+          <>
+            <p role="status">{a.editor.uploading}</p>
+            <button type="button" onClick={() => setLoadKey(1)} className={BTN_GHOST}>
+              {a.editor.skipUpload}
+            </button>
+          </>
+        )}
       </>
     )
   }
@@ -445,7 +461,7 @@ function Editor({ row, initialBank, onReload }) {
   const onChange = useCallback(
     (next) => {
       // A clue can finish saving to the bank after this editor closed; a newer editor of the board wins.
-      if (owner.get(id) !== left) return
+      if (owner.get(id) !== left) return false
       draftRef.current = next
       dirty.current = true
       setDraft(next)

@@ -325,6 +325,9 @@
   font-size: 16px;
   box-shadow: var(--shadow-sm);
 }
+.lp-page .lp-cta--vacant {
+  visibility: hidden;
+}
 .lp-link-btn {
   min-height: 44px;
   padding: 0 8px;

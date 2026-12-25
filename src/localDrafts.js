@@ -22,7 +22,8 @@ export const hasPendingText = (d) =>
 // `base` is the `updated_at` of the saved row the draft was edited from. Returns false when no copy could be
 // written (storage full or blocked).
 export function writeLocal(id, draft, dirty, base, conflict = false) {
-  if (!canWriteDrafts()) return true // signed out: the copies were deleted on purpose
+  // Signed out, or the board was deleted here: the copies were removed on purpose.
+  if (!canWriteDrafts() || deleted.has(id)) return true
   try {
     localStorage.setItem(conflict ? conflictKey(id) : localKey(id), JSON.stringify({ draft, dirty, base }))
     return true
@@ -44,8 +45,17 @@ function draftKeys() {
   }
 }
 
-// True when a copy holds edits the server row may not have (`dirty`).
+// Pictures on their way to a draft: in no copy yet, and lost by signing out.
+let uploads = 0
+// Returns the release, which answers how many are still on their way.
+export function holdUpload() {
+  uploads++
+  return () => --uploads
+}
+
+// True when a copy holds edits the server row may not have (`dirty`), or a picture is still uploading.
 export function hasUnsavedDrafts() {
+  if (uploads) return true
   return draftKeys().some((k) => {
     try {
       return JSON.parse(localStorage.getItem(k))?.dirty === true
@@ -66,8 +76,11 @@ export function clearDrafts() {
   }
 }
 
-// A deleted board's copy: call only after the server confirmed the delete.
+const deleted = new Set()
+
+// A deleted board's copy: call only after the server confirmed the delete. Nothing writes it again.
 export function clearDraft(id) {
+  deleted.add(id)
   try {
     localStorage.removeItem(localKey(id))
     localStorage.removeItem(conflictKey(id))
