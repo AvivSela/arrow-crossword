@@ -530,27 +530,37 @@
   border: 1px solid var(--ink);
 }
 
-/* On a phone the map gets its own row, so the clue text keeps the width. The ::after forces the break. */
-@media (max-width: 480px) {
+/* A bar narrower than its full width: Check, the map and Reveal get their own row, so the clue text keeps the
+   width. The ::after forces the break. */
+@media (max-width: 600px) {
   .sv-cluebar {
     flex-wrap: wrap;
+    justify-content: center;
     row-gap: 3px;
   }
 
-  .sv-cluebar:has(.sv-map)::after {
+  .sv-cluebar::after {
     content: '';
     order: 1;
     flex-basis: 100%;
   }
 
-  .sv-map {
+  .sv-cluebar-check {
     order: 2;
+  }
+
+  .sv-map {
+    order: 3;
     margin-inline: auto;
+  }
+
+  .sv-cluebar-reveal {
+    order: 4;
   }
 }
 
 /* A short screen (the keyboard is open) has little room under a sticky bar. */
-@media (max-width: 480px) and (max-height: 560px) {
+@media (max-width: 600px) and (max-height: 560px) {
   .sv-map {
     --map-scale: 0.67;
   }
