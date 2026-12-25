@@ -8,7 +8,7 @@ There is no Supabase CLI or migration runner ([ADR 0004](../adr/0004-sql-applied
 
 | Folder | Contents |
 | --- | --- |
-| `supabase/migrations/` | `0000`-`0033`, run in number order |
+| `supabase/migrations/` | Numbered files, run in number order |
 | `supabase/boards/` | One-off board scripts; use them as templates. `boards` has no anon write policy, so the app can't do this |
 | `supabase/history/` | The original session scripts, now included in `0000` |
 | `supabase/tests/` | SQL checks to paste into the same editor: `rls-check.sql` after a policy change, `grants-check.sql` after a change to grants or functions, `access-check.sql` to review accounts and moderators, `security-definer-check.sql` after adding a function, table, policy, cron job or sign-in provider |
@@ -29,6 +29,13 @@ A new project is different: run every migration before the first deploy ([below]
 ## A new project
 
 Turn off "Automatically expose new tables", run every migration in number order, open one Realtime client connection (Realtime, Inspector), then `tests/rls-check.sql`, `tests/board-structure-check.sql`, `tests/grants-check.sql`, `tests/security-definer-check.sql` and the Security Advisor. Without the Realtime connection first, `rls-check.sql` fails with "expected one state broadcast, found 0".
+
+Then, as needed:
+
+1. **A sample puzzle:** run `supabase/boards/add_board_4_6x6.sql`, the board script that shows on `/play`.
+2. **Sign-in:** create a Google OAuth client with the callback URL Supabase shows, enable the Google provider (Authentication, Providers), and add the site's origin with `/**` to the redirect URLs (Authentication, URL Configuration); locally that is `http://localhost:5173/**`.
+3. **Close sign-up:** sign in once, then turn "Allow new users to sign up" off ([operator queries](#operator-queries)).
+4. **`/admin`:** add yourself to `admins` ([operator queries](#operator-queries)).
 
 ## Migrations
 
@@ -66,7 +73,10 @@ Turn off "Automatically expose new tables", run every migration in number order,
 | `0029_session_table_grants` | `anon` and `authenticated` keep only the column inserts on `solver_sessions` | No frontend deploy needed |
 | `0030_moderation_quotas_picture_checks` | `unlist` and `remove` need no current version; board and like limits lock per user; `publish_board` checks picture positions; lists published boards that fail | No frontend deploy needed. Re-run after re-running `0002`, `0013`, `0015` or `0026` |
 | `0031_picture_limit` | A trigger on `storage.objects` holds the 200-picture limit at insert, one folder at a time | No frontend deploy needed. Re-running `0020` keeps it |
-| `0033_admin_author_names` | `admin_boards`, `admin_picture_stats` and `admin_pictures` also return `owner_name` and `owner_email`, read from `auth.users` after the moderator check | Run before the frontend deploy; the old frontend ignores the new columns. Re-running `0024` or `0032` restores the old versions |
+| `0032_admin_pictures` | Moderators manage uploaded pictures: storage use, list, take-down and delete, with every file deletion logged | Run before deploying the frontend that uses it. Re-running it restores the old picture functions: re-run `0033`, `0034` and `0035` after |
+| `0033_admin_author_names` | `admin_boards`, `admin_picture_stats` and `admin_pictures` also return `owner_name` and `owner_email`, read from `auth.users` after the moderator check | Run before the frontend deploy; the old frontend ignores the new columns. Re-running `0024` or `0032` restores the old versions. Re-running it requires re-running `0034` and `0035` |
+| `0034_admin_pictures_drafts` | A picture that a draft board holds counts as in use | No frontend change. Re-running `0032` or `0033` restores the old `admin_pictures`: re-run `0034` and `0035` after |
+| `0035_admin_picture_audit` | `admin_pictures` returns a `drafts` count; `admin_log_picture_removals` names the moderator on logged file deletions | Run before deploying the frontend that uses it. Re-running `0032`, `0033` or `0034` restores the old `admin_pictures`: re-run `0035` after |
 
 ## Operator queries
 
