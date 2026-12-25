@@ -197,19 +197,28 @@
   object-fit: cover;
 }
 
+.sv-btn.sv-cluebar-enlarge {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  box-shadow: none;
+}
+
 .sv-cluebar-picture {
-  width: 2.5em;
-  height: 2.5em;
-  margin-inline-end: 0.5em;
-  vertical-align: middle;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
 }
 
-.sv-cluebar-enlarge {
-  flex: none;
-  padding: 0;
-  font-size: 20px;
-  box-shadow: none;
+.sv-cluebar-badge {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  padding: 1px 2px;
+  font-size: 13px;
+  background: var(--paper-light);
 }
 
 /* The picture in the large view: as wide as the card allows, never taller than the screen leaves room for. */
@@ -218,10 +227,18 @@
   padding: 12px;
 }
 
+.sv-viewer__desc {
+  margin: 0;
+  overflow-wrap: anywhere;
+  text-align: center;
+  font-weight: 600;
+}
+
 .sv-viewer__img {
   width: 100%;
-  max-height: 70vh;
-  max-height: 70dvh;
+  /* The second term keeps room for the description and Close on a short screen (a phone held sideways). */
+  max-height: min(70vh, 100vh - 200px);
+  max-height: min(70dvh, 100dvh - 200px);
   object-fit: contain;
 }
 
@@ -516,16 +533,17 @@
     sans-serif;
 }
 
-/* With a picture and its button there may be no room left for the description: it takes the next line. */
-.sv-cluebar-text:has(.sv-cluebar-enlarge) {
-  flex-wrap: wrap;
-  row-gap: 4px;
-}
-
-.sv-cluebar-text:has(.sv-cluebar-enlarge) > span:last-child {
-  flex: 1 1 8em;
+/* Two lines at most, no taller than the picture beside it, so a picture clue does not grow the bar (and move
+   the grid). The large view shows the whole description. */
+.sv-cluebar-desc {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   min-width: 0;
+  overflow: hidden;
   overflow-wrap: anywhere;
+  font-size: 15px;
 }
 
 .sv-cluebar-count {

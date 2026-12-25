@@ -1,8 +1,9 @@
 import { useEffect, useRef } from 'react'
 import { imageUrl } from './boardImages'
 
-// A picture definition, large, over the page. `alt` is its description.
-export default function PictureViewer({ t, image, alt, onClose }) {
+// A picture definition, large, over the page. `description` (optional) is shown under it; `alt` is that or a
+// general name.
+export default function PictureViewer({ t, image, description, alt, onClose }) {
   const dialogRef = useRef(null)
   const closeRef = useRef(null)
 
@@ -40,6 +41,12 @@ export default function PictureViewer({ t, image, alt, onClose }) {
     >
       <div className="sv-menu sv-card sv-viewer">
         <img className="sv-viewer__img" src={imageUrl(image)} alt={alt} />
+        {/* Hidden from screen readers: the picture's alt already says it. */}
+        {description && (
+          <p className="sv-viewer__desc" dir="rtl" lang="he" aria-hidden="true">
+            {description}
+          </p>
+        )}
         <button type="button" ref={closeRef} onClick={onClose} className="sv-btn">
           {t.solver.close}
         </button>

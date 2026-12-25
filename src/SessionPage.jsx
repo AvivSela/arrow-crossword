@@ -31,13 +31,13 @@ import { useZoomLevel } from './useZoomLevel'
 import { DocumentTitle } from './useDocumentTitle'
 import './solver.css'
 
-// The selected answer's definition in the clue bar: its text, or its picture with the description and a button
-// that shows it large. `onEnlarge` gets the click, to tell a pointer from a keyboard.
+// The selected answer's definition in the clue bar: its text, or its picture, which is the button that shows it
+// large, with the description (cut at two lines; the large view has all of it). `onEnlarge` gets the click, to
+// tell a pointer from a keyboard.
 function CluebarDefinition({ snapshot, fallback, enlargeLabel, onEnlarge }) {
   if (!snapshot.image) return <span lang="he">{snapshot.clue}</span>
   return (
     <>
-      <img className="sv-cluebar-picture" src={imageUrl(snapshot.image)} alt="" />
       <button
         type="button"
         onMouseDown={keepFocus}
@@ -45,9 +45,14 @@ function CluebarDefinition({ snapshot, fallback, enlargeLabel, onEnlarge }) {
         className="sv-btn sv-cluebar-enlarge"
         aria-label={enlargeLabel}
       >
-        <span aria-hidden="true">⤢</span>
+        <img className="sv-cluebar-picture" src={imageUrl(snapshot.image)} alt="" />
+        <span className="sv-cluebar-badge" aria-hidden="true">
+          ⤢
+        </span>
       </button>
-      {snapshot.clue ? <span lang="he">{snapshot.clue}</span> : <span>{fallback}</span>}
+      <span className="sv-cluebar-desc" lang={snapshot.clue ? 'he' : undefined}>
+        {snapshot.clue || fallback}
+      </span>
     </>
   )
 }
@@ -416,7 +421,13 @@ function Solver({ boardId, sessionId }) {
         )}
         {/* Outside the clue bar, which is a live region. */}
         {viewing && (
-          <PictureViewer t={t} image={viewing.image} alt={viewing.clue || s.picture} onClose={() => setViewing(null)} />
+          <PictureViewer
+            t={t}
+            image={viewing.image}
+            description={viewing.clue}
+            alt={viewing.clue || s.picture}
+            onClose={() => setViewing(null)}
+          />
         )}
         {solved && !dismissed && (
           <SolvedOverlay
