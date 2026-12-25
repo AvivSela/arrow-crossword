@@ -3,26 +3,43 @@ import { SID, session, stubSolver } from './helpers/solver.js'
 
 /* global document, Image, OffscreenCanvas -- the callbacks of page.evaluate run in the browser */
 
-// One case per arrow: entry direction (clue to first answer cell) x straight or turning either way.
+// One case per clue cell. Alone: every entry direction (clue to first answer cell), straight or turning either
+// way. In pairs the cell is split, which moves arrows off the middle of their edge: side by side for two
+// arrows on one top or bottom edge, stacked otherwise.
 const STEP = { up: [-1, 0], down: [1, 0], left: [0, -1], right: [0, 1] }
-const CASES = Object.keys(STEP).flatMap((entry) =>
+const SINGLES = Object.keys(STEP).flatMap((entry) =>
   Object.keys(STEP)
     .filter((next) => next === entry || STEP[next].some((v, i) => Math.abs(v) !== Math.abs(STEP[entry][i])))
-    .map((next) => ({ entry, next }))
+    .map((next) => [[entry, next]])
 )
+const SPLITS = ['up', 'down'].flatMap((v) => [
+  [
+    [v, 'left'],
+    [v, 'right'],
+  ],
+  ...['left', 'right'].flatMap((h) =>
+    [h, 'up', 'down'].map((next) => [
+      [v, v],
+      [h, next],
+    ])
+  ),
+])
+const CASES = [...SINGLES, ...SPLITS]
 const BLOCK = 5
-const PER_ROW = 4
+const PER_ROW = 6
 
-const placements = CASES.map(({ entry, next }, i) => {
+const placements = CASES.flatMap((arrows, i) => {
   const clue = { r: Math.floor(i / PER_ROW) * BLOCK + 2, c: (i % PER_ROW) * BLOCK + 2 }
-  const first = { r: clue.r + STEP[entry][0], c: clue.c + STEP[entry][1] }
-  const second = { r: first.r + STEP[next][0], c: first.c + STEP[next][1] }
-  return {
-    id: `p${i}`,
-    clueCellPos: clue,
-    path: [first, second],
-    snapshot: { clue: 'רמז', answer: 'אב', length: 2 },
-  }
+  return arrows.map(([entry, next], j) => {
+    const first = { r: clue.r + STEP[entry][0], c: clue.c + STEP[entry][1] }
+    const second = { r: first.r + STEP[next][0], c: first.c + STEP[next][1] }
+    return {
+      id: `p${i}-${j}`,
+      clueCellPos: clue,
+      path: [first, second],
+      snapshot: { clue: 'רמז', answer: 'אב', length: 2 },
+    }
+  })
 })
 const rows = Math.ceil(CASES.length / PER_ROW) * BLOCK
 const cols = PER_ROW * BLOCK
@@ -75,10 +92,10 @@ for (const kind of ['filled_cells', 'pencil_cells']) {
     await page.route('**/rest/v1/rpc/get_session', (route) =>
       route.fulfill({ json: [{ ...session, [kind]: lettersIn(placements) }] })
     )
-    await page.setViewportSize({ width: 2400, height: 1900 })
+    await page.setViewportSize({ width: 3300, height: 2800 })
     await page.goto(`/b/b1/s#${SID}`)
     const letters = page.locator('.sv-letter, .sv-pencil')
-    await expect(letters).toHaveCount(CASES.length)
+    await expect(letters).toHaveCount(Object.keys(lettersIn(placements)).length)
     await page.evaluate(() => document.fonts.ready)
     const found = []
     // From a many-column board fitted on a phone to the largest zoom level.

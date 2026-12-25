@@ -382,8 +382,9 @@
 
 .sv-pencil {
   position: absolute;
-  left: 3%;
-  bottom: -1%;
+  /* Inside the margin the arrows use: in a split cell one can enter near any corner. */
+  left: 21%;
+  bottom: 19%;
   font-size: 0.6em;
   line-height: 1;
   color: var(--pencil-text);
