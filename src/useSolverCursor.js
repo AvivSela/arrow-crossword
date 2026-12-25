@@ -39,7 +39,7 @@ export function useSolverCursor({ board, analysis, byId, filled, pencil, solved,
   // The word a keyboard is still composing: where it started and the letters already on the board.
   const composition = useRef(null) // { start, letters }
   useEffect(() => () => clearTimeout(hintTimer.current), [])
-  const follow = useKeepCursorInView(inputRef, active, solved)
+  const { follow, keepThroughZoom } = useKeepCursorInView(inputRef, active, solved)
 
   // Solved boards are read-only: drop the keyboard.
   useEffect(() => {
@@ -283,5 +283,6 @@ export function useSolverCursor({ board, analysis, byId, filled, pencil, solved,
     onExitKeyDown,
     pencilRef,
     wrongKeyboard,
+    keepThroughZoom,
   }
 }

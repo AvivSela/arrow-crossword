@@ -568,6 +568,58 @@ test('the overview map is hidden on a board that fits the screen', async ({ page
   await expect(page.getByTestId('overview-map')).toHaveCount(0)
 })
 
+test.describe('zoom and rotation keep the current square in view', () => {
+  const portrait = { width: 390, height: 844 }
+  const landscape = { width: 844, height: 390 }
+  const zoom = (page, name) => page.getByRole('button', { name }).click()
+  const spot = (page) => page.evaluate(() => [window.scrollY, document.querySelector('.sv-scroll').scrollLeft]) // eslint-disable-line no-undef -- browser
+  // Row 3, column 10: the clue sits before the first column, so this is its tenth square.
+  const select = async (page) => {
+    await page.getByRole('button', { name: 'שורה 3', exact: true }).click()
+    for (let i = 0; i < 9; i++) await page.keyboard.press('ArrowLeft')
+    await expect.poll(() => cursorVisible(page)).toBe(true)
+  }
+
+  test.beforeEach(async ({ page }) => {
+    await stubSolver(page, { size: { rows: 12, cols: 12 } })
+    await page.addInitScript(() => localStorage.setItem('solver:zoom:v1', 'fit'))
+    await page.setViewportSize(portrait)
+    await page.goto(URL)
+  })
+
+  test('after each zoom button', async ({ page }) => {
+    await select(page)
+    for (const name of ['הגדלה', 'הגדלה', 'איפוס הגודל', 'הקטנה']) {
+      await zoom(page, name)
+      await expect.poll(() => cursorVisible(page), name).toBe(true)
+    }
+  })
+
+  test('after turning the phone, both ways', async ({ page }) => {
+    await zoom(page, 'הגדלה')
+    await page.setViewportSize(landscape)
+    await select(page)
+    await page.setViewportSize(portrait)
+    await expect.poll(() => cursorVisible(page)).toBe(true)
+    await page.setViewportSize(landscape)
+    await expect.poll(() => cursorVisible(page)).toBe(true)
+  })
+
+  test('a square the player scrolled away from stays out of view', async ({ page }) => {
+    await zoom(page, 'הגדלה')
+    await select(page)
+    await page.waitForTimeout(500) // let the smooth scrolling settle
+    await page.evaluate(() => document.querySelector('.sv-scroll').scrollTo({ left: 0, behavior: 'instant' })) // eslint-disable-line no-undef -- browser
+    expect(await cursorVisible(page)).toBe(false)
+    await zoom(page, 'הגדלה')
+    await page.waitForTimeout(300)
+    expect((await spot(page))[1]).toBe(0)
+    await page.setViewportSize({ width: 360, height: 844 })
+    await page.waitForTimeout(300)
+    expect((await spot(page))[1]).toBe(0)
+  })
+})
+
 // Playwright's touchscreen is single-touch, so two fingers are synthetic PointerEvents on the frame.
 test.describe('pinch to zoom', () => {
   test.use({ hasTouch: true })
