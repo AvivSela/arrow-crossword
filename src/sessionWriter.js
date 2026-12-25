@@ -10,7 +10,7 @@ import { refresher } from './writerRefresh.js'
 import { sender } from './writerTransport.js'
 import { disposer } from './writerDisposal.js'
 import { completionStamp, STAMP } from './writerStamp.js'
-import { complete, isNewer, snapshotOf, takeRead, unloaded, withNotices } from './writerState.js'
+import { complete, isNewer, snapshotOf, takeRead, unloaded, withLost, withNotices } from './writerState.js'
 
 /** @typedef {import('./solverState.js').State} State */
 /** @typedef {import('./solverState.js').Request} Request */
@@ -32,6 +32,8 @@ export function createSessionWriter(options) {
   let queue = q.emptyQueue()
   /** @type {Notice[]} */
   let notices = []
+  /** @type {import('./writerState.js').Lost[]} */
+  let lost = []
   const stamp = completionStamp()
   // Latched by the first failure, until nothing is pending.
   let failing = false
@@ -72,7 +74,7 @@ export function createSessionWriter(options) {
     const test = !open && rounds.unsure() ? undefined : stamp.solvedTest()
     const warning = failing || stamp.failed()
     if (confirmed)
-      snapshot = { ...snapshotOf(queue, confirmed, test, warning, server.throttled(), notices, open), gone }
+      snapshot = { ...snapshotOf(queue, confirmed, test, warning, server.throttled(), notices, open, lost), gone }
     const blocking = q.hasPendingLetters(queue) || stamp.owed(queue, confirmed)
     if (blocking !== unsaved) {
       unsaved = blocking
@@ -143,6 +145,7 @@ export function createSessionWriter(options) {
     queue = next.queue
     confirmed = next.confirmed
     notices = withNotices(notices, next.notices)
+    lost = withLost(lost, next.lost)
     if (stamp.claim(queue, confirmed)) sendStamp()
   }
 
@@ -200,6 +203,7 @@ export function createSessionWriter(options) {
       if (shared.queue === queue) return
       queue = shared.queue
       notices = withNotices(notices, shared.notices)
+      lost = withLost(lost, shared.lost)
       update()
     },
     /** Marks the `wrong` cells of `scope` and clears the rest. @param {string[]} scope @param {string[]} wrong */
@@ -216,6 +220,7 @@ export function createSessionWriter(options) {
     /** @param {Notice} notice */
     dismiss(notice) {
       notices = notices.filter((n) => n !== notice)
+      if (notice === 'overwritten') lost = []
       update()
     },
   }

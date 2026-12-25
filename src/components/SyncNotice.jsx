@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Fragment, useId, useState } from 'react'
 
 // A notice's copy key in `t.solver`.
 const TEXT = {
@@ -9,9 +9,42 @@ const TEXT = {
   finishRejected: 'finishRejected',
 }
 
+// How many lost letters are named before the rest are only counted.
+const LISTED = 3
+
+// Which letters a friend's change replaced, and where; `onGoTo` puts the cursor there.
+function LostList({ s, lost, onGoTo, keepFocus }) {
+  const id = useId()
+  const more = lost.length - LISTED
+  return (
+    <ul className="sv-lost">
+      {lost.slice(-LISTED).map(({ key, letter, pencil }) => {
+        const [row, col] = key.split(',').map((n) => Number(n) + 1)
+        return (
+          <li key={key}>
+            <span id={`${id}-${key}`}>{s.lostLetter(letter, pencil, row, col)}</span>
+            {onGoTo && (
+              <button
+                type="button"
+                aria-describedby={`${id}-${key}`}
+                onMouseDown={keepFocus}
+                onClick={() => onGoTo(key)}
+                className="sv-btn"
+              >
+                {s.goToCell}
+              </button>
+            )}
+          </li>
+        )
+      })}
+      {more > 0 && <li>{s.lostMore(more)}</li>}
+    </ul>
+  )
+}
+
 // What could not be saved: a warning while saves are failing, and notices that stay until closed.
 // A hidden status says once that everything is saved when the warning goes away.
-export function SyncNotice({ t, warning, throttled, notices, onDismiss, keepFocus }) {
+export function SyncNotice({ t, warning, throttled, notices, lost, onDismiss, onGoTo, solved, keepFocus }) {
   const s = t.solver
   const [wasWarned, setWasWarned] = useState(false)
   const [saved, setSaved] = useState(false)
@@ -32,12 +65,17 @@ export function SyncNotice({ t, warning, throttled, notices, onDismiss, keepFocu
             </p>
           )}
           {notices.map((notice) => (
-            <p key={notice} className="sv-notice">
-              <span>{s[TEXT[notice]]}</span>
-              <button type="button" onMouseDown={keepFocus} onClick={() => onDismiss(notice)} className="sv-btn">
-                {s.dismiss}
-              </button>
-            </p>
+            <Fragment key={notice}>
+              <p className="sv-notice">
+                <span>{notice === 'overwritten' && lost.length > 1 ? s.syncOverwrittenMany : s[TEXT[notice]]}</span>
+                <button type="button" onMouseDown={keepFocus} onClick={() => onDismiss(notice)} className="sv-btn">
+                  {s.dismiss}
+                </button>
+              </p>
+              {notice === 'overwritten' && (
+                <LostList s={s} lost={lost} onGoTo={solved ? undefined : onGoTo} keepFocus={keepFocus} />
+              )}
+            </Fragment>
           ))}
         </div>
       )}

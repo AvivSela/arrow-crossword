@@ -235,6 +235,13 @@ test("a friend's letter in a cell that failed to save is kept, and the player is
   await expect(letters(page)).toHaveText(['ת'])
   expect(sent(server, 'set_cell')).toEqual(['ש'])
   expect(server.row.filled_cells).toEqual({ '0,1': 'ת' })
+  await expect(alert(page)).toContainText('האות ש, שורה 1, עמודה 2')
+
+  await cell(page, 3).click()
+  await expect(cell(page, 3)).toHaveAttribute('aria-selected', 'true')
+  await alert(page).getByRole('button', { name: 'מעבר למשבצת' }).click()
+  await expect(cell(page, 1)).toHaveAttribute('aria-selected', 'true')
+  await expect(page.locator('.sv-input')).toBeFocused()
 
   await dismiss(page).click()
   await expect(alert(page)).toHaveCount(0)
@@ -552,6 +559,22 @@ for (const lang of ['he', 'en']) {
     await type(page, 1, 'ש')
     await expect(alert(page)).toBeVisible()
     await expect(pending(page)).toHaveCount(1)
+    await expectAccessible(page)
+  })
+}
+
+for (const lang of ['he', 'en']) {
+  test(`axe and 320px: the notice naming a lost letter (${lang})`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 })
+    await setLang(page, lang)
+    const server = await open(page)
+    server.fail('set_cell')
+    server.hold('get_session')
+    await type(page, 1, 'ש')
+    await expect(alert(page)).toBeVisible()
+    server.friend({ rpc: 'set_cell', args: { p_key: '0,1', p_letter: 'ת' } })
+    server.release('get_session')
+    await expect(alert(page).getByRole('listitem')).toHaveCount(1)
     await expectAccessible(page)
   })
 }
