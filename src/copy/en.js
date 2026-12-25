@@ -238,7 +238,7 @@ const en = {
       },
       {
         q: 'How many people can solve together?',
-        a: 'No fixed limit has been set. We will update this if one appears.',
+        a: 'There is no limit at the moment.',
       },
       {
         q: 'How is it different from a regular crossword?',
