@@ -1,6 +1,14 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { allowDrafts, canWriteDrafts, clearDraft, clearDrafts, hasUnsavedDrafts, writeLocal } from './localDrafts'
+import {
+  allowDrafts,
+  canWriteDrafts,
+  clearDraft,
+  clearDrafts,
+  hasUnsavedDrafts,
+  holdUpload,
+  writeLocal,
+} from './localDrafts'
 
 afterEach(() => localStorage.clear())
 
@@ -20,19 +28,19 @@ describe('clearDrafts', () => {
 
 describe('clearDraft', () => {
   it('removes only the given board copy', () => {
-    put('author:draft:a', { draft: {}, dirty: true })
-    put('author:draft:b', { draft: {}, dirty: false })
+    put('author:draft:x', { draft: {}, dirty: true })
+    put('author:draft:y', { draft: {}, dirty: false })
     put('landing:lang', 'en')
-    clearDraft('a')
-    expect(Object.keys(localStorage).sort()).toEqual(['author:draft:b', 'landing:lang'])
+    clearDraft('x')
+    expect(Object.keys(localStorage).sort()).toEqual(['author:draft:y', 'landing:lang'])
   })
 
   it('also removes the copy a tab in conflict keeps apart', () => {
-    put('author:draft:a', { draft: {}, dirty: false })
-    put('author:draft:a:conflict', { draft: {}, dirty: true })
-    put('author:draft:ab:conflict', { draft: {}, dirty: true })
-    clearDraft('a')
-    expect(Object.keys(localStorage)).toEqual(['author:draft:ab:conflict'])
+    put('author:draft:x', { draft: {}, dirty: false })
+    put('author:draft:x:conflict', { draft: {}, dirty: true })
+    put('author:draft:xb:conflict', { draft: {}, dirty: true })
+    clearDraft('x')
+    expect(Object.keys(localStorage)).toEqual(['author:draft:xb:conflict'])
   })
 })
 
@@ -109,5 +117,22 @@ describe('writeLocal', () => {
       throw new Error('full')
     })
     expect(writeLocal('a', draft, true, 'base')).toBe(false)
+  })
+})
+
+describe('a picture on its way, and a deleted board', () => {
+  it('counts as unsaved until every upload is released', () => {
+    const first = holdUpload()
+    const second = holdUpload()
+    expect(first()).toBe(1)
+    expect(hasUnsavedDrafts()).toBe(true)
+    expect(second()).toBe(0)
+    expect(hasUnsavedDrafts()).toBe(false)
+  })
+
+  it('keeps a late write from bringing back a deleted board copy', () => {
+    clearDraft('gone')
+    expect(writeLocal('gone', { placements: [] }, true, 'b')).toBe(true)
+    expect(localStorage.length).toBe(0)
   })
 })

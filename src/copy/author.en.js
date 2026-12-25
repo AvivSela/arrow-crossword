@@ -123,6 +123,7 @@ const en = {
     picture: 'picture',
     pictureFile: 'Picture file',
     uploading: 'Uploading the picture…',
+    skipUpload: "Open without waiting (the picture won't be added)",
     pictureAlt: 'Picture description (optional)',
     pictureAltMissing:
       'Describe the picture: without a description, screen reader users cannot tell what the clue asks.',
