@@ -1142,3 +1142,64 @@ test('after another player reveals, the finish says "complete" without marks', a
   await expect(page.getByRole('heading', { name: 'Board complete!' })).toBeVisible()
   await expect(page.locator('.sv-reveal-mark')).toHaveCount(0)
 })
+
+// A phone keyboard that holds a word before committing it, driven through Chromium's own IME calls.
+test.describe('letters the keyboard is still composing', () => {
+  const start = async (page) => {
+    await page.goto(URL)
+    await page.getByRole('button', { name: 'כוכב יום' }).click()
+    const cdp = await page.context().newCDPSession(page)
+    return {
+      compose: (text) =>
+        cdp.send('Input.imeSetComposition', { text, selectionStart: text.length, selectionEnd: text.length }),
+      commit: (text) => cdp.send('Input.insertText', { text }),
+    }
+  }
+  const letters = (page) => page.locator('.sv-letter')
+
+  test('show on the board, follow the keyboard and are not doubled by the commit', async ({ page }) => {
+    const ime = await start(page)
+    await ime.compose('ש')
+    await ime.compose('שמ')
+    await expect(letters(page)).toHaveText(['ש', 'מ'])
+    await ime.compose('ש') // deleted while composing
+    await expect(letters(page)).toHaveText(['ש'])
+    await ime.compose('')
+    await expect(letters(page)).toHaveCount(0)
+    await ime.compose('שמ')
+    await ime.commit('של') // a tapped suggestion
+    await expect(letters(page)).toHaveText(['ש', 'ל'])
+    await page.keyboard.type('ם') // saved as מ
+    await expect(letters(page)).toHaveText(['ש', 'ל', 'מ'])
+    await page.keyboard.press('Backspace')
+    await expect(letters(page)).toHaveText(['ש', 'ל'])
+  })
+
+  test('stay in their word after the next-clue button, and the next word starts clean', async ({ page }) => {
+    const ime = await start(page)
+    await ime.compose('שמ')
+    await page.getByRole('button', { name: 'ההגדרה הבאה' }).click()
+    await expect(page.locator('.sv-input')).toBeFocused()
+    await ime.compose('א')
+    await expect(letters(page)).toHaveText(['ש', 'מ', 'א'])
+  })
+
+  test('stay in their word after a clue tap', async ({ page }) => {
+    const ime = await start(page)
+    await ime.compose('שמ')
+    await page.getByRole('button', { name: 'כוכב יום' }).click()
+    await ime.compose('ש') // the word's one empty square
+    await expect(letters(page)).toHaveText(['ש', 'מ', 'ש'])
+  })
+
+  test('stay after the field is left, and typing goes on when it is entered again', async ({ page }) => {
+    const ime = await start(page)
+    await ime.compose('שמ')
+    await page.keyboard.press('Escape')
+    await expect(page.locator('.sv-input')).not.toBeFocused()
+    await expect(letters(page)).toHaveText(['ש', 'מ'])
+    await page.getByRole('button', { name: 'כוכב יום' }).click()
+    await ime.compose('ש')
+    await expect(letters(page)).toHaveText(['ש', 'מ', 'ש'])
+  })
+})
