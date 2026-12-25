@@ -51,7 +51,7 @@ Copy `.env.example` to `.env` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANO
 
 ## Documentation
 
-- Never create markdown or doc files in the repo root or `src/`.
+- Never create markdown or doc files in the repo root or `src/`. The one exception is the root `README.md`: keep it to about one screen and link to `docs/` for details.
 - Write temporary plans to `.claude/plans/` (gitignored).
 - Record design decisions as a short ADR in `docs/adr/NNNN-title.md` (Context, Decision, Consequences; one page at most). Never rewrite a decision: add a new ADR and mark the old one superseded.
 - Update `docs/architecture.md` instead of creating new overview docs.
