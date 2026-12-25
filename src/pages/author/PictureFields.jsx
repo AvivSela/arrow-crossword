@@ -1,7 +1,7 @@
 // A picture definition in the clue form: the picture, its place on the board and its description.
 
 import { imageUrl } from '../../boardImages'
-import { MAX_ALT_LENGTH } from '../../clueBankRules'
+import { hasVisibleText, MAX_ALT_LENGTH } from '../../clueBankRules'
 import { useAuthorCopy } from './authorCopy'
 import { BTN_GHOST } from './ui'
 
@@ -18,10 +18,12 @@ const MOVES = [
 export default function PictureFields({ placement, uploading, canMove, onMove, onReplace, onDescribe, onEnter }) {
   const a = useAuthorCopy().editor
   const { pictureAt, snapshot } = placement
-  const described = typeof snapshot.clue === 'string' && snapshot.clue.trim() !== ''
+  const described = typeof snapshot.clue === 'string' && hasVisibleText(snapshot.clue)
   return (
     <>
-      {snapshot.image && <img className="au-picture" src={imageUrl(snapshot.image)} alt={snapshot.clue || a.picture} />}
+      {snapshot.image && (
+        <img className="au-picture" src={imageUrl(snapshot.image)} alt={described ? snapshot.clue : a.picture} />
+      )}
       <div className="au-bar">
         {onReplace && (
           <button type="button" onClick={onReplace} disabled={uploading} className={BTN_GHOST}>

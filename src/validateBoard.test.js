@@ -192,6 +192,15 @@ describe('pictures', () => {
     expect(validateBoard(withPlacements(answer(snapshot({ clue: '  ' })))).warnings).toHaveLength(1)
   })
 
+  it('a description with no visible characters counts as missing', () => {
+    for (const clue of ['\u200B\u200B', '\u200F', ' \u200B ']) {
+      const { errors, warnings } = validateBoard(withPlacements(answer(snapshot({ clue }))))
+      expect(errors).toEqual([])
+      expect(warnings.map((w) => w.rule)).toEqual(['image-no-description'])
+    }
+    expect(validateBoard(withPlacements(answer(snapshot({ clue: '\u200Fנוף\u200B' })))).warnings).toEqual([])
+  })
+
   fires('outside the grid', () => withPlacements(answer({ pictureAt: { r: 2, c: 0 } })), 'image-bounds')
   fires('no position', () => withPlacements(answer({ pictureAt: undefined })), 'image-bounds')
   fires('no file', () => withPlacements(answer(snapshot({ image: undefined }))), 'image-src')
