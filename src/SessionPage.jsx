@@ -115,6 +115,8 @@ function Solver({ boardId, sessionId }) {
   const { status, board, filled, solved, checkKeys, revealKeys } = session
   const [pencilMode, setPencilMode] = useState(false)
   const [dismissed, setDismissed] = useState(false)
+  // The dialog is for a game that finishes while the page is open; a finished one opens on the grid.
+  const celebrate = solved && !dismissed && !session.openedFinished
   // The last Check's counts, for screen readers; `n` makes a repeat of the same result a new announcement.
   const [checkResult, setCheckResult] = useState(null)
   const [expiredCheck, setExpiredCheck] = useState(0) // the `n` of the last result whose time on screen is over
@@ -281,7 +283,7 @@ function Solver({ boardId, sessionId }) {
         <p aria-live="polite" className="sv-keys-hint sv-revealed">
           {session.revealed && s.revealedByOther}
         </p>
-        {solved && dismissed && (
+        {solved && !celebrate && (
           <p ref={solvedLineRef} tabIndex={-1} style={{ margin: 0, fontWeight: 700 }}>
             {session.usedReveal ? s.completedLine : s.solvedLine}
           </p>
@@ -418,7 +420,7 @@ function Solver({ boardId, sessionId }) {
         {viewing && (
           <PictureViewer t={t} image={viewing.image} alt={viewing.clue || s.picture} onClose={() => setViewing(null)} />
         )}
-        {solved && !dismissed && (
+        {celebrate && (
           <SolvedOverlay
             t={t}
             usedReveal={session.usedReveal}
