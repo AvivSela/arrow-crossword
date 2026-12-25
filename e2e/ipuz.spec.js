@@ -347,7 +347,6 @@ for (const lang of ['he', 'en']) {
 
     test('a file over 1 MB and one that cannot be read say so', async ({ page }) => {
       await page.addInitScript(() => {
-        // eslint-disable-next-line no-undef -- runs in the browser
         File.prototype.text = () => Promise.reject(new Error('gone'))
       })
       await openBoards(page)
@@ -642,13 +641,11 @@ test('a copy of another save than the row is offered, not applied', async ({ pag
 
 test('when the browser cannot keep drafts, the notice says the text is lost', async ({ page }) => {
   await page.addInitScript(() => {
-    /* eslint-disable no-undef -- runs in the browser */
     const setItem = Storage.prototype.setItem
     Storage.prototype.setItem = function (key, value) {
       if (key.startsWith('author:draft:')) throw new DOMException('full', 'QuotaExceededError')
       setItem.call(this, key, value)
     }
-    /* eslint-enable no-undef */
   })
   await openBoards(page, importStubs())
   await importFile(page, fileWithout(1))

@@ -51,6 +51,43 @@ function CluebarDefinition({ snapshot, fallback, enlargeLabel, enlargeRef, onEnl
   )
 }
 
+// The page while there is no board to solve: loading, no such game, a failed load or a missing board.
+function SessionStatus({ t, status, boardId, onRetry }) {
+  if (status === 'loading') {
+    return (
+      <section className="sv-page">
+        <DocumentTitle />
+        <p role="status">{t.board.loading}</p>
+      </section>
+    )
+  }
+  const back = (
+    <Link to="/play" className="lp-cta lp-cta--ghost">
+      {t.board.back}
+    </Link>
+  )
+  if (status === 'no-session') {
+    return (
+      <PageMessage title={t.solver.noSession}>
+        <Link to={`/b/${boardId}`} className="lp-cta">
+          {t.solver.newSession}
+        </Link>
+        {back}
+      </PageMessage>
+    )
+  }
+  return (
+    <PageMessage title={status === 'error' ? t.board.error : t.board.missing}>
+      {status === 'error' && (
+        <button type="button" className="lp-cta" onClick={onRetry}>
+          {t.board.retry}
+        </button>
+      )}
+      {back}
+    </PageMessage>
+  )
+}
+
 const SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 // The session id is the fragment of the address (/b/:boardId/s#id), so the host never receives it (ADR 0048).
@@ -117,40 +154,8 @@ function Solver({ boardId, sessionId }) {
   // A render function, not a component: the solver's state lives above the frame, the language inside it.
   const render = ({ t }) => {
     const s = t.solver
-    if (status === 'loading') {
-      return (
-        <section className="sv-page">
-          <DocumentTitle />
-          <p role="status">{t.board.loading}</p>
-        </section>
-      )
-    }
     if (status !== 'ready') {
-      const back = (
-        <Link to="/play" className="lp-cta lp-cta--ghost">
-          {t.board.back}
-        </Link>
-      )
-      if (status === 'no-session') {
-        return (
-          <PageMessage title={s.noSession}>
-            <Link to={`/b/${boardId}`} className="lp-cta">
-              {s.newSession}
-            </Link>
-            {back}
-          </PageMessage>
-        )
-      }
-      return (
-        <PageMessage title={status === 'error' ? t.board.error : t.board.missing}>
-          {status === 'error' && (
-            <button type="button" className="lp-cta" onClick={session.retry}>
-              {t.board.retry}
-            </button>
-          )}
-          {back}
-        </PageMessage>
-      )
+      return <SessionStatus t={t} status={status} boardId={boardId} onRetry={session.retry} />
     }
     const { rows, cols } = board
     // Why a board with a letter in every answer square is not solved. Not while letters have failed to save.
