@@ -1217,6 +1217,20 @@ test('after Escape, Shift+Tab goes back to the toolbar and Tab goes on past the 
   expect(after).toBe(true)
 })
 
+test('a selected clue without focus is a bottom bar, not the ring that focus draws', async ({ page }) => {
+  await page.goto(URL)
+  const clue = page.getByRole('button', { name: 'כוכב יום' })
+  await clue.click()
+  await page.keyboard.press('Escape')
+  await expect(clue).toHaveCSS('outline-style', 'none')
+  await expect(clue).toHaveCSS('box-shadow', /0px -4px 0px 0px inset$/)
+  await page.keyboard.press('Shift+Tab')
+  await clue.focus()
+  await expect(clue).toHaveCSS('outline-style', 'solid')
+  // Still marked as selected inside the focus outline.
+  await expect(clue).toHaveCSS('box-shadow', /0px -5px 0px 0px inset$/)
+})
+
 // Too long to read in its cell at any size, so the clue bar has to carry it.
 test('the clue bar shows a 200-character clue in full', async ({ page }) => {
   const long = 'כוכב יום '.repeat(22) + 'זה'
