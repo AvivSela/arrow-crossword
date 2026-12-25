@@ -408,10 +408,12 @@
 
 .sv-pencil {
   position: absolute;
-  /* Inside the margin the arrows use: in a split cell one can enter near any corner. */
-  left: 21%;
-  bottom: 19%;
-  font-size: 0.6em;
+  /* Centred and low, but inside the margin the arrows use: they can enter from any edge. */
+  left: 0;
+  right: 0;
+  bottom: 21%;
+  text-align: center;
+  font-size: 0.8em;
   line-height: 1;
   color: var(--pencil-text);
   font-family: 'Frank Ruhl Libre', serif;
