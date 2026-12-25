@@ -1,6 +1,6 @@
 # Decision records (ADRs)
 
-Short records of *why* a decision was made, so nobody (human or agent) re-litigates it. One file per decision, numbered, never rewritten: to change a decision, add a new ADR and mark the old one `superseded by NNNN`.
+Short records of *why* a decision was made, so nobody (human or agent) re-litigates it. One file per decision, numbered, never rewritten: to change a decision, add a new ADR and mark the old one `superseded by NNNN`. An ADR superseded in full, and cited nowhere outside this folder, may be deleted and listed as retired; partly superseded ones stay.
 
 Format: Status, Context, Decision, Consequences. Keep each under a page. File names are `NNNN-title.md`.
 
@@ -30,15 +30,11 @@ Format: Status, Context, Decision, Consequences. Keep each under a page. File na
 | [0022](0022-picker-slots-undo-sheet.md) | Empty slots show candidate counts, a pick can be undone, phones get a bottom sheet | accepted |
 | [0023](0023-save-on-leaving-the-picker.md) | A typed clue is saved when focus leaves the fields and the picker | accepted |
 | [0024](0024-component-tests-for-screen-states.md) | Screen states are tested as components, starting with `/admin` | accepted |
-| [0025](0025-picture-clues.md) | Picture clues are board geometry; their files are add-only | superseded by 0028, except its add-only files |
-| [0026](0026-one-answer-per-picture.md) | The picture is the clue, with one answer | superseded by 0028 |
 | [0027](0027-least-privilege-ci.md) | CI runs pinned code with the least access it needs | accepted |
 | [0028](0028-picture-definitions.md) | A clue's definition is text or a picture | accepted |
 | [0029](0029-secret-scan-in-ci.md) | Secrets are scanned in CI, not on commit | accepted; no longer on pushes to `main`, see 0030 |
 | [0030](0030-ci-on-pull-requests-only.md) | CI runs on pull requests only, and docs-only changes skip E2E | accepted; changed by 0049 |
-| [0031](0031-server-pulls-deploys.md) | The server pulls deploys; no self-hosted runner | accepted; superseded by 0049 |
 | [0032](0032-main-takes-only-checked-pull-requests.md) | `main` takes only pull requests with passing checks | accepted |
-| [0033](0033-pinned-unprivileged-image.md) | The web image is pinned, unprivileged and scanned | accepted; superseded by 0049 |
 | [0034](0034-clear-drafts-on-sign-out.md) | Clear local draft copies on sign-out | accepted |
 | [0035](0035-picture-source-not-owner-bound.md) | A picture's file is not bound to its owner's folder | accepted |
 | [0036](0036-sign-up-closed.md) | Sign-up is closed; accounts are opened by hand | accepted |
@@ -64,3 +60,5 @@ Format: Status, Context, Decision, Consequences. Keep each under a page. File na
 | [0056](0056-solver-grid-semantics.md) | The solver grid is an ARIA grid; the live line stays the typing announcement | accepted |
 | [0057](0057-last-game-kept-in-the-browser.md) | The last unfinished game is kept in the browser | accepted |
 | [0058](0058-player-cursors-broadcast.md) | Players' cursors are broadcast on the presence channel | accepted |
+
+Retired (fully superseded, text in git history): 0025, 0026 → 0028; 0031, 0033 → 0049. Numbers are not reused.

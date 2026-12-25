@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted. Extends the skip rule of [0030](0030-ci-on-pull-requests-only.md), which [0033](0033-pinned-unprivileged-image.md) uses for the image scan.
+Accepted. Extends the skip rule of [0030](0030-ci-on-pull-requests-only.md).
 
 ## Context
 
