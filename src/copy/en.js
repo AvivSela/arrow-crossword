@@ -200,6 +200,7 @@ const en = {
     fullNotSolved: 'The board is full, but there is a mistake',
     pencilNotCounted: 'Some letters are in pencil, and they do not count yet',
     revealedByOther: 'Another player revealed letters',
+    revealedLegend: 'Revealed letter',
     revealConfirm: 'Yes, reveal',
     cancel: 'Cancel',
     menu: 'Menu',
@@ -239,7 +240,7 @@ const en = {
       },
       {
         q: 'How many people can solve together?',
-        a: 'No fixed limit has been set. We will update this if one appears.',
+        a: 'There is no limit at the moment.',
       },
       {
         q: 'How is it different from a regular crossword?',

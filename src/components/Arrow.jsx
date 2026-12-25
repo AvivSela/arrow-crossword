@@ -39,19 +39,21 @@ export function Arrow({ entry, turn, slot, orientation, inset = 1 }) {
   const matrix = turn ? [-VEC[turn][0], -VEC[turn][1], ex, ey] : [ey, -ex, ex, ey]
   const [ox, oy] = turn ? [10.5, 0] : [6, 0]
   const [bx, by] = borderPoint(entry, slot, orientation, inset)
+  // Glyph units to screen: 12px, unless the grid sets --arrow to shrink them with its cells.
+  const size = (units) => `calc(var(--arrow, 12px) * ${units / 12})`
   return (
     <svg
-      width={12}
-      height={12}
       viewBox="0 0 12 12"
       style={{
         position: 'absolute',
+        width: size(12),
+        height: size(12),
         zIndex: 1,
         pointerEvents: 'none',
         color: 'var(--ink)',
-        left: `calc(${bx} - ${ox}px)`,
-        top: `calc(${by} - ${oy}px)`,
-        transformOrigin: `${ox}px ${oy}px`,
+        left: `calc(${bx} - ${size(ox)})`,
+        top: `calc(${by} - ${size(oy)})`,
+        transformOrigin: `${size(ox)} ${size(oy)}`,
         transform: `matrix(${matrix.join(', ')}, 0, 0)`,
       }}
     >

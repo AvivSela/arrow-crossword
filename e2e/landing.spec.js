@@ -175,7 +175,7 @@ test('the primary CTA leads to the board list at /play', async ({ page }) => {
 
 test('/play uses the site frame, follows the language and drops its own CTA', async ({ page }) => {
   await page.goto('/play')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('בוחרים לוח')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('בוחרים תשבץ')
   await expect(page.getByRole('contentinfo')).toBeVisible()
   await expect(page.getByRole('banner').getByRole('link', { name: 'שחקו עכשיו' })).toHaveCount(0)
   await page.getByRole('button', { name: 'English' }).click()
@@ -197,7 +197,7 @@ test('a FAQ item expands', async ({ page }) => {
   await expect(item).not.toHaveAttribute('open', '')
   await item.locator('summary').click()
   await expect(item).toHaveAttribute('open', '')
-  await expect(item.getByText('לא. נכנסים ללוח ומתחילים')).toBeVisible()
+  await expect(item.getByText('לא. נכנסים לתשבץ ומתחילים')).toBeVisible()
 })
 
 test('footer legal links and the FAQ privacy link resolve', async ({ page }) => {
