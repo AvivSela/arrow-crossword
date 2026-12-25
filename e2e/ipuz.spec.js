@@ -1,9 +1,9 @@
-// Exporting a board from the editor to an ipuz file: what the file holds in each state, when Export is off,
-// and the page at 320px with axe.
+// ipuz files. Exporting a board from the editor: what the file holds in each state and when Export is off.
+// Previewing one on "My boards": nothing is written, one card at a time, focus, and refusals. Both at 320px with axe.
 
 import { readFile } from 'node:fs/promises'
 import { test, expect } from '@playwright/test'
-import { parseIpuz } from '../src/ipuz.js'
+import { parseIpuz, toIpuz } from '../src/ipuz.js'
 import { CORS, fakeSignIn, gate, stubSupabase, TEST_USER } from './helpers/auth.js'
 import { expectAccessible, setLang } from './helpers/a11y.js'
 import { SUPABASE_URL } from './env.js'
@@ -233,3 +233,165 @@ test("another author's published board has no Export group", async ({ page }) =>
   await expect(exportButton(page)).toHaveCount(0)
   await expect(page.getByRole('group', { name: 'קובץ', exact: true })).toHaveCount(0)
 })
+
+// ---- Previewing a file on "My boards" ----
+
+const fileOf = (name, over = {}) => ({
+  name,
+  mimeType: 'application/octet-stream',
+  buffer: Buffer.from(
+    JSON.stringify({ ...toIpuz(published, { imageUrl: (src) => BUCKET_URL + src }), title: 'Holiday', ...over })
+  ),
+})
+const refused = { name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('not a puzzle') }
+
+async function openBoards(page, stubs = {}) {
+  await fakeSignIn(page)
+  const seen = await stubSupabase(page, {
+    list: () => ({ body: [published] }),
+    likes: { GET: () => ({ body: [] }) },
+    ...stubs,
+  })
+  await page.goto('/me/boards')
+  await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(1)
+  return seen
+}
+
+for (const lang of ['he', 'en']) {
+  const text = (he, en) => (lang === 'he' ? he : en)
+
+  test.describe(`preview (${lang})`, () => {
+    test.beforeEach(({ page }) => setLang(page, lang))
+
+    const button = (page, he, en) => page.getByRole('button', { name: text(he, en), exact: true })
+    const importFile = (page) => button(page, 'ייבוא מקובץ', 'Import from file')
+    const newBoard = (page) => button(page, 'לוח חדש', 'New board')
+    const cancel = (page) => button(page, 'ביטול', 'Cancel')
+    const card = (page) => page.getByRole('form', { name: text('ייבוא לוח', 'Import a board') })
+    const title = (page) => page.getByLabel(text('כותרת', 'Title'), { exact: true })
+    const notIpuz = text('זה לא קובץ ipuz תקין.', 'This is not a valid ipuz file.')
+
+    async function choose(page, file) {
+      const [chooser] = await Promise.all([page.waitForEvent('filechooser'), importFile(page).click()])
+      await chooser.setFiles(file)
+    }
+
+    test('choosing a file only reads, and Cancel leaves the list as it was', async ({ page }) => {
+      const seen = await openBoards(page)
+      await expect(importFile(page)).toHaveAccessibleDescription(/ipuz/)
+      await choose(page, fileOf('a.ipuz', { author: 'x' }))
+      await expect(title(page)).toBeFocused()
+      await expect(title(page)).toHaveValue('Holiday')
+      await expect(card(page)).toContainText('3×4')
+      await expect(card(page)).toContainText('author')
+      await expect(card(page)).toHaveAccessibleDescription(/3×4/)
+      await expectAccessible(page)
+      // Import does nothing yet (#257).
+      await button(page, 'ייבוא', 'Import').click()
+      await expect(card(page)).toBeVisible()
+      await cancel(page).click()
+      await expect(card(page)).toHaveCount(0)
+      await expect(importFile(page)).toBeFocused()
+      await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(1)
+      expect(seen.filter((r) => r.method !== 'GET')).toEqual([])
+    })
+
+    test('a file without a title takes its name; the same file again, or another, replaces it', async ({ page }) => {
+      await openBoards(page)
+      const untitled = fileOf('חג שמח.ipuz', { title: '' })
+      await choose(page, untitled)
+      await expect(title(page)).toHaveValue('חג שמח')
+      await title(page).fill('edited')
+      await choose(page, untitled)
+      await expect(title(page)).toHaveValue('חג שמח')
+      await expect(title(page)).toBeFocused()
+      await title(page).fill('edited')
+      await choose(page, fileOf('b.ipuz'))
+      await expect(title(page)).toHaveValue('Holiday')
+      await expect(card(page)).toHaveCount(1)
+    })
+
+    test('a refusal leaves the page as it was, and the next action clears it', async ({ page }) => {
+      await openBoards(page)
+      const alert = page.getByRole('alert')
+      await choose(page, refused)
+      await expect(alert).toHaveText(notIpuz)
+      await expect(card(page)).toHaveCount(0)
+      await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(1)
+      await expectAccessible(page)
+
+      await choose(page, fileOf('a.ipuz'))
+      await expect(alert).toHaveCount(0)
+      // With a card open, it stays as it is.
+      await title(page).fill('kept')
+      await choose(page, refused)
+      await expect(alert).toHaveText(notIpuz)
+      await expect(title(page)).toHaveValue('kept')
+      await button(page, 'ייבוא', 'Import').click()
+      await expect(alert).toHaveCount(0)
+
+      await choose(page, refused)
+      await cancel(page).click()
+      await expect(alert).toHaveCount(0)
+
+      await choose(page, refused)
+      await expect(alert).toHaveText(notIpuz)
+      await newBoard(page).click()
+      await expect(alert).toHaveCount(0)
+
+      await choose(page, refused)
+      await expect(alert).toHaveText(notIpuz)
+      await button(page, 'יצירה', 'Create').click()
+      await expect(alert).toHaveText(text('צריך להזין כותרת.', 'Enter a title.'))
+    })
+
+    test('a file over 1 MB and one that cannot be read say so', async ({ page }) => {
+      await page.addInitScript(() => {
+        // eslint-disable-next-line no-undef -- runs in the browser
+        File.prototype.text = () => Promise.reject(new Error('gone'))
+      })
+      await openBoards(page)
+      await choose(page, { ...refused, buffer: Buffer.alloc(1024 * 1024 + 1) })
+      await expect(page.getByRole('alert')).toContainText(text('גדול מ־1MB', 'larger than 1 MB'))
+      await choose(page, fileOf('a.ipuz'))
+      await expect(page.getByRole('alert')).toContainText(
+        text('לא הצלחנו לקרוא את הקובץ', 'The file could not be read')
+      )
+    })
+
+    test('one card at a time, with focus on its title', async ({ page }) => {
+      await openBoards(page)
+      await newBoard(page).click()
+      await title(page).fill('typed')
+      await newBoard(page).click()
+      await expect(title(page)).toBeFocused()
+      await expect(title(page)).toHaveValue('typed')
+
+      await choose(page, fileOf('a.ipuz'))
+      await expect(button(page, 'יצירה', 'Create')).toHaveCount(0)
+      await expect(title(page)).toBeFocused()
+
+      await newBoard(page).click()
+      await expect(card(page)).toHaveCount(0)
+      await expect(title(page)).toBeFocused()
+      await expect(title(page)).toHaveValue('')
+      await cancel(page).click()
+      await expect(newBoard(page)).toBeFocused()
+    })
+
+    test('while Create is saving, neither card can be opened; a failure releases both', async ({ page }) => {
+      const write = gate(() => ({ status: 500, body: { message: 'stubbed failure' } }))
+      await openBoards(page, { insert: write.handler })
+      await newBoard(page).click()
+      await title(page).fill('x')
+      await button(page, 'יצירה', 'Create').click()
+      await write.asked
+      await expect(newBoard(page)).toBeDisabled()
+      await expect(importFile(page)).toBeDisabled()
+      write.release()
+      await expect(page.getByRole('alert')).toContainText('stubbed failure')
+      await expect(newBoard(page)).toBeEnabled()
+      await expect(importFile(page)).toBeEnabled()
+    })
+  })
+}

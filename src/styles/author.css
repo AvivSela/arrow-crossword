@@ -21,6 +21,11 @@
 .au-confirm > span {
   flex-basis: 100%;
 }
+.au-bar > .au-line,
+.au-form > .au-line {
+  flex-basis: 100%;
+  overflow-wrap: anywhere;
+}
 .au-meta {
   font-size: 15px;
   color: var(--ink-soft);

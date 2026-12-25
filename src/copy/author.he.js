@@ -1,7 +1,9 @@
 // Hebrew copy for the author pages (the editor under /author, and My boards and My clues on /me).
 // Gender-neutral: nouns and infinitives rather than imperatives.
 import site from './he'
+import { MAX_SIZE } from '../boardRender'
 import { MAX_ANSWER_LENGTH, MAX_CLUE_LENGTH } from '../clueBankRules'
+import { MAX_PLACEMENTS } from '../validateBoard'
 
 const he = {
   lang: 'he',
@@ -23,6 +25,30 @@ const he = {
       create: 'יצירה',
       sizeHint: (max) => `גודל מ־1 עד ${max}`,
       sizeError: (max) => `השורות והעמודות צריכות להיות מספר שלם מ־1 עד ${max}.`,
+    },
+    import: {
+      button: 'ייבוא מקובץ',
+      help: `אפשר לייבא תשבצי חצים בפורמט ipuz, עד ${MAX_SIZE}×${MAX_SIZE}, כמו הקבצים שמייצאים מהעורך.`,
+      heading: 'ייבוא לוח',
+      clues: (n) => (n === 1 ? 'הגדרה אחת' : `${n} הגדרות`),
+      bank: (n) =>
+        n === 1
+          ? 'הגדרה אחת מהקובץ תהיה ב"ההגדרות שלי". אם היא כבר נמצאת שם היא לא תוכפל, ואם היא בארכיון היא תשוחזר.'
+          : `${n} הגדרות מהקובץ יהיו ב"ההגדרות שלי". הגדרות שכבר נמצאות שם לא יוכפלו, והגדרות מהארכיון ישוחזרו.`,
+      pending: (n) =>
+        n === 1
+          ? 'הגדרה אחת לא מלאה או לא תקינה. היא תיובא, ואפשר לתקן אותה בעורך.'
+          : `${n} הגדרות לא מלאות או לא תקינות. הן ייובאו, ואפשר לתקן אותן בעורך.`,
+      pictures: (numbers) =>
+        numbers.length === 1
+          ? `אי אפשר להשתמש כאן בתמונה של הגדרה ${numbers[0]}, והיא לא תיובא.`
+          : `אי אפשר להשתמש כאן בתמונות של הגדרות ${new Intl.ListFormat('he').format(numbers.map(String))}, והן לא ייובאו.`,
+      fields: 'החלקים האלה בקובץ לא נתמכים ולא ייובאו:',
+      more: (n) => `ועוד ${n}`,
+      formatting: 'עיצוב הטקסט, כמו הדגשה, לא ייובא.',
+      titleCut: 'הכותרת הייתה ארוכה מדי וקוצרה.',
+      descriptionCut: 'התיאור היה ארוך מדי וקוצר.',
+      confirm: 'ייבוא',
     },
     empty: 'עדיין אין לוחות. אפשר ליצור את הראשון.',
     filter: {
@@ -253,6 +279,17 @@ const he = {
     imageRefused: 'לא הצלחנו להעלות את התמונה. נסו שוב. אפשר להעלות עד 200 תמונות.',
     imageDropped: 'ההגדרה השתנתה בזמן ההעלאה, ולכן התמונה לא נוספה.',
     imageSpace: 'אין כאן מקום לתמונה: צריך 2×2 משבצות פנויות, ואפשר עד 6 תמונות בלוח.',
+    ipuzTooBig: 'הקובץ גדול מ־1MB, גדול מדי לתשבץ חצים.',
+    fileUnreadable: 'לא הצלחנו לקרוא את הקובץ. אפשר לנסות לבחור אותו שוב.',
+    ipuzNotJson: 'זה לא קובץ ipuz תקין.',
+    ipuzVersion: 'אפשר לייבא רק קובצי ipuz בגרסה 2.',
+    ipuzKind: 'בקובץ הזה יש חידה מסוג אחר. אפשר לייבא רק תשבצי חצים.',
+    ipuzSize: `גודל הלוח בקובץ חסר, לא תקין או גדול מ־${MAX_SIZE}×${MAX_SIZE}.`,
+    ipuzInvalid: 'הקובץ פגום, או לא בנוי לפי כללי ipuz.',
+    ipuzTooMany: `יש בקובץ יותר מ־${MAX_PLACEMENTS} הגדרות, המקסימום ללוח.`,
+    ipuzNoPositions: 'לא כתוב בקובץ איפה היא נמצאת או מה מסלול התשובה שלה.',
+    ipuzTooLong: `מסלול התשובה שלה ארוך מ־${MAX_ANSWER_LENGTH} משבצות.`,
+    ipuzOutside: 'ההגדרה, התשובה או התמונה שלה מחוץ ללוח.',
   },
   signIn: { prompt: 'כדי לערוך לוחות צריך להתחבר.', button: site.account.signIn },
 }

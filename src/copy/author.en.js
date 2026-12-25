@@ -1,7 +1,9 @@
 // English copy for the author pages (the editor under /author, and My boards and My clues on /me); same shape as
 // author.he.js.
 import site from './en'
+import { MAX_SIZE } from '../boardRender'
 import { MAX_ANSWER_LENGTH, MAX_CLUE_LENGTH } from '../clueBankRules'
+import { MAX_PLACEMENTS } from '../validateBoard'
 
 const en = {
   lang: 'en',
@@ -23,6 +25,30 @@ const en = {
       create: 'Create',
       sizeHint: (max) => `Size from 1 to ${max}`,
       sizeError: (max) => `Rows and columns must be a whole number from 1 to ${max}.`,
+    },
+    import: {
+      button: 'Import from file',
+      help: `Opens arrow words in ipuz format, up to ${MAX_SIZE}×${MAX_SIZE}, such as those exported from the editor.`,
+      heading: 'Import a board',
+      clues: (n) => (n === 1 ? '1 clue' : `${n} clues`),
+      bank: (n) =>
+        n === 1
+          ? '1 clue from this file will be in My clues. If you already have it, it is reused, and restored if it was archived.'
+          : `${n} clues from this file will be in My clues. Any you already have are reused, and archived ones are restored.`,
+      pending: (n) =>
+        n === 1
+          ? '1 clue is incomplete or not valid. It is imported, and can be fixed in the editor.'
+          : `${n} clues are incomplete or not valid. They are imported, and can be fixed in the editor.`,
+      pictures: (numbers) =>
+        numbers.length === 1
+          ? `The picture in clue ${numbers[0]} can't be used here and will be left out.`
+          : `Pictures in clues ${new Intl.ListFormat('en').format(numbers.map(String))} can't be used here and will be left out.`,
+      fields: "These parts of the file aren't supported and will be left out:",
+      more: (n) => `and ${n} more`,
+      formatting: 'Text formatting, such as bold, will be left out.',
+      titleCut: 'The title was too long and was shortened.',
+      descriptionCut: 'The description was too long and was shortened.',
+      confirm: 'Import',
     },
     empty: 'No boards yet. Create your first one.',
     filter: {
@@ -258,6 +284,17 @@ const en = {
     imageRefused: 'The picture could not be uploaded. Try again. There is a limit of 200 pictures.',
     imageDropped: 'The clue changed during the upload, so the picture was not added.',
     imageSpace: 'No room for a picture here: it needs 2×2 free cells, and a board holds up to 6.',
+    ipuzTooBig: 'The file is larger than 1 MB, too large for an arrow word.',
+    fileUnreadable: 'The file could not be read. Try choosing it again.',
+    ipuzNotJson: 'This is not a valid ipuz file.',
+    ipuzVersion: 'Only ipuz version 2 files can be imported.',
+    ipuzKind: 'This file is a different kind of puzzle. Only arrow words can be imported.',
+    ipuzSize: `The board's size is missing, not valid or over ${MAX_SIZE}×${MAX_SIZE}.`,
+    ipuzInvalid: 'The file is damaged, or is not laid out as ipuz requires.',
+    ipuzTooMany: `The file has more than ${MAX_PLACEMENTS} clues, the most a board can hold.`,
+    ipuzNoPositions: 'the file does not say where it sits or where its answer runs.',
+    ipuzTooLong: `its answer path is longer than ${MAX_ANSWER_LENGTH} cells.`,
+    ipuzOutside: 'the clue, its answer or its picture is outside the board.',
   },
   signIn: { prompt: 'Sign in to author boards.', button: site.account.signIn },
 }
