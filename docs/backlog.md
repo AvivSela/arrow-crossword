@@ -21,6 +21,7 @@ Code for these is merged; the checks were not recorded as done when this list wa
 
 **Live checks**
 
+- Picture upload messages (#244; tests use assumed Storage replies): on the live site, upload with no connection and with a rejected session, and check that each shows its own message, the second with the sign-in button.
 - Session limits: check that the `expire-idle-sessions` job has succeeded ([operator queries](guides/database-changes.md#operator-queries)).
 - Admin: list a board and see it on `/play`; take it down and see its page not-found.
 - Personal area: redirect URLs cover production and `localhost` with `/**`; a real Google round trip from `/me/boards` and `/me/clues` returns to the same page; create, publish and copy a board; an old `/author` bookmark lands on "My boards"; review the changed Hebrew texts.
@@ -36,6 +37,7 @@ Code for these is merged; the checks were not recorded as done when this list wa
 - Clue picker sheet on iOS Safari and Android Chrome: with the keyboard open the search box and list stay usable; closing it returns to the right place; the undo toast does not hide anything needed. Review the Hebrew of the option counts, the toast and the sheet.
 - Clue picker save timing on iOS Safari ([ADR 0023](adr/0023-save-on-leaving-the-picker.md)): after typing in a field, tapping "Choose from bank", or blank space in the picker, saves nothing.
 - Solver on iOS Safari and Android Chrome with the keyboard open, portrait and landscape: the cursor cell and clue bar stay visible.
+- Solver zoom and rotation on a phone (#248; tested only by resizing the window): with a square selected, use the zoom buttons and turn the phone both ways, keyboard open and closed. The square stays visible; after scrolling it away by hand, neither action pulls the view back.
 - Solver square announcement with a screen reader in Hebrew and English: moving and typing say the square, a single Hebrew letter is pronounced properly, and moving to another word still reads its clue.
 - Typing with a composing keyboard (#247; automated tests use Chromium's emulation): on Android with SwiftKey, and on iOS Safari, type and delete letters, also with a tapped suggestion and swipe typing, and move to another word in the middle of one.
 - Pinch to zoom on both: browser page zoom doesn't interfere; no lasting blur (Safari, Firefox).

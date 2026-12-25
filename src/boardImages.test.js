@@ -1,9 +1,9 @@
-// imageSrc (src/boardImages.js), the inverse of imageUrl: it decides which picture addresses in a file are ours.
-// isImageMissing: which answers of Storage mean that there is no file.
+// src/boardImages.js: imageSrc, the inverse of imageUrl (which picture addresses in a file are ours),
+// uploadReason (what a failed upload is told) and isImageMissing (which answers of Storage mean no file).
 
 import { strict as assert } from 'node:assert'
 import { afterEach, describe, it, vi } from 'vitest'
-import { imageSrc, imageUrl, isImageMissing } from './boardImages.js'
+import { imageSrc, imageUrl, isImageMissing, uploadReason } from './boardImages.js'
 
 vi.mock('./supabaseClient', () => ({
   supabase: {
@@ -76,5 +76,30 @@ describe('isImageMissing', () => {
       throw new TypeError('offline')
     })
     assert.equal(await isImageMissing(`${name}.webp`), false)
+  })
+})
+
+describe('uploadReason', () => {
+  const refused = (message, statusCode = '403', status = 400) => ({
+    name: 'StorageApiError',
+    message,
+    status,
+    statusCode,
+  })
+
+  it.each([
+    ['imageOffline', { name: 'StorageUnknownError', message: 'Failed to fetch' }],
+    ['imageSession', refused('jwt expired')],
+    ['imageSession', refused('"exp" claim timestamp check failed')],
+    ['imageSession', refused('token expired')],
+    ['imageSession', refused('Unauthorized', '401', 401)],
+    ['imageSession', refused('The token is not valid', 'InvalidJWT')],
+    ['imageLimit', refused('new row violates row-level security policy')],
+    ['imageLimit', refused('picture limit reached (200)', '500', 500)],
+    ['imageRefused', refused('The object exceeded the maximum allowed size', '413')],
+    ['imageRefused', refused('mime type image/png is not supported', '415')],
+    ['imageRefused', refused('Internal Server Error', '500', 500)],
+  ])('says %s for %o', (reason, error) => {
+    assert.equal(uploadReason(error), reason)
   })
 })
