@@ -1113,6 +1113,28 @@ test.describe('the session id is the fragment of the address', () => {
     })
   }
 
+  test('the skip link goes back to the selected word', async ({ page }) => {
+    await page.goto(URL)
+    await page.getByRole('button', { name: 'כוכב יום' }).click()
+    await page.keyboard.type('ש')
+    await page.getByRole('link', { name: 'דלגו ללוח' }).focus()
+    await page.keyboard.press('Enter')
+    await expect(page.locator('.sv-input')).toBeFocused()
+    await page.keyboard.type('מ')
+    await expect(page.locator('.sv-letter')).toHaveText(['ש', 'מ'])
+  })
+
+  // With no board to solve the link still focuses main, without replacing the session id in the address.
+  test('with no board the skip link skips to the content', async ({ page }) => {
+    await stubSolver(page, { readSession: () => [] })
+    await page.goto(URL)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('המשחק לא נמצא.')
+    await page.getByRole('link', { name: 'דלגו לתוכן' }).focus()
+    await page.keyboard.press('Enter')
+    await expect(page.locator('main')).toBeFocused()
+    await expect(page).toHaveURL(new RegExp(`/b/b1/s#${SID}$`))
+  })
+
   test('changing the fragment on the open page loads that session', async ({ page }) => {
     await page.goto(URL)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('לוח')
