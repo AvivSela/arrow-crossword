@@ -1292,3 +1292,48 @@ test.describe('letters the keyboard is still composing', () => {
     await expect(letters(page)).toHaveText(['ש'])
   })
 })
+
+test.describe('typing a word whose first square is already filled', () => {
+  const start = async (page) => {
+    const server = await stubSessionServer(page, { row: { filled_cells: { '0,1': 'ש' } } })
+    await page.goto(URL)
+    await expect(page.locator('.sv-letter')).toHaveText(['ש'])
+    await page.getByRole('button', { name: 'כוכב יום' }).click()
+    return server
+  }
+  const letters = (page) => page.locator('.sv-letter')
+
+  test('the whole word goes into place', async ({ page }) => {
+    const server = await start(page)
+    await page.keyboard.type('שמש')
+    await expect(letters(page)).toHaveText(['ש', 'מ', 'ש'])
+    await expect.poll(() => server.row.filled_cells).toEqual({ '0,1': 'ש', '0,2': 'מ', '0,3': 'ש' })
+  })
+
+  test('only the missing letters fill the empty squares', async ({ page }) => {
+    await start(page)
+    await page.keyboard.type('מש')
+    await expect(letters(page)).toHaveText(['ש', 'מ', 'ש'])
+  })
+
+  test('letters go in where they are typed after the cursor was moved', async ({ page }) => {
+    await start(page)
+    await page.keyboard.press('ArrowRight')
+    await page.keyboard.press('ArrowLeft')
+    await page.keyboard.type('שמש')
+    await expect(letters(page)).toHaveText(['ש', 'ש', 'ש'])
+  })
+
+  test('a composed whole word goes into place, and deleting it keeps the filled square', async ({ page }) => {
+    await start(page)
+    const cdp = await page.context().newCDPSession(page)
+    const compose = (text) =>
+      cdp.send('Input.imeSetComposition', { text, selectionStart: text.length, selectionEnd: text.length })
+    await compose('ש')
+    await compose('שמ')
+    await compose('שמש')
+    await expect(letters(page)).toHaveText(['ש', 'מ', 'ש'])
+    await compose('')
+    await expect(letters(page)).toHaveText(['ש'])
+  })
+})
