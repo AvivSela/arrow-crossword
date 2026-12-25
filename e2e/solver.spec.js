@@ -1110,7 +1110,7 @@ for (const width of [500, 320]) {
     await expect(page.locator('.sv-fill-text')).not.toBeEmpty()
     await expect.poll(gap).toBeGreaterThan(-2)
     server.friend({ rpc: 'set_cell', args: { p_key: '3,3', p_letter: 'ב' } })
-    const check = page.getByRole('button', { name: 'בדיקת כל הלוח' })
+    const check = page.getByRole('button', { name: 'בדיקת כל התשבץ' })
     await expect(check).toBeInViewport()
     await expect.poll(gap).toBeGreaterThan(-2)
 
