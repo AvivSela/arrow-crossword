@@ -375,6 +375,27 @@
   clip-path: polygon(0 0, 0 100%, 100% 100%);
 }
 
+/* What that shape means: a small cell with the same corner, in either page direction. */
+.sv-legend {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.sv-legend--none {
+  visibility: hidden;
+}
+
+.sv-legend::before {
+  content: '';
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--ink);
+  background: linear-gradient(to top right, var(--ink) 50%, transparent 50%) left bottom / 50% 50% no-repeat
+    var(--paper-light);
+}
+
 .sv-letter {
   line-height: 1;
   color: var(--navy);

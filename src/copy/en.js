@@ -199,6 +199,7 @@ const en = {
     fullNotSolved: 'The board is full, but there is a mistake',
     pencilNotCounted: 'Some letters are in pencil, and they do not count yet',
     revealedByOther: 'Another player revealed letters',
+    revealedLegend: 'Revealed letter',
     revealConfirm: 'Yes, reveal',
     cancel: 'Cancel',
     menu: 'Menu',

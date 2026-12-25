@@ -1321,6 +1321,7 @@ test('a board finished by revealing is marked and only "complete"', async ({ pag
   await page.getByRole('button', { name: 'View the board' }).click()
   await expect(page.getByText('Board complete ✓')).toBeVisible()
   await expect(page.locator('.sv-reveal-mark')).toHaveCount(3)
+  await expect(page.getByText('Revealed letter', { exact: true })).toBeVisible()
 })
 
 test('reveal marks and the "complete" message survive a reload', async ({ page }) => {
@@ -1337,6 +1338,7 @@ test('a board finished by typing is "solved" and has no reveal marks', async ({ 
   await page.keyboard.type('שמש')
   await expect(page.getByRole('heading', { name: 'Solved!' })).toBeVisible()
   await expect(page.locator('.sv-reveal-mark')).toHaveCount(0)
+  await expect(page.getByText('Revealed letter', { exact: true })).toBeHidden()
 })
 
 test('after another player reveals, the finish says "complete" without marks', async ({ page }) => {
