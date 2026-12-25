@@ -36,6 +36,7 @@ Code for these is merged; the checks were not recorded as done when this list wa
 - Clue picker sheet on iOS Safari and Android Chrome: with the keyboard open the search box and list stay usable; closing it returns to the right place; the undo toast does not hide anything needed. Review the Hebrew of the option counts, the toast and the sheet.
 - Clue picker save timing on iOS Safari ([ADR 0023](adr/0023-save-on-leaving-the-picker.md)): after typing in a field, tapping "Choose from bank", or blank space in the picker, saves nothing.
 - Solver on iOS Safari and Android Chrome with the keyboard open, portrait and landscape: the cursor cell and clue bar stay visible.
+- Solver zoom and rotation on a phone (#248; tested only by resizing the window): with a square selected, use the zoom buttons and turn the phone both ways, keyboard open and closed. The square stays visible; after scrolling it away by hand, neither action pulls the view back.
 - Solver square announcement with a screen reader in Hebrew and English: moving and typing say the square, a single Hebrew letter is pronounced properly, and moving to another word still reads its clue.
 - Typing on Android (suspected: letters composed by the keyboard are dropped, `handleInput` in `useSolverCursor.js`): in Chrome with Gboard set to Hebrew, type and delete letters, also with a tapped suggestion, swipe typing and SwiftKey. Note any letter missing, doubled or in the wrong square.
 - Pinch to zoom on both: browser page zoom doesn't interfere; no lasting blur (Safari, Firefox).

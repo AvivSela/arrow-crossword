@@ -125,6 +125,12 @@ function Solver({ boardId, sessionId }) {
     onSteps: (n) => n && setZoom((z) => stepZoom(z, n)),
   })
 
+  // The toolbar's zoom buttons; a pinch keeps its own point in place.
+  const zoomFromButton = (next) => {
+    cursor.keepThroughZoom()
+    setZoom(next)
+  }
+
   // A solved or expired game is not one to come back to.
   useEffect(() => {
     if (solved || status === 'no-session') clearLastGame(sessionId)
@@ -231,8 +237,8 @@ function Solver({ boardId, sessionId }) {
           }}
           othersPresent={others.length > 0}
           zoom={zoom}
-          onZoomStep={(step) => setZoom((z) => stepZoom(z, step))}
-          onZoomReset={() => setZoom(DEFAULT_ZOOM)}
+          onZoomStep={(step) => zoomFromButton((z) => stepZoom(z, step))}
+          onZoomReset={() => zoomFromButton(DEFAULT_ZOOM)}
           keepFocus={keepFocus}
         >
           <SessionMenu t={t} boardId={boardId} solved={solved} />

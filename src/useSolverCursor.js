@@ -36,7 +36,7 @@ export function useSolverCursor({ board, analysis, byId, filled, pencil, solved,
   const hinted = useRef(false) // the hint comes once per visit, not on every key
   const hintTimer = useRef(0)
   useEffect(() => () => clearTimeout(hintTimer.current), [])
-  const follow = useKeepCursorInView(inputRef, active, solved)
+  const { follow, keepThroughZoom } = useKeepCursorInView(inputRef, active, solved)
 
   // Solved boards are read-only: drop the keyboard.
   useEffect(() => {
@@ -220,5 +220,6 @@ export function useSolverCursor({ board, analysis, byId, filled, pencil, solved,
     inputProps,
     exitRef,
     wrongKeyboard,
+    keepThroughZoom,
   }
 }
