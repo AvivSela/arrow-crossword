@@ -6,6 +6,7 @@ const en = {
   langName: 'English',
   switchTo: 'עברית',
   skip: 'Skip to content',
+  skipToBoard: 'Skip to the board',
   nav: { label: 'Main navigation', how: 'How to play', faq: 'FAQ', cta: 'Play now' },
   logo: { alt: GAME_NAME_EN },
   account: {
