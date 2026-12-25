@@ -991,6 +991,28 @@ test('a board full of letters says why it is not solved', async ({ page }) => {
   await expect(wrong).toHaveCount(0)
 })
 
+test('picking a word starts at a letter marked wrong, ahead of the empty squares', async ({ page }) => {
+  const server = await stubSessionServer(page, {
+    row: { filled_cells: { '0,1': 'ת' }, checked_cells: { '0,1': true } },
+  })
+  await page.goto(URL)
+  await expect(page.locator('.is-wrong')).toHaveCount(1)
+  await page.getByRole('button', { name: 'כוכב יום' }).click()
+  await page.keyboard.type('שמש')
+  await expect.poll(() => server.row.filled_cells).toEqual({ '0,1': 'ש', '0,2': 'מ', '0,3': 'ש' })
+})
+
+test('picking a full word goes to its letter marked wrong', async ({ page }) => {
+  const server = await stubSessionServer(page, {
+    row: { filled_cells: { '0,1': 'ש', '0,2': 'ת', '0,3': 'ש' }, checked_cells: { '0,2': true } },
+  })
+  await page.goto(URL)
+  await expect(page.locator('.is-wrong')).toHaveCount(1)
+  await page.getByRole('button', { name: 'כוכב יום' }).click()
+  await page.keyboard.type('מ')
+  await expect.poll(() => server.row.filled_cells).toEqual({ '0,1': 'ש', '0,2': 'מ', '0,3': 'ש' })
+})
+
 test('renaming returns focus to the name chip', async ({ page }) => {
   await page.addInitScript(
     (key) => localStorage.setItem(key, JSON.stringify({ name: '7', clientId: 'me' })),
