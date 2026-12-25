@@ -49,7 +49,6 @@ Code for these is merged; the checks were not recorded as done when this list wa
 ## Solver
 
 - **Clue context menu** (right-click, long-press) on one placement: reveal letter or word, check word, clear word (skip or warn on crossing cells)
-- Check button for the whole board
 - Clear this word
 - Cursors and per-letter attribution (needs `filled_cells` values to carry the `clientId`)
 - Pencil mode: "ink all pencil letters"; a private per-player pencil layer

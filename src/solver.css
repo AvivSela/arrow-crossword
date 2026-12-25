@@ -986,6 +986,32 @@
 
 /* The empty live region takes no gap in the page. */
 .sv-revealed:empty,
-.sv-fill:empty {
+.sv-fill:has(.sv-fill-text:empty) {
   position: absolute;
+}
+
+/* Why a full board is not solved: the last row of the clue bar, under Check and Reveal. */
+.sv-cluebar:has(.sv-fill-text:not(:empty)) {
+  flex-wrap: wrap;
+}
+
+.sv-fill {
+  order: 6;
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 10px;
+}
+
+.sv-fill-text {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.sv-fill-check {
+  font-size: 14px;
+  box-shadow: none;
 }

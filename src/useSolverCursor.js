@@ -55,8 +55,9 @@ export function useSolverCursor({ board, analysis, byId, filled, pencil, solved,
 
   const focusInput = () => !solved && inputRef.current?.focus()
 
-  // Keys the Check/Reveal menus act on: the cursor cell or the whole active word.
+  // Keys the Check/Reveal menus act on: the cursor cell, the whole active word or every answer cell.
   const scopeKeys = (scope) => {
+    if (scope === 'board') return [...analysis.pathCells.keys()]
     if (!activePlacement) return []
     return scope === 'cell'
       ? [keyAt(activePlacement, active.i)]
@@ -99,6 +100,15 @@ export function useSolverCursor({ board, analysis, byId, filled, pencil, solved,
     }
     moveAndFocus({ pid: entry.placement.id, i: entry.index })
     run.current = null
+  }
+
+  // The cursor goes to an answer cell, in the active word if it runs through it.
+  const goToCell = (key) => {
+    if (solved) return
+    const entries = analysis.pathCells.get(key)
+    const entry = entries.find((e) => e.placement.id === active?.pid) || entries[0]
+    follow()
+    moveAndFocus({ pid: entry.placement.id, i: entry.index })
   }
 
   const moveBySteps = ([dr, dc]) => {
@@ -310,6 +320,7 @@ export function useSolverCursor({ board, analysis, byId, filled, pencil, solved,
     focusInput,
     selectPlacement,
     selectCell,
+    goToCell,
     jumpWord,
     inputProps,
     exitRef,

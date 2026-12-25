@@ -16,6 +16,7 @@ import { clearLastGame } from './lastGame'
 import { useSessionState } from './useSessionState'
 import { boardFill, cellKey, isSolved } from './boardRender'
 import { keepFocus, useSolverCursor } from './useSolverCursor'
+import { FillNotice } from './components/FillNotice'
 import { Grid } from './components/Grid'
 import { OverviewMapHost } from './components/OverviewMapHost'
 import { SolverActions } from './components/SolverActions'
@@ -126,6 +127,14 @@ function Solver({ boardId, sessionId }) {
     onSteps: (n) => n && setZoom((z) => stepZoom(z, n)),
   })
 
+  // A check of the whole board takes the cursor to the first mistake, which may be off screen.
+  const runCheck = (scope) => {
+    const result = checkKeys(cursor.scopeKeys(scope))
+    setCheckResult((last) => ({ ...result, n: (last?.n ?? 0) + 1 }))
+    if (scope === 'board' && result.firstWrong) cursor.goToCell(result.firstWrong)
+    else focusInput()
+  }
+
   // The toolbar's zoom buttons; a pinch keeps its own point in place.
   const zoomFromButton = (next) => {
     cursor.keepThroughZoom()
@@ -180,8 +189,8 @@ function Solver({ boardId, sessionId }) {
     // Why a board with a letter in every answer square is not solved. Not while letters have failed to save.
     const fill = !solved && !session.pendingCells.length && boardFill(session.analysis, filled, session.pencil)
     // Read from the letters, not `solved`: that waits for the server and would call the winning letter a mistake.
-    const fillText =
-      (fill === 'pencil' && s.pencilNotCounted) || (fill === 'full' && !isSolved(board, filled) && s.fullNotSolved)
+    const mistake = fill === 'full' && !isSolved(board, filled)
+    const fillText = (fill === 'pencil' && s.pencilNotCounted) || (mistake && s.fullNotSolved)
     // Pencil letters a Check passed over are said on screen, for as long as one of them is still in pencil.
     const showCheckResult = checkResult?.penciled.some((k) => session.pencil[k])
     const section = sectionFor(board)
@@ -254,9 +263,6 @@ function Solver({ boardId, sessionId }) {
         <p aria-live="polite" className="sv-keys-hint sv-revealed">
           {session.revealed && s.revealedByOther}
         </p>
-        <p role="status" className="sv-keys-hint sv-keys-hint--warn sv-fill">
-          {fillText}
-        </p>
         {solved && dismissed && (
           <p ref={solvedLineRef} tabIndex={-1} style={{ margin: 0, fontWeight: 700 }}>
             {session.usedReveal ? s.completedLine : s.solvedLine}
@@ -307,16 +313,18 @@ function Solver({ boardId, sessionId }) {
             t={t}
             solved={solved}
             hasActive={!!activePlacement}
-            onCheck={(scope) => {
-              const result = checkKeys(cursor.scopeKeys(scope))
-              setCheckResult((last) => ({ ...result, n: (last?.n ?? 0) + 1 }))
-              focusInput()
-            }}
+            onCheck={runCheck}
             onReveal={(scope) => {
               revealKeys(cursor.scopeKeys(scope))
               focusInput()
             }}
             othersPresent={others.length > 0}
+            keepFocus={keepFocus}
+          />
+          <FillNotice
+            t={t}
+            text={fillText}
+            onCheck={mistake ? () => runCheck('board') : undefined}
             keepFocus={keepFocus}
           />
           {scroller && (

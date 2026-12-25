@@ -189,6 +189,8 @@ const en = {
         .join(', ') || 'No letters to check',
     cell: 'Square',
     word: 'Word',
+    wholeBoard: 'Whole board',
+    checkBoard: 'Check the whole board',
     confirmReveal: { cell: 'Reveal the square?', word: 'Reveal the word?' },
     confirmRevealAll: {
       cell: 'Reveal the square? Everyone in the game will see the letter.',

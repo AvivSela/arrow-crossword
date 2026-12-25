@@ -130,8 +130,8 @@ export function useSessionState(boardId, sessionId) {
 
   // Marks the pen letters in `all` that differ from the answer; empty cells and pencil letters are skipped.
   // Letters that failed to save are skipped too: friends can't see them. Re-checking replaces the marks in scope.
-  // A mark stays until its letter changes. Returns how many letters were right, wrong and skipped as not saved, and
-  // the cells skipped as pencil.
+  // A mark stays until its letter changes. Returns how many letters were right, wrong and skipped as not saved, the
+  // cells skipped as pencil, and the first wrong cell in the order of `all`.
   const checkKeys = (all) => {
     const keys = writer.checkable(all)
     const judged = keys.filter((k) => filled[k])
@@ -144,7 +144,7 @@ export function useSessionState(boardId, sessionId) {
     writer.check(keys, wrong)
     const skipped = all.filter((k) => filled[k]).length - judged.length
     const penciled = all.filter((k) => pencil[k])
-    return { right: judged.length - wrong.length, wrong: wrong.length, skipped, penciled }
+    return { right: judged.length - wrong.length, wrong: wrong.length, skipped, penciled, firstWrong: wrong[0] }
   }
 
   const revealKeys = (keys) => {
