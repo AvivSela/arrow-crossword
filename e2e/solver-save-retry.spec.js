@@ -715,3 +715,20 @@ test('retrying a failed load on return keeps the letters that are still waiting'
   await comeOnline(page)
   await expect.poll(() => server.row.filled_cells).toEqual({ '0,1': 'ש' })
 })
+
+// Supabase calls are aborted rather than the whole browser going offline, which would stop the reload too.
+test('a letter not yet saved survives a reload, and is saved afterwards', async ({ page }) => {
+  const server = await open(page)
+  server.fail('set_cell', { times: Infinity })
+  await type(page, 1, 'ש')
+  await expect(alert(page)).toContainText(RETRYING)
+  page.on('dialog', (prompt) => prompt.accept())
+  await page.reload()
+  await expect(letters(page)).toHaveText(['ש'])
+  server.fail('set_cell', { times: 0 })
+  server.realtime.join()
+  await comeOnline(page)
+  await expect.poll(() => server.row.filled_cells).toEqual({ '0,1': 'ש' })
+  await expect(alert(page)).toHaveCount(0)
+  await expect.poll(() => page.evaluate(() => Object.keys(localStorage))).not.toContain(`solver:unsaved:${SID}`)
+})

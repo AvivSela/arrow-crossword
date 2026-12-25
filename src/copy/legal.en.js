@@ -4,7 +4,7 @@ import { CONTACT_EMAIL, GAME_NAME_EN, OPERATOR_ADDRESS, OPERATOR_NAME } from '..
 // [REVIEW] = needs a lawyer; [ASSUMPTION] = not verified in the code.
 const legalEn = {
   updatedLabel: 'Last updated',
-  updated: '2026-12-25 [REVIEW: real effective date]',
+  updated: '2026-12-26 [REVIEW: real effective date]',
   draftNote:
     'Draft: this text has not been reviewed by a professional. Clauses marked [REVIEW] need legal review before launch.',
   privacy: {
@@ -23,6 +23,7 @@ const legalEn = {
           'Random session name: a number picked automatically for each participant. It is stored in your browser (`localStorage`, key `player:<session id>`) together with a random browser id, and shared with the other participants of the session while you are connected (Supabase Realtime Presence). The square you are on is shared with them in the same way (Supabase Realtime Broadcast). Neither is stored in a server table.',
           'Session progress: ink and pencil letters, check marks, completion time, and creation and last-activity timestamps. Stored in the database (Supabase) against the session id and the board, not against an account or a person.',
           'Use of Reveal: when you, or other players while you are connected, reveal letters, your browser keeps (`localStorage`, key `solver:reveals:<session id>`) the squares you revealed and the time of your last visit, so the marks and the finish message stay after a reload. The entry is removed when the site loads more than 90 days after your last visit to the session.',
+          'Unsaved letters: while a letter you typed has not been confirmed by the server (for example when you are offline), your browser keeps it (`localStorage`, key `solver:unsaved:<session id>`), so it is not lost on a reload. It is removed once the letter is saved, refused by the server, or dropped because the square was changed by someone else or the game was finished. Otherwise (for example when the game was deleted) it is removed when the site loads more than 90 days after the entry was last changed.',
           'Language choice: key `landing:lang` in your browser `localStorage` only.',
           'Last unfinished game: the board id, session id and board title are kept in your browser `localStorage` (key `solver:last-game:v1`), so the site can offer you a way back to it.',
           'Request logs: when your browser loads the site, the board list or a session, it contacts our web host (Cloudflare) and database provider (Supabase), who may log your IP address, browser type and request time. We have not turned on request logging of our own at our web host. The providers keep internal logs that we do not control. Our web host also asks your browser (Network Error Logging) to send it a report when a connection to the site fails. [REVIEW]',
@@ -188,6 +189,7 @@ const legalEn = {
           '`landing:lang`: the page language you chose (Hebrew or English).',
           '`solver:zoom:v1`: the board zoom level on this device.',
           '`solver:reveals:<session id>`: the squares you revealed in that session, or only the fact that letters were revealed in it, and the time of your last visit. This keeps the marks and the finish message after a reload. The entry is removed when the site loads more than 90 days after your last visit to the session.',
+          '`solver:unsaved:<session id>`: letters you typed in that session that are not saved yet: for each, the square, the letter (ink or pencil), what the square held before, and the time the entry was last changed. It lets them be sent after a reload. The entry includes the session id, which is what opens the game. A letter is removed once it is saved, refused by the server, or dropped because the square was changed by someone else or the game was finished. Otherwise (for example when the game was deleted) the entry is removed when the site loads more than 90 days after it was last changed.',
           '`solver:last-game:v1`: the last game you started and have not finished (board id, session id and board title), so the site can offer you a way back to it. The session id opens the game, so anyone using this browser can enter it. The entry is replaced when you start another game, and removed when the game is opened and is solved or no longer exists.',
           'If you sign in: the Supabase sign-in token (`sb-…-auth-token`) and, during sign-in, temporary keys that start the same way and end in `code-verifier`. They may remain in the browser if sign-in is not completed. [REVIEW]',
           'Puzzle authors: draft copies (`author:draft` and `author:draft:<board id>`). They are deleted when you sign out.',

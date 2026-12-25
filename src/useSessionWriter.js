@@ -1,6 +1,7 @@
 import { useState, useSyncExternalStore } from 'react'
 import { supabase } from './supabaseClient'
 import { createSessionWriter } from './sessionWriter'
+import { unsavedLetters } from './unsavedLetters'
 
 // The session row, readable only by its id (`get_session`); the table itself is closed to the API.
 const sessionQuery = (sessionId) => supabase.rpc('get_session', { p_session_id: sessionId })
@@ -44,6 +45,7 @@ function writerFor(sessionId) {
   let listening = false
   const inner = createSessionWriter({
     transport: transport(sessionId),
+    kept: unsavedLetters(sessionId),
     onUnsaved: (unsaved) => setUnsaved(inner, unsaved),
     onDispose: () => {
       writers.delete(sessionId)

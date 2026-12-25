@@ -12,8 +12,8 @@ function flashRight(setFlash, timer, keys) {
   timer.current = setTimeout(() => setFlash({}), 4000)
 }
 
-// The first read of the board and the session row. `retry` reads again in place: a reload would drop the letters the
-// writer still holds.
+// The first read of the board and the session row. `retry` reads again in place: the writer, and the letters it still
+// holds, stay as they are.
 function useSessionLoad(boardId, sessionId, writer) {
   const [board, setBoard] = useState(null)
   const [status, setStatus] = useState('loading')
@@ -68,10 +68,8 @@ export function useSessionState(boardId, sessionId) {
   const [revealed, setRevealed] = useState(false)
   const revealedTimer = useRef(null)
   // What this browser knows about reveals, for the cell marks and the finish message: the cells revealed here,
-  // null while nothing was revealed. Kept across reloads, a cell of one's own once its letter is saved.
+  // null while nothing was revealed. Kept across reloads.
   const [reveals, setReveals] = useState(() => loadReveals(sessionId))
-  // Cells revealed here whose letter may still be on its way to the server.
-  const unstored = useRef(new Set())
   // Cells this client revealed that the others have not been told about yet.
   const untold = useRef(new Set())
   const channelRef = useRef(null)
@@ -163,7 +161,8 @@ export function useSessionState(boardId, sessionId) {
       .filter(([k, letter]) => letter && filled[k] !== letter)
     if (!solved && changed.length) {
       const cells = changed.map(([k]) => k)
-      cells.forEach((k) => unstored.current.add(k))
+      // Kept at once: the letter survives a reload too (ADR 0062).
+      saveReveals(sessionId, cells)
       setReveals((prev) => new Set([...(prev ?? []), ...cells]))
     }
     changed.forEach(([k, letter]) => {
@@ -176,17 +175,6 @@ export function useSessionState(boardId, sessionId) {
   useEffect(() => {
     if (status === 'ready') touchReveals(sessionId)
   }, [status, sessionId])
-
-  // A revealed cell is stored once its letter is saved: a letter lost on the way leaves no mark behind.
-  useEffect(() => {
-    const keys = [...unstored.current]
-    const unsaved = writer.unsaved(keys)
-    const saved = keys.filter((k) => !unsaved.includes(k))
-    saved.forEach((k) => unstored.current.delete(k))
-    // A rejected write leaves the queue too, but not the letter.
-    const landed = saved.filter((k) => filled[k] === expectedLetter(analysis, k))
-    if (landed.length) saveReveals(sessionId, landed)
-  }, [snapshot, filled, analysis, writer, sessionId])
 
   // The others are told once a revealed letter is saved: before that there is nothing for them to see.
   useEffect(() => {

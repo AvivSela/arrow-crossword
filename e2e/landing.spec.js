@@ -295,10 +295,10 @@ test('the terms carry the ipuz trademark notice, word for word, in both language
   const section = page.locator('#ip')
   await expect(section).toContainText('ipuz הוא סימן מסחרי של Puzzazz, Inc., והשימוש בו נעשה ברשות')
   await expect(section.locator('p[lang="en"]')).toHaveText(notice)
-  await expect(page.getByText('עודכן לאחרונה: 2026-12-25')).toBeVisible()
+  await expect(page.getByText('עודכן לאחרונה: 2026-12-26')).toBeVisible()
   await page.getByRole('button', { name: 'English' }).click()
   await expect(section.getByText(notice, { exact: true })).toHaveCount(1)
-  await expect(page.getByText('Last updated: 2026-12-25')).toBeVisible()
+  await expect(page.getByText('Last updated: 2026-12-26')).toBeVisible()
 })
 
 for (const width of [320, 640]) {

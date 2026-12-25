@@ -17,7 +17,7 @@ import { complete, isNewer, snapshotOf, takeRead, unloaded, withNotices } from '
 /** @typedef {import('./writerState.js').Notice} Notice */
 /** @typedef {import('./writerTransport.js').Transport} Transport */
 /** @typedef {import('./writeSettle.js').Outcome} Outcome */
-/** @typedef {{ transport: Transport, timers?: import('./writerTimers.js').Timers, now?: () => string, log?: import('./writerTransport.js').Log, onUnsaved?: (unsaved: boolean) => void, onDispose?: () => void }} Options */
+/** @typedef {{ transport: Transport, timers?: import('./writerTimers.js').Timers, now?: () => string, log?: import('./writerTransport.js').Log, onUnsaved?: (unsaved: boolean) => void, onDispose?: () => void, kept?: ReturnType<typeof import('./unsavedLetters.js').unsavedLetters> }} Options */
 
 /** @param {Options} options */
 export function createSessionWriter(options) {
@@ -92,6 +92,7 @@ export function createSessionWriter(options) {
   function update() {
     if (disposal.done()) return
     pump()
+    options.kept?.save(queue.letters)
     stamp.refresh(queue, confirmed)
     rounds.schedule()
     if (settled()) failing = false
@@ -156,8 +157,15 @@ export function createSessionWriter(options) {
 
   /** A session row from a load or a read. @param {State} state */
   function receive(state) {
+    const first = !confirmed
     if (disposal.done() || !accept(state)) return
-    if (q.disagrees(queue, /** @type {State} */ (confirmed))) kick()
+    // Letters kept from before a reload are failed writes: judged by a read now, then sent.
+    const restored = first && options.kept?.load()
+    if (restored) {
+      queue = { ...queue, letters: restored }
+      failing = true
+      kick()
+    } else if (q.disagrees(queue, /** @type {State} */ (confirmed))) kick()
     else update()
   }
 
