@@ -37,7 +37,9 @@ export function useSolverCursor({ board, analysis, byId, filled, pencil, solved,
   const hinted = useRef(false) // the hint comes once per visit, not on every key
   const hintTimer = useRef(0)
   // The word a keyboard is still composing: where it started and the letters already on the board.
-  const composition = useRef(null) // { start, letters }
+  const composition = useRef(null) // { start, letters, keep }
+  // Kept while a picked word is typed from past its filled first squares: players often retype those too.
+  const run = useRef(null) // { start, typed }
   useEffect(() => () => clearTimeout(hintTimer.current), [])
   const { follow, keepThroughZoom } = useKeepCursorInView(inputRef, active, solved)
 
@@ -74,6 +76,7 @@ export function useSolverCursor({ board, analysis, byId, filled, pencil, solved,
     if (solved) return
     const firstEmpty = p.path.findIndex((_, i) => !filled[keyAt(p, i)])
     moveAndFocus({ pid: p.id, i: Math.max(firstEmpty, 0) })
+    run.current = firstEmpty > 0 ? { start: firstEmpty, typed: [] } : null
   }
 
   // A tapped clue: its first empty square may be off screen or under the keyboard.
@@ -95,6 +98,7 @@ export function useSolverCursor({ board, analysis, byId, filled, pencil, solved,
       entry = entries.find((e) => e.placement.id === active?.pid) || entries[0]
     }
     moveAndFocus({ pid: entry.placement.id, i: entry.index })
+    run.current = null
   }
 
   const moveBySteps = ([dr, dc]) => {
@@ -108,6 +112,7 @@ export function useSolverCursor({ board, analysis, byId, filled, pencil, solved,
       if (entries) {
         const entry = entries.find((e) => e.placement.id === active.pid) || entries[0]
         follow()
+        run.current = null
         setActive({ pid: entry.placement.id, i: entry.index })
         return
       }
@@ -122,12 +127,27 @@ export function useSolverCursor({ board, analysis, byId, filled, pencil, solved,
     moveToPlacement(list[(at + delta + list.length) % list.length])
   }
 
+  // When what was typed since the word was picked is the whole word, filled squares included, it went in
+  // late: move it back into place. Returns whether it did.
+  const realign = (word) => {
+    if (!run.current) return false
+    const { start } = run.current
+    const { path } = activePlacement
+    if (word.length !== path.length) return false
+    if (!word.slice(0, start).every((letter, i) => letter === filled[keyAt(activePlacement, i)])) return false
+    for (let i = start; i < path.length; i++) writeCell(keyAt(activePlacement, i), word[i], pencilMode)
+    run.current = null
+    return true
+  }
+
   const typeLetters = (letters) => {
     if (!activePlacement) return
     let i = active.i
     for (const letter of letters) {
       writeCell(keyAt(activePlacement, i), letter, pencilMode)
       i = Math.min(i + 1, activePlacement.path.length - 1) // stay on the last cell
+      run.current?.typed.push(letter)
+      if (run.current) realign(run.current.typed)
     }
     follow()
     setActive({ pid: active.pid, i })
@@ -139,8 +159,17 @@ export function useSolverCursor({ board, analysis, byId, filled, pencil, solved,
   // Only the squares that differ from the last update are written.
   const composeLetters = (letters) => {
     // Noted even with no word selected, so that picking one ends this composition.
-    composition.current ??= { start: active?.i, letters: [] }
+    composition.current ??= { start: active?.i, letters: [], keep: 0 }
     if (!activePlacement) return
+    const typed = run.current?.typed
+    const keep = run.current?.start
+    if (typed && realign([...typed, ...letters])) {
+      // The composed letters now sit further back; the squares that were filled before are never cleared.
+      composition.current = { start: typed.length, letters, keep }
+      follow()
+      setActive({ pid: active.pid, i: activePlacement.path.length - 1 })
+      return
+    }
     const { start } = composition.current
     const at = (n) => Math.min(start + n, activePlacement.path.length - 1) // as typeLetters: stay on the last cell
     const squares = (word) => new Map(word.map((letter, n) => [at(n), letter]))
@@ -149,7 +178,9 @@ export function useSolverCursor({ board, analysis, byId, filled, pencil, solved,
     for (const [i, letter] of after) {
       if (before.get(i) !== letter) writeCell(keyAt(activePlacement, i), letter, pencilMode)
     }
-    for (const i of before.keys()) if (!after.has(i)) clear(keyAt(activePlacement, i))
+    for (const i of before.keys()) {
+      if (!after.has(i) && i >= composition.current.keep) clear(keyAt(activePlacement, i))
+    }
     composition.current.letters = letters
     follow()
     setActive({ pid: active.pid, i: at(letters.length) })
@@ -157,6 +188,7 @@ export function useSolverCursor({ board, analysis, byId, filled, pencil, solved,
 
   const backspace = () => {
     if (!activePlacement) return
+    run.current = null
     const here = keyAt(activePlacement, active.i)
     if (filled[here] || pencil[here]) return clear(here)
     if (active.i > 0) {
@@ -180,6 +212,7 @@ export function useSolverCursor({ board, analysis, byId, filled, pencil, solved,
   }
 
   const handleCompositionEnd = (e) => {
+    if (composition.current) run.current?.typed.push(...composition.current.letters)
     composition.current = null
     e.target.value = SENTINEL
   }
