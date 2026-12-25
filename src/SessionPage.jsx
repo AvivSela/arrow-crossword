@@ -415,5 +415,9 @@ function Solver({ boardId, sessionId }) {
     )
   }
 
-  return <SiteShell game>{render}</SiteShell>
+  return (
+    <SiteShell game onSkipToBoard={status === 'ready' && !solved ? cursor.enterGrid : undefined}>
+      {render}
+    </SiteShell>
+  )
 }

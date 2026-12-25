@@ -7,6 +7,7 @@ const he = {
   langName: 'עברית',
   switchTo: 'English',
   skip: 'דלגו לתוכן',
+  skipToBoard: 'דלגו ללוח',
   nav: { label: 'ניווט ראשי', how: 'איך משחקים', faq: 'שאלות נפוצות', cta: 'שחקו עכשיו' },
   logo: { alt: GAME_NAME },
   account: {

@@ -1205,11 +1205,43 @@ test.describe('the session id is the fragment of the address', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('המשחק לא נמצא.')
   })
 
-  test('the skip link moves focus and keeps the id in the address', async ({ page }) => {
+  for (const [lang, name] of [
+    ['he', 'דלגו ללוח'],
+    ['en', 'Skip to the board'],
+  ]) {
+    test(`the first tab stop leads into the grid and keeps the id in the address (${lang})`, async ({ page }) => {
+      await page.addInitScript((l) => localStorage.setItem('landing:lang', l), lang)
+      await page.goto(URL)
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('לוח')
+      await page.keyboard.press('Tab')
+      const skip = page.getByRole('link', { name })
+      await expect(skip).toBeFocused()
+      await expect(skip).toBeInViewport({ ratio: 1 })
+      await page.keyboard.press('Enter')
+      await expect(page.locator('.sv-input')).toBeFocused()
+      await page.keyboard.type('ש')
+      await expect(page.locator('.sv-letter')).toHaveText('ש')
+      await expect(page).toHaveURL(new RegExp(`/b/b1/s#${SID}$`))
+    })
+  }
+
+  test('the skip link goes back to the selected word', async ({ page }) => {
     await page.goto(URL)
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('לוח')
-    await page.keyboard.press('Tab')
-    await expect(page.getByRole('link', { name: 'דלגו לתוכן' })).toBeFocused()
+    await page.getByRole('button', { name: 'כוכב יום' }).click()
+    await page.keyboard.type('ש')
+    await page.getByRole('link', { name: 'דלגו ללוח' }).focus()
+    await page.keyboard.press('Enter')
+    await expect(page.locator('.sv-input')).toBeFocused()
+    await page.keyboard.type('מ')
+    await expect(page.locator('.sv-letter')).toHaveText(['ש', 'מ'])
+  })
+
+  // With no board to solve the link still focuses main, without replacing the session id in the address.
+  test('with no board the skip link skips to the content', async ({ page }) => {
+    await stubSolver(page, { readSession: () => [] })
+    await page.goto(URL)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('המשחק לא נמצא.')
+    await page.getByRole('link', { name: 'דלגו לתוכן' }).focus()
     await page.keyboard.press('Enter')
     await expect(page.locator('main')).toBeFocused()
     await expect(page).toHaveURL(new RegExp(`/b/b1/s#${SID}$`))

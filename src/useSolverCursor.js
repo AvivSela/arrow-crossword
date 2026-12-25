@@ -150,6 +150,13 @@ export function useSolverCursor(session) {
     moveToPlacement(list[(at + delta + list.length) % list.length])
   }
 
+  // The skip link's way into the grid: back to the selected word, else to the first clue.
+  const enterGrid = () => {
+    if (!activePlacement) return jumpWord(1)
+    follow()
+    focusInput()
+  }
+
   // When what was typed since the word was picked is the whole word, filled and locked squares included, it
   // went in out of place: move it back. Returns whether it did.
   const realign = (word) => {
@@ -370,6 +377,7 @@ export function useSolverCursor(session) {
     selectCell,
     goToCell,
     jumpWord,
+    enterGrid,
     inputProps,
     exitRef,
     onExitKeyDown,
