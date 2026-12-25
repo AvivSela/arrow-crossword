@@ -98,6 +98,9 @@
 }
 
 .sv-grid {
+  /* Arrows reach into the answer cell, so they shrink with it to stay clear of its letter. */
+  --arrow: min(12px, var(--cell) * 0.2);
+
   display: grid;
   gap: 1px;
   direction: rtl;
@@ -173,7 +176,8 @@
 
 .sv-clue--active {
   background: var(--clue-active);
-  box-shadow: inset 0 0 0 3px var(--navy);
+  /* A bar on one edge, not a ring: the full ring is keyboard focus. */
+  box-shadow: inset 0 -4px 0 var(--navy);
 }
 
 /* A picture over 2x2 cells; its quarters line up with them (the 1px is the grid gap). */
@@ -238,10 +242,10 @@
 }
 
 .sv-picture__clue--active {
-  /* Two tones, to show on dark and light pictures. */
+  /* The same bar as a text clue, in two tones to show on dark and light pictures. */
   box-shadow:
-    inset 0 0 0 3px var(--navy),
-    inset 0 0 0 5px var(--paper-light);
+    inset 0 -4px 0 var(--navy),
+    inset 0 -6px 0 var(--paper-light);
 }
 
 .sv-cell--answer {
@@ -300,6 +304,10 @@
 :where(.sv-page--solved) .sv-cell--answer.is-word,
 :where(.sv-page--solved) .sv-cell--answer.is-cursor {
   background: var(--paper-light);
+  box-shadow: none;
+}
+
+:where(.sv-page--solved) .sv-picture__clue--active {
   box-shadow: none;
 }
 
@@ -370,6 +378,27 @@
   clip-path: polygon(0 0, 0 100%, 100% 100%);
 }
 
+/* What that shape means: a small cell with the same corner, in either page direction. */
+.sv-legend {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.sv-legend--none {
+  visibility: hidden;
+}
+
+.sv-legend::before {
+  content: '';
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--ink);
+  background: linear-gradient(to top right, var(--ink) 50%, transparent 50%) left bottom / 50% 50% no-repeat
+    var(--paper-light);
+}
+
 .sv-letter {
   line-height: 1;
   color: var(--navy);
@@ -379,8 +408,9 @@
 
 .sv-pencil {
   position: absolute;
-  left: 6%;
-  bottom: 2%;
+  /* Inside the margin the arrows use: in a split cell one can enter near any corner. */
+  left: 21%;
+  bottom: 19%;
   font-size: 0.6em;
   line-height: 1;
   color: var(--pencil-text);
@@ -967,6 +997,11 @@
   outline-offset: -3px;
 }
 
+/* The focus outline covers the selection bar: a light strip just inside it says the clue is also selected. */
+.sv-clue--active:focus-visible {
+  box-shadow: inset 0 -5px 0 var(--paper-light);
+}
+
 /* Under the grid: the keyboard keys, and the stop that Escape moves focus to. */
 .sv-keys-hint {
   margin: 0;
@@ -1020,4 +1055,18 @@ body:has(.sv-fill-text:not(:empty)) {
 .sv-fill-check {
   font-size: 14px;
   box-shadow: none;
+}
+
+/* The last Check's counts, when it passed over pencil letters: their own row of the clue bar, for a few seconds. */
+.sv-cluebar:has(.sv-checked) {
+  flex-wrap: wrap;
+}
+
+.sv-checked {
+  order: 5;
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 14px;
+  text-align: center;
+  color: var(--ink-soft);
 }

@@ -1,3 +1,5 @@
+[![Deploy](https://github.com/AvivSela/arrow-crossword/actions/workflows/deploy.yml/badge.svg)](https://github.com/AvivSela/arrow-crossword/actions/workflows/deploy.yml)
+
 # Arrow crossword · תשבץ חצים
 
 A Hebrew arrow crossword for the browser: clues sit in the grid, and friends who open
