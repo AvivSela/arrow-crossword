@@ -11,6 +11,7 @@ export function SolverToolbar({
   solved,
   hasActive,
   pencilMode,
+  pencilRef,
   onTogglePencil,
   onCheck,
   onReveal,
@@ -53,6 +54,7 @@ export function SolverToolbar({
       <div className="sv-toolbar-row">{top}</div>
       <div className="sv-toolbar-row">
         <button
+          ref={pencilRef}
           type="button"
           onMouseDown={keepFocus}
           onClick={onTogglePencil}

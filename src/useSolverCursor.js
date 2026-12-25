@@ -32,6 +32,7 @@ export function useSolverCursor({ board, analysis, byId, filled, pencil, solved,
   const [active, setActive] = useState(null) // { pid, i }
   const inputRef = useRef(null)
   const exitRef = useRef(null) // where focus goes on Escape: a stop after the grid
+  const pencilRef = useRef(null) // the toolbar's first action button
   const [wrongKeyboard, setWrongKeyboard] = useState(false)
   const hinted = useRef(false) // the hint comes once per visit, not on every key
   const hintTimer = useRef(0)
@@ -175,6 +176,15 @@ export function useSolverCursor({ board, analysis, byId, filled, pencil, solved,
     }
   }
 
+  // Shift+Tab from the Escape stop would land in the grid again, so it goes to the toolbar instead.
+  // On a solved board the button is disabled and the grid no longer traps Tab: the browser's own move stays.
+  const onExitKeyDown = (e) => {
+    if (e.key !== 'Tab' || !e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return
+    if (!pencilRef.current || pencilRef.current.disabled) return
+    e.preventDefault()
+    pencilRef.current.focus()
+  }
+
   // Spread onto the one hidden <input>. It sits over the cursor cell so the browser scrolls it
   // (and the keyboard) into view; 16px+ font stops iOS from zooming on focus.
   const inputProps = {
@@ -219,6 +229,8 @@ export function useSolverCursor({ board, analysis, byId, filled, pencil, solved,
     jumpWord,
     inputProps,
     exitRef,
+    onExitKeyDown,
+    pencilRef,
     wrongKeyboard,
   }
 }

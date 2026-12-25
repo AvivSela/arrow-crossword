@@ -1033,6 +1033,31 @@ test('Escape leaves the grid for a visible hint that says so', async ({ page }) 
   await expect(hint).toBeFocused()
 })
 
+test('after Escape, Shift+Tab goes back to the toolbar and Tab goes on past the grid', async ({ page }) => {
+  await page.goto(URL)
+  const hint = page.locator('#sv-keys-hint')
+  await page.getByRole('button', { name: 'כוכב יום' }).click()
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Shift+Tab')
+  const pencil = page.getByRole('button', { name: 'עיפרון' })
+  await expect(pencil).toBeFocused()
+  await expect(pencil).toBeInViewport({ ratio: 1 })
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('button', { name: 'בדיקה' })).toBeFocused()
+
+  await page.getByRole('button', { name: 'כוכב יום' }).click()
+  await page.keyboard.press('Escape')
+  await expect(hint).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(hint).not.toBeFocused()
+  // Past the grid: whatever has focus now comes after the hint in the page.
+  const after = await hint.evaluate((el) => {
+    // eslint-disable-next-line no-undef -- the callback runs in the browser
+    return !!(el.compareDocumentPosition(document.activeElement) & Node.DOCUMENT_POSITION_FOLLOWING)
+  })
+  expect(after).toBe(true)
+})
+
 // Too long to read in its cell at any size, so the clue bar has to carry it.
 test('the clue bar shows a 200-character clue in full', async ({ page }) => {
   const long = 'כוכב יום '.repeat(22) + 'זה'
