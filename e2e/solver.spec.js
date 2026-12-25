@@ -1263,7 +1263,7 @@ test('a board finished by typing is "solved" and has no reveal marks', async ({ 
   await page.keyboard.type('שמש')
   await expect(page.getByRole('heading', { name: 'Solved!' })).toBeVisible()
   await expect(page.locator('.sv-reveal-mark')).toHaveCount(0)
-  await expect(page.getByText('Revealed letter', { exact: true })).toHaveCount(0)
+  await expect(page.getByText('Revealed letter', { exact: true })).toBeHidden()
 })
 
 test('after another player reveals, the finish says "complete" without marks', async ({ page }) => {

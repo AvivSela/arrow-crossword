@@ -378,6 +378,10 @@
   gap: 6px;
 }
 
+.sv-legend--none {
+  visibility: hidden;
+}
+
 .sv-legend::before {
   content: '';
   width: 18px;
