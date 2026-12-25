@@ -3,6 +3,7 @@ import { supabase } from './supabaseClient'
 import { analyzeBoard, expectedLetter, isSolved } from './boardRender'
 import { flashKeys } from './flashKeys'
 import { readSession, useSessionWriter } from './useSessionWriter'
+import { loadReveals, saveReveals, touchReveals } from './reveals'
 
 // Shows the green "right" flash on `keys` for 4 seconds; a later flash replaces an earlier one.
 function flashRight(setFlash, timer, keys) {
@@ -66,9 +67,11 @@ export function useSessionState(boardId, sessionId) {
   // Another player just revealed letters.
   const [revealed, setRevealed] = useState(false)
   const revealedTimer = useRef(null)
-  // What this tab knows about reveals, for the cell marks and the finish message. Never stored, so a reload loses it.
-  const [ownReveals, setOwnReveals] = useState(() => new Set())
-  const [heardReveal, setHeardReveal] = useState(false)
+  // What this browser knows about reveals, for the cell marks and the finish message: the cells revealed here,
+  // null while nothing was revealed. Kept across reloads, a cell of one's own once its letter is saved.
+  const [reveals, setReveals] = useState(() => loadReveals(sessionId))
+  // Cells revealed here whose letter may still be on its way to the server.
+  const unstored = useRef(new Set())
   // Cells this client revealed that the others have not been told about yet.
   const untold = useRef(new Set())
   const channelRef = useRef(null)
@@ -85,7 +88,8 @@ export function useSessionState(boardId, sessionId) {
       .on('broadcast', { event: 'reveal' }, () => {
         clearTimeout(revealedTimer.current)
         setRevealed(true)
-        setHeardReveal(true)
+        setReveals((prev) => prev ?? new Set())
+        saveReveals(sessionId)
         revealedTimer.current = setTimeout(() => setRevealed(false), 4000)
       })
       // Broadcasts are not replayed, so every join (the first and each rejoin) reads what it may have missed.
@@ -125,7 +129,7 @@ export function useSessionState(boardId, sessionId) {
 
   // A cell shows its reveal mark only with the right letter. A friend may still type over it.
   const revealedCells = Object.fromEntries(
-    [...ownReveals].filter((k) => filled[k] === expectedLetter(analysis, k)).map((k) => [k, true])
+    [...((analysis && reveals) || [])].filter((k) => filled[k] === expectedLetter(analysis, k)).map((k) => [k, true])
   )
 
   // A revealed letter is locked, whatever asks to write over it.
@@ -157,12 +161,32 @@ export function useSessionState(boardId, sessionId) {
     const changed = keys
       .map((k) => [k, expectedLetter(analysis, k)])
       .filter(([k, letter]) => letter && filled[k] !== letter)
-    if (!solved) setOwnReveals((prev) => new Set([...prev, ...changed.map(([k]) => k)]))
+    if (!solved && changed.length) {
+      const cells = changed.map(([k]) => k)
+      cells.forEach((k) => unstored.current.add(k))
+      setReveals((prev) => new Set([...(prev ?? []), ...cells]))
+    }
     changed.forEach(([k, letter]) => {
       untold.current.add(k)
       writeCell(k, letter)
     })
   }
+
+  // Not before the session has loaded: a link to a deleted one must not keep its entry.
+  useEffect(() => {
+    if (status === 'ready') touchReveals(sessionId)
+  }, [status, sessionId])
+
+  // A revealed cell is stored once its letter is saved: a letter lost on the way leaves no mark behind.
+  useEffect(() => {
+    const keys = [...unstored.current]
+    const unsaved = writer.unsaved(keys)
+    const saved = keys.filter((k) => !unsaved.includes(k))
+    saved.forEach((k) => unstored.current.delete(k))
+    // A rejected write leaves the queue too, but not the letter.
+    const landed = saved.filter((k) => filled[k] === expectedLetter(analysis, k))
+    if (landed.length) saveReveals(sessionId, landed)
+  }, [snapshot, filled, analysis, writer, sessionId])
 
   // The others are told once a revealed letter is saved: before that there is nothing for them to see.
   useEffect(() => {
@@ -198,7 +222,7 @@ export function useSessionState(boardId, sessionId) {
     solved,
     revealed,
     revealedCells,
-    usedReveal: ownReveals.size > 0 || heardReveal,
+    usedReveal: reveals !== null,
     warning: snapshot.warning,
     throttled: snapshot.throttled,
     pendingCells: snapshot.pendingCells,

@@ -5,8 +5,10 @@ import './styles/fonts.css'
 import './styles/tokens.css'
 import App from './App.jsx'
 import { prunePlayers } from './usePlayers'
+import { pruneReveals } from './reveals'
 
 prunePlayers(Date.now())
+pruneReveals(Date.now())
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
