@@ -125,7 +125,15 @@ function Loader({ boardId }) {
       <>
         <DocumentTitle name={a.editor.heading} />
         <Loading />
-        {pendingUpload(boardId) && <p role="status">{a.editor.uploading}</p>}
+        {loadKey === 0 && pendingUpload(boardId) && (
+          // The upload may hang, so the wait can be given up, and the picture with it.
+          <>
+            <p role="status">{a.editor.uploading}</p>
+            <button type="button" onClick={() => setLoadKey(1)} className={BTN_GHOST}>
+              {a.editor.skipUpload}
+            </button>
+          </>
+        )}
       </>
     )
   }
@@ -453,7 +461,7 @@ function Editor({ row, initialBank, onReload }) {
   const onChange = useCallback(
     (next) => {
       // A clue can finish saving to the bank after this editor closed; a newer editor of the board wins.
-      if (owner.get(id) !== left) return
+      if (owner.get(id) !== left) return false
       draftRef.current = next
       dirty.current = true
       setDraft(next)

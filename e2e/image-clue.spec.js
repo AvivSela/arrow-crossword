@@ -383,4 +383,18 @@ test('a picture still uploading when the author leaves is put on the board', asy
   release()
   await page.goBack()
   await expect(page.locator('#au-upload-status')).toContainText('החיבור נכשל')
+
+  // A hung upload need not keep the board shut; meanwhile signing out asks first.
+  const last = saved()[0].image
+  await cell(0, 0).click()
+  await choose(page.getByRole('button', { name: 'החלפת התמונה' }), ok)
+  await back.click()
+  await page.getByRole('button', { name: 'התנתקות', exact: true }).click()
+  await page.getByRole('button', { name: 'ביטול' }).click()
+  await page.goBack()
+  await page.getByRole('button', { name: /פתיחה בלי לחכות/ }).click()
+  await expect(cell(0, 0)).toBeVisible()
+  release()
+  await expect(page.locator('.au-picture')).toHaveCount(0)
+  expect(saved()[0].image).toBe(last)
 })

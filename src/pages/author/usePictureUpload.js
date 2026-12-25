@@ -3,6 +3,7 @@
 // and a reason it could not is shown on the way back.
 
 import { useEffect, useRef, useState } from 'react'
+import { holdUpload } from '../../localDrafts'
 import { toMessage } from './messages'
 import { pictureArea } from './pictureArea'
 
@@ -17,11 +18,11 @@ function targetIndex({ placements }, { image, pos }) {
   return there < 0 ? placements.findIndex(holds) : there
 }
 
-// Per board id, outliving the editor: the upload under way, and why one that ended after it closed failed.
+// Per board id, outliving the editor: the uploads under way, and why one that ended after it closed failed.
 const pending = new Map()
 const missed = new Map()
 
-// The board's upload under way (placing and saving its clue included), or undefined.
+// The board's uploads under way (placing and saving their clues included), or undefined.
 export const pendingUpload = (boardId) => pending.get(boardId)
 
 const warnBeforeUnload = (e) => e.preventDefault()
@@ -82,31 +83,34 @@ export function usePictureUpload({ boardId, latest, emit, onUploadImage, onPlace
     const pictureAt = placement.pictureAt ?? pictureArea(draft, index)
     if (!pictureAt) return fail({ key: 'imageSpace' })
     const snapshot = { clue: '', answer: placement.snapshot.answer, image: src }
-    emit({
-      ...draft,
-      placements: draft.placements.map((p, i) => (i === index ? { ...placement, pictureAt, snapshot } : p)),
-    })
+    const next = draft.placements.map((p, i) => (i === index ? { ...placement, pictureAt, snapshot } : p))
+    // False: this editor was replaced by a reload, so there is no clue to save either.
+    if (emit({ ...draft, placements: next }) === false) return
     return onPlaced(index)
   }
 
   async function uploadAndPlace(file) {
     const { data: src, error } = await upload(file)
     if (error) return fail(toMessage(error))
-    await place(src)
+    // Saving the clue failed: the editor shows that itself, unless it closed.
+    const why = await place(src)
+    if (why && !mounted.current) fail(why)
   }
 
   function receive(file) {
     if (!file) return
-    // Closing the tab before the picture is placed would lose it, in the editor or after leaving it.
+    // Closing the tab before the picture is placed would lose it, in the editor or after leaving it. All the
+    // uploads share the one listener, so the last to finish removes it.
     window.addEventListener('beforeunload', warnBeforeUnload)
-    const job = uploadAndPlace(file)
+    const release = holdUpload()
+    const run = uploadAndPlace(file)
       .catch((error) => console.error('placing the picture failed', error))
       .finally(() => {
-        // A reload of the board may have started a newer upload.
-        if (pending.get(boardId) !== job) return
-        pending.delete(boardId)
-        window.removeEventListener('beforeunload', warnBeforeUnload)
+        if (release() === 0) window.removeEventListener('beforeunload', warnBeforeUnload)
       })
+    const job = Promise.all([pending.get(boardId), run]).then(() => {
+      if (pending.get(boardId) === job) pending.delete(boardId)
+    })
     pending.set(boardId, job)
   }
 
