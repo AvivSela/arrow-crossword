@@ -12,7 +12,7 @@
     "preview": "vite preview",
     "test:unit": "npm test",
     "test:e2e": "playwright test",
-    "lint": "eslint . --cache --cache-location node_modules/.cache/eslint/",
+    "lint": "eslint . --max-warnings 0 --cache --cache-location node_modules/.cache/eslint/",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check . --cache",
