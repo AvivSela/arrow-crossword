@@ -878,6 +878,7 @@ test('with others in the game, the reveal confirmation says everyone sees it, an
 test('a Check announces how many letters are right and wrong, and marks a right one with a tick', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('landing:lang', 'en'))
   await stubSessionServer(page, { row: { filled_cells: { '0,1': 'ש', '0,2': 'ת' } } })
+  await page.clock.install()
   await page.goto(URL)
   await page.getByRole('button', { name: 'כוכב יום' }).click()
   const checkWord = async () => {
@@ -893,6 +894,11 @@ test('a Check announces how many letters are right and wrong, and marks a right 
     (el) => getComputedStyle(el, '::after').content
   )
   expect(tick).toContain('✓')
+  // The tick stays long enough to be noticed, then goes.
+  await page.clock.runFor(3000)
+  await expect(page.locator('.is-right')).toHaveCount(1)
+  await page.clock.runFor(1500)
+  await expect(page.locator('.is-right')).toHaveCount(0)
   // The same result again is a new node, so it is announced again.
   const before = await announced.elementHandle()
   await checkWord()
