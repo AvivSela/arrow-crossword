@@ -372,6 +372,12 @@ function Solver({ boardId, sessionId }) {
             <input {...cursor.inputProps} aria-label={s.inputLabel} />
           </div>
         </div>
+        {/* Under the grid, so the board does not move when the first letter is revealed. */}
+        {Object.keys(session.revealedCells).length > 0 && (
+          <p className="sv-keys-hint sv-legend" dir={t.dir}>
+            {s.revealedLegend}
+          </p>
+        )}
         {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- not a control: a focus stop that only redirects Shift+Tab */}
         <p
           id="sv-keys-hint"

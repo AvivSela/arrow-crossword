@@ -192,6 +192,7 @@ const he = {
     fullNotSolved: 'הלוח מלא, אבל יש טעות',
     pencilNotCounted: 'יש אותיות בעיפרון, הן עדיין לא נספרות',
     revealedByOther: 'נחשפו אותיות על ידי שחקן אחר',
+    revealedLegend: 'אות שנחשפה',
     revealConfirm: 'לחשוף',
     cancel: 'ביטול',
     menu: 'תפריט',
