@@ -1028,6 +1028,12 @@
   position: absolute;
 }
 
+/* The message makes the sticky bar taller, and the grid must move down with it: scroll anchoring would scroll the
+   page to hold the grid still, under the bar. */
+body:has(.sv-fill-text:not(:empty)) {
+  overflow-anchor: none;
+}
+
 /* Why a full board is not solved: the last row of the clue bar, under Check and Reveal. */
 .sv-cluebar:has(.sv-fill-text:not(:empty)) {
   flex-wrap: wrap;
@@ -1052,4 +1058,18 @@
 .sv-fill-check {
   font-size: 14px;
   box-shadow: none;
+}
+
+/* The last Check's counts, when it passed over pencil letters: their own row of the clue bar, for a few seconds. */
+.sv-cluebar:has(.sv-checked) {
+  flex-wrap: wrap;
+}
+
+.sv-checked {
+  order: 5;
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 14px;
+  text-align: center;
+  color: var(--ink-soft);
 }

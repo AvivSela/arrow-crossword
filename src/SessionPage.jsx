@@ -52,6 +52,16 @@ function CluebarDefinition({ snapshot, fallback, enlargeLabel, onEnlarge }) {
   )
 }
 
+// Keeps its room while hidden: the page is centred, so a new line would move the board. Not read aloud, as each
+// revealed cell's label already says so.
+function RevealLegend({ t, shown }) {
+  return (
+    <p className={cx('sv-keys-hint sv-legend', !shown && 'sv-legend--none')} dir={t.dir} aria-hidden="true">
+      {t.solver.revealedLegend}
+    </p>
+  )
+}
+
 // The page while there is no board to solve: loading, no such game, a failed load or a missing board.
 function SessionStatus({ t, status, boardId, onRetry }) {
   if (status === 'loading') {
@@ -107,6 +117,7 @@ function Solver({ boardId, sessionId }) {
   const [dismissed, setDismissed] = useState(false)
   // The last Check's counts, for screen readers; `n` makes a repeat of the same result a new announcement.
   const [checkResult, setCheckResult] = useState(null)
+  const [expiredCheck, setExpiredCheck] = useState(0) // the `n` of the last result whose time on screen is over
   const [viewing, setViewing] = useState(null) // the snapshot whose picture is shown large
   const opener = useRef(null) // where focus goes when the large picture closes
   const [zoom, setZoom] = useZoomLevel()
@@ -126,6 +137,12 @@ function Solver({ boardId, sessionId }) {
     zoom,
     onSteps: (n) => n && setZoom((z) => stepZoom(z, n)),
   })
+
+  useEffect(() => {
+    if (!checkResult) return
+    const timer = setTimeout(() => setExpiredCheck(checkResult.n), 4000)
+    return () => clearTimeout(timer)
+  }, [checkResult])
 
   // A check of the whole board takes the cursor to the first mistake, which may be off screen.
   const runCheck = (scope) => {
@@ -191,8 +208,8 @@ function Solver({ boardId, sessionId }) {
     // Read from the letters, not `solved`: that waits for the server and would call the winning letter a mistake.
     const mistake = fill === 'full' && !isSolved(board, filled)
     const fillText = (fill === 'pencil' && s.pencilNotCounted) || (mistake && s.fullNotSolved)
-    // Pencil letters a Check passed over are said on screen, for as long as one of them is still in pencil.
-    const showCheckResult = checkResult?.penciled.some((k) => session.pencil[k])
+    // Pencil letters a Check passed over are said on screen for a few seconds, while one of them is still in pencil.
+    const showCheckResult = checkResult?.n !== expiredCheck && checkResult?.penciled.some((k) => session.pencil[k])
     const section = sectionFor(board)
     const slots = pickSlots([clientId, ...others.map((o) => o.clientId)])
     const peers = peersByCell(solved ? [] : others, cursors, slots)
@@ -321,6 +338,12 @@ function Solver({ boardId, sessionId }) {
             othersPresent={others.length > 0}
             keepFocus={keepFocus}
           />
+          {/* In the sticky bar, so the bar never covers it. The live region below is what screen readers hear. */}
+          {showCheckResult && (
+            <p className="sv-checked" dir={t.dir} aria-hidden="true">
+              {s.checkResult(checkResult)}
+            </p>
+          )}
           <FillNotice
             t={t}
             text={fillText}
@@ -341,7 +364,7 @@ function Solver({ boardId, sessionId }) {
           {/* A new node for each square, so one that reads like the last is announced too. */}
           {squareText && <span key={`${active.pid}:${active.i}`}>{squareText}</span>}
         </p>
-        <div className={showCheckResult ? 'sv-keys-hint' : 'lp-sr'} aria-live="polite" aria-atomic="true">
+        <div className="lp-sr" aria-live="polite" aria-atomic="true">
           {checkResult && <span key={checkResult.n}>{s.checkResult(checkResult)}</span>}
         </div>
         {/* The puzzle is Hebrew whatever the page language: a wide grid starts scrolled to column 0. */}
@@ -372,15 +395,7 @@ function Solver({ boardId, sessionId }) {
             <input {...cursor.inputProps} aria-label={s.inputLabel} />
           </div>
         </div>
-        {/* Keeps its room while hidden: the page is centred, so a new line would move the board. Not read
-            aloud, as each revealed cell's label already says so. */}
-        <p
-          className={cx('sv-keys-hint sv-legend', !Object.keys(session.revealedCells).length && 'sv-legend--none')}
-          dir={t.dir}
-          aria-hidden="true"
-        >
-          {s.revealedLegend}
-        </p>
+        <RevealLegend t={t} shown={Object.keys(session.revealedCells).length > 0} />
         {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- not a control: a focus stop that only redirects Shift+Tab */}
         <p
           id="sv-keys-hint"
