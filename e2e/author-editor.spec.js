@@ -485,10 +485,13 @@ test.describe('saving, restoring and publishing', () => {
     await expect(signInAgain(page)).toHaveCount(0)
   })
 
-  test('the sign-in offer goes away once a retry is accepted', async ({ page }) => {
-    const replies = [expired, { body: [{ updated_at: '2026-01-02T00:00:00Z' }] }]
-    await edit(page, board(1, 4), { patch: () => replies.shift() })
+  test('the sign-in offer stays through a server error and goes away once a retry is accepted', async ({ page }) => {
+    const down = { status: 503, body: { code: 'PGRST002', message: 'schema cache' } }
+    const replies = [expired, down, { body: [{ updated_at: '2026-01-02T00:00:00Z' }] }]
+    const patches = await edit(page, board(1, 4), { patch: () => replies.shift() })
     await title(page).fill('שינוי')
+    await expect(signInAgain(page)).toBeVisible()
+    await expect.poll(() => patches().length, { timeout: 10_000 }).toBe(2)
     await expect(signInAgain(page)).toBeVisible()
     await expect(page.getByRole('status').first()).toHaveText('Saved', { timeout: 10_000 })
     await expect(signInAgain(page)).toHaveCount(0)

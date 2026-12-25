@@ -325,7 +325,7 @@ function Editor({ row, initialBank, onReload }) {
   const [message, setMessage] = useState(null)
   const [overwriteFailed, setOverwriteFailed] = useState(false)
   const [noCopy, setNoCopy] = useState(false) // the last attempt to keep a browser copy failed
-  // The last save was answered 401. Kept apart from `status`, so the warning stays put across retries.
+  // A save was answered 401 and none has been accepted since. Kept apart from `status`, so the warning stays put across retries.
   const [sessionRejected, setSessionRejected] = useState(false)
   const [confirmingPublish, setConfirmingPublish] = useState(false)
   const publishButton = useReturnFocus(confirmingPublish)
@@ -393,7 +393,9 @@ function Editor({ row, initialBank, onReload }) {
       .select('updated_at')
     const { data, error } = reply
     inFlight.current = false
-    setSessionRejected(reply.status === 401)
+    // A network or server failure says nothing about the session: only an accepted save clears the warning.
+    if (reply.status === 401) setSessionRejected(true)
+    else if (!error) setSessionRejected(false)
     if (halted.current) return // an older local copy was restored meanwhile: the author decides what to save
 
     if (error) {
