@@ -36,7 +36,7 @@ export function useSolverCursor({ board, analysis, byId, filled, pencil, solved,
   const hinted = useRef(false) // the hint comes once per visit, not on every key
   const hintTimer = useRef(0)
   // The word a keyboard is still composing: where it started and the letters already on the board.
-  const composition = useRef(null) // { pid, start, letters }
+  const composition = useRef(null) // { start, letters }
   useEffect(() => () => clearTimeout(hintTimer.current), [])
   const follow = useKeepCursorInView(inputRef, active, solved)
 
@@ -137,8 +137,9 @@ export function useSolverCursor({ board, analysis, byId, filled, pencil, solved,
   // Composed letters go on the board as they are typed, so none depend on the keyboard committing them.
   // Only the squares that differ from the last update are written.
   const composeLetters = (letters) => {
+    // Noted even with no word selected, so that picking one ends this composition.
+    composition.current ??= { start: active?.i, letters: [] }
     if (!activePlacement) return
-    composition.current ??= { pid: active.pid, start: active.i, letters: [] }
     const { start } = composition.current
     const at = (n) => Math.min(start + n, activePlacement.path.length - 1) // as typeLetters: stay on the last cell
     const squares = (word) => new Map(word.map((letter, n) => [at(n), letter]))
@@ -173,17 +174,6 @@ export function useSolverCursor({ board, analysis, byId, filled, pencil, solved,
     return [...v].map(normalizeLetter).filter(Boolean)
   }
 
-  // The input is uncontrolled: rewriting its value during a composition would end it.
-  const handleInput = (e) => {
-    if (solved) return
-    const input = e.target
-    const v = input.value
-    if (e.nativeEvent.isComposing) return composeLetters(lettersOf(v))
-    input.value = SENTINEL
-    if (v === '') return backspace() // sentinel deleted (soft keyboard)
-    if (v !== SENTINEL) typeLetters(lettersOf(v))
-  }
-
   const handleCompositionStart = () => {
     composition.current = null
   }
@@ -191,6 +181,25 @@ export function useSolverCursor({ board, analysis, byId, filled, pencil, solved,
   const handleCompositionEnd = (e) => {
     composition.current = null
     e.target.value = SENTINEL
+  }
+
+  // The input is uncontrolled: rewriting its value during a composition would end it.
+  const handleInput = (e) => {
+    if (solved) return
+    const input = e.target
+    const v = input.value
+    const { isComposing, inputType } = e.nativeEvent
+    // WebKit takes the composed text out before it puts the committed one in: nothing to clear on the board.
+    if (inputType === 'deleteCompositionText') return
+    // It may also send the committed text as a plain input before compositionend: compare, don't type it again.
+    if (isComposing || composition.current) {
+      composeLetters(lettersOf(v))
+      if (!isComposing) handleCompositionEnd(e)
+      return
+    }
+    input.value = SENTINEL
+    if (v === '') return backspace() // sentinel deleted (soft keyboard)
+    if (v !== SENTINEL) typeLetters(lettersOf(v))
   }
 
   const handleKeyDown = (e) => {

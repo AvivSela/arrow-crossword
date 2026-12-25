@@ -1202,4 +1202,16 @@ test.describe('letters the keyboard is still composing', () => {
     await ime.compose('ש')
     await expect(letters(page)).toHaveText(['ש', 'מ', 'ש'])
   })
+
+  test('composed with no word selected do not move into the word picked next', async ({ page }) => {
+    await page.goto(URL)
+    const cdp = await page.context().newCDPSession(page)
+    const compose = (text) =>
+      cdp.send('Input.imeSetComposition', { text, selectionStart: text.length, selectionEnd: text.length })
+    await page.locator('.sv-input').focus()
+    await compose('שמ')
+    await page.getByRole('button', { name: 'כוכב יום' }).click()
+    await compose('ש')
+    await expect(letters(page)).toHaveText(['ש'])
+  })
 })
