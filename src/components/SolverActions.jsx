@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 // The Check / Reveal buttons and their popover, in the sticky clue bar. Props in, no Supabase calls: the page
 // owns the handlers that act on the cursor cell or active word. A fragment, so the bar lays the buttons out.
@@ -9,6 +9,22 @@ export function SolverActions({ t, solved, hasActive, onCheck, onReveal, othersP
   const triggers = useRef({})
   const popover = useRef(null)
   const isOpen = menu !== null && !solved && hasActive
+
+  // The popover opens below the whole bar, so it never covers the clue; sideways it is centred on the button
+  // that opened it and kept within the bar. Every render: its text, and so its width, can change while open.
+  useLayoutEffect(() => {
+    if (!isOpen) return
+    const place = () => {
+      const el = popover.current
+      const button = triggers.current[menu === 'check' ? 'check' : 'reveal']
+      const centred = button.offsetLeft + (button.offsetWidth - el.offsetWidth) / 2
+      const max = el.offsetParent.clientWidth - el.offsetWidth
+      el.style.left = `${Math.max(0, Math.min(centred, max))}px`
+    }
+    place()
+    window.addEventListener('resize', place)
+    return () => window.removeEventListener('resize', place)
+  })
 
   // Escape closes the menu and puts focus back on the button that opened it; a press outside closes it.
   useEffect(() => {
