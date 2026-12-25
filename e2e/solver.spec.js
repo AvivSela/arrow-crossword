@@ -1023,8 +1023,8 @@ for (const width of [500, 320]) {
     /* eslint-enable no-undef */
     expect(Math.abs(await gap())).toBeLessThan(1)
 
-    // Scrolling lands on whole pixels, so allow a little over one.
     // Another player pencils the last letter: one line. Then in pen: the line and its button, a taller message.
+    // Scrolling lands on whole pixels, hence a tolerance of a little over one.
     server.friend({ rpc: 'set_pencil_cell', args: { p_key: '3,3', p_letter: 'ב' } })
     await expect(page.locator('.sv-fill-text')).not.toBeEmpty()
     await expect.poll(gap).toBeGreaterThan(-2)
