@@ -58,7 +58,9 @@ export function ImportFile({ buttonRef, disabled, refusal, onFile }) {
 // The names come from the file: cut without splitting a surrogate pair, and only the first few.
 function LeftOutFields({ names }) {
   const a = useAuthorCopy().boards.import
-  const shown = names.filter(hasVisibleText)
+  const shown = names
+    .map((name) => name.slice(0, MAX_FIELD_LENGTH).replace(/\p{Surrogate}$/u, ''))
+    .filter(hasVisibleText)
   if (shown.length === 0) return null
   const more = shown.length - MAX_FIELDS_SHOWN
   return (
@@ -67,7 +69,7 @@ function LeftOutFields({ names }) {
       {shown.slice(0, MAX_FIELDS_SHOWN).map((name, i) => (
         <span key={i}>
           {i > 0 && ', '}
-          <bdi dir="ltr">{name.slice(0, MAX_FIELD_LENGTH).replace(/\p{Surrogate}$/u, '')}</bdi>
+          <bdi dir="ltr">{name}</bdi>
         </span>
       ))}
       {more > 0 && ` ${a.more(more)}`}

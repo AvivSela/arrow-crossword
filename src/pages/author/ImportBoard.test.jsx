@@ -118,7 +118,8 @@ for (const lang of ['he', 'en']) {
     })
 
     it('has no fields line when every name is blank', () => {
-      expect(lines(lang, { leftOut: { fields: [' '] } })).toEqual(t.clean)
+      // The second is blank once cut.
+      expect(lines(lang, { leftOut: { fields: [' ', `${' '.repeat(40)}x`] } })).toEqual(t.clean)
     })
   })
 
