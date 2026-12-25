@@ -1,5 +1,7 @@
 # 0028: A clue's definition is text or a picture
 
+> **Status:** accepted. Added to by [0053](0053-moderators-manage-pictures.md) (moderators can delete pictures). Supersedes 0025 and 0026 (retired).
+
 ## Context
 
 0025 and 0026 (retired) kept pictures in `boards.images`, added in their own editor mode, with a placeholder clue text in the bank. A picture should be part of a clue, and reusable like one.

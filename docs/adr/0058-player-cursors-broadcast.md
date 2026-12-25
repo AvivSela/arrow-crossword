@@ -1,6 +1,6 @@
 # 0058: Players' cursors are broadcast on the presence channel
 
-> **Status:** accepted. Written 2026-12-23. Adds a message to the channels of [0050](0050-realtime-channels-stay-public.md).
+> **Status:** accepted. Supersedes in part [0015](0015-shared-sessions-link-is-the-secret.md) (cursors are not built). Adds to [0050](0050-realtime-channels-stay-public.md) (a cursor message). Written 2026-12-23.
 
 ## Context
 

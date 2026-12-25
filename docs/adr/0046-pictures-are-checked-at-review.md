@@ -1,6 +1,6 @@
 # 0046: Pictures are checked at review, not at upload
 
-> **Status:** accepted. Written 2026-12-14.
+> **Status:** accepted. Superseded in part by [0053](0053-moderators-manage-pictures.md) (the operator removes bad files by hand). Written 2026-12-14.
 
 ## Context
 

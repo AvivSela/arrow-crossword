@@ -1,6 +1,6 @@
 # 0016: Open authoring on a thin server: unlisted by default, publish locks, change by copy
 
-> **Status:** accepted (implemented). Written 2026-12-05 from the authoring design of 2026-10-14. Board structure is now also checked by the server ([0039](0039-server-validates-board-structure.md)). Moderation is [0010](0010-admin-moderation-page.md); title and description edits are [0012](0012-published-board-text-editable.md).
+> **Status:** accepted (implemented). Superseded in part by [0036](0036-sign-up-closed.md) (anyone with a Google account may build boards). Superseded in part by [0039](0039-server-validates-board-structure.md) (puzzle correctness is checked only in the editor). Added to by [0010](0010-admin-moderation-page.md) (the moderation page). Added to by [0012](0012-published-board-text-editable.md) (title and description edits). Written 2026-12-05 from the authoring design of 2026-10-14.
 
 ## Context
 

@@ -1,6 +1,6 @@
 # 0043: Unlist and take down do not depend on the version the moderator saw
 
-> **Status:** accepted. Written 2026-12-13. Supersedes the "decisions carry the `updated_at` the moderator saw" line of [0010](0010-admin-moderation-page.md) for `unlist` and `remove`.
+> **Status:** accepted. Supersedes in part [0010](0010-admin-moderation-page.md) (the version check on `unlist` and `remove`). Written 2026-12-13.
 
 ## Context
 
