@@ -3,7 +3,8 @@ import AxeBuilder from '@axe-core/playwright'
 import { CORS, fakeSignIn, stubSupabase, TEST_USER } from './helpers/auth.js'
 import { SID, stubSessionServer } from './helpers/solver.js'
 
-// 3 x 4, with one picture definition over (0,0)-(1,1): its answer leaves it sideways from (0,1).
+// 3 x 4, with one picture definition over (0,0)-(1,1): its answer leaves it sideways from (0,1). The bottom row
+// is a text clue.
 const open = { role: 'open' }
 const board = {
   id: 'b1',
@@ -22,6 +23,15 @@ const board = {
         { r: 0, c: 3 },
       ],
       snapshot: { clue: 'מי בתמונה', answer: 'אב', length: 2, image: 'u/pic.webp' },
+    },
+    {
+      id: 'p2',
+      clueCellPos: { r: 2, c: 0 },
+      path: [
+        { r: 2, c: 1 },
+        { r: 2, c: 2 },
+      ],
+      snapshot: { clue: 'כוכב יום', answer: 'אב', length: 2 },
     },
   ],
 }
@@ -69,15 +79,17 @@ test.describe('solving', () => {
     await page.setViewportSize({ width: 320, height: 640 })
     await page.locator('.sv-picture').click()
     const enlarge = page.getByRole('button', { name: 'הגדלת התמונה' })
-    // The buttons beside the picture leave the description readable.
-    await expect(page.locator('.sv-cluebar-text').getByText('מי בתמונה')).toBeVisible()
-    const text = await page.locator('.sv-cluebar-text > span[lang="he"]').boundingBox()
+    // The picture, itself the button, leaves the description readable.
+    await expect(page.locator('.sv-cluebar-desc')).toHaveText('מי בתמונה')
+    const [button, text] = await Promise.all([enlarge.boundingBox(), page.locator('.sv-cluebar-desc').boundingBox()])
+    expect(Math.min(button.width, button.height)).toBeGreaterThanOrEqual(44)
     expect(text.width).toBeGreaterThan(60)
 
     const dialog = page.getByRole('dialog', { name: 'מי בתמונה' })
     await enlarge.click()
     await expect(dialog.getByRole('img', { name: 'מי בתמונה' })).toBeVisible()
     await expect(dialog.getByRole('button', { name: 'סגירה' })).toBeFocused()
+    await expect(dialog.locator('.sv-viewer__desc')).toHaveText('מי בתמונה')
     const { violations } = await new AxeBuilder({ page }).include('dialog').analyze()
     expect(violations).toEqual([])
     await page.keyboard.press('Escape')
@@ -90,6 +102,42 @@ test.describe('solving', () => {
     await page.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)
     await expect(enlarge).toBeFocused()
+  })
+
+  test('a picture clue, even with a long description, keeps the clue bar and the grid in place', async ({ page }) => {
+    const long = 'מי הזמרת שמופיעה בתמונה הזאת על הבמה הגדולה בפסטיבל ערד בשנת אלף תשע מאות'
+    const [picture, text] = board.placements
+    const described = { ...picture, snapshot: { ...picture.snapshot, clue: long } }
+    await page.route('**/rest/v1/boards*', (route) =>
+      route.fulfill({ json: { ...board, placements: [described, text] } })
+    )
+    // Tall enough for the whole grid, so the overview map stays out of the bar.
+    await page.setViewportSize({ width: 320, height: 1000 })
+    await page.reload()
+
+    const layout = async () => [
+      (await page.locator('.sv-cluebar').boundingBox()).height,
+      // In the page, not the window: selecting a clue may scroll.
+      await page.locator('.sv-scroll').evaluate((el) => el.offsetTop),
+    ]
+    for (const width of [320, 500]) {
+      await page.setViewportSize({ width, height: 1000 })
+      await page.getByRole('button', { name: 'כוכב יום' }).click()
+      await expect(page.locator('.sv-cluebar-text')).toContainText('כוכב יום')
+      const withText = await layout()
+      await page.locator('.sv-picture').click()
+      await expect(page.locator('.sv-cluebar-desc')).toHaveText(long)
+      expect(await layout()).toEqual(withText)
+    }
+
+    // Cut in the bar, whole in the large view.
+    await page.getByRole('button', { name: 'הגדלת התמונה' }).click()
+    await expect(page.getByRole('dialog').locator('.sv-viewer__desc')).toHaveText(long)
+
+    // A phone held sideways: the picture's top stays on screen with the description and Close under it.
+    await page.setViewportSize({ width: 640, height: 360 })
+    await expect(page.locator('.sv-viewer__img')).toBeInViewport({ ratio: 1 })
+    await expect(page.getByRole('dialog').getByRole('button', { name: 'סגירה' })).toBeInViewport({ ratio: 1 })
   })
 
   test('typing goes on after the enlarged picture is closed', async ({ page }) => {
@@ -116,6 +164,9 @@ test.describe('solving', () => {
 
   test('axe: a board with a picture has no violations', async ({ page }) => {
     await expect(page.getByRole('img', { name: 'מי בתמונה' })).toBeVisible()
+    // With the picture clue in the bar.
+    await page.locator('.sv-picture').click()
+    await expect(page.getByRole('button', { name: 'הגדלת התמונה' })).toBeVisible()
     const { violations } = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'])
       .analyze()
