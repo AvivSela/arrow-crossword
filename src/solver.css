@@ -98,6 +98,9 @@
 }
 
 .sv-grid {
+  /* Arrows reach into the answer cell, so they shrink with it to stay clear of its letter. */
+  --arrow: min(12px, var(--cell) * 0.2);
+
   display: grid;
   gap: 1px;
   direction: rtl;
@@ -379,8 +382,8 @@
 
 .sv-pencil {
   position: absolute;
-  left: 6%;
-  bottom: 2%;
+  left: 3%;
+  bottom: -1%;
   font-size: 0.6em;
   line-height: 1;
   color: var(--pencil-text);
