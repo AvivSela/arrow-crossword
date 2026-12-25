@@ -1278,10 +1278,34 @@ test('after another player reveals, the finish says "complete" without marks', a
   await expect.poll(() => server.realtime.reveal != null).toBe(true)
   server.realtime.reveal()
   await expect(page.getByText('Another player revealed letters')).toBeVisible()
+  await page.getByRole('textbox').focus()
+  await page.keyboard.type('שמש')
+  await expect(page.getByRole('heading', { name: 'Board complete!' })).toBeVisible()
+  await expect(page.locator('.sv-reveal-mark')).toHaveCount(0)
+})
+
+test('a reveal heard from another player is remembered after a reload', async ({ page }) => {
+  const server = await openClue(page)
+  await expect.poll(() => server.realtime.reveal != null).toBe(true)
+  server.realtime.reveal()
+  await expect(page.getByText('Another player revealed letters')).toBeVisible()
   await page.reload()
   await page.getByRole('button', { name: 'כוכב יום' }).click()
   await page.keyboard.type('שמש')
   await expect(page.getByRole('heading', { name: 'Board complete!' })).toBeVisible()
+})
+
+test('a revealed letter that never saved is not marked after a reload', async ({ page }) => {
+  const server = await openClue(page)
+  server.fail('set_cell', { status: 0, times: Infinity })
+  await revealWord(page)
+  await expect(page.locator('.sv-reveal-mark')).toHaveCount(3)
+  page.on('dialog', (dialog) => dialog.accept()) // the unsaved-letters warning
+  await page.reload()
+  server.fail('set_cell', { times: 0 })
+  await page.getByRole('button', { name: 'כוכב יום' }).click()
+  await page.keyboard.type('שמש')
+  await expect(page.getByRole('heading', { name: 'Solved!' })).toBeVisible()
   await expect(page.locator('.sv-reveal-mark')).toHaveCount(0)
 })
 

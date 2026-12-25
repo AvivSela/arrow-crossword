@@ -14,21 +14,26 @@ function read(key) {
   }
 }
 
-// The revealed cells with `cells` added, stored. Merged with the entry, which another tab may have added to.
-export function saveReveals(sessionId, prev, cells = []) {
+// Adds `cells` to the entry, merged with it since another tab may have added some, and restarts its period.
+export function saveReveals(sessionId, cells = []) {
   const key = PREFIX + sessionId
-  const all = new Set([...(read(key)?.cells ?? []), ...(prev ?? []), ...cells])
+  const all = new Set([...(read(key)?.cells ?? []), ...cells])
   try {
     localStorage.setItem(key, JSON.stringify({ cells: [...all], seen: Date.now() }))
   } catch {
     /* storage blocked */
   }
-  return all
 }
 
-// The revealed cells, or null when nothing was revealed. A visit restarts the entry's period.
+// The revealed cells, or null when nothing was revealed.
 export function loadReveals(sessionId) {
-  return read(PREFIX + sessionId) ? saveReveals(sessionId) : null
+  const entry = read(PREFIX + sessionId)
+  return entry && new Set(entry.cells)
+}
+
+// A visit restarts an entry's period.
+export function touchReveals(sessionId) {
+  if (read(PREFIX + sessionId)) saveReveals(sessionId)
 }
 
 export function pruneReveals(now) {
