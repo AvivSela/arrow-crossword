@@ -4,7 +4,7 @@ import { CONTACT_EMAIL, GAME_NAME_EN, OPERATOR_ADDRESS, OPERATOR_NAME } from '..
 // [REVIEW] = needs a lawyer; [ASSUMPTION] = not verified in the code.
 const legalEn = {
   updatedLabel: 'Last updated',
-  updated: '2026-12-23 [REVIEW: real effective date]',
+  updated: '2026-12-25 [REVIEW: real effective date]',
   draftNote:
     'Draft: this text has not been reviewed by a professional. Clauses marked [REVIEW] need legal review before launch.',
   privacy: {
@@ -143,7 +143,10 @@ const legalEn = {
       {
         id: 'ip',
         h: 'Intellectual property',
-        p: ['The name, logo, design and code belong to the operator. [REVIEW]'],
+        p: [
+          'The name, logo, design and code belong to the operator. [REVIEW]',
+          'ipuz is a trademark of Puzzazz, Inc., used with permission',
+        ],
       },
       {
         id: 'liability',

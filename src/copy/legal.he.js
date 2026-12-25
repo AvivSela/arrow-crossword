@@ -5,7 +5,7 @@ import { CONTACT_EMAIL, GAME_NAME, OPERATOR_ADDRESS, OPERATOR_NAME } from '../si
 // What the app really does was checked in the code: usePlayers.js, supabaseClient.js, sessions SQL, the author pages.
 const legalHe = {
   updatedLabel: 'עודכן לאחרונה',
-  updated: '2026-12-23 [REVIEW: תאריך תחילה אמיתי]',
+  updated: '2026-12-25 [REVIEW: תאריך תחילה אמיתי]',
   draftNote: 'טיוטה: הטקסט טרם נבדק על ידי איש מקצוע. סעיפים המסומנים [REVIEW] דורשים בדיקה משפטית לפני השקה.',
   privacy: {
     title: 'מדיניות פרטיות',
@@ -139,7 +139,12 @@ const legalHe = {
       {
         id: 'ip',
         h: 'קניין רוחני',
-        p: ['השם, הלוגו, העיצוב והקוד שייכים למפעיל. [REVIEW]'],
+        p: [
+          'השם, הלוגו, העיצוב והקוד שייכים למפעיל. [REVIEW]',
+          'ipuz הוא סימן מסחרי של Puzzazz, Inc., והשימוש בו נעשה ברשות',
+        ],
+        // The trademark licence fixes this wording.
+        en: 'ipuz is a trademark of Puzzazz, Inc., used with permission',
       },
       {
         id: 'liability',

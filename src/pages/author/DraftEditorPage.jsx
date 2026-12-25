@@ -12,7 +12,8 @@ import { supabase } from '../../supabaseClient'
 import { useAuth } from '../../auth/useAuth'
 import { fromRow, toRow } from '../../boardDrafts'
 import { findOrCreateClue, listAllForResolution } from '../../clueBank'
-import { uploadImage } from '../../boardImages'
+import { imageUrl, uploadImage } from '../../boardImages'
+import { toIpuz } from '../../ipuz'
 import { hasVisibleText, lastUsedById } from '../../clueBankRules'
 import { validateBoard } from '../../validateBoard'
 import { withClueRequirement } from './requireClue'
@@ -24,6 +25,7 @@ import { DocumentTitle } from '../../useDocumentTitle'
 import BoardEditor from './BoardEditor'
 import PublishedTextForm from './PublishedTextForm'
 import { forkBoard } from './boardActions'
+import { downloadText, ipuzFileName } from './downloadText'
 import { publishMessage, saveRejectedDetail, toMessage } from './messages'
 import Msg from './Msg'
 import { useNavigateWhileMounted } from './useNavigateWhileMounted'
@@ -199,6 +201,42 @@ function DraftNotice(props) {
           </p>
         ))}
     </>
+  )
+}
+
+// Saves what is on screen as a file, saved or not. `restoring`: a restore is offered, so the screen does not show
+// the edits that were found. `uploading`: the file would lack the picture.
+function ExportFile({ draft, restoring, uploading }) {
+  const e = useAuthorCopy().editor
+  const blocked = restoring || uploading
+
+  // aria-disabled rather than disabled, so that keyboard users can reach the reason.
+  function exportFile() {
+    if (blocked) return
+    const file = JSON.stringify(toIpuz(draft, { imageUrl }), null, 2)
+    // Not a registered type: a JSON one invites a phone to preview the file or to change its extension.
+    downloadText(ipuzFileName(draft.title), file, 'application/octet-stream')
+  }
+
+  return (
+    <div role="group" aria-labelledby="au-file-heading">
+      <h2 id="au-file-heading" className="lp-h3">
+        {e.fileHeading}
+      </h2>
+      <div className="au-bar">
+        <button
+          type="button"
+          onClick={exportFile}
+          aria-disabled={blocked}
+          aria-describedby={restoring ? 'au-export-blocked' : uploading ? 'au-upload-status' : undefined}
+          className={BTN_GHOST}
+        >
+          {e.exportFile}
+        </button>
+        {restoring && <span id="au-export-blocked">{e.exportBlocked}</span>}
+      </div>
+      <p className="au-hint">{e.exportHelp}</p>
+    </div>
   )
 }
 
@@ -613,6 +651,7 @@ function Editor({ row, initialBank, onReload }) {
           <Msg m={message} />
         </p>
       )}
+      {row.owner_id === user.id && <ExportFile draft={draft} restoring={restorable != null} uploading={uploading} />}
     </BoardEditor>
   )
 }

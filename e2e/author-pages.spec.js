@@ -1,6 +1,7 @@
 // Every author page in both languages: it sits in the site frame, reads in the chosen language,
 // passes axe and fits a 320px phone.
 
+import { readFile } from 'node:fs/promises'
 import { test, expect } from '@playwright/test'
 import { fakeSignIn, stubSupabase } from './helpers/auth.js'
 import { expectAccessible, setLang } from './helpers/a11y.js'
@@ -111,6 +112,17 @@ for (const lang of ['he', 'en']) {
       await expectFrame(page, text('עריכת לוח', 'Board editor'))
       await expect(page.getByRole('grid')).toBeVisible()
       await expect(page.getByRole('button', { name: 'Export JSON' }).locator('..')).toHaveAttribute('lang', 'en')
+    })
+
+    test('local editor: Export JSON downloads the board', async ({ page }) => {
+      await open(page, '/author/local')
+      const [file] = await Promise.all([
+        page.waitForEvent('download'),
+        page.getByRole('button', { name: 'Export JSON' }).click(),
+      ])
+      expect(file.suggestedFilename()).toBe('board-new.json')
+      const saved = JSON.parse(await readFile(await file.path(), 'utf8'))
+      expect(saved).toMatchObject({ id: 'board-new', rows: 4, cols: 4, placements: [] })
     })
 
     test('loading state', async ({ page }) => {

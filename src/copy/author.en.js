@@ -109,12 +109,19 @@ const en = {
     restorable: 'Unsaved edits from this browser were found.',
     restore: 'Restore them',
     discard: 'Discard',
-    conflict: 'This board changed elsewhere. Your edits are kept here but not saved.',
-    deleted: "This board was deleted elsewhere. Your edits can't be saved and will be lost when you leave this page.",
+    conflict:
+      'This board changed elsewhere. Your edits are kept here but not saved. To keep a copy of what is on screen, use Export to file below first.',
+    deleted:
+      "This board was deleted elsewhere. Your edits can't be saved and will be lost when you leave this page. To keep them, use Export to file below, then import the file as a new board.",
     noLocalCopy: "This browser can't keep a backup copy, so leaving now loses unsaved edits.",
     reload: 'Reload',
     confirmReload: 'Reloading discards your local changes, which are not saved on the server. Continue?',
     overwrite: 'Overwrite',
+    fileHeading: 'File',
+    exportFile: 'Export to file',
+    exportHelp:
+      'Back up this board as an ipuz file, which can be imported here again. Pictures are linked, not included. The file includes the answers. Other crossword apps may not open it, or may not show the arrows and pictures.',
+    exportBlocked: 'Before exporting, choose whether to restore the edits that were found.',
     publishedReadOnly: (listed) =>
       `This board is published, ${listed ? 'listed' : 'unlisted'}: the grid and clues are read-only.`,
     otherReadOnly: (status) => `This board is ${status}: read-only.`,
