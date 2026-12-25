@@ -82,11 +82,36 @@ test.describe('solving', () => {
     expect(violations).toEqual([])
     await page.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)
-    await expect(enlarge).toBeFocused()
 
-    await enlarge.click()
-    await dialog.getByRole('button', { name: 'סגירה' }).click()
+    // From the keyboard, focus goes back to the button.
+    await enlarge.focus()
+    await page.keyboard.press('Enter')
+    await expect(dialog.getByRole('button', { name: 'סגירה' })).toBeFocused()
+    await page.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)
+    await expect(enlarge).toBeFocused()
+  })
+
+  test('typing goes on after the enlarged picture is closed', async ({ page }) => {
+    await page.locator('.sv-picture').click()
+    const input = page.locator('.sv-input')
+    const dialog = page.getByRole('dialog', { name: 'מי בתמונה' })
+    const closings = [
+      () => dialog.getByRole('button', { name: 'סגירה' }).click(),
+      () => page.keyboard.press('Escape'),
+      // What the browser fires for the Android back gesture.
+      () => dialog.dispatchEvent('cancel'),
+    ]
+    for (const [i, close] of closings.entries()) {
+      await page.getByRole('button', { name: 'הגדלת התמונה' }).click()
+      await close()
+      await expect(dialog).toHaveCount(0)
+      await expect(input).toBeFocused()
+      if (i < 2) {
+        await page.keyboard.type('א')
+        await expect(page.locator('.sv-letter')).toHaveCount(i + 1)
+      }
+    }
   })
 
   test('axe: a board with a picture has no violations', async ({ page }) => {

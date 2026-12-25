@@ -10,7 +10,6 @@ import { pickSlots } from './playerIdentity'
 import { peersByCell } from './cursorSignal'
 import SolvedOverlay from './SolvedOverlay'
 import PictureViewer from './PictureViewer'
-import { useReturnFocus } from './pages/author/useReturnFocus'
 import SessionMenu from './SessionMenu'
 import { useStartSession } from './sessions'
 import { clearLastGame } from './lastGame'
@@ -31,15 +30,15 @@ import { DocumentTitle } from './useDocumentTitle'
 import './solver.css'
 
 // The selected answer's definition in the clue bar: its text, or its picture with the description and a button
-// that shows it large (`enlargeRef` gets the focus back afterwards).
-function CluebarDefinition({ snapshot, fallback, enlargeLabel, enlargeRef, onEnlarge }) {
+// that shows it large. `onEnlarge` gets the click, to tell a pointer from a keyboard.
+function CluebarDefinition({ snapshot, fallback, enlargeLabel, onEnlarge }) {
   if (!snapshot.image) return <span lang="he">{snapshot.clue}</span>
   return (
     <>
       <img className="sv-cluebar-picture" src={imageUrl(snapshot.image)} alt="" />
       <button
         type="button"
-        ref={enlargeRef}
+        onMouseDown={keepFocus}
         onClick={onEnlarge}
         className="sv-btn sv-cluebar-enlarge"
         aria-label={enlargeLabel}
@@ -107,7 +106,7 @@ function Solver({ boardId, sessionId }) {
   // The last Check's counts, for screen readers; `n` makes a repeat of the same result a new announcement.
   const [checkResult, setCheckResult] = useState(null)
   const [viewing, setViewing] = useState(null) // the snapshot whose picture is shown large
-  const enlargeButton = useReturnFocus(viewing !== null)
+  const opener = useRef(null) // where focus goes when the large picture closes
   const [zoom, setZoom] = useZoomLevel()
   const [scroller, setScroller] = useState(null)
   const [frame, setFrame] = useState(null)
@@ -137,6 +136,19 @@ function Solver({ boardId, sessionId }) {
   useEffect(() => {
     if (dismissed) solvedLineRef.current?.focus()
   }, [dismissed])
+
+  // As above, focus moves once the modal picture has gone.
+  useEffect(() => {
+    if (!viewing) opener.current?.focus()
+  }, [viewing])
+
+  // Back to the grid, so typing goes on; a keyboard or screen reader user of the button stays on it.
+  const enlargePicture = (e) => {
+    const button = e.currentTarget
+    const fromButton = e.detail === 0 || document.activeElement === button
+    opener.current = fromButton ? button : cursor.inputProps.ref.current
+    setViewing(activePlacement.snapshot)
+  }
 
   // Window-level so Alt+P works before any cell has focus.
   useEffect(() => {
@@ -275,8 +287,7 @@ function Solver({ boardId, sessionId }) {
                   snapshot={activePlacement.snapshot}
                   fallback={s.picture}
                   enlargeLabel={s.enlarge}
-                  enlargeRef={enlargeButton}
-                  onEnlarge={() => setViewing(activePlacement.snapshot)}
+                  onEnlarge={enlargePicture}
                 />
               </>
             ) : (
