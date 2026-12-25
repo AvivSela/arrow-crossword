@@ -29,7 +29,7 @@ const FOREIGN_KEY = /[A-Za-z]/
 const HINT_MS = 6000
 
 export function useSolverCursor(session) {
-  const { board, analysis, byId, filled, pencil, revealedCells, solved, pencilMode, writeCell } = session
+  const { board, analysis, byId, filled, pencil, checked, revealedCells, solved, pencilMode, writeCell } = session
   const [active, setActive] = useState(null) // { pid, i }
   const inputRef = useRef(null)
   const exitRef = useRef(null) // where focus goes on Escape: a stop after the grid
@@ -86,12 +86,13 @@ export function useSolverCursor(session) {
 
   const moveToPlacement = (p) => {
     if (solved) return
-    const firstEmpty = p.path.findIndex((_, i) => !filled[keyAt(p, i)])
-    moveAndFocus({ pid: p.id, i: Math.max(firstEmpty, 0) })
-    run.current = firstEmpty > 0 ? { start: firstEmpty, typed: [] } : null
+    // The first square still to be typed: empty, or marked wrong by a Check.
+    const first = p.path.findIndex((_, i) => !filled[keyAt(p, i)] || checked[keyAt(p, i)])
+    moveAndFocus({ pid: p.id, i: Math.max(first, 0) })
+    run.current = first > 0 ? { start: first, typed: [] } : null
   }
 
-  // A tapped clue: its first empty square may be off screen or under the keyboard.
+  // A tapped clue: the square the cursor goes to may be off screen or under the keyboard.
   const selectPlacement = (p) => {
     moveToPlacement(p)
     follow({ ifHidden: true })
@@ -230,11 +231,20 @@ export function useSolverCursor(session) {
     })
   }
 
-  const backspace = () => {
-    if (!activePlacement) return
-    run.current = null
+  // Delete: empties the cursor's square and stays on it. Returns whether there was a letter it could erase.
+  const erase = () => {
+    if (!activePlacement || locked(activePlacement, active.i)) return false
     const here = keyAt(activePlacement, active.i)
-    if (!locked(activePlacement, active.i) && (filled[here] || pencil[here])) return clear(here)
+    if (!filled[here] && !pencil[here]) return false
+    run.current = null
+    clear(here)
+    return true
+  }
+
+  // Backspace: on an empty or locked square it goes back to the last open one and erases there.
+  const backspace = () => {
+    if (erase() || !activePlacement) return
+    run.current = null
     const back = activePlacement.path.findLastIndex((_, i) => i < active.i && !locked(activePlacement, i))
     if (back >= 0) {
       clear(keyAt(activePlacement, back))
@@ -294,6 +304,9 @@ export function useSolverCursor(session) {
     if (e.key === 'Backspace') {
       e.preventDefault()
       backspace()
+    } else if (e.key === 'Delete') {
+      e.preventDefault()
+      erase()
     } else if (e.key === 'Tab') {
       e.preventDefault()
       jumpWord(e.shiftKey ? -1 : 1)
