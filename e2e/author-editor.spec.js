@@ -2,7 +2,7 @@
 // and what happens to unsaved edits on leaving, restoring and publishing.
 
 import { test, expect } from '@playwright/test'
-import { CORS, gate, fakeSignIn, stubSupabase, TEST_USER } from './helpers/auth.js'
+import { authorizeUrl, CORS, gate, fakeSignIn, stubSupabase, TEST_USER } from './helpers/auth.js'
 import { expectAccessible, setLang } from './helpers/a11y.js'
 
 const open = { role: 'open' }
@@ -461,8 +461,37 @@ test.describe('saving, restoring and publishing', () => {
     await title(page).fill('שני')
     await expect(page.getByRole('status').filter({ hasText: /השמירה נדחתה|Save rejected/ })).toBeVisible()
     await expect(page.getByText('title check')).toHaveCount(0) // a constraint's text is not shown
+    await expect(page.getByRole('button', { name: 'Sign in' })).toHaveCount(0)
     await page.waitForTimeout(2500) // longer than the first retry delay
     expect(patches()).toHaveLength(3)
+  })
+
+  const expired = { status: 401, body: { code: 'PGRST301', message: 'JWT expired' } }
+  const signInAgain = (page) => page.getByRole('alert').filter({ hasText: 'sign in again' })
+
+  test('a save rejected for the session offers sign-in, and the edit is there afterwards', async ({ page }) => {
+    let signedIn = false
+    const patch = () => (signedIn ? { body: [{ updated_at: '2026-01-02T00:00:00Z' }] } : expired)
+    const patches = await edit(page, board(1, 4), { patch })
+    await title(page).fill('שינוי')
+    const button = signInAgain(page).getByRole('button', { name: 'Sign in' })
+    const url = await authorizeUrl(page, button)
+    expect(url.searchParams.get('redirect_to')).toMatch(/\/author\/b1$/)
+    signedIn = true
+    await page.goto('/author/b1')
+    await restoreButton(page).click()
+    await expect.poll(() => patches().at(-1).body.title).toBe('שינוי')
+    await expect(page.getByRole('status').first()).toHaveText('Saved')
+    await expect(signInAgain(page)).toHaveCount(0)
+  })
+
+  test('the sign-in offer goes away once a retry is accepted', async ({ page }) => {
+    const replies = [expired, { body: [{ updated_at: '2026-01-02T00:00:00Z' }] }]
+    await edit(page, board(1, 4), { patch: () => replies.shift() })
+    await title(page).fill('שינוי')
+    await expect(signInAgain(page)).toBeVisible()
+    await expect(page.getByRole('status').first()).toHaveText('Saved', { timeout: 10_000 })
+    await expect(signInAgain(page)).toHaveCount(0)
   })
 
   test('leaving while offline tries once, stops, and offers the edit on return', async ({ page }) => {
