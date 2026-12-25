@@ -158,7 +158,8 @@ function ImportNotice({ pictures, textKept, onDismiss }) {
 function DraftNotice(props) {
   const { readOnly, restorable, onRestore, onDiscard, status, noCopy, detail, onReload, onOverwrite, overwriteFailed } =
     props
-  const { imported, onDismissImported } = props
+  const { imported, onDismissImported, sessionRejected } = props
+  const { signIn } = useAuth()
   const a = useAuthorCopy()
   const e = a.editor
   const back = useRef(null)
@@ -200,6 +201,16 @@ function DraftNotice(props) {
               {e.overwrite}
             </button>
             {overwriteFailed && <span className="au-error">{a.messages.rereadFailed}</span>}
+          </div>
+        ) : sessionRejected && (status === 'saving' || status === 'retrying') ? (
+          // Signing in redirects and comes back here, where the browser copy is offered. Never sign out first:
+          // that deletes the copy (ADR 0034).
+          <div role="alert" className="au-banner au-banner--warn">
+            <span>{e.sessionRejected}</span>
+            {noCopy && <span>{e.noLocalCopy}</span>}
+            <button type="button" onClick={signIn} className={BTN}>
+              {a.signIn.button}
+            </button>
           </div>
         ) : (
           <p role="status" className="au-savestate">
@@ -314,6 +325,8 @@ function Editor({ row, initialBank, onReload }) {
   const [message, setMessage] = useState(null)
   const [overwriteFailed, setOverwriteFailed] = useState(false)
   const [noCopy, setNoCopy] = useState(false) // the last attempt to keep a browser copy failed
+  // A save was answered 401 and none has been accepted since. Kept apart from `status`, so the warning stays put across retries.
+  const [sessionRejected, setSessionRejected] = useState(false)
   const [confirmingPublish, setConfirmingPublish] = useState(false)
   const publishButton = useReturnFocus(confirmingPublish)
   const [publishing, setPublishing] = useState(false)
@@ -380,6 +393,9 @@ function Editor({ row, initialBank, onReload }) {
       .select('updated_at')
     const { data, error } = reply
     inFlight.current = false
+    // A network or server failure says nothing about the session: only an accepted save clears the warning.
+    if (reply.status === 401) setSessionRejected(true)
+    else if (!error) setSessionRejected(false)
     if (halted.current) return // an older local copy was restored meanwhile: the author decides what to save
 
     if (error) {
@@ -604,6 +620,7 @@ function Editor({ row, initialBank, onReload }) {
           onReload={reload}
           onOverwrite={overwrite}
           overwriteFailed={overwriteFailed}
+          sessionRejected={sessionRejected}
           imported={notice}
           onDismissImported={() => setNotice(null)}
         />

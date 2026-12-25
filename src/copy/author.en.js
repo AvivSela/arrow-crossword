@@ -133,6 +133,7 @@ const en = {
     cols: 'cols',
     errorCount: (n) => (n === 0 ? 'No errors' : n === 1 ? '1 error' : `${n} errors`),
     status: { saved: 'Saved', saving: 'Saving…', retrying: 'Not saved yet: retrying…', error: 'Save rejected' },
+    sessionRejected: 'Not saved yet: sign in again to save.',
     restorable: 'Unsaved edits from this browser were found.',
     restore: 'Restore them',
     discard: 'Discard',
