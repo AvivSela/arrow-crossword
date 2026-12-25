@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted.
+Accepted. Changed by [0030](0030-ci-on-pull-requests-only.md) (no run on a push to `main` alone) and [0049](0049-cloudflare-workers-hosting.md) (a deploy runs the scan again and waits for it).
 
 ## Context
 

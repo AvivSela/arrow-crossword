@@ -21,7 +21,7 @@ Format: Status, Context, Decision, Consequences. Keep each under a page. File na
 | [0013](0013-fonts-woff2-hebrew-latin.md) | Self-hosted fonts ship as `woff2`, Hebrew and Latin only | accepted |
 | [0014](0014-sessions-read-by-id.md) | A session is read by its id; sync is broadcast by the database | accepted; use of the sent state superseded by 0040 |
 | [0015](0015-shared-sessions-link-is-the-secret.md) | Shared sessions: the link is the secret; no accounts, no reset | accepted; no expiry superseded by 0041, id moved to the URL fragment by 0048 |
-| [0016](0016-thin-server-authoring.md) | Open authoring on a thin server: unlisted by default, publish locks, change by copy | accepted; editor-only puzzle checks superseded by 0037 |
+| [0016](0016-thin-server-authoring.md) | Open authoring on a thin server: unlisted by default, publish locks, change by copy | accepted; editor-only puzzle checks superseded by 0039 |
 | [0017](0017-solver-zoom-levels.md) | Solver zoom is three discrete levels, laid out by CSS | accepted |
 | [0018](0018-optional-accounts-private-likes.md) | Accounts only add memory; likes are private; sessions carry no user | accepted |
 | [0019](0019-solver-writes-queued-in-the-tab.md) | Solver writes are queued and retried in the tab; the screen shows saved state plus pending writes | accepted |
@@ -32,7 +32,7 @@ Format: Status, Context, Decision, Consequences. Keep each under a page. File na
 | [0024](0024-component-tests-for-screen-states.md) | Screen states are tested as components, starting with `/admin` | accepted |
 | [0027](0027-least-privilege-ci.md) | CI runs pinned code with the least access it needs | accepted |
 | [0028](0028-picture-definitions.md) | A clue's definition is text or a picture | accepted |
-| [0029](0029-secret-scan-in-ci.md) | Secrets are scanned in CI, not on commit | accepted; no longer on pushes to `main`, see 0030 |
+| [0029](0029-secret-scan-in-ci.md) | Secrets are scanned in CI, not on commit | accepted; when it runs changed by 0030 and 0049 |
 | [0030](0030-ci-on-pull-requests-only.md) | CI runs on pull requests only, and docs-only changes skip E2E | accepted; changed by 0049 |
 | [0032](0032-main-takes-only-checked-pull-requests.md) | `main` takes only pull requests with passing checks | accepted |
 | [0034](0034-clear-drafts-on-sign-out.md) | Clear local draft copies on sign-out | accepted |
@@ -43,7 +43,7 @@ Format: Status, Context, Decision, Consequences. Keep each under a page. File na
 | [0039](0039-server-validates-board-structure.md) | The server checks board structure when a board is published | accepted; picture line superseded by 0044 |
 | [0040](0040-broadcast-is-a-signal.md) | A session broadcast is a signal to read the session again | accepted |
 | [0041](0041-rate-limits-and-session-expiry.md) | Sessions are rate limited in the database and expire after 90 idle days | accepted |
-| [0042](0042-sql-only-changes-skip-e2e.md) | SQL-only changes skip E2E and the image scan | accepted |
+| [0042](0042-sql-only-changes-skip-e2e.md) | SQL-only changes skip E2E | accepted |
 | [0043](0043-unlist-and-take-down-need-no-version.md) | Unlist and take down do not depend on the version the moderator saw | accepted |
 | [0044](0044-server-checks-picture-positions.md) | Publishing checks picture positions | accepted |
 | [0045](0045-picture-limit-on-insert.md) | The picture limit is held by a trigger | accepted |

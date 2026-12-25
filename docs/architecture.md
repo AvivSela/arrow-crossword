@@ -94,7 +94,7 @@ The server rules ([ADR 0016](adr/0016-thin-server-authoring.md)); the migrations
 - Every owner policy requires `owner_id = auth.uid()` and an author who is not anonymous; update and delete also require a draft. `publish_board` answers "board not found" for missing and foreign ids alike, and refuses a board whose structure is invalid (`board_structure_errors`, migrations `0026` and `0030`, picture positions included).
 - `security definer` functions pin `search_path`, and their `execute` is revoked from the roles that must not call them (Supabase grants it by default).
 - `solver_sessions.board_id` has no cascade, so a board that ever had a session cannot be hard-deleted.
-- Puzzle correctness is not checked server-side.
+- The server checks structure and picture positions, at publish only ([ADR 0039](adr/0039-server-validates-board-structure.md), [0044](adr/0044-server-checks-picture-positions.md)). Clue wording and `path-shape` ([ADR 0052](adr/0052-answer-path-bends-once-at-start.md)) are not among these checks.
 
 ### Supabase dashboard settings
 
@@ -111,7 +111,7 @@ These are not in the repo. Google sign-in on, Email off, anonymous sign-ins off.
 
 ## Validation
 
-Nothing is enforced on write: the database accepts any `placements` JSON, and rendering crashes on a malformed `clueCellPos` or `path`. The rules live in `src/validateBoard.js` (pure; used by the editor and by `scripts/validate-board.mjs`) and are listed in [data-model](data-model.md#validation-rules).
+Nothing is enforced on a draft or SQL-editor write: the database accepts any `placements` JSON (only `publish_board` checks structure), and rendering crashes on a malformed `clueCellPos` or `path`. The rules live in `src/validateBoard.js` (pure; used by the editor and by `scripts/validate-board.mjs`) and are listed in [data-model](data-model.md#validation-rules).
 
 ## Hosting
 
