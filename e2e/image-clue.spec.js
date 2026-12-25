@@ -326,3 +326,75 @@ test('a failed upload says why: no connection, an expired session or the picture
   await expect(status).toContainText('200')
   await expect(signIn).toHaveCount(0)
 })
+
+test('a picture still uploading when the author leaves is put on the board', async ({ page }) => {
+  // Each load reads what was saved last.
+  let saved = () => undefined
+  const draft = Object.defineProperty(draftRow([]), 'placements', { get: () => saved() ?? [], enumerable: true })
+  const editor = await openEditor(page, draft)
+  saved = editor.saved
+  const { cell } = editor
+  let reply
+  let release
+  await page.route('**/storage/v1/object/board-images/**', async (route) => {
+    if (route.request().method() !== 'POST') return route.fulfill({ status: 204, headers: CORS })
+    await new Promise((resolve) => (release = resolve))
+    return reply(route)
+  })
+  const ok = (route) => route.fulfill({ json: { Key: 'k' }, headers: CORS })
+  const choose = async (button, how) => {
+    reply = how
+    release = undefined
+    const chooser = page.waitForEvent('filechooser')
+    await button.click()
+    await (await chooser).setFiles({ name: 'photo.png', mimeType: 'image/png', buffer: PIXEL })
+    await expect.poll(() => typeof release).toBe('function')
+  }
+  const back = page.getByRole('link', { name: /הלוחות שלי/ }).first()
+  const uploading = page.getByRole('status').filter({ hasText: 'התמונה עולה' })
+
+  // Left by the link; the upload ends while away, and the picture is saved without the editor.
+  await cell(0, 0).click()
+  await choose(kind(page, 'תמונה'), ok)
+  await back.click()
+  await expect(page).toHaveURL(/\/me\/boards$/)
+  release()
+  await expect.poll(() => saved()?.[0]?.image).toBeTruthy()
+  const first = saved()[0].image
+
+  // Left by history navigation and returned to before the upload ends: the editor waits for it.
+  await page.goBack()
+  await cell(0, 0).click()
+  await choose(page.getByRole('button', { name: 'החלפת התמונה' }), ok)
+  await page.goForward()
+  await expect(page).toHaveURL(/\/me\/boards$/)
+  await page.goBack()
+  await expect(uploading).toBeVisible()
+  release()
+  await expect.poll(() => saved()?.[0]?.image).not.toBe(first)
+  await expect(page.locator('.au-picture')).toHaveCount(0)
+  await expect(page.locator('.au-cell--picture')).toHaveCount(4)
+
+  // A failure after leaving is shown on the way back.
+  await cell(0, 0).click()
+  await choose(page.getByRole('button', { name: 'החלפת התמונה' }), (route) => route.abort())
+  await back.click()
+  await expect(page).toHaveURL(/\/me\/boards$/)
+  release()
+  await page.goBack()
+  await expect(page.locator('#au-upload-status')).toContainText('החיבור נכשל')
+
+  // A hung upload need not keep the board shut; meanwhile signing out asks first.
+  const last = saved()[0].image
+  await cell(0, 0).click()
+  await choose(page.getByRole('button', { name: 'החלפת התמונה' }), ok)
+  await back.click()
+  await page.getByRole('button', { name: 'התנתקות', exact: true }).click()
+  await page.getByRole('button', { name: 'ביטול' }).click()
+  await page.goBack()
+  await page.getByRole('button', { name: /פתיחה בלי לחכות/ }).click()
+  await expect(cell(0, 0)).toBeVisible()
+  release()
+  await expect(page.locator('.au-picture')).toHaveCount(0)
+  expect(saved()[0].image).toBe(last)
+})

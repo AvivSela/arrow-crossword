@@ -99,7 +99,7 @@ export default function BoardEditor({
   }, [draft, forgetPick])
   const emit = (next) => {
     lastEmitted.current = next
-    onChange(next)
+    return onChange(next)
   }
 
   // Typing in the clue form unlinks the placement (it becomes pending); pressing Enter, or focus leaving the
@@ -141,8 +141,9 @@ export default function BoardEditor({
     inFlight.current.delete(key)
     setCommitting([...inFlight.current])
     if (error) {
-      setCommitError({ key, error: toMessage(error) })
-      return
+      const why = toMessage(error)
+      setCommitError({ key, error: why })
+      return why
     }
     const latest = lastEmitted.current
     const waiting = (q) => q.clueId == null && entryKey(q.snapshot) === key
@@ -162,7 +163,13 @@ export default function BoardEditor({
   }
 
   // The answer may be typed already, and no field loses focus to save it.
-  const upload = usePictureUpload({ latest: lastEmitted, emit, onUploadImage, onPlaced: commit })
+  const upload = usePictureUpload({
+    boardId: draft.id,
+    latest: lastEmitted,
+    emit,
+    onUploadImage,
+    onPlaced: commit,
+  })
   const { uploading } = upload
   useEffect(() => onUploading?.(uploading), [uploading, onUploading])
 

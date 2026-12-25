@@ -892,6 +892,66 @@ test('the check and reveal menus close on Escape and on an outside press', async
   }
 })
 
+for (const lang of ['he', 'en']) {
+  test(`the check and reveal menus open under the button that was pressed (${lang})`, async ({ page }) => {
+    await page.addInitScript((l) => localStorage.setItem('landing:lang', l), lang)
+    await page.goto(URL)
+    await page.getByRole('button', { name: 'כוכב יום' }).click()
+    const popover = page.locator('.sv-popover')
+    const expectUnder = async (trigger) => {
+      await expect(async () => {
+        const [menu, button, bar] = await Promise.all(
+          [popover, trigger, page.locator('.sv-cluebar')].map((l) => l.boundingBox())
+        )
+        // Centred on the button, unless that would take it past a side of the bar.
+        const centred = button.x + button.width / 2 - menu.width / 2
+        const x = Math.max(bar.x + 2, Math.min(centred, bar.x + bar.width - 2 - menu.width))
+        expect(Math.abs(menu.x - x)).toBeLessThan(2)
+        expect(menu.y).toBeGreaterThanOrEqual(bar.y + bar.height)
+      }).toPass()
+    }
+    // One menu stays open while the window narrows: it follows its button.
+    for (const name of [lang === 'he' ? 'בדיקה' : 'Check', lang === 'he' ? 'חשיפה' : 'Reveal']) {
+      await page.setViewportSize({ width: 900, height: 800 })
+      const trigger = page.getByRole('button', { name, exact: true })
+      await trigger.click()
+      for (const width of [900, 500, 320]) {
+        await page.setViewportSize({ width, height: 800 })
+        await expectUnder(trigger)
+      }
+      await page.keyboard.press('Escape')
+    }
+    // The confirmation is wider than the two choices it replaces.
+    const reveal = page.getByRole('button', { name: lang === 'he' ? 'חשיפה' : 'Reveal', exact: true })
+    await reveal.click()
+    await popover.getByRole('button', { name: lang === 'he' ? 'מילה' : 'Word', exact: true }).click()
+    await expectUnder(reveal)
+  })
+}
+
+test('an open menu follows its button when the overview map appears and moves it', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('landing:lang', 'en'))
+  await stubSolver(page, { size: { rows: 10, cols: 5 } })
+  await page.setViewportSize({ width: 500, height: 1600 })
+  await page.goto(URL)
+  await page.getByRole('button', { name: 'שורה 1', exact: true }).click()
+  const trigger = page.getByRole('button', { name: 'Check', exact: true })
+  await trigger.click()
+  await expect(page.locator('.sv-map')).toHaveCount(0)
+  const before = await trigger.boundingBox()
+  await page.setViewportSize({ width: 500, height: 500 })
+  await expect(page.locator('.sv-map')).toBeVisible()
+  expect((await trigger.boundingBox()).x).not.toBeCloseTo(before.x, 0)
+  await expect(async () => {
+    const [menu, button, bar] = await Promise.all(
+      [page.locator('.sv-popover'), trigger, page.locator('.sv-cluebar')].map((l) => l.boundingBox())
+    )
+    const centred = button.x + button.width / 2 - menu.width / 2
+    const x = Math.max(bar.x + 2, Math.min(centred, bar.x + bar.width - 2 - menu.width))
+    expect(Math.abs(menu.x - x)).toBeLessThan(2)
+  }).toPass()
+})
+
 test('with others in the game, the reveal confirmation says everyone sees it, and they are told', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('landing:lang', 'en'))
   await stubSolver(page)
@@ -1628,15 +1688,18 @@ test.describe('typing a word whose first square is already filled', () => {
   })
 
   test('a composed whole word goes into place, and deleting it keeps the filled square', async ({ page }) => {
-    await start(page)
+    const server = await start(page)
     const cdp = await page.context().newCDPSession(page)
     const compose = (text) =>
       cdp.send('Input.imeSetComposition', { text, selectionStart: text.length, selectionEnd: text.length })
     await compose('ש')
     await compose('שמ')
-    await compose('שמש')
-    await expect(letters(page)).toHaveText(['ש', 'מ', 'ש'])
+    // Not the answer: the right word would solve the board, and a solved board ignores the deletion.
+    await compose('שמא')
+    await expect(letters(page)).toHaveText(['ש', 'מ', 'א'])
+    await expect.poll(() => server.row.filled_cells).toEqual({ '0,1': 'ש', '0,2': 'מ', '0,3': 'א' })
     await compose('')
     await expect(letters(page)).toHaveText(['ש'])
+    await expect.poll(() => server.row.filled_cells).toEqual({ '0,1': 'ש' })
   })
 })
