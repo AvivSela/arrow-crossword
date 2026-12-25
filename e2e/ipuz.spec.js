@@ -439,6 +439,8 @@ const importCard = (page) => page.getByRole('form', { name: 'ייבוא לוח' 
 const importButton = (page) => importCard(page).locator('button[type="submit"]')
 const importTitle = (page) => importCard(page).getByLabel('כותרת', { exact: true })
 /* global history -- the callbacks of page.evaluate run in the browser */
+// The editor's notice of what an import left out.
+const notice = (page) => page.locator('.au-editor__head [role="group"].au-banner')
 const localCopy = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('author:draft:new1')))
 
 test('importing saves the clues and a draft, and opens it', async ({ page }) => {
@@ -464,7 +466,9 @@ test('importing saves the clues and a draft, and opens it', async ({ page }) => 
     ],
   })
   expect(await localCopy(page)).toBeNull()
-  expect(await page.evaluate(() => history.state.usr)).toEqual({ imported: { pictures: [], textKept: true } })
+  // Nothing was left out, so there is no notice; the editor has cleared what the import told it.
+  await expect.poll(() => page.evaluate(() => history.state.usr)).toBeNull()
+  await expect(notice(page)).toHaveCount(0)
 })
 
 test('clues that cannot go to the bank stay in the browser copy', async ({ page }) => {
@@ -493,7 +497,8 @@ test('clues that cannot go to the bank stay in the browser copy', async ({ page 
   const copy = await localCopy(page)
   expect(copy).toMatchObject({ dirty: true, base: SAVED_AT, draft: { id: 'new1' } })
   expect(copy.draft.placements.map((p) => p.snapshot.clue)).toEqual(['מי בתמונה', 'ירח', ''])
-  expect(await page.evaluate(() => history.state.usr)).toEqual({ imported: { pictures: [1], textKept: true } })
+  await expect(notice(page)).toHaveAccessibleName('לא יובאה התמונה של הגדרה 1.')
+  await expect.poll(() => page.evaluate(() => history.state.usr)).toBeNull()
 })
 
 test('a blank title and a full list of boards write nothing', async ({ page }) => {
@@ -587,3 +592,101 @@ test('leaving "My boards" during an import does not open the editor', async ({ p
   await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(2)
   await expect(page).toHaveURL(/\/me\/boards$/)
 })
+
+// ---- Opening the imported board ----
+
+// A file whose pictures are elsewhere, so they are left out and their clues cannot go to the bank.
+function fileWithout(pictures) {
+  const second = { ...textClue, pictureAt: { r: 1, c: 0 }, snapshot: { ...textClue.snapshot, image: PICTURE } }
+  const placements = [pictureClue, pictures > 1 ? second : textClue]
+  const file = toIpuz({ ...published, placements }, { imageUrl: () => 'https://elsewhere.example.com/a.png' })
+  return { ...fileOf('a.ipuz'), buffer: Buffer.from(JSON.stringify(file)) }
+}
+const patches = (seen) => seen.filter((r) => r.method === 'PATCH')
+const restoreOffer = (page) => page.getByRole('button', { name: 'שחזור' })
+
+async function importFile(page, file) {
+  await chooseFile(page, file)
+  await importButton(page).click()
+  await expect(page).toHaveURL(/\/author\/new1$/)
+  await expect(page.getByRole('grid')).toBeVisible()
+}
+
+test('the imported board opens with its unfinished clues; after a refresh they are offered', async ({ page }) => {
+  const seen = await openBoards(page, importStubs())
+  await importFile(page, fileWithout(1))
+  await expect(page.locator('[data-cell="0-1"]')).toContainText(pictureClue.snapshot.clue)
+  await expect(restoreOffer(page)).toHaveCount(0)
+  await expect(page.locator('.au-savestate')).toHaveText('נשמר')
+  await page.waitForTimeout(2000) // longer than the autosave delay
+  expect(patches(seen)).toEqual([])
+
+  await page.reload()
+  await expect(restoreOffer(page)).toBeVisible()
+  await expect(notice(page)).toHaveCount(0)
+  await expect(page.locator('[data-cell="0-1"]')).not.toContainText(pictureClue.snapshot.clue)
+})
+
+test('a copy of another save than the row is offered, not applied', async ({ page }) => {
+  // The row is stored with SAVED_AT, and the insert answers with another time.
+  const stubs = importStubs()
+  const insert = async (req) => {
+    const reply = await stubs.insert(req)
+    return { ...reply, body: { ...reply.body, updated_at: '2025-01-01T00:00:00Z' } }
+  }
+  await openBoards(page, { ...stubs, insert })
+  await importFile(page, fileWithout(1))
+  await expect(restoreOffer(page)).toBeVisible()
+  await expect(page.locator('[data-cell="0-1"]')).not.toContainText(pictureClue.snapshot.clue)
+})
+
+test('when the browser cannot keep drafts, the notice says the text is lost', async ({ page }) => {
+  await page.addInitScript(() => {
+    /* eslint-disable no-undef -- runs in the browser */
+    const setItem = Storage.prototype.setItem
+    Storage.prototype.setItem = function (key, value) {
+      if (key.startsWith('author:draft:')) throw new DOMException('full', 'QuotaExceededError')
+      setItem.call(this, key, value)
+    }
+    /* eslint-enable no-undef */
+  })
+  await openBoards(page, importStubs())
+  await importFile(page, fileWithout(1))
+  await expect(notice(page)).toContainText('הדפדפן לא הצליח לשמור את הנוסח')
+  await expect(notice(page)).toContainText('לא יובאה התמונה של הגדרה 1.')
+  await expect(page.locator('[data-cell="0-1"]')).not.toContainText(pictureClue.snapshot.clue)
+  await expect(restoreOffer(page)).toHaveCount(0)
+})
+
+for (const lang of ['he', 'en']) {
+  const text = (he, en) => (lang === 'he' ? he : en)
+
+  test(`the notice names the clues, takes focus and is shown once (${lang})`, async ({ page }) => {
+    await setLang(page, lang)
+    await openBoards(page, importStubs())
+    const [chooser] = await Promise.all([
+      page.waitForEvent('filechooser'),
+      page.getByRole('button', { name: text('ייבוא מקובץ', 'Import from file') }).click(),
+    ])
+    await chooser.setFiles(fileWithout(2))
+    await page
+      .getByRole('form', { name: text('ייבוא לוח', 'Import a board') })
+      .locator('button[type="submit"]')
+      .click()
+
+    const list = new Intl.ListFormat(lang).format(['1', '2'])
+    await expect(notice(page)).toHaveAccessibleName(
+      text(`לא יובאו התמונות של הגדרות ${list}.`, `Pictures were left out of clues ${list}.`)
+    )
+    await expect(notice(page)).toBeFocused()
+    await expect(page.getByRole('alert')).toHaveCount(0)
+    await expectAccessible(page)
+
+    await page.getByRole('button', { name: text('סגירת ההודעה', 'Dismiss') }).click()
+    await expect(notice(page)).toHaveCount(0)
+    await expect(page.getByRole('main').getByRole('link', { name: /הלוחות שלי|My boards/ })).toBeFocused()
+    await page.reload()
+    await expect(page.getByRole('grid')).toBeVisible()
+    await expect(notice(page)).toHaveCount(0)
+  })
+}

@@ -162,6 +162,11 @@ const he = {
     picked: 'ההגדרה הוחלפה.',
     undo: 'ביטול הבחירה',
     dismiss: 'סגירת ההודעה',
+    importedPictures: (numbers) =>
+      numbers.length === 1
+        ? `לא יובאה התמונה של הגדרה ${numbers[0]}.`
+        : `לא יובאו התמונות של הגדרות ${new Intl.ListFormat('he').format(numbers.map(String))}.`,
+    importTextLost: 'הדפדפן לא הצליח לשמור את הנוסח של ההגדרות שלא נמצאות ב"ההגדרות שלי". הוא עדיין נמצא בקובץ.',
   },
   grid: {
     label: 'רשת הלוח',

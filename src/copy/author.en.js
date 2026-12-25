@@ -164,6 +164,12 @@ const en = {
     picked: 'Clue replaced.',
     undo: 'Undo',
     dismiss: 'Dismiss',
+    importedPictures: (numbers) =>
+      numbers.length === 1
+        ? `The picture was left out of clue ${numbers[0]}.`
+        : `Pictures were left out of clues ${new Intl.ListFormat('en').format(numbers.map(String))}.`,
+    importTextLost:
+      "This browser couldn't keep the text of the clues that are not in My clues. It is still in the file.",
   },
   grid: {
     label: 'Board grid',

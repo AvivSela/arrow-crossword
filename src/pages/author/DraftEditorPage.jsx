@@ -3,10 +3,11 @@
 // debounced and guarded by `updated_at` (optimistic concurrency, design §4.5): zero
 // rows updated means the row changed elsewhere, so autosave stops until the author
 // reloads or overwrites. Every change is also mirrored to localStorage
-// (`author:draft:${id}`) as a safety net for failed saves and closed tabs.
+// (`author:draft:${id}`) as a safety net for failed saves and closed tabs. Arriving from an import (router state
+// `imported`), the browser copy is applied without asking and a notice says what was left out.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import { isPermanentWrite } from '../../supabaseErrors.js'
 import { supabase } from '../../supabaseClient'
 import { useAuth } from '../../auth/useAuth'
@@ -134,15 +135,44 @@ function Loader({ boardId }) {
   )
 }
 
+// What an import left out. It takes focus on arrival, so that it is read out and in view; role="alert" would
+// announce it twice.
+function ImportNotice({ pictures, textKept, onDismiss }) {
+  const e = useAuthorCopy().editor
+  const group = useRef(null)
+  const textId = useId()
+  useEffect(() => group.current.focus(), [])
+  return (
+    <div ref={group} role="group" aria-labelledby={textId} tabIndex={-1} className="au-banner au-banner--warn">
+      <span id={textId}>
+        {pictures.length > 0 && e.importedPictures(pictures)} {!textKept && e.importTextLost}
+      </span>
+      <button type="button" onClick={onDismiss} className={BTN_GHOST}>
+        {e.dismiss}
+      </button>
+    </div>
+  )
+}
+
 // Above the grid: the way back, edits found in this browser, and the save state or the conflict warning.
 function DraftNotice(props) {
   const { readOnly, restorable, onRestore, onDiscard, status, noCopy, detail, onReload, onOverwrite, overwriteFailed } =
     props
+  const { imported, onDismissImported } = props
   const a = useAuthorCopy()
   const e = a.editor
+  const back = useRef(null)
+
+  function dismissImported() {
+    back.current.focus() // the button goes with the notice
+    onDismissImported()
+  }
   return (
     <>
-      <Link to="/me/boards">{a.backToBoards}</Link>
+      <Link ref={back} to="/me/boards">
+        {a.backToBoards}
+      </Link>
+      {imported && <ImportNotice {...imported} onDismiss={dismissImported} />}
       {!readOnly && restorable && (
         <div role="alert" className="au-banner">
           <span>{e.restorable}</span>
@@ -235,6 +265,17 @@ function Editor({ row, initialBank, onReload }) {
   const [bank, setBank] = useState(initialBank)
   const serverDraft = useMemo(() => fromRow(row, new Map(initialBank.map((c) => [c.id, c]))), [row, initialBank])
 
+  // What the import that led here left behind, read once: a refresh or a reload must not repeat it.
+  const location = useLocation()
+  const [imported] = useState(() => location.state?.imported)
+  useEffect(() => {
+    if (imported) navigate(location.pathname, { replace: true, state: null })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only: clear the router state once
+  }, [])
+  const [notice, setNotice] = useState(() =>
+    imported && (imported.pictures.length > 0 || imported.textKept === false) ? imported : null
+  )
+
   // For ranking the picker only, so the editor doesn't wait for it and a failure is ignored. The owner
   // filter matters: row-level security also lets this user read other people's published boards.
   const [lastUsed, setLastUsed] = useState()
@@ -256,7 +297,7 @@ function Editor({ row, initialBank, onReload }) {
 
   // A local copy with unsaved edits that differs from the server's is offered, not applied. Until the author
   // answers, the editor is read-only: an edit would overwrite the copy.
-  const [restorable, setRestorable] = useState(() => {
+  const [found] = useState(() => {
     if (readOnly) return null
     const local = readLocal(id)
     if (!local?.dirty) return null
@@ -264,7 +305,10 @@ function Editor({ row, initialBank, onReload }) {
     const copy = { ...local, draft: { description: serverDraft.description, ...local.draft } }
     return sameContent(copy.draft, serverDraft) ? null : copy
   })
-  const [draft, setDraft] = useState(serverDraft)
+  // The exception: the copy an import just wrote, holding the text the row cannot, is applied. Nothing needs saving.
+  const arrived = imported && found && found.base === row.updated_at
+  const [restorable, setRestorable] = useState(arrived ? null : found)
+  const [draft, setDraft] = useState(arrived ? { ...found.draft, id } : serverDraft)
   const [status, setStatus] = useState('saved') // saved | saving | retrying | error | conflict
   const [detail, setDetail] = useState(null) // a message descriptor (messages.js), shown after "Save rejected"
   const [message, setMessage] = useState(null)
@@ -560,6 +604,8 @@ function Editor({ row, initialBank, onReload }) {
           onReload={reload}
           onOverwrite={overwrite}
           overwriteFailed={overwriteFailed}
+          imported={notice}
+          onDismissImported={() => setNotice(null)}
         />
       }
     >
