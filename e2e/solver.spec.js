@@ -1265,6 +1265,44 @@ test('solving by typing opens the dialog; Escape closes it and focus is not left
   await expect(page.getByText('Solved! ✓')).not.toBeFocused()
 })
 
+test('two players who finish a game and press "Play again" at once land in the same new one', async ({
+  page,
+  context,
+}) => {
+  const friend = await context.newPage()
+  const players = [page, friend]
+  // One table of new sessions for both pages, refusing a repeated id as the primary key does.
+  const inserted = new Set()
+  for (const player of players) {
+    await stubSessionServer(player)
+    await player.route('**/rest/v1/solver_sessions*', (route) => {
+      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS })
+      const { id } = route.request().postDataJSON()
+      if (inserted.has(id)) return route.fulfill({ status: 409, headers: CORS, json: { code: '23505' } })
+      inserted.add(id)
+      return route.fulfill({ status: 201, headers: CORS })
+    })
+    // The new game, as the one who did not create it reads it.
+    await player.route('**/rest/v1/rpc/get_session', (route) => {
+      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS })
+      const { p_session_id: id } = route.request().postDataJSON()
+      if (!inserted.has(id)) return route.fallback()
+      return route.fulfill({ headers: CORS, json: [{ ...session, id }] })
+    })
+    await player.goto(URL)
+    await player.getByRole('button', { name: 'כוכב יום' }).click()
+    await player.keyboard.type('שמש')
+  }
+
+  const playAgain = players.map((player) => player.getByRole('button', { name: 'שחקו שוב' }))
+  for (const button of playAgain) await expect(button).toBeVisible()
+  await Promise.all(playAgain.map((button) => button.click()))
+
+  for (const player of players) await expect(player).not.toHaveURL(new RegExp(`${SID}$`))
+  await expect(friend).toHaveURL(page.url())
+  expect(inserted.size).toBe(1)
+})
+
 test('without native modal dialogs the solved card still shows and Escape closes it', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('landing:lang', 'en')
