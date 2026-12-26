@@ -1,0 +1,34 @@
+{
+  "mcpServers": {
+    "iphone": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@playwright/mcp@latest",
+        "--browser",
+        "webkit",
+        "--device",
+        "iPhone 15",
+        "--isolated",
+        "--headless"
+      ],
+      "env": {}
+    },
+    "android": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@playwright/mcp@latest",
+        "--browser",
+        "chrome",
+        "--device",
+        "Pixel 7",
+        "--isolated",
+        "--headless"
+      ],
+      "env": {}
+    }
+  }
+}
