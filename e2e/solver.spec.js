@@ -988,6 +988,32 @@ test('with others in the game, the reveal confirmation says everyone sees it, an
   await expect(note).toHaveCount(0, { timeout: 8000 })
 })
 
+for (const width of [1100, 320]) {
+  test(`the message of another player's reveal does not move the board (${width}px)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    const server = await openClue(page)
+    await expect.poll(() => server.realtime.reveal != null).toBe(true)
+    const gridTop = async () => (await page.locator('.sv-grid').boundingBox()).y
+    const before = await gridTop()
+
+    server.realtime.reveal()
+    // In the live region that was there before, so it is announced.
+    const note = page.locator('[aria-live="polite"].sv-revealed')
+    await expect(note).toHaveText('Another player revealed letters')
+    expect(await gridTop()).toBe(before)
+    // Nor does it hide the square being typed in, here in the top row.
+    const [strip, cell] = await Promise.all([note, page.locator('.sv-grid .is-cursor')].map((l) => l.boundingBox()))
+    const apart =
+      strip.y >= cell.y + cell.height ||
+      strip.y + strip.height <= cell.y ||
+      strip.x >= cell.x + cell.width ||
+      strip.x + strip.width <= cell.x
+    expect(apart).toBe(true)
+    await expect(note).toHaveText('', { timeout: 8000 })
+    expect(await gridTop()).toBe(before)
+  })
+}
+
 test('a Check announces how many letters are right and wrong, and marks a right one with a tick', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('landing:lang', 'en'))
   await stubSessionServer(page, { row: { filled_cells: { '0,1': 'ש', '0,2': 'ת' } } })

@@ -1051,6 +1051,29 @@
   gap: 8px;
 }
 
+/* Another player revealed letters: hangs under the clue bar without moving the board, lets taps through to the
+   squares, and stays under the save warning. */
+.sv-revealed {
+  position: absolute;
+  top: calc(100% + 6px);
+  /* Only as wide as the text, so it moves only when it would cover the cursor's square. */
+  inset-inline: 0;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+  overflow: hidden;
+  font-size: 14px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.sv-revealed span {
+  display: inline-block;
+  padding: 4px 10px;
+  background: var(--paper-light);
+  border: 2px solid var(--ink);
+}
+
 .sv-clue:focus-visible {
   outline: 3px solid var(--ink);
   outline-offset: -3px;
@@ -1079,7 +1102,6 @@
 }
 
 /* The empty live region takes no gap in the page. */
-.sv-revealed:empty,
 .sv-fill:has(.sv-fill-text:empty) {
   position: absolute;
 }
