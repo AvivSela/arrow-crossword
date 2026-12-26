@@ -33,6 +33,9 @@ for (const lang of ['he', 'en']) {
       await expect(
         page.getByRole('main').getByRole('button', { name: text('התחברות עם Google', 'Sign in with Google') })
       ).toBeVisible()
+      await expect(
+        page.getByRole('main').getByRole('link', { name: text('חזרה לתשבצים', 'Back to puzzles') })
+      ).toHaveAttribute('href', '/play')
     })
 
     // Signed in, with the given stubs, on the given page.
