@@ -67,7 +67,7 @@ A board holds pure geometry and cosmetics — no clue text, no letters.
 
 | Field | Type | Notes |
 | --- | --- | --- |
-| `id` | string | Stable board identifier. |
+| `id` | string | Stable board identifier. Lower case: an address with upper case is redirected. |
 | `title` | string | The board's name, 1-80 characters. |
 | `description` | string | Optional text for players, one line of at most 300 characters, shown on the board's page. |
 | `status` | `"draft"` \| `"published"` \| `"removed"` | Draft placements resolve clue content from the bank; the others read their frozen `snapshot`. |

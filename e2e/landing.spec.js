@@ -157,6 +157,23 @@ test('an unknown board says not found and links back to the list', async ({ page
   await expect(page).toHaveURL(/\/play$/)
 })
 
+test('an upper-cased board or game link opens the same page', async ({ page }) => {
+  await stubSessions(page, 201)
+  const boardRead = () => page.waitForRequest((r) => r.url().includes('/rest/v1/boards?') && r.method() === 'GET')
+  const id = (request) => new URL(request.url()).searchParams.get('id')
+  const landingRead = boardRead()
+  await page.goto('/B/B1')
+  expect(id(await landingRead)).toBe('eq.b1')
+  await expect(page).toHaveURL(/\/b\/b1$/)
+
+  const gameRead = boardRead()
+  const sessionRead = page.waitForRequest((r) => r.url().includes('/rpc/get_session') && r.method() === 'POST')
+  await page.goto('/B/B1/S#ABCDEF00-0000-4000-8000-00000000000A')
+  expect(id(await gameRead)).toBe('eq.b1')
+  expect((await sessionRead).postDataJSON()).toEqual({ p_session_id: 'abcdef00-0000-4000-8000-00000000000a' })
+  await expect(page).toHaveURL(/\/b\/b1\/s#abcdef00-0000-4000-8000-00000000000a$/)
+})
+
 test('the skip link is the first tab stop and jumps to the main content', async ({ page }) => {
   await page.goto('/')
   await page.keyboard.press('Tab')
