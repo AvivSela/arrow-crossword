@@ -137,8 +137,8 @@ export function Grid({
               const label = cellLabel(
                 r + 1,
                 col,
-                filled[cellId],
-                pencil[cellId],
+                filled[cellId] || pencil[cellId],
+                !filled[cellId] && !!pencil[cellId],
                 isPending ? pendingText : '',
                 (current.length ? current : clues).map((p) => p.snapshot.clue || pictureText),
                 here.map((p) => p.name),
