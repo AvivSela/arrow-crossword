@@ -396,6 +396,38 @@ test('a short viewport (keyboard open) keeps the cursor cell and the clue bar vi
   expect(bar.y + bar.height).toBeLessThanOrEqual(320)
 })
 
+test.describe('typing on a phone makes room for the grid', () => {
+  test.use({ hasTouch: true, isMobile: true })
+
+  const barTop = async (page) => (await page.locator('.sv-cluebar').boundingBox()).y
+  const check = (page) => page.getByRole('button', { name: 'בדיקה', exact: true })
+
+  for (const [name, open, keyboard, size] of [
+    ['portrait', { width: 412, height: 800 }, { width: 412, height: 450 }, { rows: 20, cols: 15 }],
+    ['portrait, small board', { width: 412, height: 800 }, { width: 412, height: 450 }, { rows: 5, cols: 5 }],
+    ['landscape', { width: 800, height: 700 }, { width: 800, height: 360 }, { rows: 20, cols: 15 }],
+  ]) {
+    test(`the clue bar goes to the top as one row (${name})`, async ({ page }) => {
+      await stubSolver(page, { size })
+      await page.setViewportSize(open)
+      await page.goto(URL)
+      await page.getByRole('button', { name: 'שורה 1', exact: true }).tap()
+      await expect(page.locator('.sv-input')).toBeFocused()
+      await expect(check(page)).toBeVisible()
+
+      await page.setViewportSize(keyboard)
+      await expect(check(page)).toBeHidden()
+      await expect(page.locator('.sv-map')).toBeHidden()
+      await expect.poll(async () => Math.round(await barTop(page))).toBe(8)
+      await expect.poll(() => cursorVisible(page)).toBe(true)
+      expect((await page.locator('.sv-cluebar').boundingBox()).height).toBeLessThan(72)
+
+      await page.setViewportSize(open)
+      await expect(check(page)).toBeVisible()
+    })
+  }
+})
+
 test('previous clue with nothing selected goes to the last clue', async ({ page }) => {
   await stubSolver(page, { size: { rows: 20, cols: 15 } })
   await page.goto(URL)

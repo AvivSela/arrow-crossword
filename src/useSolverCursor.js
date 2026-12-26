@@ -72,7 +72,7 @@ export function useSolverCursor(session) {
     share()
     run.current = next
   }
-  const { follow, keepThroughZoom } = useKeepCursorInView(inputRef, active, solved)
+  const { follow, keepThroughZoom, typing } = useKeepCursorInView(inputRef, active, solved)
 
   // Solved boards are read-only: drop the keyboard.
   useEffect(() => {
@@ -428,5 +428,6 @@ export function useSolverCursor(session) {
     pencilRef,
     wrongKeyboard,
     keepThroughZoom,
+    typing,
   }
 }
