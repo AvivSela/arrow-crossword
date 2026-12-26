@@ -57,7 +57,7 @@ A new ADR lists what it supersedes or adds to, and marks the older records in th
 | [0014](0014-sessions-read-by-id.md) | A session is read by its id; sync is broadcast by the database | accepted; superseded in part by 0040, 0041; adds to 0015 |
 | [0015](0015-shared-sessions-link-is-the-secret.md) | Shared sessions: the link is the secret; no accounts, no reset | accepted; superseded in part by 0041, 0048, 0058; added to by 0014, 0019 |
 | [0017](0017-solver-zoom-levels.md) | Solver zoom is three discrete levels, laid out by CSS | accepted |
-| [0019](0019-solver-writes-queued-in-the-tab.md) | Solver writes are queued and retried in the tab; the screen shows saved state plus pending writes | accepted; adds to 0015 |
+| [0019](0019-solver-writes-queued-in-the-tab.md) | Solver writes are queued and retried in the tab; the screen shows saved state plus pending writes | accepted; superseded in part by 0062; adds to 0015 |
 | [0040](0040-broadcast-is-a-signal.md) | A session broadcast is a signal to read the session again | accepted; added to by 0050; supersedes in part 0014 |
 | [0041](0041-rate-limits-and-session-expiry.md) | Sessions are rate limited in the database and expire after 90 idle days | accepted; supersedes in part 0014, 0015 |
 | [0047](0047-player-names-expire-in-the-browser.md) | Player names expire in the browser | accepted |
@@ -67,6 +67,7 @@ A new ADR lists what it supersedes or adds to, and marks the older records in th
 | [0057](0057-last-game-kept-in-the-browser.md) | The last unfinished game is kept in the browser | accepted; adds to 0048 |
 | [0058](0058-player-cursors-broadcast.md) | Players' cursors are broadcast on the presence channel | accepted; supersedes in part 0015; adds to 0050 |
 | [0061](0061-reveals-kept-in-the-browser.md) | What was revealed in a game is kept in the browser | accepted |
+| [0062](0062-unsaved-letters-kept-in-the-browser.md) | Letters not yet saved are kept in the browser and restored after a reload | accepted; supersedes in part 0019 |
 | [0065](0065-cut-off-game-links.md) | A cut-off game link still leads to its board | accepted; supersedes in part 0048 |
 
 ## Accounts and moderation
