@@ -19,7 +19,7 @@ export default function Hero({ t }) {
             {h.primary}
           </Link>
           {lastGame && (
-            <Link to={gamePath(lastGame)} className="lp-cta lp-cta--ghost">
+            <Link to={gamePath(lastGame)} className="lp-cta lp-cta--ghost lp-cta--wrap">
               <span>
                 {t.board.resume}
                 {lastGame.title && (

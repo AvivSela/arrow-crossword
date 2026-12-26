@@ -66,6 +66,13 @@ for (const lang of ['he', 'en']) {
     expect(Math.abs(cell.y - input.y)).toBeLessThanOrEqual(1)
   })
 
+  test(`the answer field's label is in the page language, on a Hebrew board (${lang})`, async ({ page }) => {
+    await page.addInitScript((l) => localStorage.setItem('landing:lang', l), lang)
+    await page.goto(URL)
+    await expect(page.locator('.sv-input')).toHaveAttribute('lang', lang)
+    await expect(page.locator('.sv-scroll')).toHaveAttribute('lang', 'he')
+  })
+
   test(`axe: game screen (${lang}) has no violations`, async ({ page }) => {
     await page.addInitScript((l) => localStorage.setItem('landing:lang', l), lang)
     await page.goto(URL)
@@ -627,6 +634,32 @@ test.describe('zoom and rotation keep the current square in view', () => {
     await expect.poll(() => cursorVisible(page)).toBe(true)
   })
 
+  test('with the board mostly below the screen, the square stays in view sideways and the page stays put', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 568 })
+    await zoom(page, 'איפוס הגודל')
+    await page.getByRole('button', { name: 'שורה 12', exact: true }).click()
+    for (let i = 0; i < 11; i++) await page.keyboard.press('ArrowLeft') // the leftmost square
+    await expect.poll(() => cursorVisible(page)).toBe(true)
+    await page.waitForTimeout(500) // let the smooth scrolling settle
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' })) // eslint-disable-line no-undef -- browser
+    const insideSideways = () =>
+      page.evaluate(() => {
+        /* eslint-disable no-undef -- runs in the browser */
+        const cell = document.querySelector('.is-cursor').getBoundingClientRect()
+        const box = document.querySelector('.sv-scroll').getBoundingClientRect()
+        return { below: cell.bottom > window.innerHeight, x: cell.left >= box.left - 1 && cell.right <= box.right + 1 }
+        /* eslint-enable no-undef */
+      })
+    expect(await insideSideways()).toEqual({ below: true, x: true })
+    await zoom(page, 'הקטנה')
+    await page.waitForTimeout(300)
+    await zoom(page, 'הגדלה')
+    await expect.poll(async () => (await insideSideways()).x).toBe(true)
+    expect((await spot(page))[0]).toBe(0)
+  })
+
   test('a square the player scrolled away from stays out of view', async ({ page }) => {
     await zoom(page, 'הגדלה')
     await select(page)
@@ -1162,6 +1195,32 @@ test('a whole-board Check that moves to another word does not move letters typed
   await expect(page.locator('.is-wrong')).toHaveClass(/is-cursor/)
   await page.keyboard.type('אבג')
   await expect.poll(() => server.row.filled_cells).toEqual({ '0,1': 'א', '1,1': 'א', '1,2': 'א', '1,3': 'ג' })
+})
+
+test('the rename field shows a wide 12-character name in full on a small phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.addInitScript(
+    (key) => localStorage.setItem(key, JSON.stringify({ name: '7', clientId: 'me' })),
+    `player:${SID}`
+  )
+  await page.goto(URL)
+  await page.getByRole('button', { name: 'השם שלי: 7, לחיצה לשינוי שם' }).click()
+  const box = page.getByRole('textbox', { name: 'השם שלך' })
+  // eslint-disable-next-line no-undef -- the callback runs in the browser
+  await page.evaluate(() => document.fonts.ready)
+  for (const name of ['W'.repeat(12), 'ש'.repeat(12), 'TEST ממממממם']) {
+    await box.fill(name)
+    await expect(box).toHaveValue(name)
+    expect(await box.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0)
+  }
+  // The page clips sideways overflow, so check the boxes themselves.
+  for (const control of [
+    box,
+    page.getByRole('button', { name: 'שמירה' }),
+    page.getByRole('button', { name: 'ביטול' }),
+  ]) {
+    await expect(control).toBeInViewport({ ratio: 1 })
+  }
 })
 
 test('renaming returns focus to the name chip', async ({ page }) => {
@@ -1802,4 +1861,49 @@ test('a double-click in the check and reveal menus acts once and never reaches t
   await button('Yes, reveal').dblclick()
   await expect(page.locator('.sv-reveal-mark')).toHaveCount(1)
   await expect(cursor).toHaveAttribute('id', at)
+})
+
+test('a player mark leaves the tick of a right letter readable at every zoom level', async ({ page }) => {
+  // The fake clock keeps the 4s flash up however slow the runner is.
+  await page.clock.install()
+  const server = await openClue(page, { row: { filled_cells: { '0,1': 'ש' } } })
+  await expect.poll(() => server.realtime.presence != null).toBe(true)
+  const metas = (clientId) => ({ metas: [{ phx_ref: clientId, clientId, name: clientId }] })
+  server.realtime.presence({ dana: metas('dana'), noa: metas('noa') })
+  await expect.poll(() => server.realtime.cursor != null).toBe(true)
+  for (const clientId of ['dana', 'noa']) server.realtime.cursor({ clientId, key: '0,1' })
+  // Both marks, on my own cursor square: its ring pushes them furthest into the cell.
+  const cell = page.locator('#sv-cell-0-1')
+  await expect(cell.locator('.sv-peer-mark')).toHaveCount(2)
+  await cell.click()
+  await expect(cell).toHaveClass(/is-cursor/)
+  await page.getByRole('button', { name: 'Check', exact: true }).click()
+  await page.getByRole('button', { name: 'Word', exact: true }).click()
+  await expect(cell).toHaveClass(/is-right/)
+
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 720 })
+    for (const level of ['fit', 'comfortable', 'large']) {
+      await page.locator('.sv-frame').evaluate((el, l) => el.setAttribute('data-zoom', l), level)
+      // The tick is a pseudo-element, which has no bounding box: its computed position is in pixels.
+      const gaps = await cell.evaluate((el) => {
+        /* eslint-disable no-undef -- runs in the browser */
+        const tick = getComputedStyle(el, '::after')
+        const box = el.getBoundingClientRect()
+        const top = box.top + parseFloat(tick.top)
+        const left = box.left + parseFloat(tick.left)
+        /* eslint-enable no-undef */
+        return [...el.querySelectorAll('.sv-peer-mark')].map((mark) => {
+          const m = mark.getBoundingClientRect()
+          return Math.max(
+            top - m.bottom,
+            m.top - (top + parseFloat(tick.height)),
+            left - m.right,
+            m.left - (left + parseFloat(tick.width))
+          )
+        })
+      })
+      expect(Math.min(...gaps), `${level} at ${width}px`).toBeGreaterThanOrEqual(0)
+    }
+  }
 })

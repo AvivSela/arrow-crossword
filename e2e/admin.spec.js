@@ -91,6 +91,7 @@ test('signed out: a sign-in prompt and no request', async ({ page }) => {
   await page.goto('/admin')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sign in to continue.')
   await expect(page.getByRole('main').getByRole('button', { name: 'Sign in with Google' })).toBeVisible()
+  await expect(page.getByRole('main').getByRole('link', { name: 'Back to puzzles' })).toHaveAttribute('href', '/play')
   await page.waitForLoadState('networkidle')
   expect(asked).toBe(0)
 })

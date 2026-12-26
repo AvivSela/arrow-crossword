@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useAuth } from '../../auth/useAuth'
 import PageMessage from '../../landing/PageMessage'
 import { useAuthorCopy } from './authorCopy'
@@ -12,6 +13,9 @@ export default function RequireAuth({ children }) {
         <button type="button" onClick={signIn} className="lp-cta">
           {a.signIn.button}
         </button>
+        <Link to="/play" className="lp-cta lp-cta--ghost">
+          {a.backToPuzzles}
+        </Link>
       </PageMessage>
     )
   }
