@@ -1,11 +1,23 @@
 // @ts-check
 // What happens to the solver's write queue while requests are out, and when they end.
 
-import { applyWrite, put, cellRequest, checkRequest, pairOf, sentPair, marked, cellOf, shows } from './solverState.js'
+import {
+  applyWrite,
+  put,
+  cellRequest,
+  checkRequest,
+  pairOf,
+  sentPair,
+  marked,
+  cellOf,
+  shows,
+  isPenRpc,
+  isRevealed,
+} from './solverState.js'
 
 /** @typedef {import('./solverState.js').State} State */
 /** @typedef {import('./solverState.js').Request} Request */
-/** @typedef {{ pen?: string, pencil?: string, base: string, seen: string[], failed: boolean, held: boolean, judging?: boolean, local?: boolean, restored?: boolean }} Letter */
+/** @typedef {{ pen?: string, pencil?: string, base: string, seen: string[], failed: boolean, held: boolean, judging?: boolean, local?: boolean, restored?: boolean, reveal?: boolean }} Letter */
 /** @typedef {{ mark: boolean, letter?: string, held: boolean, judging?: boolean, owed?: boolean }} Check */
 /** @typedef {{ letters: Record<string, Letter>, checks: Record<string, Check>, busy: Record<string, Request>, crossed: Record<string, boolean>, saved?: Request[], stale?: 'due' | 'judging' }} Queue */
 /** @typedef {'rejected' | 'overwritten' | 'finished' | 'checkFailed'} Notice */
@@ -41,8 +53,8 @@ export function dropOutdated(queue, confirmed) {
 
 // The requests an intent stands for, in order: a pen write goes before the pencil that follows it.
 /** @param {Letter} intent @param {string} key @returns {Request[]} */
-export const steps = ({ pen, pencil }, key) => [
-  ...(pen === undefined ? [] : [cellRequest('set_cell', key, pen)]),
+export const steps = ({ pen, pencil, reveal }, key) => [
+  ...(pen === undefined ? [] : [cellRequest(reveal ? 'reveal_cell' : 'set_cell', key, pen)]),
   ...(pencil === undefined ? [] : [cellRequest('set_pencil_cell', key, pencil)]),
 ]
 
@@ -127,7 +139,7 @@ function settleChecks(queue, confirmed, request, outcome) {
 /** @param {Check | undefined} check @param {Request} request @param {Outcome} outcome */
 function checkAfterLetter(check, request, outcome) {
   if (outcome !== 'ok') return unmark(check)
-  if (request.rpc !== 'set_cell') return check
+  if (!isPenRpc(request.rpc)) return check
   return check?.mark ? { ...check, owed: false } : undefined
 }
 
@@ -162,7 +174,8 @@ function without(request, moved) {
 /** @param {State} state @param {Request} request @param {string} key */
 function reflects(state, request, key) {
   if (request.rpc === 'set_checked_cells') return marked(state, key) === request.args.p_keys.includes(key)
-  return shows(state, key, sentPair(request), request.rpc === 'set_cell')
+  if (request.rpc === 'reveal_cell' && !isRevealed(state, key)) return false
+  return shows(state, key, sentPair(request), isPenRpc(request.rpc))
 }
 
 /** A copy of `map` without `keys`. @template T @param {Record<string, T>} map @param {string[]} keys */

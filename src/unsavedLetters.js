@@ -3,14 +3,14 @@
 // (ADR 0062). Blocked storage means a reload forgets.
 
 /** @typedef {import('./writeSettle.js').Letter} Letter */
-/** @typedef {Pick<Letter, 'pen' | 'pencil' | 'base' | 'seen'>} Kept */
+/** @typedef {Pick<Letter, 'pen' | 'pencil' | 'base' | 'seen' | 'reveal'>} Kept */
 
 const PREFIX = 'solver:unsaved:'
 // Sessions are deleted after 90 idle days (ADR 0041).
 const KEEP_MS = 90 * 24 * 60 * 60 * 1000
 
 /** @param {Kept} intent */
-const pack = ({ pen, pencil, base, seen }) => JSON.stringify({ pen, pencil, base, seen })
+const pack = ({ pen, pencil, base, seen, reveal }) => JSON.stringify({ pen, pencil, base, seen, reveal })
 
 const isLetter = (/** @type {unknown} */ v) => v === undefined || typeof v === 'string'
 
@@ -20,7 +20,8 @@ const isKept = (v) =>
   Array.isArray(v.seen) &&
   isLetter(v.pen) &&
   isLetter(v.pencil) &&
-  (v.pen ?? v.pencil) !== undefined
+  (v.pen ?? v.pencil) !== undefined &&
+  (v.reveal === undefined || v.reveal === true)
 
 /** @param {string} key @returns {{ cells: Record<string, Kept>, saved: number } | null} */
 function read(key) {

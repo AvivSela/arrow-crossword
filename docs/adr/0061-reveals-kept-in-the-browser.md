@@ -1,6 +1,6 @@
 # 0061: What was revealed is kept in the browser
 
-> **Status:** accepted. Written 2026-12-25.
+> **Status:** accepted. Written 2026-12-25. Superseded by [0064](0064-reveals-shared-in-the-session.md).
 
 ## Context
 

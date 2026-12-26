@@ -1,7 +1,7 @@
 // @ts-check
 // What a retry round's read does to the solver's write queue, and whether one is wanted.
 
-import { applyWrite, put, pairOf, shows } from './solverState.js'
+import { applyWrite, put, pairOf, shows, isRevealed } from './solverState.js'
 
 /** @typedef {import('./solverState.js').State} State */
 /** @typedef {import('./writeSettle.js').Letter} Letter */
@@ -43,9 +43,13 @@ export const wanted = (/** @type {Letter} */ intent) => `${intent.pen ?? ''}/${i
 /** @param {Letter} intent @param {State} state @param {string} key */
 function verdict(intent, state, key) {
   const found = pairOf(state, key)
-  if (shows(state, key, wanted(intent), intent.pen !== undefined)) return 'done'
+  // A reveal is done only once the cell is recorded: the same letter may have been typed.
+  const recorded = isRevealed(state, key)
+  if (shows(state, key, wanted(intent), intent.pen !== undefined) && (!intent.reveal || recorded)) return 'done'
+  // Another player's reveal locks the cell.
+  if (recorded && !intent.reveal) return 'conflict'
   // A letter kept from before a reload may have landed with its reply lost: a mark on it since then is a friend's.
-  if (intent.restored && found === wanted(intent) && intent.seen.includes(found)) return 'done'
+  if (intent.restored && !intent.reveal && found === wanted(intent) && intent.seen.includes(found)) return 'done'
   // Our letter under a mark is sent again, to remove the mark.
   return found === wanted(intent) || found === intent.base || intent.seen.includes(found) ? 'send' : 'conflict'
 }

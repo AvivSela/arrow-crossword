@@ -30,6 +30,7 @@ export const session = {
   filled_cells: {},
   pencil_cells: {},
   checked_cells: {},
+  revealed_cells: {},
   completed_at: null,
   revision: 0,
 }
@@ -123,7 +124,7 @@ export async function stubSolver(page, { completedAt = null, size, readSession }
       ? preflight(route)
       : json(route, 200, readSession ? readSession() : [{ ...session, completed_at: completedAt }])
   )
-  await page.route('**/rest/v1/rpc/set_cell', (route) =>
+  await page.route(/\/rest\/v1\/rpc\/(set|reveal)_cell$/, (route) =>
     route.request().method() === 'OPTIONS' ? preflight(route) : json(route, 200, null)
   )
 }
@@ -143,7 +144,7 @@ function checkLetter({ p_key, p_letter }) {
 }
 
 // The solver's write RPCs as supabase/migrations/0000_base_schema.sql has them (`get_session`, `revision` and the
-// broadcast are from 0017_session_rpc_broadcast.sql). Each returns the columns its update sets, or null when the
+// broadcast are from 0017_session_rpc_broadcast.sql, `reveal_cell` and the lock from 0036_shared_reveals.sql). Each returns the columns its update sets, or null when the
 // update matches no row, and throws what the function raises. Deliberately not the app's own mirror
 // (src/solverState.js), so the specs can catch it being wrong.
 const WRITES = {
@@ -151,9 +152,20 @@ const WRITES = {
     checkLetter(args)
     if (row.completed_at) return null
     return {
+      filled_cells:
+        args.p_key in row.revealed_cells ? row.filled_cells : withLetter(row.filled_cells, args.p_key, args.p_letter),
+      pencil_cells: without(row.pencil_cells, [args.p_key]),
+      checked_cells: without(row.checked_cells, [args.p_key]),
+    }
+  },
+  reveal_cell(row, args) {
+    checkLetter(args)
+    if (row.completed_at) return null
+    return {
       filled_cells: withLetter(row.filled_cells, args.p_key, args.p_letter),
       pencil_cells: without(row.pencil_cells, [args.p_key]),
       checked_cells: without(row.checked_cells, [args.p_key]),
+      revealed_cells: { ...row.revealed_cells, [args.p_key]: true },
     }
   },
   set_pencil_cell(row, args) {

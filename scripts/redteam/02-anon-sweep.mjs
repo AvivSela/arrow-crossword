@@ -107,7 +107,7 @@ const uuid = () => crypto.randomUUID()
 const grants = readFileSync(new URL('../../supabase/tests/grants-check.sql', import.meta.url), 'utf8')
 const anonTables = new Set([...grants.matchAll(/\('(?:table|column)',\s*'(\w+)',\s*'anon'/g)].map((m) => m[1]))
 const anonFunctions = new Set([...grants.matchAll(/\('function',\s*'(\w+)\([^']*\)',\s*'anon'/g)].map((m) => m[1]))
-const CORE_RPCS = ['get_session', 'set_cell', 'set_pencil_cell', 'set_checked_cells', 'mark_completed']
+const CORE_RPCS = ['get_session', 'set_cell', 'set_pencil_cell', 'set_checked_cells', 'reveal_cell', 'mark_completed']
 
 // --- Positive control (first): a published board must be readable
 const control = await call('/rest/v1/boards?select=id&status=eq.published&limit=1')
@@ -168,6 +168,7 @@ const anonProbes = [
   ['get_session', { p_session_id: miss }],
   ['set_cell', { p_session_id: miss, p_key: '0,0', p_letter: 'א' }],
   ['set_pencil_cell', { p_session_id: miss, p_key: '0,0', p_letter: 'א' }],
+  ['reveal_cell', { p_session_id: miss, p_key: '0,0', p_letter: 'א' }],
   ['set_checked_cells', { p_session_id: miss, p_keys: ['0,0'], p_scope: ['0,0'] }],
   ['mark_completed', { p_session_id: miss }],
 ]

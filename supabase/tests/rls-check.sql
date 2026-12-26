@@ -14,7 +14,7 @@
 -- The admin block needs 0015; the description block needs 0016; the session blocks need 0017 and 0018;
 -- the clue quota block needs 0019; the picture block needs 0020, 0021 and 0024; the search_path block needs 0022;
 -- the session write limit blocks (letter and key limits) need 0023; the unlist-on-change checks need 0025; the board structure block needs 0026;
--- the rate limit block needs 0027;
+-- the rate limit block needs 0027; the reveal block needs 0036;
 -- the stale unlist and take down, per-user lock and picture rules need 0030; the picture limit needs 0031; picture management needs 0032.
 -- publish_board is created by 0003 (bank-only since 0008): before it exists the anon call fails with
 -- "function does not exist", afterwards with "permission denied"; both pass.
@@ -1578,6 +1578,43 @@ begin;
       raise exception 'a completed session was changed'; end if;
   end $$;
   -- DO (nothing changed, revision included)
+
+  -- 0036: a revealed letter is recorded, and set_cell leaves it, still counting the call so the caller is resynced
+  reset role;
+  insert into solver_sessions (id, board_id) values ('00000000-0000-0000-0000-000000005e53', 'ses-pub');
+  set local role anon;
+  select set_pencil_cell('00000000-0000-0000-0000-000000005e53', '0,0', 'ב');
+  select reveal_cell('00000000-0000-0000-0000-000000005e53', '0,0', 'א');
+  select set_cell('00000000-0000-0000-0000-000000005e53', '0,0', 'ג');
+  select set_cell('00000000-0000-0000-0000-000000005e53', '0,0', '');
+  do $$ declare s solver_sessions%rowtype; begin
+    select * into s from get_session('00000000-0000-0000-0000-000000005e53');
+    if s.filled_cells <> '{"0,0":"א"}' or s.pencil_cells <> '{}' or s.revealed_cells <> '{"0,0":true}' then
+      raise exception 'reveal: % % %', s.filled_cells, s.pencil_cells, s.revealed_cells;
+    end if;
+    if s.revision <> 4 then raise exception 'revision is % after four writes', s.revision; end if;
+  end $$;
+  do $$ declare stmt text; begin
+    foreach stmt in array array[
+      $q$select reveal_cell('00000000-0000-0000-0000-000000005e53', '0,1', '')$q$,
+      $q$select reveal_cell('00000000-0000-0000-0000-000000005e53', '0,1', 'a')$q$,
+      $q$select reveal_cell('00000000-0000-0000-0000-000000005e53', '0,5', 'א')$q$
+    ] loop
+      begin
+        execute stmt;
+        raise exception using errcode = 'XX000', message = 'UNEXPECTED SUCCESS: ' || stmt;
+      exception when raise_exception then null;
+      end;
+    end loop;
+  end $$;
+  -- a completed session takes no reveal
+  select reveal_cell('00000000-0000-0000-0000-000000005e52', '0,4', 'א');
+  do $$ begin
+    if (select to_jsonb(s) from get_session('00000000-0000-0000-0000-000000005e52') s)
+       <> current_setting('test.completed')::jsonb then
+      raise exception 'a completed session was changed'; end if;
+  end $$;
+  -- DO (locked, rejected, ignored)
 
   ---------------------------------------------------------------- board quota (0002)
   -- 49 boards as the table owner, then the 50th and 51st as the author.
