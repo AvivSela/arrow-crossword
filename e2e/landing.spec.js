@@ -291,6 +291,18 @@ test('the contact page has a mailto link and no form', async ({ page }) => {
   await expect(page.locator('form')).toHaveCount(0)
 })
 
+for (const width of [320, 768]) {
+  test(`the email address on /contact is a 44px target (${width}px)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 700 })
+    await page.goto('/contact')
+    await page.getByRole('main').getByRole('heading', { level: 1 }).waitFor()
+    const box = await page.getByRole('main').locator('a[href^="mailto:"]').boundingBox()
+    expect(box.height).toBeGreaterThanOrEqual(44)
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width).toBeLessThanOrEqual(width)
+  })
+}
+
 test('static meta: real title, description and Open Graph tags are in index.html', async ({ request }) => {
   const html = await (await request.get('/')).text()
   expect(html).not.toContain('Arrow Crossword MVP')

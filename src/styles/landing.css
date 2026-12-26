@@ -811,7 +811,8 @@
 /* contact page: name / email / reply-time list */
 .lp-contact {
   display: grid;
-  grid-template-columns: max-content 1fr;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: baseline;
   gap: 8px 24px;
   margin: 24px 0 0;
 }
@@ -820,4 +821,11 @@
 }
 .lp-contact dd {
   margin: 0;
+  overflow-wrap: anywhere; /* a long address wraps instead of being cut off */
+}
+/* the address stands alone, so it is a target of its own */
+.lp-contact a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
