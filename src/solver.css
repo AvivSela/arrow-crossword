@@ -636,6 +636,19 @@
   display: none;
 }
 
+/* A phone held sideways with the keyboard open shows about 130px: the bar gives up its spacing, not its 44px
+   buttons. */
+.sv-page--tight .sv-cluebar {
+  top: 0;
+  padding: 0;
+  border-width: 1px;
+  box-shadow: none;
+}
+
+.sv-page--tight .sv-cluebar-text {
+  font-size: 15px;
+}
+
 .sv-map-answer {
   fill: var(--paper-light);
 }

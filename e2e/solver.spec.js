@@ -428,6 +428,44 @@ test.describe('typing on a phone makes room for the grid', () => {
   }
 })
 
+// iOS keeps the layout height and shrinks only the visual viewport: 341px leaves 132px in landscape.
+test.describe('the keyboard in landscape', () => {
+  test.use({ hasTouch: true, isMobile: true })
+
+  for (const zoom of ['comfortable', 'large']) {
+    test(`the cursor square is not behind the clue bar (${zoom})`, async ({ page }) => {
+      await page.addInitScript((z) => localStorage.setItem('solver:zoom:v1', z), zoom)
+      await stubSolver(page, { size: { rows: 12, cols: 8 } })
+      await page.setViewportSize({ width: 852, height: 341 })
+      await page.goto(URL)
+      await page.getByRole('button', { name: 'שורה 4', exact: true }).tap()
+      await expect(page.locator('.sv-input')).toBeFocused()
+      await page.evaluate(() => {
+        /* eslint-disable no-undef -- runs in the browser */
+        Object.defineProperty(window.visualViewport, 'height', { configurable: true, get: () => 132 })
+        window.visualViewport.dispatchEvent(new Event('resize'))
+        /* eslint-enable no-undef */
+      })
+      // How much of the square is out of sight, under the bar or behind the keyboard.
+      const hidden = () =>
+        page.evaluate(() => {
+          /* eslint-disable no-undef -- runs in the browser */
+          const cell = document.querySelector('.is-cursor').getBoundingClientRect()
+          const bar = document.querySelector('.sv-cluebar').getBoundingClientRect()
+          return Math.max(0, bar.bottom - cell.top) + Math.max(0, cell.bottom - window.visualViewport.height)
+          /* eslint-enable no-undef */
+        })
+      const size = (await page.locator('.is-cursor').boundingBox()).height
+      // A 70px square fits whole. A 102px one cannot: what is cut stays clear of the letter, half the square.
+      await expect.poll(hidden).toBeLessThan(zoom === 'large' ? size / 4 : 1)
+      expect((await page.locator('.sv-cluebar').boundingBox()).height).toBeLessThanOrEqual(48)
+      for (const name of ['ההגדרה הקודמת', 'ההגדרה הבאה']) {
+        expect((await page.getByRole('button', { name }).boundingBox()).height).toBeGreaterThanOrEqual(44)
+      }
+    })
+  }
+})
+
 test('previous clue with nothing selected goes to the last clue', async ({ page }) => {
   await stubSolver(page, { size: { rows: 20, cols: 15 } })
   await page.goto(URL)
