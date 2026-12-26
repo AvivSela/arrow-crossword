@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { setLang } from './helpers/a11y.js'
+import { expectAccessible, setLang } from './helpers/a11y.js'
 import AxeBuilder from '@axe-core/playwright'
 import { stubSupabase } from './helpers/auth.js'
 
@@ -313,6 +313,20 @@ for (const width of [320, 640]) {
       expect(overflow, path).toBeLessThanOrEqual(0)
     }
   })
+}
+
+// 21 characters, and 80 with no space to break at.
+for (const title of ['תשבץ סוף שבוע ארוך מא', 'א'.repeat(80)]) {
+  for (const lang of ['he', 'en']) {
+    test(`a ${title.length}-character game to continue fits a phone (${lang})`, async ({ page }) => {
+      await setLang(page, lang)
+      const game = JSON.stringify({ boardId: 'b1', sessionId: '11111111-1111-4111-8111-111111111111', title })
+      await page.addInitScript((v) => localStorage.setItem('solver:last-game:v1', v), game)
+      await page.goto('/')
+      await expect(page.getByRole('link', { name: title })).toBeVisible()
+      await expectAccessible(page) // at 320px
+    })
+  }
 }
 
 for (const path of PAGES) {
