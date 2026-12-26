@@ -148,6 +148,12 @@
   font-size: 0;
   padding: 0;
 }
+/* On the narrowest phones the placeholder name only fits without the mark beside it. */
+@media (max-width: 379.98px) {
+  .lp-page--account .lp-logo__mark {
+    display: none;
+  }
+}
 .lp-nav {
   display: none;
   gap: 20px;
@@ -222,10 +228,10 @@
   background: var(--paper);
   border: var(--lp-border);
 }
-/* Until 880px one line does not fit the logo, the buttons and the account control (and, on the landing page, the
+/* Until 1024px one line does not fit the logo, the buttons and the account control (and, on the landing page, the
    section links too), so the language button and the account control take a row of their own on top. That row
    scrolls away and only the one under it stays on screen. */
-@media (max-width: 879.98px) {
+@media (max-width: 1023.98px) {
   .lp-page--account .lp-header {
     top: -52px; /* 8px padding + the 44px row */
   }
@@ -263,7 +269,7 @@
     flex: 1 1 0;
   }
 }
-@media (min-width: 880px) {
+@media (min-width: 1024px) {
   .lp-account {
     flex: none;
     min-width: 13rem; /* the widest state: Hebrew, signed in */
@@ -283,7 +289,7 @@
 .lp-page--account footer * {
   scroll-margin-top: var(--lp-header-clear);
 }
-@media (min-width: 880px) {
+@media (min-width: 1024px) {
   .lp-page--account {
     --lp-header-full: 62px;
   }

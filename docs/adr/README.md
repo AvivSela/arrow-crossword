@@ -71,7 +71,7 @@ A new ADR lists what it supersedes or adds to, and marks the older records in th
 | [0063](0063-play-again-derives-the-next-session.md) | "Play again" derives the next session's id | accepted |
 | [0064](0064-reveals-shared-in-the-session.md) | Reveals are shared in the session, and lock the letter for everyone | accepted; supersedes 0061 |
 | [0065](0065-cut-off-game-links.md) | A cut-off game link still leads to its board | accepted; supersedes in part 0048 |
-| [0066](0066-phone-header-one-sticky-row.md) | Below 880px only one header row stays on screen | accepted |
+| [0066](0066-phone-header-one-sticky-row.md) | Below 1024px only one header row stays on screen | accepted |
 
 ## Accounts and moderation
 

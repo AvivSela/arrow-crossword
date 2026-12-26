@@ -241,7 +241,7 @@ for (const lang of ['he', 'en']) {
   }
 }
 
-// Up to 880px the language button and the control have a row of their own on top: one line does not fit the name,
+// Up to 1024px the language button and the control have a row of their own on top: one line does not fit the name,
 // the buttons and the control before that.
 for (const lang of ['he', 'en']) {
   for (const signedIn of [false, true]) {
@@ -249,13 +249,13 @@ for (const lang of ['he', 'en']) {
       test(`header items fit: ${path} (${lang}, signed ${signedIn ? 'in' : 'out'})`, async ({ page }) => {
         await openAs(page, path, lang, signedIn)
         const c = controls(page, lang)
-        for (const width of [320, 639, 640, 879, 880]) {
+        for (const width of [320, 639, 640, 1023, 1024]) {
           await page.setViewportSize({ width, height: 800 })
           await fontsReady(page)
           expect(await headerProblems(page), `${width}px`).toEqual([])
           const logo = await c.banner.locator('.lp-logo').boundingBox()
           const control = await (signedIn ? c.signOut : c.signIn).boundingBox()
-          const ownRow = width < 880
+          const ownRow = width < 1024
           expect(logo.y >= control.y + control.height, `own row at ${width}px`).toBe(ownRow)
         }
       })
@@ -282,7 +282,7 @@ for (const path of ['/', '/play']) {
       for (const sheet of document.styleSheets) strip(sheet)
       /* eslint-enable no-undef */
     })
-    for (const width of [320, 640, 879, 880]) {
+    for (const width of [320, 640, 1023, 1024]) {
       await page.setViewportSize({ width, height: 800 })
       expect(await headerProblems(page), `${width}px`).toEqual([])
     }
@@ -309,12 +309,12 @@ const stuckHeight = async (page) => {
 
 for (const lang of ['he', 'en']) {
   for (const signedIn of [false, true]) {
-    test(`only one row of the header stays on screen below 880px (${lang}, signed ${signedIn ? 'in' : 'out'})`, async ({
+    test(`only one row of the header stays on screen below 1024px (${lang}, signed ${signedIn ? 'in' : 'out'})`, async ({
       page,
     }) => {
       await openAs(page, '/', lang, signedIn)
       const c = controls(page, lang)
-      for (const width of [320, 360, 412, 768, 879]) {
+      for (const width of [320, 360, 412, 768, 1023]) {
         await page.setViewportSize({ width, height: 700 })
         await fontsReady(page)
         expect(await stuckHeight(page), `${width}px`).toBeLessThanOrEqual(66)
@@ -362,7 +362,7 @@ test.describe('the sticky header does not cover what the page jumps to', () => {
       })
     }
 
-    for (const width of [320, 640, 879, 880]) {
+    for (const width of [320, 640, 1023, 1024]) {
       test(`section anchors on / (${lang}, ${width}px)`, async ({ page }) => {
         await setLang(page, lang)
         await page.setViewportSize({ width, height: 700 })
@@ -619,6 +619,27 @@ for (const lang of ['he', 'en']) {
         await page.setViewportSize({ width, height: 800 })
         expect(await headerTextProblems(page), `${width}px`).toEqual([])
         expect(await headerProblems(page), `${width}px`).toEqual([])
+      }
+    })
+  }
+}
+
+// The name reads on one line, whole: with the placeholder, the longest name there will be, on every width (#369).
+for (const lang of ['he', 'en']) {
+  for (const signedIn of [false, true]) {
+    test(`the name in the header is whole from 320px (${lang}, signed ${signedIn ? 'in' : 'out'})`, async ({
+      page,
+    }) => {
+      await openAs(page, '/', lang, signedIn)
+      for (const width of [320, 360, 379, 380, 393, 412, 640, 768, 1023, 1024, 1280]) {
+        await page.setViewportSize({ width, height: 700 })
+        await fontsReady(page)
+        const name = await page.locator('.lp-logo__name').evaluate((el) => ({
+          // eslint-disable-next-line no-undef -- the callback runs in the browser
+          lines: Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)),
+          clipped: el.scrollWidth > el.clientWidth + 1,
+        }))
+        expect(name, `${width}px`).toEqual({ lines: 1, clipped: false })
       }
     })
   }
