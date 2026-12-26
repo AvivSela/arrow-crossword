@@ -644,3 +644,30 @@ for (const lang of ['he', 'en']) {
     })
   }
 }
+
+// Below 1024px the control is above "play now": what it says must not cover it, or stay stuck to the screen (#368).
+for (const lang of ['he', 'en']) {
+  test(`header messages leave "play now" free (${lang}, 320px)`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 })
+    await setLang(page, lang)
+    await stubBoards(page, 12)
+    const clear = async () => {
+      const alert = page.getByRole('banner').getByRole('alert')
+      await expect(alert).toBeVisible()
+      const message = await alert.boundingBox()
+      const cta = await page.getByRole('banner').locator('a.lp-cta').boundingBox()
+      expect(message.y + message.height).toBeLessThanOrEqual(cta.y)
+      await expect(page.locator('.lp-header')).toHaveCSS('position', 'static')
+    }
+    await page.goto('/?error=access_denied')
+    await clear()
+
+    await fakeSignIn(page)
+    await page.goto('/')
+    await expectSignedIn(page, lang)
+    await page.evaluate(() => localStorage.setItem('author:draft:x', JSON.stringify({ draft: {}, dirty: true })))
+    await controls(page, lang).signOut.click()
+    await clear()
+    await expectAccessible(page)
+  })
+}

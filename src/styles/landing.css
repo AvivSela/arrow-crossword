@@ -210,7 +210,7 @@
   white-space: nowrap;
   text-decoration: none;
 }
-/* A failed sign-out is reported under the button, over the page, so the header keeps its height. */
+/* From 1024px a failed sign-out is reported under the button, over the page, so the header keeps its height. */
 .lp-account__out {
   position: relative;
   display: flex;
@@ -251,6 +251,23 @@
     order: -2;
     flex: 1 1 auto;
     flex-wrap: wrap;
+  }
+  /* A message takes its own line, so it never covers "play now". The header is then taller than the sticky offset
+     allows for, so it does not stick while there is one. */
+  .lp-page--account .lp-header:has(.lp-account [role='alert']) {
+    position: static;
+  }
+  .lp-page--account .lp-account__out {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .lp-page--account .lp-account__out > [role='alert'] {
+    flex-basis: 100%;
+  }
+  .lp-page--account .lp-account__error {
+    position: static;
+    width: auto;
+    max-width: none;
   }
   /* breaks the line between the two rows */
   .lp-page--account .lp-header__inner::after {

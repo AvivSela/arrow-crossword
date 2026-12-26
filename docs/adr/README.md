@@ -71,13 +71,13 @@ A new ADR lists what it supersedes or adds to, and marks the older records in th
 | [0063](0063-play-again-derives-the-next-session.md) | "Play again" derives the next session's id | accepted |
 | [0064](0064-reveals-shared-in-the-session.md) | Reveals are shared in the session, and lock the letter for everyone | accepted; supersedes 0061 |
 | [0065](0065-cut-off-game-links.md) | A cut-off game link still leads to its board | accepted; supersedes in part 0048 |
-| [0066](0066-phone-header-one-sticky-row.md) | Below 1024px only one header row stays on screen | accepted |
+| [0066](0066-phone-header-one-sticky-row.md) | Below 1024px only one header row stays on screen | accepted; supersedes in part 0009 |
 
 ## Accounts and moderation
 
 | ADR | Decision | Status |
 | --- | --- | --- |
-| [0009](0009-auth-on-public-pages.md) | Optional sign-in on the public pages; one auth provider, none on the game page | accepted; superseded in part by 0054; adds to 0018 |
+| [0009](0009-auth-on-public-pages.md) | Optional sign-in on the public pages; one auth provider, none on the game page | accepted; superseded in part by 0054, 0066; adds to 0018 |
 | [0010](0010-admin-moderation-page.md) | Admin page for catalog moderation | accepted; superseded in part by 0043; added to by 0053; adds to 0016 |
 | [0012](0012-published-board-text-editable.md) | A published board's title and description stay editable; a change is reviewed again | accepted; superseded in part by 0037; adds to 0016 |
 | [0018](0018-optional-accounts-private-likes.md) | Accounts only add memory; likes are private; sessions carry no user | accepted; superseded in part by 0036; added to by 0009 |
