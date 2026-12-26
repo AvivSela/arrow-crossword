@@ -271,7 +271,7 @@ function Solver({ boardId, sessionId }) {
 
     return (
       <div
-        className={cx('sv-page', solved && 'sv-page--solved')}
+        className={cx('sv-page', solved && 'sv-page--solved', cursor.typing && 'sv-page--typing')}
         style={{ '--section': section.color, '--section-ink': section.ink, '--title-shadow': section.shadow }}
       >
         <DocumentTitle name={board.title} />
