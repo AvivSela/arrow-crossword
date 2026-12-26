@@ -39,6 +39,8 @@ function limited(timers, run) {
 /** @param {Reply} reply @returns {import('./writeSettle.js').Outcome} */
 function outcomeOf(reply) {
   if (!reply.error) return 'ok'
+  // set_cell on a letter another player revealed (SQL 0036).
+  if (reply.error.code === 'PT409') return 'locked'
   return isPermanentWrite(reply) ? 'permanent' : 'transient'
 }
 

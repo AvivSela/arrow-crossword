@@ -1579,20 +1579,28 @@ begin;
   end $$;
   -- DO (nothing changed, revision included)
 
-  -- 0036: a revealed letter is recorded, and set_cell leaves it, still counting the call so the caller is resynced
+  -- 0036: a revealed letter is recorded, and set_cell refuses to change it
   reset role;
   insert into solver_sessions (id, board_id) values ('00000000-0000-0000-0000-000000005e53', 'ses-pub');
   set local role anon;
   select set_pencil_cell('00000000-0000-0000-0000-000000005e53', '0,0', 'ב');
   select reveal_cell('00000000-0000-0000-0000-000000005e53', '0,0', 'א');
-  select set_cell('00000000-0000-0000-0000-000000005e53', '0,0', 'ג');
-  select set_cell('00000000-0000-0000-0000-000000005e53', '0,0', '');
+  select set_cell('00000000-0000-0000-0000-000000005e53', '0,0', 'א'); -- the same letter is no change
+  do $$ declare l text; begin
+    foreach l in array array['ג', ''] loop
+      begin
+        perform set_cell('00000000-0000-0000-0000-000000005e53', '0,0', l);
+        raise exception 'UNEXPECTED SUCCESS: set_cell changed a revealed letter';
+      exception when sqlstate 'PT409' then null;
+      end;
+    end loop;
+  end $$;
   do $$ declare s solver_sessions%rowtype; begin
     select * into s from get_session('00000000-0000-0000-0000-000000005e53');
     if s.filled_cells <> '{"0,0":"א"}' or s.pencil_cells <> '{}' or s.revealed_cells <> '{"0,0":true}' then
       raise exception 'reveal: % % %', s.filled_cells, s.pencil_cells, s.revealed_cells;
     end if;
-    if s.revision <> 4 then raise exception 'revision is % after four writes', s.revision; end if;
+    if s.revision <> 3 then raise exception 'revision is % after three writes', s.revision; end if;
   end $$;
   do $$ declare stmt text; begin
     foreach stmt in array array[

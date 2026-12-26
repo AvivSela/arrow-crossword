@@ -151,9 +151,10 @@ const WRITES = {
   set_cell(row, args) {
     checkLetter(args)
     if (row.completed_at) return null
+    if (args.p_key in row.revealed_cells && row.filled_cells[args.p_key] !== args.p_letter)
+      throw Object.assign(new Error('cell is revealed'), { status: 409, code: 'PT409' })
     return {
-      filled_cells:
-        args.p_key in row.revealed_cells ? row.filled_cells : withLetter(row.filled_cells, args.p_key, args.p_letter),
+      filled_cells: withLetter(row.filled_cells, args.p_key, args.p_letter),
       pencil_cells: without(row.pencil_cells, [args.p_key]),
       checked_cells: without(row.checked_cells, [args.p_key]),
     }
@@ -219,7 +220,7 @@ export async function stubSessionServer(page, { row: initial, size, holdJoin, ho
       write(rpc, args)
       return { status: 200, body: null }
     } catch (error) {
-      return { status: 400, body: { code: 'P0001', message: error.message } }
+      return { status: error.status ?? 400, body: { code: error.code ?? 'P0001', message: error.message } }
     }
   }
 

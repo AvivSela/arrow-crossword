@@ -1514,6 +1514,17 @@ test("another player's reveal is marked, locked, and counts at the finish", asyn
   expect(server.calls.filter((c) => c.args.p_key === '0,1')).toEqual([])
 })
 
+test('a letter typed over a reveal not yet heard of gives way to it, with Realtime down', async ({ page }) => {
+  const server = await openClue(page, { holdJoin: true })
+  await expect.poll(() => server.realtime.push != null).toBe(true)
+  server.realtime.push = null // the friend's reveal is never broadcast here
+  server.friend({ rpc: 'reveal_cell', args: { p_key: '0,1', p_letter: 'ש' } })
+  await page.getByRole('textbox').focus()
+  await page.keyboard.type('א')
+  await expect(page.locator('.sv-letter')).toHaveText(['ש'])
+  await expect(page.locator('.sv-reveal-mark')).toHaveCount(1)
+})
+
 test('a player who joins after a reveal sees the mark and cannot delete the letter', async ({ page }) => {
   const server = await openClue(page, { row: { filled_cells: { '0,1': 'ש' }, revealed_cells: { '0,1': true } } })
   await expect(page.locator('.sv-reveal-mark')).toHaveCount(1)

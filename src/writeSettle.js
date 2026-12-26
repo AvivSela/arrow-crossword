@@ -21,7 +21,7 @@ import {
 /** @typedef {{ mark: boolean, letter?: string, held: boolean, judging?: boolean, owed?: boolean }} Check */
 /** @typedef {{ letters: Record<string, Letter>, checks: Record<string, Check>, busy: Record<string, Request>, crossed: Record<string, boolean>, saved?: Request[], stale?: 'due' | 'judging' }} Queue */
 /** @typedef {'rejected' | 'overwritten' | 'finished' | 'checkFailed'} Notice */
-/** @typedef {'ok' | 'transient' | 'permanent'} Outcome */
+/** @typedef {'ok' | 'transient' | 'permanent' | 'locked'} Outcome */
 
 // What is left of a check intent once a letter takes the cell over, or fails: a clear stays, and so does the
 // one a mark had replaced (the older mark may still be on the server). Any other mark goes.
@@ -91,6 +91,8 @@ function settledLetter(intent, confirmed, request, outcome) {
   const [step] = steps(intent, key)
   // False when the player has written something else since the request left.
   const current = step.rpc === request.rpc && step.args.p_letter === request.args.p_letter
+  // Another player's reveal holds the cell: the letter is given up, as one a friend typed over.
+  if (outcome === 'locked') return current ? {} : { intent }
   if (outcome === 'permanent') {
     if (!current) return { intent, notice: 'rejected' }
     // A pencil waiting behind a rejected erase is still worth trying if there is no pen letter in its way.
@@ -200,7 +202,8 @@ export function settle(queue, confirmed, request, outcome) {
     busy: omit(queue.busy, request.keys),
     crossed: omit(queue.crossed, request.keys),
     saved: folded ? queue.saved?.concat(folded) : queue.saved,
-    stale: unsure ? /** @type {const} */ ('due') : queue.stale,
+    // A locked cell means the shown state lacks a reveal, and no broadcast may come: read it.
+    stale: unsure || outcome === 'locked' ? /** @type {const} */ ('due') : queue.stale,
   }
   if (request.rpc === 'set_checked_cells')
     return { ...settleChecks(rest, confirmed, request, outcome), confirmed: next }

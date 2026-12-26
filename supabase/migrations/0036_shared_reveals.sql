@@ -2,9 +2,9 @@
 -- (docs/adr/0064-reveals-shared-in-the-session.md):
 --   * `solver_sessions.revealed_cells` ({"r,c": true}) records the revealed cells; get_session returns it;
 --   * `reveal_cell` writes a letter and records its cell;
---   * `set_cell` no longer changes the letter of a recorded cell. It does not raise: the row is still
---     updated, so the writer's screen is told what the cell holds. (A pencil letter is already ignored on a
---     filled cell, and a recorded cell is always filled.)
+--   * `set_cell` no longer changes the letter of a recorded cell. A different letter, or an erase, raises
+--     PT409 (HTTP 409), so the writer reads the row instead of taking its letter as saved. (A pencil letter
+--     is already ignored on a filled cell, and a recorded cell is always filled.)
 --
 -- Run by hand in the Supabase dashboard's SQL editor, after 0023 and BEFORE deploying the frontend that
 -- calls reveal_cell. The deployed frontend keeps working: it ignores the new column and never calls the new
@@ -35,6 +35,8 @@ language plpgsql
 security definer
 set search_path = public, pg_temp
 as $$
+declare
+  v_filled jsonb;
 begin
   if char_length(coalesce(p_letter, '')) > 1 then
     raise exception 'letter must be a single character';
@@ -53,7 +55,13 @@ begin
          updated_at     = now(),
          last_active_at = now()
    where id = p_session_id
-     and completed_at is null;
+     and completed_at is null
+  returning filled_cells into v_filled;
+
+  -- Only a recorded cell can still differ. Raising undoes the update.
+  if found and v_filled ->> p_key is distinct from nullif(p_letter, '') then
+    raise sqlstate 'PT409' using message = 'cell is revealed';
+  end if;
 end;
 $$;
 
