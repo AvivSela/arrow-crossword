@@ -215,8 +215,35 @@ test('an unknown session says so and offers a new game', async ({ page }) => {
   await stubSolver(page, { readSession: () => [] })
   await page.goto(URL)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('המשחק לא נמצא.')
-  await expect(page.getByRole('link', { name: 'התחילו משחק חדש בתשבץ הזה' })).toHaveAttribute('href', '/b/b1')
+  await expect(page.getByRole('button', { name: 'התחילו משחק חדש בתשבץ הזה' })).toBeVisible()
 })
+
+// An unknown id and a cut-off link show the same page.
+for (const [lang, label, refusal, address] of [
+  ['he', 'התחילו משחק חדש בתשבץ הזה', 'נסו שוב מאוחר יותר', URL],
+  ['en', 'Start a new game on this board', 'Try again later', '/b/b1/s'],
+]) {
+  test(`"game not found" starts a new game and opens it, or says to try later (${lang})`, async ({ page }) => {
+    await page.addInitScript((l) => localStorage.setItem('landing:lang', l), lang)
+    let created = null
+    let refuse = true
+    await stubSolver(page, { readSession: () => (created ? [{ ...session, id: created }] : []) })
+    await page.route('**/rest/v1/solver_sessions*', async (route) => {
+      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS })
+      if (refuse) return route.fulfill({ status: 429, headers: CORS, body: '{}' })
+      created = route.request().postDataJSON().id
+      return route.fulfill({ status: 201, headers: CORS, body: '' })
+    })
+    await page.goto(address)
+    const start = page.getByRole('button', { name: label })
+    await start.click()
+    await expect(page.getByRole('alert')).toContainText(refusal)
+    refuse = false
+    await start.click()
+    await expect(page.locator('.sv-grid')).toBeVisible()
+    expect(page.url()).toContain(`/b/b1/s#${created}`)
+  })
+}
 
 test('the zoom level only changes the cell width, with no horizontal page scroll at 320px', async ({ page }) => {
   await stubSolver(page, { size: { rows: 20, cols: 20 } })
@@ -1563,8 +1590,7 @@ test.describe('the session id is the fragment of the address', () => {
       await page.goto(path)
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('המשחק לא נמצא.')
     }
-    await page.getByRole('link', { name: 'משחק חדש בתשבץ הזה' }).click()
-    await expect(page).toHaveURL(/\/b\/b1$/)
+    await expect(page.getByRole('button', { name: 'משחק חדש בתשבץ הזה' })).toBeEnabled()
   })
 
   test('a missing id on a missing board says the puzzle was not found', async ({ page }) => {

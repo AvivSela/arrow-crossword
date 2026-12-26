@@ -14,6 +14,13 @@
   color: inherit;
 }
 
+/* A refused start on "game not found": under both buttons, as on the board page. */
+.lp-page--game .lp-actions .lp-note {
+  order: 1;
+  flex-basis: 100%;
+  margin-top: 0;
+}
+
 .lp-page .sv-stamp {
   margin: 6px 0 10px;
 }

@@ -15,6 +15,7 @@ function flashRight(setFlash, timer, keys) {
 // holds, stay as they are.
 function useSessionLoad(boardId, sessionId, writer) {
   const [board, setBoard] = useState(null)
+  const [title, setTitle] = useState()
   const [status, setStatus] = useState('loading')
   const [attempt, setAttempt] = useState(0)
   // The game was finished before this visit, so the page does not celebrate it again.
@@ -30,6 +31,8 @@ function useSessionLoad(boardId, sessionId, writer) {
         if (cancelled) return
         if (boardRes.error || sessionRes.error) return setStatus('error')
         if (!boardRes.data) return setStatus('no-board')
+        // "Game not found" starts a new game on this board and remembers its title.
+        setTitle(boardRes.data.title)
         // A session only exists on its own board; a mismatched URL is "not found".
         if (!sessionRes.data || sessionRes.data.board_id !== boardId) return setStatus('no-session')
         setBoard(boardRes.data)
@@ -50,7 +53,7 @@ function useSessionLoad(boardId, sessionId, writer) {
     setAttempt((n) => n + 1)
   }
 
-  return { status, board, openedFinished, retry }
+  return { status, board, title, openedFinished, retry }
 }
 
 // Loads the board and session row and keeps them in sync over Realtime Broadcast. Letters and the completion
@@ -76,7 +79,7 @@ export function useSessionState(boardId, sessionId) {
   // Cells this client revealed that the others have not been told about yet.
   const untold = useRef(new Set())
   const channelRef = useRef(null)
-  const { status, board, openedFinished, retry } = useSessionLoad(boardId, sessionId, writer)
+  const { status, board, title, openedFinished, retry } = useSessionLoad(boardId, sessionId, writer)
 
   useEffect(() => {
     const channel = supabase
@@ -187,6 +190,7 @@ export function useSessionState(boardId, sessionId) {
     status: snapshot.gone ? 'no-session' : status,
     retry,
     board,
+    title,
     analysis,
     byId,
     filled,

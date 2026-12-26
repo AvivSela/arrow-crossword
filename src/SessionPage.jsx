@@ -67,8 +67,25 @@ function RevealLegend({ t, shown }) {
   )
 }
 
+// Starts a game on the board and opens it, as the board page's button does.
+function NewGame({ t, boardId, title }) {
+  const { start, starting, failed } = useStartSession(boardId, title)
+  return (
+    <>
+      <button type="button" className="lp-cta" onClick={start} disabled={starting}>
+        {starting ? t.board.starting : t.solver.newSession}
+      </button>
+      {failed && (
+        <p role="alert" className="lp-note">
+          {t.board[failed]}
+        </p>
+      )}
+    </>
+  )
+}
+
 // The page while there is no board to solve: loading, no such game, a failed load or a missing board.
-function SessionStatus({ t, status, boardId, onRetry }) {
+function SessionStatus({ t, status, boardId, title, onRetry }) {
   if (status === 'loading') {
     return (
       <section className="sv-page">
@@ -85,9 +102,7 @@ function SessionStatus({ t, status, boardId, onRetry }) {
   if (status === 'no-session') {
     return (
       <PageMessage title={t.solver.noSession}>
-        <Link to={`/b/${boardId}`} className="lp-cta">
-          {t.solver.newSession}
-        </Link>
+        <NewGame t={t} boardId={boardId} title={title} />
         {back}
       </PageMessage>
     )
@@ -123,17 +138,20 @@ export default function SessionPage() {
 function CutOffLink({ boardId }) {
   const [status, setStatus] = useState('loading')
   const [attempt, setAttempt] = useState(0)
+  const [title, setTitle] = useState()
 
   useEffect(() => {
     let cancelled = false
     supabase
       .from('boards')
-      .select('id')
+      .select('id, title')
       .eq('id', boardId)
       .eq('status', 'published')
       .maybeSingle()
       .then(({ data, error }) => {
-        if (!cancelled) setStatus(error ? 'error' : data ? 'no-session' : 'no-board')
+        if (cancelled) return
+        setTitle(data?.title)
+        setStatus(error ? 'error' : data ? 'no-session' : 'no-board')
       })
       .catch(() => !cancelled && setStatus('error'))
     return () => {
@@ -147,7 +165,9 @@ function CutOffLink({ boardId }) {
   }
 
   return (
-    <SiteShell game>{({ t }) => <SessionStatus t={t} status={status} boardId={boardId} onRetry={retry} />}</SiteShell>
+    <SiteShell game>
+      {({ t }) => <SessionStatus t={t} status={status} boardId={boardId} title={title} onRetry={retry} />}
+    </SiteShell>
   )
 }
 
@@ -250,7 +270,7 @@ function Solver({ boardId, sessionId }) {
     const s = t.solver
     const pageLang = t.dir === 'rtl' ? 'he' : 'en'
     if (status !== 'ready') {
-      return <SessionStatus t={t} status={status} boardId={boardId} onRetry={session.retry} />
+      return <SessionStatus t={t} status={status} boardId={boardId} title={session.title} onRetry={session.retry} />
     }
     const { rows, cols } = board
     // Why a board with a letter in every answer square is not solved. Not while letters have failed to save.

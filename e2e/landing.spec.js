@@ -438,7 +438,7 @@ test('a game that no longer exists is not offered again', async ({ page }) => {
   await seedLastGame(page)
   await page.goto('/')
   await page.getByRole('link', { name: 'המשיכו את המשחק: לוח בדיקה' }).click()
-  await expect(page.getByRole('link', { name: 'התחילו משחק חדש' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'התחילו משחק חדש' })).toBeVisible()
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await expect(page.getByRole('link', { name: /המשיכו את המשחק/ })).toHaveCount(0)
@@ -448,7 +448,7 @@ test('a game not found under another board is still offered', async ({ page }) =
   await stubSessions(page, 201)
   await seedLastGame(page)
   await page.goto(`/b/b2/s#${SEEDED.sessionId}`)
-  await expect(page.getByRole('link', { name: 'התחילו משחק חדש' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'התחילו משחק חדש' })).toBeVisible()
   await page.goto('/')
   await expect(page.getByRole('link', { name: 'המשיכו את המשחק: לוח בדיקה' })).toHaveAttribute(
     'href',

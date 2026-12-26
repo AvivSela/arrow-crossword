@@ -1,6 +1,6 @@
 # 0065: A cut-off game link still leads to its board
 
-> **Status:** accepted. Supersedes in part [0048](0048-session-id-in-url-fragment.md) (what a missing or malformed id shows). Written 2026-12-26.
+> **Status:** accepted. Supersedes in part [0048](0048-session-id-in-url-fragment.md) (what a missing or malformed id shows). Superseded in part by [0067](0067-game-not-found-starts-a-game.md) (what the button does). Written 2026-12-26.
 
 ## Context
 
