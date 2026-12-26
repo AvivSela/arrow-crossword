@@ -66,6 +66,13 @@ for (const lang of ['he', 'en']) {
     expect(Math.abs(cell.y - input.y)).toBeLessThanOrEqual(1)
   })
 
+  test(`the answer field's label is in the page language, on a Hebrew board (${lang})`, async ({ page }) => {
+    await page.addInitScript((l) => localStorage.setItem('landing:lang', l), lang)
+    await page.goto(URL)
+    await expect(page.locator('.sv-input')).toHaveAttribute('lang', lang)
+    await expect(page.locator('.sv-scroll')).toHaveAttribute('lang', 'he')
+  })
+
   test(`axe: game screen (${lang}) has no violations`, async ({ page }) => {
     await page.addInitScript((l) => localStorage.setItem('landing:lang', l), lang)
     await page.goto(URL)

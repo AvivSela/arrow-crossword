@@ -386,7 +386,6 @@ export function useSolverCursor(session) {
     onCompositionStart: handleCompositionStart,
     onCompositionEnd: handleCompositionEnd,
     onKeyDown: handleKeyDown,
-    lang: 'he',
     dir: 'rtl',
     autoComplete: 'off',
     autoCorrect: 'off',

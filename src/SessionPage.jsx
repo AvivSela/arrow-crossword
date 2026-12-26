@@ -207,6 +207,7 @@ function Solver({ boardId, sessionId }) {
   // A render function, not a component: the solver's state lives above the frame, the language inside it.
   const render = ({ t }) => {
     const s = t.solver
+    const pageLang = t.dir === 'rtl' ? 'he' : 'en'
     if (status !== 'ready') {
       return <SessionStatus t={t} status={status} boardId={boardId} onRetry={session.retry} />
     }
@@ -398,14 +399,16 @@ function Solver({ boardId, sessionId }) {
               pictureText={s.picture}
               gridLabel={s.grid}
               cellLabel={s.cellLabel}
-              pendingLang={t.dir === 'rtl' ? 'he' : 'en'}
+              pendingLang={pageLang}
               flash={session.flash}
               peers={peers}
               onSelectPlacement={cursor.selectPlacement}
               onSelectCell={cursor.selectCell}
               keepFocus={keepFocus}
             />
-            <input {...cursor.inputProps} aria-label={s.inputLabel} />
+            {/* A screen reader picks the label's voice from the input's own lang. Phone browsers don't pick the
+                keyboard from it, so it need not say Hebrew. */}
+            <input {...cursor.inputProps} lang={pageLang} aria-label={s.inputLabel} />
           </div>
         </div>
         <RevealLegend t={t} shown={Object.keys(session.revealedCells).length > 0} />
