@@ -145,7 +145,7 @@
   align-items: flex-start;
   gap: 16px 24px;
   max-width: 1240px;
-  min-height: calc(100dvh - var(--lp-header-h));
+  min-height: calc(100dvh - var(--lp-header-full));
   margin-inline: auto;
   padding: 16px var(--lp-gutter) 0;
   font-size: 15px;

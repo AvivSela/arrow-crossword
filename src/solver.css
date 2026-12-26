@@ -14,6 +14,13 @@
   color: inherit;
 }
 
+/* A refused start on "game not found": under both buttons, as on the board page. */
+.lp-page--game .lp-actions .lp-note {
+  order: 1;
+  flex-basis: 100%;
+  margin-top: 0;
+}
+
 .lp-page .sv-stamp {
   margin: 6px 0 10px;
 }
@@ -508,6 +515,21 @@
   gap: 10px 12px;
 }
 
+/* Pencil, zoom and the menu button fit one row from 360px up. */
+@media (max-width: 420px) {
+  .sv-toolbar-row:has(> .sv-zoom) {
+    column-gap: 6px;
+  }
+
+  .sv-toolbar-row > .sv-btn {
+    padding-inline: 6px;
+  }
+
+  .sv-zoom {
+    gap: 4px;
+  }
+}
+
 /* The full text of the selected clue, large; the grid tiles are too small to read. */
 .sv-cluebar {
   box-sizing: border-box;
@@ -634,6 +656,19 @@
 .sv-page--typing .sv-map,
 .sv-page--typing .sv-popover {
   display: none;
+}
+
+/* A phone held sideways with the keyboard open shows about 130px: the bar gives up its spacing, not its 44px
+   buttons. */
+.sv-page--tight .sv-cluebar {
+  top: 0;
+  padding: 0;
+  border-width: 1px;
+  box-shadow: none;
+}
+
+.sv-page--tight .sv-cluebar-text {
+  font-size: 15px;
 }
 
 .sv-map-answer {
@@ -828,6 +863,29 @@
 
   .sv-rule {
     display: none;
+  }
+}
+
+/* A phone held sideways: the board starts on the first screen, so what is above it gives up height, not the 44px
+   targets. */
+@media (max-height: 560px) and (min-width: 600px) {
+  .lp-page--game .lp-header__inner {
+    padding-block: 2px;
+  }
+
+  .sv-page {
+    gap: 8px;
+    padding-block: 8px;
+  }
+
+  .sv-toolbar {
+    flex-flow: row wrap;
+    justify-content: center;
+    gap: 8px 12px;
+  }
+
+  .sv-cluebar {
+    min-height: 0;
   }
 }
 
@@ -1093,9 +1151,9 @@
   gap: 8px;
 }
 
-/* Another player revealed letters: hangs under the clue bar without moving the board, lets taps through to the
+/* A reveal by another player or a wrong keyboard: hangs under the clue bar without moving the board, lets taps through to the
    squares, and stays under the save warning. */
-.sv-revealed {
+.sv-hanging {
   position: absolute;
   top: calc(100% + 6px);
   /* Only as wide as the text, so it moves only when it would cover the cursor's square. */
@@ -1109,8 +1167,10 @@
   pointer-events: none;
 }
 
-.sv-revealed span {
-  display: inline-block;
+.sv-hanging span {
+  display: block;
+  width: fit-content;
+  margin-inline: auto;
   padding: 4px 10px;
   background: var(--paper-light);
   border: 2px solid var(--ink);
@@ -1138,8 +1198,14 @@
   outline-offset: 3px;
 }
 
-.sv-keys-hint--warn {
-  color: var(--ink);
+/* Shown once, for a few seconds: over a save warning, which stays. */
+.sv-hanging:has(.sv-hanging-warn) {
+  z-index: 2;
+}
+
+.sv-hanging .sv-hanging-warn {
+  background: var(--wrong-tint);
+  border-color: var(--tomato-deep);
   font-weight: 700;
 }
 

@@ -291,6 +291,18 @@ test('the contact page has a mailto link and no form', async ({ page }) => {
   await expect(page.locator('form')).toHaveCount(0)
 })
 
+for (const width of [320, 768]) {
+  test(`the email address on /contact is a 44px target (${width}px)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 700 })
+    await page.goto('/contact')
+    await page.getByRole('main').getByRole('heading', { level: 1 }).waitFor()
+    const box = await page.getByRole('main').locator('a[href^="mailto:"]').boundingBox()
+    expect(box.height).toBeGreaterThanOrEqual(44)
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width).toBeLessThanOrEqual(width)
+  })
+}
+
 test('static meta: real title, description and Open Graph tags are in index.html', async ({ request }) => {
   const html = await (await request.get('/')).text()
   expect(html).not.toContain('Arrow Crossword MVP')
@@ -426,7 +438,7 @@ test('a game that no longer exists is not offered again', async ({ page }) => {
   await seedLastGame(page)
   await page.goto('/')
   await page.getByRole('link', { name: 'המשיכו את המשחק: לוח בדיקה' }).click()
-  await expect(page.getByRole('link', { name: 'התחילו משחק חדש' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'התחילו משחק חדש' })).toBeVisible()
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await expect(page.getByRole('link', { name: /המשיכו את המשחק/ })).toHaveCount(0)
@@ -436,7 +448,7 @@ test('a game not found under another board is still offered', async ({ page }) =
   await stubSessions(page, 201)
   await seedLastGame(page)
   await page.goto(`/b/b2/s#${SEEDED.sessionId}`)
-  await expect(page.getByRole('link', { name: 'התחילו משחק חדש' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'התחילו משחק חדש' })).toBeVisible()
   await page.goto('/')
   await expect(page.getByRole('link', { name: 'המשיכו את המשחק: לוח בדיקה' })).toHaveAttribute(
     'href',
