@@ -1171,6 +1171,32 @@ test('a whole-board Check that moves to another word does not move letters typed
   await expect.poll(() => server.row.filled_cells).toEqual({ '0,1': 'א', '1,1': 'א', '1,2': 'א', '1,3': 'ג' })
 })
 
+test('the rename field shows a wide 12-character name in full on a small phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.addInitScript(
+    (key) => localStorage.setItem(key, JSON.stringify({ name: '7', clientId: 'me' })),
+    `player:${SID}`
+  )
+  await page.goto(URL)
+  await page.getByRole('button', { name: 'השם שלי: 7, לחיצה לשינוי שם' }).click()
+  const box = page.getByRole('textbox', { name: 'השם שלך' })
+  // eslint-disable-next-line no-undef -- the callback runs in the browser
+  await page.evaluate(() => document.fonts.ready)
+  for (const name of ['W'.repeat(12), 'ש'.repeat(12), 'TEST ממממממם']) {
+    await box.fill(name)
+    await expect(box).toHaveValue(name)
+    expect(await box.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0)
+  }
+  // The page clips sideways overflow, so check the boxes themselves.
+  for (const control of [
+    box,
+    page.getByRole('button', { name: 'שמירה' }),
+    page.getByRole('button', { name: 'ביטול' }),
+  ]) {
+    await expect(control).toBeInViewport({ ratio: 1 })
+  }
+})
+
 test('renaming returns focus to the name chip', async ({ page }) => {
   await page.addInitScript(
     (key) => localStorage.setItem(key, JSON.stringify({ name: '7', clientId: 'me' })),

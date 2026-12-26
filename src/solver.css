@@ -872,9 +872,31 @@
   color: var(--ink-soft);
 }
 
+/* The rename form. Save and Cancel move under the field where all three do not fit in one row. */
+.sv-rename {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 100%;
+}
+
+.sv-rename-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+}
+
+.sv-rename-actions {
+  display: flex;
+  gap: 4px;
+}
+
+/* Wide enough for MAX_NAME of the widest letters. */
 .sv-field {
   box-sizing: border-box;
-  width: 110px;
+  width: 14em;
+  max-width: 100%;
   min-height: 44px;
   padding: 0 8px;
   font:
