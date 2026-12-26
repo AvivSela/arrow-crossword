@@ -493,6 +493,26 @@ for (const height of [839, 400]) {
   })
 }
 
+for (const lang of ['he', 'en']) {
+  for (const width of [360, 375]) {
+    test(`pencil, zoom and the menu button are one row at ${width}px (${lang})`, async ({ page }) => {
+      await page.addInitScript((l) => localStorage.setItem('landing:lang', l), lang)
+      await page.setViewportSize({ width, height: 640 })
+      await page.goto(URL)
+      await expect(page.locator('.sv-grid')).toBeVisible()
+      const buttons = page.locator('.sv-toolbar-row:has(.sv-zoom) button')
+      const boxes = await Promise.all((await buttons.all()).map((b) => b.boundingBox()))
+      expect(boxes).toHaveLength(5)
+      expect(new Set(boxes.map((b) => Math.round(b.y))).size).toBe(1)
+      for (const box of boxes) {
+        expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44)
+        expect(box.x).toBeGreaterThanOrEqual(0)
+        expect(box.x + box.width).toBeLessThanOrEqual(width)
+      }
+    })
+  }
+}
+
 test('previous clue with nothing selected goes to the last clue', async ({ page }) => {
   await stubSolver(page, { size: { rows: 20, cols: 15 } })
   await page.goto(URL)

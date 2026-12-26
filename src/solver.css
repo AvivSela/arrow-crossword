@@ -508,6 +508,21 @@
   gap: 10px 12px;
 }
 
+/* Pencil, zoom and the menu button fit one row from 360px up. */
+@media (max-width: 420px) {
+  .sv-toolbar-row:has(> .sv-zoom) {
+    column-gap: 6px;
+  }
+
+  .sv-toolbar-row > .sv-btn {
+    padding-inline: 6px;
+  }
+
+  .sv-zoom {
+    gap: 4px;
+  }
+}
+
 /* The full text of the selected clue, large; the grid tiles are too small to read. */
 .sv-cluebar {
   box-sizing: border-box;
