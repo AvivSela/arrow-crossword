@@ -513,6 +513,28 @@ for (const lang of ['he', 'en']) {
   }
 }
 
+for (const lang of ['he', 'en']) {
+  test(`in landscape at least two rows of the grid are on the first screen (${lang})`, async ({ page }) => {
+    await page.addInitScript((l) => localStorage.setItem('landing:lang', l), lang)
+    await stubSolver(page, { size: { rows: 12, cols: 12 } })
+    const server = await stubRealtime(page)
+    await page.setViewportSize({ width: 852, height: 393 })
+    await page.goto(URL)
+    // My name chip and a friend's share the toolbar's row.
+    await expect.poll(() => server.presence != null).toBe(true)
+    server.presence({ friend: { metas: [{ phx_ref: '1', clientId: 'friend', name: 'דנה' }] } })
+    await expect(page.locator('.sv-chip')).toHaveCount(2)
+    await expect(page.getByTestId('overview-map')).toBeVisible() // part of the clue bar's height
+    // The first cell of the third row: everything above it is two whole rows.
+    const third = await page.locator('.sv-grid .sv-cell').nth(24).boundingBox()
+    expect(third.y).toBeLessThanOrEqual(393)
+    for (const button of await page.locator('.sv-page button.sv-btn, .lp-header button').all()) {
+      const box = await button.boundingBox()
+      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44)
+    }
+  })
+}
+
 test('previous clue with nothing selected goes to the last clue', async ({ page }) => {
   await stubSolver(page, { size: { rows: 20, cols: 15 } })
   await page.goto(URL)

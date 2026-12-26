@@ -859,6 +859,29 @@
   }
 }
 
+/* A phone held sideways: the board starts on the first screen, so what is above it gives up height, not the 44px
+   targets. */
+@media (max-height: 560px) and (min-width: 600px) {
+  .lp-page--game .lp-header__inner {
+    padding-block: 2px;
+  }
+
+  .sv-page {
+    gap: 8px;
+    padding-block: 8px;
+  }
+
+  .sv-toolbar {
+    flex-flow: row wrap;
+    justify-content: center;
+    gap: 8px 12px;
+  }
+
+  .sv-cluebar {
+    min-height: 0;
+  }
+}
+
 .sv-chips {
   display: flex;
   flex-wrap: wrap;
