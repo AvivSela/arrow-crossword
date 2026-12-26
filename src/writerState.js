@@ -24,7 +24,7 @@ import * as q from './writeQueue.js'
 export const unloaded = () => ({
   ready: false,
   gone: false,
-  cells: { filled_cells: {}, pencil_cells: {}, checked_cells: {}, completed_at: null },
+  cells: { filled_cells: {}, pencil_cells: {}, checked_cells: {}, revealed_cells: {}, completed_at: null },
   completedAt: null,
   solved: false,
   pendingCells: [],
@@ -60,6 +60,7 @@ export const complete = (state, shown) => ({
   completed_at: state.completed_at ?? shown?.completed_at ?? null,
   pencil_cells: state.pencil_cells ?? {},
   checked_cells: state.checked_cells ?? {},
+  revealed_cells: state.revealed_cells ?? {},
 })
 
 // Takes a retry round's read, under the writes saved while it was out, and judges the failed writes by what is

@@ -3,7 +3,6 @@ import { supabase } from './supabaseClient'
 import { analyzeBoard, expectedLetter, isSolved } from './boardRender'
 import { flashKeys } from './flashKeys'
 import { readSession, useSessionWriter } from './useSessionWriter'
-import { loadReveals, saveReveals, touchReveals } from './reveals'
 
 // Shows the green "right" flash on `keys` for 4 seconds; a later flash replaces an earlier one.
 function flashRight(setFlash, timer, keys) {
@@ -70,9 +69,10 @@ export function useSessionState(boardId, sessionId) {
   // Another player just revealed letters.
   const [revealed, setRevealed] = useState(false)
   const revealedTimer = useRef(null)
-  // What this browser knows about reveals, for the cell marks and the finish message: the cells revealed here,
-  // null while nothing was revealed. Kept across reloads.
-  const [reveals, setReveals] = useState(() => loadReveals(sessionId))
+  // The cells revealed by anyone in the game, stored in the session: they are marked and locked for every player,
+  // and a game with one finishes as "complete".
+  // A recorded cell always holds a letter: nothing but another reveal changes it.
+  const { revealed_cells: revealedCells } = snapshot.cells
   // Cells this client revealed that the others have not been told about yet.
   const untold = useRef(new Set())
   const channelRef = useRef(null)
@@ -89,8 +89,6 @@ export function useSessionState(boardId, sessionId) {
       .on('broadcast', { event: 'reveal' }, () => {
         clearTimeout(revealedTimer.current)
         setRevealed(true)
-        setReveals((prev) => prev ?? new Set())
-        saveReveals(sessionId)
         revealedTimer.current = setTimeout(() => setRevealed(false), 4000)
       })
       // Broadcasts are not replayed, so every join (the first and each rejoin) reads what it may have missed.
@@ -128,11 +126,6 @@ export function useSessionState(boardId, sessionId) {
     []
   )
 
-  // A cell shows its reveal mark only with the right letter. A friend may still type over it.
-  const revealedCells = Object.fromEntries(
-    [...((analysis && reveals) || [])].filter((k) => filled[k] === expectedLetter(analysis, k)).map((k) => [k, true])
-  )
-
   // A revealed letter is locked, whatever asks to write over it.
   const writeCell = (key, letter, asPencil = false, local = false) => {
     if (solved || revealedCells[key]) return
@@ -162,22 +155,12 @@ export function useSessionState(boardId, sessionId) {
     const changed = keys
       .map((k) => [k, expectedLetter(analysis, k)])
       .filter(([k, letter]) => letter && filled[k] !== letter)
-    if (!solved && changed.length) {
-      const cells = changed.map(([k]) => k)
-      // Kept at once: the letter survives a reload too (ADR 0062).
-      saveReveals(sessionId, cells)
-      setReveals((prev) => new Set([...(prev ?? []), ...cells]))
-    }
     changed.forEach(([k, letter]) => {
+      if (solved) return
       untold.current.add(k)
-      writeCell(k, letter)
+      writer.revealLetter(k, letter)
     })
   }
-
-  // Not before the session has loaded: a link to a deleted one must not keep its entry.
-  useEffect(() => {
-    if (status === 'ready') touchReveals(sessionId)
-  }, [status, sessionId])
 
   // The others are told once a revealed letter is saved: before that there is nothing for them to see.
   useEffect(() => {
@@ -214,7 +197,7 @@ export function useSessionState(boardId, sessionId) {
     openedFinished,
     revealed,
     revealedCells,
-    usedReveal: reveals !== null,
+    usedReveal: Object.keys(revealedCells).length > 0,
     warning: snapshot.warning,
     throttled: snapshot.throttled,
     pendingCells: snapshot.pendingCells,

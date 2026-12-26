@@ -204,6 +204,12 @@ export function createSessionWriter(options) {
       queue = q.enqueueLetter(queue, confirmed, key, letter, asPencil, local)
       update()
     },
+    /** Writes a revealed letter, which locks the cell for everyone. @param {string} key @param {string} letter */
+    revealLetter(key, letter) {
+      if (!confirmed || snapshot.solved) return
+      queue = q.enqueueLetter(queue, confirmed, key, letter, false, false, true)
+      update()
+    },
     /** Sends the `local` letters. */
     shareLetters() {
       if (!confirmed) return

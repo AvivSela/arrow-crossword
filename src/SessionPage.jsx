@@ -21,7 +21,7 @@ import { Grid } from './components/Grid'
 import { OverviewMapHost } from './components/OverviewMapHost'
 import { SolverActions } from './components/SolverActions'
 import { SolverToolbar } from './components/SolverToolbar'
-import { SyncNotice } from './components/SyncNotice'
+import { RevealNotice, SyncNotice } from './components/SyncNotice'
 import { cx } from './cx'
 import { imageUrl } from './boardImages'
 import { sectionFor } from './sectionColor'
@@ -315,10 +315,6 @@ function Solver({ boardId, sessionId }) {
             {s.nameClash(notice.from, notice.to)}
           </p>
         )}
-        {/* Always mounted, so screen readers announce the text when it appears. */}
-        <p aria-live="polite" className="sv-keys-hint sv-revealed">
-          {session.revealed && s.revealedByOther}
-        </p>
         {solved && !celebrate && (
           <p ref={solvedLineRef} tabIndex={-1} style={{ margin: 0, fontWeight: 700 }}>
             {session.usedReveal ? s.completedLine : s.solvedLine}
@@ -393,6 +389,7 @@ function Solver({ boardId, sessionId }) {
             }}
             keepFocus={keepFocus}
           />
+          <RevealNotice t={t} shown={session.revealed} />
           {/* In the sticky bar, so the bar never covers it. The live region below is what screen readers hear. */}
           {showCheckResult && (
             <p className="sv-checked" dir={t.dir} aria-hidden="true">

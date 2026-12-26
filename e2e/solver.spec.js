@@ -1021,6 +1021,32 @@ test('with others in the game, the reveal confirmation says everyone sees it, an
   await expect(note).toHaveCount(0, { timeout: 8000 })
 })
 
+for (const width of [1100, 320]) {
+  test(`the message of another player's reveal does not move the board (${width}px)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    const server = await openClue(page)
+    await expect.poll(() => server.realtime.reveal != null).toBe(true)
+    const gridTop = async () => (await page.locator('.sv-grid').boundingBox()).y
+    const before = await gridTop()
+
+    server.realtime.reveal()
+    // In the live region that was there before, so it is announced.
+    const note = page.locator('[aria-live="polite"].sv-revealed')
+    await expect(note).toHaveText('Another player revealed letters')
+    expect(await gridTop()).toBe(before)
+    // Nor does it hide the square being typed in, here in the top row.
+    const [strip, cell] = await Promise.all([note, page.locator('.sv-grid .is-cursor')].map((l) => l.boundingBox()))
+    const apart =
+      strip.y >= cell.y + cell.height ||
+      strip.y + strip.height <= cell.y ||
+      strip.x >= cell.x + cell.width ||
+      strip.x + strip.width <= cell.x
+    expect(apart).toBe(true)
+    await expect(note).toHaveText('', { timeout: 8000 })
+    expect(await gridTop()).toBe(before)
+  })
+}
+
 test('a Check announces how many letters are right and wrong, and marks a right one with a tick', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('landing:lang', 'en'))
   await stubSessionServer(page, { row: { filled_cells: { '0,1': 'ש', '0,2': 'ת' } } })
@@ -1627,36 +1653,46 @@ test('a board finished by typing is "solved" and has no reveal marks', async ({ 
   await expect(page.getByText('Revealed letter', { exact: true })).toBeHidden()
 })
 
-test('after another player reveals, the finish says "complete" without marks', async ({ page }) => {
+test("another player's reveal is marked, locked, and counts at the finish", async ({ page }) => {
   const server = await openClue(page)
-  await expect.poll(() => server.realtime.reveal != null).toBe(true)
-  server.realtime.reveal()
-  await expect(page.getByText('Another player revealed letters')).toBeVisible()
+  await expect.poll(() => server.realtime.push != null).toBe(true)
+  server.friend({ rpc: 'reveal_cell', args: { p_key: '0,1', p_letter: 'ש' } })
+  await expect(page.locator('.sv-reveal-mark')).toHaveCount(1)
   await page.getByRole('textbox').focus()
-  await page.keyboard.type('שמש')
+  await page.keyboard.type('שמש') // the word is typed around the locked square
   await expect(page.getByRole('heading', { name: 'Board complete!' })).toBeVisible()
-  await expect(page.locator('.sv-reveal-mark')).toHaveCount(0)
+  expect(server.calls.filter((c) => c.args.p_key === '0,1')).toEqual([])
 })
 
-test('a reveal heard from another player is remembered after a reload', async ({ page }) => {
-  const server = await openClue(page)
-  await expect.poll(() => server.realtime.reveal != null).toBe(true)
-  server.realtime.reveal()
-  await expect(page.getByText('Another player revealed letters')).toBeVisible()
-  await page.reload()
-  await page.getByRole('button', { name: 'כוכב יום' }).click()
-  await page.keyboard.type('שמש')
-  await expect(page.getByRole('heading', { name: 'Board complete!' })).toBeVisible()
+test('a letter typed over a reveal not yet heard of gives way to it, with Realtime down', async ({ page }) => {
+  const server = await openClue(page, { holdJoin: true })
+  await expect.poll(() => server.realtime.push != null).toBe(true)
+  server.realtime.push = null // the friend's reveal is never broadcast here
+  server.friend({ rpc: 'reveal_cell', args: { p_key: '0,1', p_letter: 'ש' } })
+  await page.getByRole('textbox').focus()
+  await page.keyboard.type('א')
+  await expect(page.locator('.sv-letter')).toHaveText(['ש'])
+  await expect(page.locator('.sv-reveal-mark')).toHaveCount(1)
+})
+
+test('a player who joins after a reveal sees the mark and cannot delete the letter', async ({ page }) => {
+  const server = await openClue(page, { row: { filled_cells: { '0,1': 'ש' }, revealed_cells: { '0,1': true } } })
+  await expect(page.locator('.sv-reveal-mark')).toHaveCount(1)
+  await expect(page.getByText('Revealed letter', { exact: true })).toBeVisible()
+  await page.getByRole('textbox').focus()
+  await page.keyboard.press('Backspace')
+  await expect(page.locator('.sv-letter')).toHaveText(['ש'])
+  expect(server.row.filled_cells).toEqual({ '0,1': 'ש' })
 })
 
 test('a revealed letter not yet saved is saved, and still marked, after a reload', async ({ page }) => {
   const server = await openClue(page)
-  server.fail('set_cell', { status: 0, times: Infinity })
+  server.fail('reveal_cell', { status: 0, times: Infinity })
   await revealWord(page)
   await expect(page.locator('.sv-reveal-mark')).toHaveCount(3)
   page.on('dialog', (dialog) => dialog.accept()) // the unsaved-letters warning
   await page.reload()
-  server.fail('set_cell', { times: 0 })
+  server.fail('reveal_cell', { times: 0 })
   await expect(page.getByRole('heading', { name: 'Board complete!' })).toBeVisible()
   await expect(page.locator('.sv-reveal-mark')).toHaveCount(3)
 })

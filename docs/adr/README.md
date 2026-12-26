@@ -66,9 +66,10 @@ A new ADR lists what it supersedes or adds to, and marks the older records in th
 | [0056](0056-solver-grid-semantics.md) | The solver grid is an ARIA grid; the live line stays the typing announcement | accepted |
 | [0057](0057-last-game-kept-in-the-browser.md) | The last unfinished game is kept in the browser | accepted; adds to 0048 |
 | [0058](0058-player-cursors-broadcast.md) | Players' cursors are broadcast on the presence channel | accepted; supersedes in part 0015; adds to 0050 |
-| [0061](0061-reveals-kept-in-the-browser.md) | What was revealed in a game is kept in the browser | accepted |
+| [0061](0061-reveals-kept-in-the-browser.md) | What was revealed in a game is kept in the browser | accepted; superseded by 0064 |
 | [0062](0062-unsaved-letters-kept-in-the-browser.md) | Letters not yet saved are kept in the browser and restored after a reload | accepted; supersedes in part 0019 |
 | [0063](0063-play-again-derives-the-next-session.md) | "Play again" derives the next session's id | accepted |
+| [0064](0064-reveals-shared-in-the-session.md) | Reveals are shared in the session, and lock the letter for everyone | accepted; supersedes 0061 |
 | [0065](0065-cut-off-game-links.md) | A cut-off game link still leads to its board | accepted; supersedes in part 0048 |
 
 ## Accounts and moderation

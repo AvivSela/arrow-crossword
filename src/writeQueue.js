@@ -36,9 +36,9 @@ export function overlay(queue, confirmed) {
 }
 
 // A pencil write after a pending pen erase keeps the erase: alone, the server could ignore the pencil.
-/** @param {Letter | undefined} old @param {string} letter @param {boolean} asPencil */
-function mergeLetter(old, letter, asPencil) {
-  if (!asPencil) return { pen: letter }
+/** @param {Letter | undefined} old @param {string} letter @param {boolean} asPencil @param {boolean} reveal */
+function mergeLetter(old, letter, asPencil, reveal) {
+  if (!asPencil) return reveal ? { pen: letter, reveal } : { pen: letter }
   if (old?.pen !== '') return { pencil: letter }
   return letter ? { pen: '', pencil: letter } : { pen: '' }
 }
@@ -46,7 +46,7 @@ function mergeLetter(old, letter, asPencil) {
 // The latest value wins. A write to a failed cell is a new decision: sendable at once, from a new base.
 // A `local` letter is shown but not sent until `shareLetters`: it may yet move to another cell.
 /** @param {Queue} queue @param {State} confirmed @param {string} key @param {string} letter @returns {Queue} */
-export function enqueueLetter(queue, confirmed, key, letter, asPencil = false, local = false) {
+export function enqueueLetter(queue, confirmed, key, letter, asPencil = false, local = false, reveal = false) {
   // A guess never overwrites a committed letter.
   if (asPencil && overlay(queue, confirmed).filled_cells[key]) return queue
   const old = queue.letters[key]
@@ -54,7 +54,7 @@ export function enqueueLetter(queue, confirmed, key, letter, asPencil = false, l
   if (!letter && old?.local && !old.seen.length && old.base === '/')
     return { ...queue, letters: put(queue.letters, key, undefined) }
   const intent = {
-    ...mergeLetter(old, letter, asPencil),
+    ...mergeLetter(old, letter, asPencil, reveal),
     base: !old || old.failed ? pairOf(confirmed, key) : old.base,
     seen: old?.seen ?? [],
     failed: old?.failed ?? false,

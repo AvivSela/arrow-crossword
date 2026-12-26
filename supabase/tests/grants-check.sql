@@ -35,6 +35,8 @@ with expected (kind, object, role, privilege) as (
     ('function', 'set_cell(uuid,text,text)',                'authenticated', 'EXECUTE'),
     ('function', 'set_pencil_cell(uuid,text,text)',         'anon',          'EXECUTE'),
     ('function', 'set_pencil_cell(uuid,text,text)',         'authenticated', 'EXECUTE'),
+    ('function', 'reveal_cell(uuid,text,text)',             'anon',          'EXECUTE'),
+    ('function', 'reveal_cell(uuid,text,text)',             'authenticated', 'EXECUTE'),
     ('function', 'set_checked_cells(uuid,text[],text[])',   'anon',          'EXECUTE'),
     ('function', 'set_checked_cells(uuid,text[],text[])',   'authenticated', 'EXECUTE'),
     ('function', 'mark_completed(uuid)',                    'anon',          'EXECUTE'),
