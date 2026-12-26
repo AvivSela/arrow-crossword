@@ -3,7 +3,7 @@ import SiteShell from '../landing/SiteShell'
 import PageMessage from '../landing/PageMessage'
 
 // Unknown URLs. Unknown /author URLs use the author area's own NotFound (Message.jsx), in its language.
-// `account` only where the page sits inside AuthProvider: the game (SessionPage) renders this outside it.
+// `account` adds the header's account control, so it is only for pages inside AuthProvider.
 export default function NotFoundPage({ account = false }) {
   return (
     <SiteShell account={account}>

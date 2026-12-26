@@ -1,8 +1,9 @@
+/* In the flow, never fixed: fixed, it covered board squares on phones. The negative margin puts it in the bottom
+   padding of the site footer, so it adds no scroll to a page. The auto margin keeps it on the left. */
 .build-tag {
-  position: fixed;
-  left: 4px;
-  bottom: 4px;
-  z-index: 30;
+  position: relative;
+  width: fit-content;
+  margin: -20px auto 4px 4px;
   padding: 1px 4px;
   font: 10px/1.4 monospace;
   color: var(--ink-soft);
