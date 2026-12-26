@@ -384,21 +384,38 @@ for (const [lang, start, resume] of [
   })
 }
 
+const SEEDED = { boardId: 'b1', sessionId: '00000000-0000-4000-8000-000000000000', title: 'לוח בדיקה' }
+
+// Once per tab, so that a later visit to the home page shows what the game page left.
+const seedLastGame = (page) =>
+  page.addInitScript((game) => {
+    if (sessionStorage.getItem('seeded')) return
+    sessionStorage.setItem('seeded', '1')
+    localStorage.setItem('solver:last-game:v1', JSON.stringify(game))
+  }, SEEDED)
+
 // The stubbed session read finds no row, so opening the game shows it as gone.
 test('a game that no longer exists is not offered again', async ({ page }) => {
   await stubSessions(page, 201)
-  await page.addInitScript(() => {
-    if (sessionStorage.getItem('seeded')) return
-    sessionStorage.setItem('seeded', '1')
-    const game = { boardId: 'b1', sessionId: '00000000-0000-4000-8000-000000000000', title: 'לוח בדיקה' }
-    localStorage.setItem('solver:last-game:v1', JSON.stringify(game))
-  })
+  await seedLastGame(page)
   await page.goto('/')
   await page.getByRole('link', { name: 'המשיכו את המשחק: לוח בדיקה' }).click()
   await expect(page.getByRole('link', { name: 'התחילו משחק חדש' })).toBeVisible()
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await expect(page.getByRole('link', { name: /המשיכו את המשחק/ })).toHaveCount(0)
+})
+
+test('a game not found under another board is still offered', async ({ page }) => {
+  await stubSessions(page, 201)
+  await seedLastGame(page)
+  await page.goto(`/b/b2/s#${SEEDED.sessionId}`)
+  await expect(page.getByRole('link', { name: 'התחילו משחק חדש' })).toBeVisible()
+  await page.goto('/')
+  await expect(page.getByRole('link', { name: 'המשיכו את המשחק: לוח בדיקה' })).toHaveAttribute(
+    'href',
+    `/b/b1/s#${SEEDED.sessionId}`
+  )
 })
 
 test('a game left before it opened is not offered', async ({ page }) => {
