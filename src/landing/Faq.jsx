@@ -26,8 +26,9 @@ export default function Faq({ t }) {
       <h2 id="faq-title" className="lp-h2">
         {t.faq.title}
       </h2>
-      {t.faq.items.map((item) => (
-        <details key={item.q} className="lp-details">
+      {/* Keyed by position, which both languages share: a key from the text would close answers on a language switch. */}
+      {t.faq.items.map((item, i) => (
+        <details key={i} className="lp-details">
           <summary>{item.q}</summary>
           <p>
             <Answer item={item} />

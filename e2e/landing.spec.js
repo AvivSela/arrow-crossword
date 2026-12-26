@@ -217,6 +217,18 @@ test('a FAQ item expands', async ({ page }) => {
   await expect(item.getByText('לא. נכנסים לתשבץ ומתחילים')).toBeVisible()
 })
 
+test('an open FAQ answer stays open when the language changes', async ({ page }) => {
+  await page.goto('/')
+  const items = page.locator('#faq details')
+  await items.nth(1).locator('summary').click()
+  for (const name of ['English', 'עברית']) {
+    await page.getByRole('button', { name }).click()
+    await expect(page.locator('html')).toHaveAttribute('lang', name === 'English' ? 'en' : 'he')
+    await expect(items.nth(1)).toHaveAttribute('open', '')
+    await expect(items.and(page.locator('[open]'))).toHaveCount(1)
+  }
+})
+
 test('footer legal links and the FAQ privacy link resolve', async ({ page }) => {
   for (const { path, heading, link } of LEGAL) {
     await page.goto('/')
