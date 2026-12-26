@@ -148,6 +148,12 @@
   font-size: 0;
   padding: 0;
 }
+/* On the narrowest phones the placeholder name only fits without the mark beside it. */
+@media (max-width: 379.98px) {
+  .lp-page--account .lp-logo__mark {
+    display: none;
+  }
+}
 .lp-nav {
   display: none;
   gap: 20px;
@@ -190,21 +196,12 @@
 }
 
 /* ---------- account control ---------- */
-/* On phones it has a row of fixed height under the others, held while the session loads. It is taken out of
-   the flex row instead of wrapping it, so the logo, language button and CTA lay out as without it. */
-.lp-page--account .lp-header__inner {
-  position: relative;
-  padding-bottom: 62px; /* 8px padding + the 44px row + 10px gap */
-}
 .lp-account {
-  position: absolute;
-  inset-inline: var(--lp-gutter);
-  bottom: 8px;
   display: flex;
   justify-content: flex-end;
   align-items: center;
-  gap: 10px;
-  min-height: 44px;
+  gap: 8px;
+  min-height: 44px; /* held while the session loads */
 }
 .lp-account__btn,
 .lp-account .lp-account__link {
@@ -213,17 +210,7 @@
   white-space: nowrap;
   text-decoration: none;
 }
-@media (min-width: 640px) {
-  .lp-page--account .lp-header__inner {
-    padding-bottom: 8px;
-  }
-  .lp-account {
-    position: static;
-    flex: none;
-    min-width: 13rem; /* the widest state: Hebrew, signed in */
-  }
-}
-/* A failed sign-out is reported under the button, over the page, so the header keeps its height. */
+/* From 1024px a failed sign-out is reported under the button, over the page, so the header keeps its height. */
 .lp-account__out {
   position: relative;
   display: flex;
@@ -241,29 +228,77 @@
   background: var(--paper);
   border: var(--lp-border);
 }
-/* Until 880px one line does not fit the logo, the buttons and the account control (and, on the landing page, the
-   section links too), so the control keeps its own row under the others. */
-@media (min-width: 640px) and (max-width: 879.98px) {
+/* Until 1024px one line does not fit the logo, the buttons and the account control (and, on the landing page, the
+   section links too), so the language button and the account control take a row of their own on top. That row
+   scrolls away and only the one under it stays on screen. */
+@media (max-width: 1023.98px) {
+  .lp-page--account .lp-header {
+    top: -52px; /* 8px padding + the 44px row */
+  }
+  /* A keyboard user in the header gets the whole of it. */
+  .lp-page--account .lp-header:has(:focus-visible) {
+    top: 0;
+  }
   .lp-page--account .lp-header__inner {
-    padding-bottom: 62px;
+    flex-wrap: wrap;
+    row-gap: 0;
+    column-gap: 10px;
+  }
+  .lp-page--account .lp-lang {
+    order: -2;
   }
   .lp-page--account .lp-account {
-    position: absolute;
-    min-width: 0;
+    order: -2;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
   }
-  /* Tighter, so the name keeps room beside the section links. */
-  .lp-page--account .lp-header__inner {
-    gap: 10px;
+  /* A message takes its own line, so it never covers "play now". The header is then taller than the sticky offset
+     allows for, so it does not stick while there is one. */
+  .lp-page--account .lp-header:has(.lp-account [role='alert']) {
+    position: static;
   }
-  .lp-page--home .lp-nav {
+  .lp-page--account .lp-account__out {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .lp-page--account .lp-account__out > [role='alert'] {
+    flex-basis: 100%;
+  }
+  .lp-page--account .lp-account__error {
+    position: static;
+    width: auto;
+    max-width: none;
+  }
+  /* breaks the line between the two rows */
+  .lp-page--account .lp-header__inner::after {
+    content: '';
+    order: -1;
+    flex-basis: 100%;
+    height: 8px;
+  }
+  .lp-page--account.lp-page--home .lp-nav {
     gap: 12px;
   }
 }
-/* The height of this taller header, stated once: the jump margins below and the editor's first screen (author.css)
-   use it. Jumps (skip link, section anchors) and keyboard focus must land below the sticky header: a scroll margin
-   on what is under it, not root scroll padding, which also scrolls the page when the header takes focus. */
+@media (max-width: 639.98px) {
+  /* The name gives way, so that "play now" never wraps under it. */
+  .lp-page--account .lp-logo {
+    flex: 1 1 0;
+  }
+}
+@media (min-width: 1024px) {
+  .lp-account {
+    flex: none;
+    min-width: 13rem; /* the widest state: Hebrew, signed in */
+  }
+}
+/* The header's height: --lp-header-h is what stays on screen (jump margins below), --lp-header-full what it takes
+   at the top of the page (the editor's first screen, author.css, where it does not stick). Jumps (skip link,
+   section anchors) and keyboard focus must land below the sticky header: a scroll margin on what is under it, not
+   root scroll padding, which also scrolls the page when the header takes focus. */
 .lp-page--account {
-  --lp-header-h: 116px;
+  --lp-header-h: 62px;
+  --lp-header-full: 114px;
   --lp-header-clear: calc(var(--lp-header-h) + 8px);
 }
 .lp-page--account main,
@@ -271,12 +306,13 @@
 .lp-page--account footer * {
   scroll-margin-top: var(--lp-header-clear);
 }
-@media (min-width: 880px) {
+@media (min-width: 1024px) {
   .lp-page--account {
-    --lp-header-h: 62px;
+    --lp-header-full: 62px;
   }
   .lp-page--account.lp-page--home {
     --lp-header-h: 76px;
+    --lp-header-full: 76px;
   }
 }
 
@@ -792,7 +828,8 @@
 /* contact page: name / email / reply-time list */
 .lp-contact {
   display: grid;
-  grid-template-columns: max-content 1fr;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: baseline;
   gap: 8px 24px;
   margin: 24px 0 0;
 }
@@ -801,4 +838,11 @@
 }
 .lp-contact dd {
   margin: 0;
+  overflow-wrap: anywhere; /* a long address wraps instead of being cut off */
+}
+/* the address stands alone, so it is a target of its own */
+.lp-contact a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }

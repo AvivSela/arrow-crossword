@@ -241,21 +241,22 @@ for (const lang of ['he', 'en']) {
   }
 }
 
-// The control has its own row up to 880px: one line does not fit the name, the buttons and the control before that.
+// Up to 1024px the language button and the control have a row of their own on top: one line does not fit the name,
+// the buttons and the control before that.
 for (const lang of ['he', 'en']) {
   for (const signedIn of [false, true]) {
     for (const path of [...PAGES, '/author/b1']) {
       test(`header items fit: ${path} (${lang}, signed ${signedIn ? 'in' : 'out'})`, async ({ page }) => {
         await openAs(page, path, lang, signedIn)
         const c = controls(page, lang)
-        for (const width of [320, 639, 640, 879, 880]) {
+        for (const width of [320, 639, 640, 1023, 1024]) {
           await page.setViewportSize({ width, height: 800 })
           await fontsReady(page)
           expect(await headerProblems(page), `${width}px`).toEqual([])
-          const toggle = await c.toggle.boundingBox()
+          const logo = await c.banner.locator('.lp-logo').boundingBox()
           const control = await (signedIn ? c.signOut : c.signIn).boundingBox()
-          const ownRow = width < 880
-          expect(control.y >= toggle.y + toggle.height, `own row at ${width}px`).toBe(ownRow)
+          const ownRow = width < 1024
+          expect(logo.y >= control.y + control.height, `own row at ${width}px`).toBe(ownRow)
         }
       })
     }
@@ -281,7 +282,7 @@ for (const path of ['/', '/play']) {
       for (const sheet of document.styleSheets) strip(sheet)
       /* eslint-enable no-undef */
     })
-    for (const width of [320, 640, 879, 880]) {
+    for (const width of [320, 640, 1023, 1024]) {
       await page.setViewportSize({ width, height: 800 })
       expect(await headerProblems(page), `${width}px`).toEqual([])
     }
@@ -298,6 +299,48 @@ async function expectBelowHeader(page, target) {
     expect(box.y).toBeLessThan(page.viewportSize().height / 2)
   }).toPass({ timeout: 3000 })
 }
+
+// How much of the header stays on screen once the page is scrolled.
+const stuckHeight = async (page) => {
+  // eslint-disable-next-line no-undef -- the callback runs in the browser
+  await page.evaluate(() => window.scrollTo({ top: 600, behavior: 'instant' }))
+  return headerBottom(page)
+}
+
+for (const lang of ['he', 'en']) {
+  for (const signedIn of [false, true]) {
+    test(`only one row of the header stays on screen below 1024px (${lang}, signed ${signedIn ? 'in' : 'out'})`, async ({
+      page,
+    }) => {
+      await openAs(page, '/', lang, signedIn)
+      const c = controls(page, lang)
+      for (const width of [320, 360, 412, 768, 1023]) {
+        await page.setViewportSize({ width, height: 700 })
+        await fontsReady(page)
+        expect(await stuckHeight(page), `${width}px`).toBeLessThanOrEqual(66)
+        // What stays is the row with the name and "play now".
+        await expect(c.banner.locator('a.lp-cta')).toBeInViewport({ ratio: 1 })
+        await expect(c.toggle).not.toBeInViewport()
+      }
+    })
+  }
+}
+
+test('keyboard focus in a scrolled header brings the whole header back (360px)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 700 })
+  await stubBoards(page, 12)
+  await page.goto('/play')
+  await expectSignedOut(page)
+  await expect(page.getByRole('main').getByText('לוח', { exact: true })).toHaveCount(12)
+  const { toggle, signIn } = controls(page)
+  await page.getByRole('main').getByRole('link').first().focus()
+  await stuckHeight(page)
+  // Back from the first board link into the header.
+  await page.keyboard.press('Shift+Tab')
+  await expect(signIn).toBeFocused()
+  await expect(signIn).toBeInViewport({ ratio: 1 })
+  await expect(toggle).toBeInViewport({ ratio: 1 })
+})
 
 test.describe('the sticky header does not cover what the page jumps to', () => {
   // No smooth scrolling to wait for.
@@ -319,7 +362,7 @@ test.describe('the sticky header does not cover what the page jumps to', () => {
       })
     }
 
-    for (const width of [320, 640, 879, 880]) {
+    for (const width of [320, 640, 1023, 1024]) {
       test(`section anchors on / (${lang}, ${width}px)`, async ({ page }) => {
         await setLang(page, lang)
         await page.setViewportSize({ width, height: 700 })
@@ -579,4 +622,52 @@ for (const lang of ['he', 'en']) {
       }
     })
   }
+}
+
+// The name reads on one line, whole: with the placeholder, the longest name there will be, on every width (#369).
+for (const lang of ['he', 'en']) {
+  for (const signedIn of [false, true]) {
+    test(`the name in the header is whole from 320px (${lang}, signed ${signedIn ? 'in' : 'out'})`, async ({
+      page,
+    }) => {
+      await openAs(page, '/', lang, signedIn)
+      for (const width of [320, 360, 379, 380, 393, 412, 640, 768, 1023, 1024, 1280]) {
+        await page.setViewportSize({ width, height: 700 })
+        await fontsReady(page)
+        const name = await page.locator('.lp-logo__name').evaluate((el) => ({
+          // eslint-disable-next-line no-undef -- the callback runs in the browser
+          lines: Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)),
+          clipped: el.scrollWidth > el.clientWidth + 1,
+        }))
+        expect(name, `${width}px`).toEqual({ lines: 1, clipped: false })
+      }
+    })
+  }
+}
+
+// Below 1024px the control is above "play now": what it says must not cover it, or stay stuck to the screen (#368).
+for (const lang of ['he', 'en']) {
+  test(`header messages leave "play now" free (${lang}, 320px)`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 })
+    await setLang(page, lang)
+    await stubBoards(page, 12)
+    const clear = async () => {
+      const alert = page.getByRole('banner').getByRole('alert')
+      await expect(alert).toBeVisible()
+      const message = await alert.boundingBox()
+      const cta = await page.getByRole('banner').locator('a.lp-cta').boundingBox()
+      expect(message.y + message.height).toBeLessThanOrEqual(cta.y)
+      await expect(page.locator('.lp-header')).toHaveCSS('position', 'static')
+    }
+    await page.goto('/?error=access_denied')
+    await clear()
+
+    await fakeSignIn(page)
+    await page.goto('/')
+    await expectSignedIn(page, lang)
+    await page.evaluate(() => localStorage.setItem('author:draft:x', JSON.stringify({ draft: {}, dirty: true })))
+    await controls(page, lang).signOut.click()
+    await clear()
+    await expectAccessible(page)
+  })
 }
