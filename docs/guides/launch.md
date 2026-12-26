@@ -51,6 +51,7 @@ Check that the texts match what the site stores:
 | Player name per session (random, can be renamed) | `localStorage` `player:${sessionId}`; shared through Realtime Presence; no table; removed after 30 days unused or when solved |
 | Session letters, pencil letters, check marks, completion | `solver_sessions`, readable by anyone with the id; never linked to an account |
 | Revealed squares per session | `localStorage` `solver:reveals:${sessionId}`; removed 90 days after the last visit |
+| Letters not yet saved, per session | `localStorage` `solver:unsaved:${sessionId}`; removed once saved, refused or dropped, else 90 days after the last change |
 | Optional Google sign-in | `auth.users` (email, basic profile); token and PKCE verifier in `localStorage` (`sb-…`) |
 | Likes | `board_likes`, private to the account |
 | Authors' boards and clue bank | `boards`, `clue_bank`; published rows expose an opaque `owner_id` |
