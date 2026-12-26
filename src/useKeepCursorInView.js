@@ -162,8 +162,12 @@ export function useKeepCursorInView(inputRef, active, solved) {
 
   // The page makes room for the grid while the player types on a phone. Two frames: the clue bar has shrunk by then.
   const typing = useTypingLayout(inputRef, solved)
+  const wasTyping = useRef(typing)
   useEffect(() => {
-    if (!typing) return
+    // A keyboard that shrinks from tight gives room back: the view stays where the player put it.
+    const loosened = wasTyping.current === 'tight' && typing === 'typing'
+    wasTyping.current = typing
+    if (!typing || loosened) return
     let frame = requestAnimationFrame(() => {
       frame = requestAnimationFrame(() => reveal({ lead: true }))
     })

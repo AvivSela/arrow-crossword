@@ -45,8 +45,9 @@ function LostList({ s, lost, onGoTo, keepFocus }) {
 const GAP = 4
 
 // Puts the strip where it leaves the cursor's square in sight: under the clue bar, else below the square, and
-// where that has no room on screen, cut short on the side of the square that has more.
-function placeClear(box) {
+// where that has no room on screen, cut short on the side of the square that has more. With `overBar`, a note too
+// tall for either side covers the clue bar instead: a few pixels of it would say nothing.
+function placeClear(box, overBar) {
   const at = box.scrollTop
   box.style.marginTop = box.style.maxHeight = ''
   const cell = document.querySelector('.sv-grid .is-cursor')?.getBoundingClientRect()
@@ -58,7 +59,9 @@ function placeClear(box) {
     const vv = window.visualViewport
     const above = cell.top - strip.top - GAP
     const below = (vv ? vv.offsetTop + vv.height : window.innerHeight) - cell.bottom - GAP
-    if (below >= strip.height || below >= above) {
+    if (overBar && Math.max(above, below) < strip.height) {
+      box.style.marginTop = `${box.offsetParent.getBoundingClientRect().top - strip.top}px`
+    } else if (below >= strip.height || below >= above) {
       box.style.marginTop = `${cell.bottom - strip.top + GAP}px`
       if (below < strip.height) box.style.maxHeight = `${Math.max(below, 0)}px`
     } else box.style.maxHeight = `${above}px`
@@ -67,13 +70,13 @@ function placeClear(box) {
 }
 
 // The strip hangs over the top of the grid, so it is placed again whenever it or the cursor may have moved.
-function useClearOfCursor() {
+function useClearOfCursor(overBar = false) {
   const ref = useRef(null)
   // Every render: the cursor and the text can change.
   useLayoutEffect(() => {
     const box = ref.current
     if (!box) return
-    const place = () => placeClear(box)
+    const place = () => placeClear(box, overBar)
     let settled
     // Only once scrolling stops, so the buttons do not move under a finger. The strip's own scroll moves nothing.
     const onScroll = (e) => {
@@ -103,9 +106,9 @@ function useClearOfCursor() {
 // like the strip below, so it moves off the cursor's square. Always mounted, so screen readers announce the text
 // when it appears.
 export function HangingNotice({ t, revealed, wrongKeyboard }) {
-  const box = useClearOfCursor()
+  const box = useClearOfCursor(true)
   return (
-    <p ref={box} role="status" aria-live="polite" className="sv-hanging" dir={t.dir}>
+    <p ref={box} role="status" aria-live="polite" aria-atomic="false" className="sv-hanging" dir={t.dir}>
       {revealed && <span>{t.solver.revealedByOther}</span>}
       {wrongKeyboard && <span className="sv-hanging-warn">{t.solver.wrongKeyboard}</span>}
     </p>

@@ -486,6 +486,19 @@ test.describe('the keyboard in landscape', () => {
       // A 70px square fits whole. A 102px one cannot: what is cut stays clear of the letter, half the square.
       await expect.poll(hidden).toBeLessThan(zoom === 'large' ? size / 4 : 1)
       expect((await page.locator('.sv-cluebar').boundingBox()).height).toBeLessThanOrEqual(48)
+      // Neither side of the square has room for the wrong-keyboard warning: it is shown whole all the same.
+      await page.keyboard.type('a')
+      const warning = page.locator('.sv-hanging-warn')
+      await expect
+        .poll(() =>
+          warning.evaluate((el) => {
+            const note = el.getBoundingClientRect()
+            const box = el.parentElement.getBoundingClientRect()
+            // eslint-disable-next-line no-undef -- runs in the browser
+            return note.top >= 0 && note.bottom <= Math.min(box.bottom, window.visualViewport.height) + 1
+          })
+        )
+        .toBe(true)
       for (const name of ['ההגדרה הקודמת', 'ההגדרה הבאה']) {
         expect((await page.getByRole('button', { name }).boundingBox()).height).toBeGreaterThanOrEqual(44)
       }

@@ -1198,6 +1198,11 @@
   outline-offset: 3px;
 }
 
+/* Shown once, for a few seconds: over a save warning, which stays. */
+.sv-hanging:has(.sv-hanging-warn) {
+  z-index: 2;
+}
+
 .sv-hanging .sv-hanging-warn {
   background: var(--wrong-tint);
   border-color: var(--tomato-deep);

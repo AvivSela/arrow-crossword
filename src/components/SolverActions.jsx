@@ -61,13 +61,17 @@ export function SolverActions({ t, solved, hasActive, onCheck, onReveal, othersP
   })
 
   // On a short screen the menu can open below the bottom edge, where its tap seems to do nothing: the page scrolls
-  // by what is cut off. Only as the menu opens or changes, so a later render never moves the page.
+  // by what is cut off, but no further than the bar travels before it sticks, past which only the board would move.
+  // Only as the menu opens or changes, so a later render never moves the page.
   useLayoutEffect(() => {
     if (!isOpen) return
     const vv = window.visualViewport
     const bottom = vv ? vv.offsetTop + vv.height : window.innerHeight
     const below = popover.current.getBoundingClientRect().bottom + SHADOW - bottom
-    if (below > 0) window.scrollBy({ top: below, behavior: 'instant' })
+    const bar = popover.current.offsetParent
+    const travel = bar.getBoundingClientRect().top - (parseFloat(getComputedStyle(bar).top) || 0)
+    const by = Math.min(below, travel)
+    if (by > 0) window.scrollBy({ top: by, behavior: 'instant' })
   }, [isOpen, menu])
 
   // Escape closes the menu and puts focus back on the button that opened it; a press outside closes it.
