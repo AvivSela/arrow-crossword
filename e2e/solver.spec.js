@@ -1181,7 +1181,11 @@ test('the rename field shows a wide 12-character name in full on a small phone',
     expect(await box.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0)
   }
   // The page clips sideways overflow, so check the boxes themselves.
-  for (const control of [box, page.getByRole('button', { name: 'שמירה' }), page.getByRole('button', { name: 'ביטול' })]) {
+  for (const control of [
+    box,
+    page.getByRole('button', { name: 'שמירה' }),
+    page.getByRole('button', { name: 'ביטול' }),
+  ]) {
     await expect(control).toBeInViewport({ ratio: 1 })
   }
 })
