@@ -35,8 +35,8 @@ export default function PlayerBadge({ t, name, slot, onRename }) {
 
   if (editing) {
     return (
-      <form onSubmit={save} style={{ display: 'inline-flex', flexDirection: 'column', gap: 2 }}>
-        <span style={{ display: 'inline-flex', gap: 4 }}>
+      <form onSubmit={save} className="sv-rename">
+        <span className="sv-rename-row">
           <input
             // eslint-disable-next-line jsx-a11y/no-autofocus -- inline rename input opens on a user click; focus is the expected result
             autoFocus
@@ -54,12 +54,14 @@ export default function PlayerBadge({ t, name, slot, onRename }) {
             }}
             className="sv-field"
           />
-          <button type="submit" className="sv-btn">
-            {s.save}
-          </button>
-          <button type="button" onClick={cancel} className="sv-btn">
-            {s.cancel}
-          </button>
+          <span className="sv-rename-actions">
+            <button type="submit" className="sv-btn">
+              {s.save}
+            </button>
+            <button type="button" onClick={cancel} className="sv-btn">
+              {s.cancel}
+            </button>
+          </span>
         </span>
         {error ? (
           <span id="name-rules" role="alert" style={{ fontSize: 13, color: 'var(--tomato-deep)' }}>
