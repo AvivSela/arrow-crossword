@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useLocation, useParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
 import SiteShell from './landing/SiteShell'
 import PageMessage from './landing/PageMessage'
-import NotFoundPage from './pages/NotFoundPage'
 import InviteButton from './InviteButton'
 import PlayerBadge, { PlayerChips } from './PlayerBadge'
 import { usePlayers } from './usePlayers'
@@ -12,6 +11,7 @@ import SolvedOverlay from './SolvedOverlay'
 import PictureViewer from './PictureViewer'
 import SessionMenu from './SessionMenu'
 import { useStartSession } from './sessions'
+import { supabase } from './supabaseClient'
 import { clearLastGame } from './lastGame'
 import { useSessionState } from './useSessionState'
 import { boardFill, cellKey, isSolved } from './boardRender'
@@ -104,15 +104,51 @@ function SessionStatus({ t, status, boardId, onRetry }) {
   )
 }
 
-const SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+// A session id at the start of the fragment. Chats and mail apps stick punctuation, marks and tracking to a link's end.
+const SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i
 
 // The session id is the fragment of the address (/b/:boardId/s#id), so the host never receives it (ADR 0048).
 // Keyed on the ids so navigating to another session remounts with fresh state.
 export default function SessionPage() {
   const { boardId } = useParams()
-  const sessionId = useLocation().hash.slice(1)
-  if (!SESSION_ID.test(sessionId)) return <NotFoundPage />
+  const { pathname, search, hash } = useLocation()
+  const sessionId = hash.slice(1).match(SESSION_ID)?.[0]
+  if (!sessionId) return <CutOffLink key={boardId} boardId={boardId} />
+  // The invite button copies the address, so whatever followed the id is dropped from it (ADR 0062).
+  if (hash !== `#${sessionId}`) return <Navigate to={{ pathname, search, hash: sessionId }} replace />
   return <Solver key={`${boardId}:${sessionId}`} boardId={boardId} sessionId={sessionId} />
+}
+
+// An address with no whole session id. On a board that exists it offers a new game, like an unknown id (ADR 0062).
+function CutOffLink({ boardId }) {
+  const [status, setStatus] = useState('loading')
+  const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    let cancelled = false
+    supabase
+      .from('boards')
+      .select('id')
+      .eq('id', boardId)
+      .eq('status', 'published')
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (!cancelled) setStatus(error ? 'error' : data ? 'no-session' : 'no-board')
+      })
+      .catch(() => !cancelled && setStatus('error'))
+    return () => {
+      cancelled = true
+    }
+  }, [boardId, attempt])
+
+  const retry = () => {
+    setStatus('loading')
+    setAttempt((n) => n + 1)
+  }
+
+  return (
+    <SiteShell game>{({ t }) => <SessionStatus t={t} status={status} boardId={boardId} onRetry={retry} />}</SiteShell>
+  )
 }
 
 function Solver({ boardId, sessionId }) {

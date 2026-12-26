@@ -1259,11 +1259,38 @@ test('a solved game is no longer offered to continue', async ({ page }) => {
 test.describe('the session id is the fragment of the address', () => {
   const OTHER = '22222222-2222-4222-8222-222222222222'
 
-  test('an empty, malformed or old-form address shows the not-found page', async ({ page }) => {
-    for (const path of ['/b/b1/s', '/b/b1/s#', '/b/b1/s#abc', `/b/b1/s/${SID}`]) {
+  test('a missing or cut-off id offers a new game on the board', async ({ page }) => {
+    for (const path of ['/b/b1/s', '/b/b1/s#', '/b/b1/s#abc', `/b/b1/s#${SID.slice(0, -1)}`]) {
+      await page.goto('about:blank')
       await page.goto(path)
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText('הדף לא נמצא.')
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('המשחק לא נמצא.')
     }
+    await page.getByRole('link', { name: 'משחק חדש בתשבץ הזה' }).click()
+    await expect(page).toHaveURL(/\/b\/b1$/)
+  })
+
+  test('a missing id on a missing board says the puzzle was not found', async ({ page }) => {
+    await page.route('**/rest/v1/boards?*', (route) =>
+      route.request().method() === 'OPTIONS'
+        ? route.fulfill({ status: 204, headers: CORS })
+        : route.fulfill({ headers: { ...CORS, 'content-type': 'application/json' }, body: '[]' })
+    )
+    await page.goto('/b/nope/s')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('התשבץ הזה לא נמצא.')
+  })
+
+  test('characters after a whole id open that game and leave the address', async ({ page }) => {
+    for (const junk of ['.', ')', '\u200f', '%20', '/', '?fbclid=x&utm=1', ' word']) {
+      await page.goto('about:blank')
+      await page.goto(`${URL}${junk}`)
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('לוח')
+      await expect(page).toHaveURL(new RegExp(`/b/b1/s#${SID}$`))
+    }
+  })
+
+  test('an old-form address shows the not-found page', async ({ page }) => {
+    await page.goto(`/b/b1/s/${SID}`)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('הדף לא נמצא.')
   })
 
   test('an unknown id says the game was not found', async ({ page }) => {

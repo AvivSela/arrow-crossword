@@ -1,6 +1,6 @@
 # 0048: The session id is in the URL fragment
 
-> **Status:** accepted. Superseded in part by [0049](0049-cloudflare-workers-hosting.md) (the nginx server redacts the id). Added to by [0057](0057-last-game-kept-in-the-browser.md) (the last game's id is also kept in the browser). Supersedes in part [0015](0015-shared-sessions-link-is-the-secret.md) (where the id sits in the address). Written 2026-12-15.
+> **Status:** accepted. Superseded in part by [0049](0049-cloudflare-workers-hosting.md) (the nginx server redacts the id). Superseded in part by [0062](0062-cut-off-game-links.md) (what a missing or malformed id shows). Added to by [0057](0057-last-game-kept-in-the-browser.md) (the last game's id is also kept in the browser). Supersedes in part [0015](0015-shared-sessions-link-is-the-secret.md) (where the id sits in the address). Written 2026-12-15.
 
 ## Context
 
