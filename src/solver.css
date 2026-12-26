@@ -346,13 +346,14 @@
   background: var(--wrong-tint);
 }
 
-/* The right flash has a tick, so colour is not its only signal. */
+/* The right flash has a tick, so colour is not its only signal. Bottom right (cells are rtl), clear of the player
+   marks at the top left. */
 .is-right::after {
   content: '✓';
   content: '✓' / '';
   position: absolute;
-  inset-block-start: 6%;
-  inset-inline-end: 8%;
+  inset-block-end: 6%;
+  inset-inline-start: 8%;
   font-size: calc(var(--cell) * 0.3);
   font-weight: 700;
   line-height: 1;
@@ -384,7 +385,7 @@
 }
 
 /* A revealed letter: a corner shape, so colour is not its only signal. Cells are always rtl, so this is the bottom
-   left, clear of the pending, tick and player marks at the top. */
+   left, clear of the pending and player marks at the top and the tick at the bottom right. */
 .sv-reveal-mark {
   position: absolute;
   left: 0;

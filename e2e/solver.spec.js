@@ -1776,3 +1776,48 @@ test('a double-click in the check and reveal menus acts once and never reaches t
   await expect(page.locator('.sv-reveal-mark')).toHaveCount(1)
   await expect(cursor).toHaveAttribute('id', at)
 })
+
+test('a player mark leaves the tick of a right letter readable at every zoom level', async ({ page }) => {
+  // The fake clock keeps the 4s flash up however slow the runner is.
+  await page.clock.install()
+  const server = await openClue(page, { row: { filled_cells: { '0,1': 'ש' } } })
+  await expect.poll(() => server.realtime.presence != null).toBe(true)
+  const metas = (clientId) => ({ metas: [{ phx_ref: clientId, clientId, name: clientId }] })
+  server.realtime.presence({ dana: metas('dana'), noa: metas('noa') })
+  await expect.poll(() => server.realtime.cursor != null).toBe(true)
+  for (const clientId of ['dana', 'noa']) server.realtime.cursor({ clientId, key: '0,1' })
+  // Both marks, on my own cursor square: its ring pushes them furthest into the cell.
+  const cell = page.locator('#sv-cell-0-1')
+  await expect(cell.locator('.sv-peer-mark')).toHaveCount(2)
+  await cell.click()
+  await expect(cell).toHaveClass(/is-cursor/)
+  await page.getByRole('button', { name: 'Check', exact: true }).click()
+  await page.getByRole('button', { name: 'Word', exact: true }).click()
+  await expect(cell).toHaveClass(/is-right/)
+
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 720 })
+    for (const level of ['fit', 'comfortable', 'large']) {
+      await page.locator('.sv-frame').evaluate((el, l) => el.setAttribute('data-zoom', l), level)
+      // The tick is a pseudo-element, which has no bounding box: its computed position is in pixels.
+      const gaps = await cell.evaluate((el) => {
+        /* eslint-disable no-undef -- runs in the browser */
+        const tick = getComputedStyle(el, '::after')
+        const box = el.getBoundingClientRect()
+        const top = box.top + parseFloat(tick.top)
+        const left = box.left + parseFloat(tick.left)
+        /* eslint-enable no-undef */
+        return [...el.querySelectorAll('.sv-peer-mark')].map((mark) => {
+          const m = mark.getBoundingClientRect()
+          return Math.max(
+            top - m.bottom,
+            m.top - (top + parseFloat(tick.height)),
+            left - m.right,
+            m.left - (left + parseFloat(tick.width))
+          )
+        })
+      })
+      expect(Math.min(...gaps), `${level} at ${width}px`).toBeGreaterThanOrEqual(0)
+    }
+  }
+})
