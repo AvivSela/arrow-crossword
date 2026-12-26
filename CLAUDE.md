@@ -23,6 +23,18 @@ Only CI runs the full E2E suite: never run it locally, not even before a PR. `pl
 
 More in `docs/guides/testing.md`; Deploy in `docs/guides/deploy.md`: a push to `main` deploys to Cloudflare Workers after CI and the owner's approval.
 
+## UI verification
+
+After any UI change, before calling it done (Playwright MCP servers `iphone` and `android`, set up in `.mcp.json`):
+
+1. Start the dev server (`npm run dev`, `http://localhost:5173`).
+2. Screenshot each affected page with both the `iphone` and `android` tools.
+3. Also resize to 360px and 768px wide (`browser_resize`) and screenshot again.
+4. Look for horizontal scrolling, clipped or overlapping text, tap targets under 44px and content hidden behind fixed bars.
+5. Fix, screenshot again, and show me the results with the screenshot file paths. Save them under `.playwright-mcp/`.
+
+The dev server uses the live Supabase from `.env`: don't start games, like or save anything there without asking.
+
 ## Working style
 
 - Do small and medium changes yourself, without subagents. Chains of execute, review and fix agents are for large epics, when asked.

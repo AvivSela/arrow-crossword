@@ -11,3 +11,6 @@ coverage/
 
 # Wrangler local state
 .wrangler/
+
+# Playwright MCP screenshots and logs
+.playwright-mcp/
