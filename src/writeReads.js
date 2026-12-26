@@ -44,6 +44,8 @@ export const wanted = (/** @type {Letter} */ intent) => `${intent.pen ?? ''}/${i
 function verdict(intent, state, key) {
   const found = pairOf(state, key)
   if (shows(state, key, wanted(intent), intent.pen !== undefined)) return 'done'
+  // A letter kept from before a reload may have landed with its reply lost: a mark on it since then is a friend's.
+  if (intent.restored && found === wanted(intent) && intent.seen.includes(found)) return 'done'
   // Our letter under a mark is sent again, to remove the mark.
   return found === wanted(intent) || found === intent.base || intent.seen.includes(found) ? 'send' : 'conflict'
 }
