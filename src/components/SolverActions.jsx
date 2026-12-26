@@ -25,6 +25,9 @@ function swallowSecondPress({ detail, clientX, clientY }) {
   timer = setTimeout(stop, 500)
 }
 
+// The popover's drop shadow (--shadow).
+const SHADOW = 4
+
 // The Check / Reveal buttons and their popover, in the sticky clue bar. Props in, no Supabase calls: the page
 // owns the handlers that act on the cursor cell or active word. A fragment, so the bar lays the buttons out.
 export function SolverActions({ t, solved, hasActive, onCheck, onReveal, othersPresent, keepFocus }) {
@@ -56,6 +59,16 @@ export function SolverActions({ t, solved, hasActive, onCheck, onReveal, othersP
       observer.disconnect()
     }
   })
+
+  // On a short screen the menu can open below the bottom edge, where its tap seems to do nothing: the page scrolls
+  // by what is cut off. Only as the menu opens or changes, so a later render never moves the page.
+  useLayoutEffect(() => {
+    if (!isOpen) return
+    const vv = window.visualViewport
+    const bottom = vv ? vv.offsetTop + vv.height : window.innerHeight
+    const below = popover.current.getBoundingClientRect().bottom + SHADOW - bottom
+    if (below > 0) window.scrollBy({ top: below, behavior: 'instant' })
+  }, [isOpen, menu])
 
   // Escape closes the menu and puts focus back on the button that opened it; a press outside closes it.
   useEffect(() => {

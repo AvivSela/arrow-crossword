@@ -1085,6 +1085,42 @@ for (const lang of ['he', 'en']) {
   })
 }
 
+// 360x400 is a phone with the keyboard open: the bar can sit at the very bottom of it.
+for (const lang of ['he', 'en']) {
+  test(`the check and reveal menus are on screen from any scroll position on a short screen (${lang})`, async ({
+    page,
+  }) => {
+    await page.addInitScript((l) => localStorage.setItem('landing:lang', l), lang)
+    await stubSolver(page, { size: { rows: 20, cols: 15 } })
+    await page.setViewportSize({ width: 360, height: 400 })
+    await page.goto(URL)
+    await page.getByRole('button', { name: 'שורה 1', exact: true }).click()
+    const [check, reveal, word] = lang === 'he' ? ['בדיקה', 'חשיפה', 'מילה'] : ['Check', 'Reveal', 'Word']
+    const popover = page.locator('.sv-popover')
+    const expectOnScreen = async (trigger) => {
+      await expect(popover).toBeInViewport({ ratio: 1 })
+      const [menu, button] = await Promise.all([popover.boundingBox(), trigger.boundingBox()])
+      expect(menu.y).toBeGreaterThanOrEqual(button.y + button.height) // still under its button
+      expect(button.y).toBeGreaterThanOrEqual(0)
+    }
+    for (const top of [0, 150, 600]) {
+      for (const name of [check, reveal]) {
+        await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), top) // eslint-disable-line no-undef -- browser
+        const trigger = page.getByRole('button', { name, exact: true })
+        // Not Playwright's click, which would first scroll the button to where it likes.
+        await trigger.dispatchEvent('click')
+        await expectOnScreen(trigger)
+        if (name === reveal) {
+          await popover.getByRole('button', { name: word, exact: true }).dispatchEvent('click')
+          await expectOnScreen(trigger)
+        }
+        await page.keyboard.press('Escape')
+        await expect(popover).toHaveCount(0)
+      }
+    }
+  })
+}
+
 test('an open menu follows its button when the overview map appears and moves it', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('landing:lang', 'en'))
   await stubSolver(page, { size: { rows: 10, cols: 5 } })
