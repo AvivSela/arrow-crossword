@@ -1547,7 +1547,7 @@ test('a reveal heard from another player is remembered after a reload', async ({
   await expect(page.getByRole('heading', { name: 'Board complete!' })).toBeVisible()
 })
 
-test('a revealed letter that never saved is not marked after a reload', async ({ page }) => {
+test('a revealed letter not yet saved is saved, and still marked, after a reload', async ({ page }) => {
   const server = await openClue(page)
   server.fail('set_cell', { status: 0, times: Infinity })
   await revealWord(page)
@@ -1555,10 +1555,8 @@ test('a revealed letter that never saved is not marked after a reload', async ({
   page.on('dialog', (dialog) => dialog.accept()) // the unsaved-letters warning
   await page.reload()
   server.fail('set_cell', { times: 0 })
-  await page.getByRole('button', { name: 'כוכב יום' }).click()
-  await page.keyboard.type('שמש')
-  await expect(page.getByRole('heading', { name: 'Solved!' })).toBeVisible()
-  await expect(page.locator('.sv-reveal-mark')).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Board complete!' })).toBeVisible()
+  await expect(page.locator('.sv-reveal-mark')).toHaveCount(3)
 })
 
 test('a revealed letter is locked: typing and Backspace skip over it', async ({ page }) => {

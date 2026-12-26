@@ -5,7 +5,7 @@ import { applyWrite, put, cellRequest, checkRequest, pairOf, sentPair, marked, c
 
 /** @typedef {import('./solverState.js').State} State */
 /** @typedef {import('./solverState.js').Request} Request */
-/** @typedef {{ pen?: string, pencil?: string, base: string, seen: string[], failed: boolean, held: boolean, judging?: boolean, local?: boolean }} Letter */
+/** @typedef {{ pen?: string, pencil?: string, base: string, seen: string[], failed: boolean, held: boolean, judging?: boolean, local?: boolean, restored?: boolean }} Letter */
 /** @typedef {{ mark: boolean, letter?: string, held: boolean, judging?: boolean, owed?: boolean }} Check */
 /** @typedef {{ letters: Record<string, Letter>, checks: Record<string, Check>, busy: Record<string, Request>, crossed: Record<string, boolean>, saved?: Request[], stale?: 'due' | 'judging' }} Queue */
 /** @typedef {'rejected' | 'overwritten' | 'finished' | 'checkFailed'} Notice */
