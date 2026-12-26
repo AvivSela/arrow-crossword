@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useLocation, useParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
 import SiteShell from './landing/SiteShell'
 import PageMessage from './landing/PageMessage'
-import NotFoundPage from './pages/NotFoundPage'
 import InviteButton from './InviteButton'
 import PlayerBadge, { PlayerChips } from './PlayerBadge'
 import { usePlayers } from './usePlayers'
@@ -12,6 +11,7 @@ import SolvedOverlay from './SolvedOverlay'
 import PictureViewer from './PictureViewer'
 import SessionMenu from './SessionMenu'
 import { useStartSession } from './sessions'
+import { supabase } from './supabaseClient'
 import { clearLastGame } from './lastGame'
 import { useSessionState } from './useSessionState'
 import { boardFill, cellKey, isSolved } from './boardRender'
@@ -104,15 +104,51 @@ function SessionStatus({ t, status, boardId, onRetry }) {
   )
 }
 
-const SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+// A session id at the start of the fragment. Chats and mail apps stick punctuation, marks and tracking to a link's end.
+const SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i
 
 // The session id is the fragment of the address (/b/:boardId/s#id), so the host never receives it (ADR 0048).
 // Keyed on the ids so navigating to another session remounts with fresh state.
 export default function SessionPage() {
   const { boardId } = useParams()
-  const sessionId = useLocation().hash.slice(1)
-  if (!SESSION_ID.test(sessionId)) return <NotFoundPage />
+  const { pathname, search, hash } = useLocation()
+  const sessionId = hash.slice(1).match(SESSION_ID)?.[0]
+  if (!sessionId) return <CutOffLink key={boardId} boardId={boardId} />
+  // The invite button copies the address, so whatever followed the id is dropped from it (ADR 0065).
+  if (hash !== `#${sessionId}`) return <Navigate to={{ pathname, search, hash: sessionId }} replace />
   return <Solver key={`${boardId}:${sessionId}`} boardId={boardId} sessionId={sessionId} />
+}
+
+// An address with no whole session id. On a board that exists it offers a new game, like an unknown id (ADR 0065).
+function CutOffLink({ boardId }) {
+  const [status, setStatus] = useState('loading')
+  const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    let cancelled = false
+    supabase
+      .from('boards')
+      .select('id')
+      .eq('id', boardId)
+      .eq('status', 'published')
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (!cancelled) setStatus(error ? 'error' : data ? 'no-session' : 'no-board')
+      })
+      .catch(() => !cancelled && setStatus('error'))
+    return () => {
+      cancelled = true
+    }
+  }, [boardId, attempt])
+
+  const retry = () => {
+    setStatus('loading')
+    setAttempt((n) => n + 1)
+  }
+
+  return (
+    <SiteShell game>{({ t }) => <SessionStatus t={t} status={status} boardId={boardId} onRetry={retry} />}</SiteShell>
+  )
 }
 
 function Solver({ boardId, sessionId }) {
@@ -130,7 +166,12 @@ function Solver({ boardId, sessionId }) {
   const [zoom, setZoom] = useZoomLevel()
   const [scroller, setScroller] = useState(null)
   const [frame, setFrame] = useState(null)
-  const { start: playAgain, starting: playingAgain, failed: playAgainFailed } = useStartSession(boardId, board?.title)
+  // From this game, so that friends who also play again arrive in the same one.
+  const {
+    start: playAgain,
+    starting: playingAgain,
+    failed: playAgainFailed,
+  } = useStartSession(boardId, board?.title, sessionId)
   const { name: myName, clientId, others, rename, notice, cursors, sendCursor } = usePlayers(sessionId, solved)
   const cursor = useSolverCursor({ ...session, pencilMode })
   const { active, activePlacement, activeCell, activePathKeys, keyAt, focusInput, jumpWord } = cursor
@@ -168,8 +209,8 @@ function Solver({ boardId, sessionId }) {
 
   // A solved or expired game is not one to come back to.
   useEffect(() => {
-    if (solved || status === 'no-session') clearLastGame(sessionId)
-  }, [solved, status, sessionId])
+    if (solved || status === 'no-session') clearLastGame({ boardId, sessionId })
+  }, [solved, status, boardId, sessionId])
 
   // The dialog was modal, so focus can only move once it has closed. A solved board takes no typing,
   // so focus lands on the "solved" line.
@@ -207,6 +248,7 @@ function Solver({ boardId, sessionId }) {
   // A render function, not a component: the solver's state lives above the frame, the language inside it.
   const render = ({ t }) => {
     const s = t.solver
+    const pageLang = t.dir === 'rtl' ? 'he' : 'en'
     if (status !== 'ready') {
       return <SessionStatus t={t} status={status} boardId={boardId} onRetry={session.retry} />
     }
@@ -266,7 +308,7 @@ function Solver({ boardId, sessionId }) {
           onZoomReset={() => zoomFromButton(DEFAULT_ZOOM)}
           keepFocus={keepFocus}
         >
-          <SessionMenu t={t} boardId={boardId} solved={solved} />
+          <SessionMenu t={t} boardId={boardId} sessionId={sessionId} solved={solved} />
         </SolverToolbar>
         {notice && (
           <p role="status" style={{ margin: 0, fontSize: 14 }}>
@@ -395,14 +437,16 @@ function Solver({ boardId, sessionId }) {
               pictureText={s.picture}
               gridLabel={s.grid}
               cellLabel={s.cellLabel}
-              pendingLang={t.dir === 'rtl' ? 'he' : 'en'}
+              pendingLang={pageLang}
               flash={session.flash}
               peers={peers}
               onSelectPlacement={cursor.selectPlacement}
               onSelectCell={cursor.selectCell}
               keepFocus={keepFocus}
             />
-            <input {...cursor.inputProps} aria-label={s.inputLabel} />
+            {/* A screen reader picks the label's voice from the input's own lang. Phone browsers don't pick the
+                keyboard from it, so it need not say Hebrew. */}
+            <input {...cursor.inputProps} lang={pageLang} aria-label={s.inputLabel} />
           </div>
         </div>
         <RevealLegend t={t} shown={Object.keys(session.revealedCells).length > 0} />

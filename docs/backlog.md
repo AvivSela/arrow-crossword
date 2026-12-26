@@ -38,6 +38,7 @@ Code for these is merged; the checks were not recorded as done when this list wa
 - Clue picker save timing on iOS Safari ([ADR 0023](adr/0023-save-on-leaving-the-picker.md)): after typing in a field, tapping "Choose from bank", or blank space in the picker, saves nothing.
 - Solver on iOS Safari and Android Chrome with the keyboard open, portrait and landscape: the cursor cell and clue bar stay visible, the taller bar (with Check and Reveal, #176) leaves enough grid, and the reveal confirmation under it is reachable.
 - Solver zoom and rotation on a phone (#248; tested only by resizing the window): with a square selected, use the zoom buttons and turn the phone both ways, keyboard open and closed. The square stays visible; after scrolling it away by hand, neither action pulls the view back.
+- Answer field language (#350): on an English-language page on Android and iOS, the keyboard offered in the game is the same as before, and a screen reader reads the field's label with an English voice.
 - Solver square announcement with a screen reader in Hebrew and English: moving and typing say the square, a single Hebrew letter is pronounced properly, and moving to another word still reads its clue.
 - Typing with a composing keyboard (#247; automated tests use Chromium's emulation): on Android with SwiftKey, and on iOS Safari, type and delete letters, also with a tapped suggestion and swipe typing, and move to another word in the middle of one.
 - Pinch to zoom on both: browser page zoom doesn't interfere; no lasting blur (Safari, Firefox).

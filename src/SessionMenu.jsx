@@ -2,14 +2,15 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useStartSession } from './sessions'
 
-export default function SessionMenu({ t, boardId, solved }) {
+export default function SessionMenu({ t, boardId, sessionId, solved }) {
   const s = t.solver
   const [open, setOpen] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const rootRef = useRef(null)
   const triggerRef = useRef(null)
   const confirmRef = useRef(null)
-  const { start, starting, failed } = useStartSession(boardId)
+  // From a finished game it is "Play again" (ADR 0063): the way there once the solved dialog is gone.
+  const { start, starting, failed } = useStartSession(boardId, undefined, solved ? sessionId : undefined)
 
   const close = (refocus) => {
     setOpen(false)

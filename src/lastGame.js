@@ -21,9 +21,11 @@ export function setLastGame(game) {
   }
 }
 
-// Forgets the entry only if it is this session's.
-export function clearLastGame(sessionId) {
-  if (getLastGame()?.sessionId !== sessionId) return
+// Forgets the entry only if it is this game's. A link with this session's id under another board is "not found" too,
+// while the game still exists.
+export function clearLastGame({ boardId, sessionId }) {
+  const last = getLastGame()
+  if (last?.sessionId !== sessionId || last.boardId !== boardId) return
   try {
     localStorage.removeItem(LAST_GAME_KEY)
   } catch {

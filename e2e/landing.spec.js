@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { setLang } from './helpers/a11y.js'
+import { expectAccessible, setLang } from './helpers/a11y.js'
 import AxeBuilder from '@axe-core/playwright'
 import { stubSupabase } from './helpers/auth.js'
 
@@ -157,6 +157,23 @@ test('an unknown board says not found and links back to the list', async ({ page
   await expect(page).toHaveURL(/\/play$/)
 })
 
+test('an upper-cased board or game link opens the same page', async ({ page }) => {
+  await stubSessions(page, 201)
+  const boardRead = () => page.waitForRequest((r) => r.url().includes('/rest/v1/boards?') && r.method() === 'GET')
+  const id = (request) => new URL(request.url()).searchParams.get('id')
+  const landingRead = boardRead()
+  await page.goto('/B/B1')
+  expect(id(await landingRead)).toBe('eq.b1')
+  await expect(page).toHaveURL(/\/b\/b1$/)
+
+  const gameRead = boardRead()
+  const sessionRead = page.waitForRequest((r) => r.url().includes('/rpc/get_session') && r.method() === 'POST')
+  await page.goto('/B/B1/S#ABCDEF00-0000-4000-8000-00000000000A')
+  expect(id(await gameRead)).toBe('eq.b1')
+  expect((await sessionRead).postDataJSON()).toEqual({ p_session_id: 'abcdef00-0000-4000-8000-00000000000a' })
+  await expect(page).toHaveURL(/\/b\/b1\/s#abcdef00-0000-4000-8000-00000000000a$/)
+})
+
 test('the skip link is the first tab stop and jumps to the main content', async ({ page }) => {
   await page.goto('/')
   await page.keyboard.press('Tab')
@@ -198,6 +215,18 @@ test('a FAQ item expands', async ({ page }) => {
   await item.locator('summary').click()
   await expect(item).toHaveAttribute('open', '')
   await expect(item.getByText('לא. נכנסים לתשבץ ומתחילים')).toBeVisible()
+})
+
+test('an open FAQ answer stays open when the language changes', async ({ page }) => {
+  await page.goto('/')
+  const items = page.locator('#faq details')
+  await items.nth(1).locator('summary').click()
+  for (const name of ['English', 'עברית']) {
+    await page.getByRole('button', { name }).click()
+    await expect(page.locator('html')).toHaveAttribute('lang', name === 'English' ? 'en' : 'he')
+    await expect(items.nth(1)).toHaveAttribute('open', '')
+    await expect(items.and(page.locator('[open]'))).toHaveCount(1)
+  }
 })
 
 test('footer legal links and the FAQ privacy link resolve', async ({ page }) => {
@@ -315,6 +344,20 @@ for (const width of [320, 640]) {
   })
 }
 
+// 21 characters, and 80 with no space to break at.
+for (const title of ['תשבץ סוף שבוע ארוך מא', 'א'.repeat(80)]) {
+  for (const lang of ['he', 'en']) {
+    test(`a ${title.length}-character game to continue fits a phone (${lang})`, async ({ page }) => {
+      await setLang(page, lang)
+      const game = JSON.stringify({ boardId: 'b1', sessionId: '11111111-1111-4111-8111-111111111111', title })
+      await page.addInitScript((v) => localStorage.setItem('solver:last-game:v1', v), game)
+      await page.goto('/')
+      await expect(page.getByRole('link', { name: title })).toBeVisible()
+      await expectAccessible(page) // at 320px
+    })
+  }
+}
+
 for (const path of PAGES) {
   for (const lang of ['he', 'en']) {
     test(`axe: ${path} (${lang}) has no violations`, async ({ page }) => {
@@ -367,21 +410,38 @@ for (const [lang, start, resume] of [
   })
 }
 
+const SEEDED = { boardId: 'b1', sessionId: '00000000-0000-4000-8000-000000000000', title: 'לוח בדיקה' }
+
+// Once per tab, so that a later visit to the home page shows what the game page left.
+const seedLastGame = (page) =>
+  page.addInitScript((game) => {
+    if (sessionStorage.getItem('seeded')) return
+    sessionStorage.setItem('seeded', '1')
+    localStorage.setItem('solver:last-game:v1', JSON.stringify(game))
+  }, SEEDED)
+
 // The stubbed session read finds no row, so opening the game shows it as gone.
 test('a game that no longer exists is not offered again', async ({ page }) => {
   await stubSessions(page, 201)
-  await page.addInitScript(() => {
-    if (sessionStorage.getItem('seeded')) return
-    sessionStorage.setItem('seeded', '1')
-    const game = { boardId: 'b1', sessionId: '00000000-0000-4000-8000-000000000000', title: 'לוח בדיקה' }
-    localStorage.setItem('solver:last-game:v1', JSON.stringify(game))
-  })
+  await seedLastGame(page)
   await page.goto('/')
   await page.getByRole('link', { name: 'המשיכו את המשחק: לוח בדיקה' }).click()
   await expect(page.getByRole('link', { name: 'התחילו משחק חדש' })).toBeVisible()
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await expect(page.getByRole('link', { name: /המשיכו את המשחק/ })).toHaveCount(0)
+})
+
+test('a game not found under another board is still offered', async ({ page }) => {
+  await stubSessions(page, 201)
+  await seedLastGame(page)
+  await page.goto(`/b/b2/s#${SEEDED.sessionId}`)
+  await expect(page.getByRole('link', { name: 'התחילו משחק חדש' })).toBeVisible()
+  await page.goto('/')
+  await expect(page.getByRole('link', { name: 'המשיכו את המשחק: לוח בדיקה' })).toHaveAttribute(
+    'href',
+    `/b/b1/s#${SEEDED.sessionId}`
+  )
 })
 
 test('a game left before it opened is not offered', async ({ page }) => {

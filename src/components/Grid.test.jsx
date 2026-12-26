@@ -4,6 +4,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import en from '../copy/en'
+import he from '../copy/he'
 import { analyzeBoard, cellKey } from '../boardRender'
 import { Grid } from './Grid'
 
@@ -102,6 +103,23 @@ describe('solver grid roles', () => {
     renderGrid()
     expect(screen.getByRole('gridcell', { name: 'Row 3, column 2, א, clue: שמש' })).toBeTruthy()
     expect(screen.getByRole('gridcell', { name: /Row 3, column 3, empty, not saved yet, clue: שמש/ })).toBeTruthy()
+  })
+
+  it.each([
+    ['en', en, 'Row 3, column 3, ב, pencil, not saved yet, clue: שמש'],
+    ['he', he, 'שורה 3, עמודה 3, ב בעיפרון, טרם נשמר, הגדרה: שמש'],
+  ])('reads a pencil letter as the cell content (%s)', (_, copy, name) => {
+    renderGrid({
+      pencil: { [cellKey(2, 2)]: 'ב' },
+      cellLabel: copy.solver.cellLabel,
+      pendingText: copy.solver.cellPending,
+    })
+    expect(screen.getByRole('gridcell', { name })).toBeTruthy()
+  })
+
+  it('reads the pen letter, not in pencil, when a cell has both', () => {
+    renderGrid({ pencil: { [cellKey(2, 1)]: 'ב' } })
+    expect(screen.getByRole('gridcell', { name: 'Row 3, column 2, א, clue: שמש' })).toBeTruthy()
   })
 
   it('marks the cursor cell selected', () => {

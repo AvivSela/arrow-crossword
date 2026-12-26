@@ -47,6 +47,9 @@ function Admin({ a, t }) {
         <button type="button" className="lp-cta" onClick={signIn}>
           {t.account.signIn}
         </button>
+        <Link to="/play" className="lp-cta lp-cta--ghost">
+          {a.backToPuzzles}
+        </Link>
       </PageMessage>
     )
   }
