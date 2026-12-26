@@ -130,7 +130,12 @@ function Solver({ boardId, sessionId }) {
   const [zoom, setZoom] = useZoomLevel()
   const [scroller, setScroller] = useState(null)
   const [frame, setFrame] = useState(null)
-  const { start: playAgain, starting: playingAgain, failed: playAgainFailed } = useStartSession(boardId, board?.title)
+  // From this game, so that friends who also play again arrive in the same one.
+  const {
+    start: playAgain,
+    starting: playingAgain,
+    failed: playAgainFailed,
+  } = useStartSession(boardId, board?.title, sessionId)
   const { name: myName, clientId, others, rename, notice, cursors, sendCursor } = usePlayers(sessionId, solved)
   const cursor = useSolverCursor({ ...session, pencilMode })
   const { active, activePlacement, activeCell, activePathKeys, keyAt, focusInput, jumpWord } = cursor
@@ -266,7 +271,7 @@ function Solver({ boardId, sessionId }) {
           onZoomReset={() => zoomFromButton(DEFAULT_ZOOM)}
           keepFocus={keepFocus}
         >
-          <SessionMenu t={t} boardId={boardId} solved={solved} />
+          <SessionMenu t={t} boardId={boardId} sessionId={sessionId} solved={solved} />
         </SolverToolbar>
         {notice && (
           <p role="status" style={{ margin: 0, fontSize: 14 }}>

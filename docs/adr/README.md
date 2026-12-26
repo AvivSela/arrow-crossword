@@ -67,6 +67,7 @@ A new ADR lists what it supersedes or adds to, and marks the older records in th
 | [0057](0057-last-game-kept-in-the-browser.md) | The last unfinished game is kept in the browser | accepted; adds to 0048 |
 | [0058](0058-player-cursors-broadcast.md) | Players' cursors are broadcast on the presence channel | accepted; supersedes in part 0015; adds to 0050 |
 | [0061](0061-reveals-kept-in-the-browser.md) | What was revealed in a game is kept in the browser | accepted |
+| [0063](0063-play-again-derives-the-next-session.md) | "Play again" derives the next session's id | accepted |
 
 ## Accounts and moderation
 

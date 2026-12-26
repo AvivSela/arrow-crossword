@@ -34,6 +34,8 @@ Solver writes (letters, pencil, check marks, `mark_completed`) never call the RP
 
 Session creation and writes are rate limited by triggers (`0027`): a refusal is HTTP 429, which the writer treats as transient and reports as a delay, and `useStartSession` reports as "try later". A daily `pg_cron` job deletes sessions with no write for 90 days. Numbers in the migration; why in [ADR 0041](adr/0041-rate-limits-and-session-expiry.md).
 
+"Play again" on a finished game derives the next game's id from the finished one's, so everyone who presses it lands in the same new game without a new link; a game of that line that is already finished is passed over. The menu's new game does the same on a finished board; otherwise the id is random ([ADR 0063](adr/0063-play-again-derives-the-next-session.md)).
+
 ### Realtime
 
 A trigger on `solver_sessions` (`0017`) sends every changed state with `realtime.send` as a `state` broadcast on the public channel `session-${sessionId}`, so every open tab reflects the same fill state within ~1-2s. The client treats that message as a signal only and reads the session with `get_session` (`writerRefresh.js`: one read at a time, started at least 250 ms apart, retried if it fails). Every state read goes to the session writer, which ignores one whose `revision` is older than the one shown (an equal one only from a read that no write overtook), and such a read never drops a pending letter. Every channel join reads it the same way, since broadcasts are not replayed, and the writer retries at once. A read that started before one of our writes landed can still hide that letter until the next read. See [ADR 0014](adr/0014-sessions-read-by-id.md) and [ADR 0040](adr/0040-broadcast-is-a-signal.md).
