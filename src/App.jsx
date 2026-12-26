@@ -30,6 +30,15 @@ const lazyPage = (name, element) => (
 )
 const legal = (doc) => lazyPage('legal', <LegalPage doc={doc} />)
 
+// A board or game address upper-cased on the way. Board ids are lower case, and the session id names the Realtime
+// channels, which are case-sensitive, so the page only opens at the lower-case address.
+function LowerCased({ children }) {
+  const { pathname, search, hash, state } = useLocation()
+  const to = { pathname: pathname.toLowerCase(), search, hash: hash.toLowerCase() }
+  if (to.pathname === pathname && to.hash === hash) return children
+  return <Navigate to={to} state={state} replace />
+}
+
 // An old address of a page that moved. Declared here, so following it loads no editor code.
 function Moved({ to }) {
   const { search, hash } = useLocation()
@@ -65,7 +74,14 @@ export default function App() {
         >
           <Route path="/" element={<LandingPage />} />
           <Route path="/play" element={<HomePage />} />
-          <Route path="/b/:boardId" element={<BoardLandingPage />} />
+          <Route
+            path="/b/:boardId"
+            element={
+              <LowerCased>
+                <BoardLandingPage />
+              </LowerCased>
+            }
+          />
           <Route path="/me/*" element={lazyPage('me', <MePage />)} />
           <Route path="/admin" element={lazyPage('admin', <AdminPage />)} />
           <Route path="/author" element={<Moved to="/me/boards" />} />
@@ -78,7 +94,7 @@ export default function App() {
           <Route path="/contact" element={lazyPage('contact', <ContactPage />)} />
           <Route path="*" element={<NotFoundPage account />} />
         </Route>
-        <Route path="/b/:boardId/s" element={lazyPage('session', <SessionPage />)} />
+        <Route path="/b/:boardId/s" element={<LowerCased>{lazyPage('session', <SessionPage />)}</LowerCased>} />
       </Routes>
     </>
   )
