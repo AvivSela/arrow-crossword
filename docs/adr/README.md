@@ -70,7 +70,8 @@ A new ADR lists what it supersedes or adds to, and marks the older records in th
 | [0062](0062-unsaved-letters-kept-in-the-browser.md) | Letters not yet saved are kept in the browser and restored after a reload | accepted; supersedes in part 0019 |
 | [0063](0063-play-again-derives-the-next-session.md) | "Play again" derives the next session's id | accepted |
 | [0064](0064-reveals-shared-in-the-session.md) | Reveals are shared in the session, and lock the letter for everyone | accepted; supersedes 0061 |
-| [0065](0065-cut-off-game-links.md) | A cut-off game link still leads to its board | accepted; supersedes in part 0048 |
+| [0065](0065-cut-off-game-links.md) | A cut-off game link still leads to its board | accepted; superseded in part by 0067; supersedes in part 0048 |
+| [0067](0067-game-not-found-starts-a-game.md) | "Game not found" starts a new game itself | accepted; supersedes in part 0065 |
 | [0066](0066-phone-header-one-sticky-row.md) | Below 1024px only one header row stays on screen | accepted; supersedes in part 0009 |
 
 ## Accounts and moderation

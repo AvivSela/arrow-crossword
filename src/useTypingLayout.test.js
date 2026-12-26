@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isTyping } from './useTypingLayout'
+import { isTyping, typingLayout } from './useTypingLayout'
 
 const phone = { focused: true, coarse: true, height: 450, scale: 1 }
 
@@ -14,5 +14,13 @@ describe('isTyping', () => {
   })
   it('ignores page zoom', () => {
     expect(isTyping({ ...phone, height: 400, scale: 2 })).toBe(false)
+  })
+})
+
+describe('typingLayout', () => {
+  it('is tight only when the keyboard leaves almost nothing', () => {
+    expect(typingLayout(phone)).toBe('typing')
+    expect(typingLayout({ ...phone, height: 132 })).toBe('tight')
+    expect(typingLayout({ ...phone, height: 132, focused: false })).toBe(false)
   })
 })

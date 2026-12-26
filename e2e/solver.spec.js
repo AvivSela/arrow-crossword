@@ -215,8 +215,35 @@ test('an unknown session says so and offers a new game', async ({ page }) => {
   await stubSolver(page, { readSession: () => [] })
   await page.goto(URL)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('המשחק לא נמצא.')
-  await expect(page.getByRole('link', { name: 'התחילו משחק חדש בתשבץ הזה' })).toHaveAttribute('href', '/b/b1')
+  await expect(page.getByRole('button', { name: 'התחילו משחק חדש בתשבץ הזה' })).toBeVisible()
 })
+
+// An unknown id and a cut-off link show the same page.
+for (const [lang, label, refusal, address] of [
+  ['he', 'התחילו משחק חדש בתשבץ הזה', 'נסו שוב מאוחר יותר', URL],
+  ['en', 'Start a new game on this board', 'Try again later', '/b/b1/s'],
+]) {
+  test(`"game not found" starts a new game and opens it, or says to try later (${lang})`, async ({ page }) => {
+    await page.addInitScript((l) => localStorage.setItem('landing:lang', l), lang)
+    let created = null
+    let refuse = true
+    await stubSolver(page, { readSession: () => (created ? [{ ...session, id: created }] : []) })
+    await page.route('**/rest/v1/solver_sessions*', async (route) => {
+      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS })
+      if (refuse) return route.fulfill({ status: 429, headers: CORS, body: '{}' })
+      created = route.request().postDataJSON().id
+      return route.fulfill({ status: 201, headers: CORS, body: '' })
+    })
+    await page.goto(address)
+    const start = page.getByRole('button', { name: label })
+    await start.click()
+    await expect(page.getByRole('alert')).toContainText(refusal)
+    refuse = false
+    await start.click()
+    await expect(page.locator('.sv-grid')).toBeVisible()
+    expect(page.url()).toContain(`/b/b1/s#${created}`)
+  })
+}
 
 test('the zoom level only changes the cell width, with no horizontal page scroll at 320px', async ({ page }) => {
   await stubSolver(page, { size: { rows: 20, cols: 20 } })
@@ -427,6 +454,126 @@ test.describe('typing on a phone makes room for the grid', () => {
     })
   }
 })
+
+// iOS keeps the layout height and shrinks only the visual viewport: 341px leaves 132px in landscape.
+test.describe('the keyboard in landscape', () => {
+  test.use({ hasTouch: true, isMobile: true })
+
+  for (const zoom of ['comfortable', 'large']) {
+    test(`the cursor square is not behind the clue bar (${zoom})`, async ({ page }) => {
+      await page.addInitScript((z) => localStorage.setItem('solver:zoom:v1', z), zoom)
+      await stubSolver(page, { size: { rows: 12, cols: 8 } })
+      await page.setViewportSize({ width: 852, height: 341 })
+      await page.goto(URL)
+      await page.getByRole('button', { name: 'שורה 4', exact: true }).tap()
+      await expect(page.locator('.sv-input')).toBeFocused()
+      await page.evaluate(() => {
+        /* eslint-disable no-undef -- runs in the browser */
+        Object.defineProperty(window.visualViewport, 'height', { configurable: true, get: () => 132 })
+        window.visualViewport.dispatchEvent(new Event('resize'))
+        /* eslint-enable no-undef */
+      })
+      // How much of the square is out of sight, under the bar or behind the keyboard.
+      const hidden = () =>
+        page.evaluate(() => {
+          /* eslint-disable no-undef -- runs in the browser */
+          const cell = document.querySelector('.is-cursor').getBoundingClientRect()
+          const bar = document.querySelector('.sv-cluebar').getBoundingClientRect()
+          return Math.max(0, bar.bottom - cell.top) + Math.max(0, cell.bottom - window.visualViewport.height)
+          /* eslint-enable no-undef */
+        })
+      const size = (await page.locator('.is-cursor').boundingBox()).height
+      // A 70px square fits whole. A 102px one cannot: what is cut stays clear of the letter, half the square.
+      await expect.poll(hidden).toBeLessThan(zoom === 'large' ? size / 4 : 1)
+      expect((await page.locator('.sv-cluebar').boundingBox()).height).toBeLessThanOrEqual(48)
+      // Neither side of the square has room for the wrong-keyboard warning: it is shown whole all the same.
+      await page.keyboard.type('a')
+      const warning = page.locator('.sv-hanging-warn')
+      await expect
+        .poll(() =>
+          warning.evaluate((el) => {
+            const note = el.getBoundingClientRect()
+            const box = el.parentElement.getBoundingClientRect()
+            // eslint-disable-next-line no-undef -- runs in the browser
+            return note.top >= 0 && note.bottom <= Math.min(box.bottom, window.visualViewport.height) + 1
+          })
+        )
+        .toBe(true)
+      for (const name of ['ההגדרה הקודמת', 'ההגדרה הבאה']) {
+        expect((await page.getByRole('button', { name }).boundingBox()).height).toBeGreaterThanOrEqual(44)
+      }
+    })
+  }
+})
+
+// The warning used to sit under the whole grid, below the screen.
+for (const height of [839, 400]) {
+  test(`the wrong-keyboard warning is on screen, clear of the cursor and the board stays put (${height}px)`, async ({
+    page,
+  }) => {
+    await stubSolver(page, { size: { rows: 20, cols: 15 } })
+    await page.setViewportSize({ width: 360, height })
+    await page.goto(URL)
+    await page.getByRole('button', { name: 'שורה 4', exact: true }).click()
+    await expect.poll(() => cursorVisible(page)).toBe(true)
+    await page.waitForTimeout(500) // let the smooth scrolling settle
+    // The grid's place in the page, whatever the scroll.
+    const gridTop = () =>
+      page.evaluate(() => document.querySelector('.sv-grid').getBoundingClientRect().top + window.scrollY) // eslint-disable-line no-undef -- browser
+    const before = await gridTop()
+    await page.keyboard.type('a')
+    const note = page.locator('[aria-live="polite"].sv-hanging')
+    await expect(note).toContainText('המקלדת לא בעברית')
+    await expect(note.locator('span')).toBeInViewport({ ratio: 1 })
+    const [strip, cell] = await Promise.all(
+      [note.locator('span'), page.locator('.sv-grid .is-cursor')].map((l) => l.boundingBox())
+    )
+    expect(strip.y >= cell.y + cell.height || strip.y + strip.height <= cell.y).toBe(true)
+    expect(await gridTop()).toBe(before)
+  })
+}
+
+for (const lang of ['he', 'en']) {
+  for (const width of [360, 375]) {
+    test(`pencil, zoom and the menu button are one row at ${width}px (${lang})`, async ({ page }) => {
+      await page.addInitScript((l) => localStorage.setItem('landing:lang', l), lang)
+      await page.setViewportSize({ width, height: 640 })
+      await page.goto(URL)
+      await expect(page.locator('.sv-grid')).toBeVisible()
+      const buttons = page.locator('.sv-toolbar-row:has(.sv-zoom) button')
+      const boxes = await Promise.all((await buttons.all()).map((b) => b.boundingBox()))
+      expect(boxes).toHaveLength(5)
+      expect(new Set(boxes.map((b) => Math.round(b.y))).size).toBe(1)
+      for (const box of boxes) {
+        expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44)
+        expect(box.x).toBeGreaterThanOrEqual(0)
+        expect(box.x + box.width).toBeLessThanOrEqual(width)
+      }
+    })
+  }
+}
+
+for (const lang of ['he', 'en']) {
+  test(`in landscape at least two rows of the grid are on the first screen (${lang})`, async ({ page }) => {
+    await page.addInitScript((l) => localStorage.setItem('landing:lang', l), lang)
+    await stubSolver(page, { size: { rows: 12, cols: 12 } })
+    const server = await stubRealtime(page)
+    await page.setViewportSize({ width: 852, height: 393 })
+    await page.goto(URL)
+    // My name chip and a friend's share the toolbar's row.
+    await expect.poll(() => server.presence != null).toBe(true)
+    server.presence({ friend: { metas: [{ phx_ref: '1', clientId: 'friend', name: 'דנה' }] } })
+    await expect(page.locator('.sv-chip')).toHaveCount(2)
+    await expect(page.getByTestId('overview-map')).toBeVisible() // part of the clue bar's height
+    // The first cell of the third row: everything above it is two whole rows.
+    const third = await page.locator('.sv-grid .sv-cell').nth(24).boundingBox()
+    expect(third.y).toBeLessThanOrEqual(393)
+    for (const button of await page.locator('.sv-page button.sv-btn, .lp-header button').all()) {
+      const box = await button.boundingBox()
+      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44)
+    }
+  })
+}
 
 test('previous clue with nothing selected goes to the last clue', async ({ page }) => {
   await stubSolver(page, { size: { rows: 20, cols: 15 } })
@@ -1000,6 +1147,42 @@ for (const lang of ['he', 'en']) {
   })
 }
 
+// 360x400 is a phone with the keyboard open: the bar can sit at the very bottom of it.
+for (const lang of ['he', 'en']) {
+  test(`the check and reveal menus are on screen from any scroll position on a short screen (${lang})`, async ({
+    page,
+  }) => {
+    await page.addInitScript((l) => localStorage.setItem('landing:lang', l), lang)
+    await stubSolver(page, { size: { rows: 20, cols: 15 } })
+    await page.setViewportSize({ width: 360, height: 400 })
+    await page.goto(URL)
+    await page.getByRole('button', { name: 'שורה 1', exact: true }).click()
+    const [check, reveal, word] = lang === 'he' ? ['בדיקה', 'חשיפה', 'מילה'] : ['Check', 'Reveal', 'Word']
+    const popover = page.locator('.sv-popover')
+    const expectOnScreen = async (trigger) => {
+      await expect(popover).toBeInViewport({ ratio: 1 })
+      const [menu, button] = await Promise.all([popover.boundingBox(), trigger.boundingBox()])
+      expect(menu.y).toBeGreaterThanOrEqual(button.y + button.height) // still under its button
+      expect(button.y).toBeGreaterThanOrEqual(0)
+    }
+    for (const top of [0, 150, 600]) {
+      for (const name of [check, reveal]) {
+        await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), top) // eslint-disable-line no-undef -- browser
+        const trigger = page.getByRole('button', { name, exact: true })
+        // Not Playwright's click, which would first scroll the button to where it likes.
+        await trigger.dispatchEvent('click')
+        await expectOnScreen(trigger)
+        if (name === reveal) {
+          await popover.getByRole('button', { name: word, exact: true }).dispatchEvent('click')
+          await expectOnScreen(trigger)
+        }
+        await page.keyboard.press('Escape')
+        await expect(popover).toHaveCount(0)
+      }
+    }
+  })
+}
+
 test('an open menu follows its button when the overview map appears and moves it', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('landing:lang', 'en'))
   await stubSolver(page, { size: { rows: 10, cols: 5 } })
@@ -1063,7 +1246,7 @@ for (const width of [1100, 320]) {
 
     server.realtime.reveal()
     // In the live region that was there before, so it is announced.
-    const note = page.locator('[aria-live="polite"].sv-revealed')
+    const note = page.locator('[aria-live="polite"].sv-hanging')
     await expect(note).toHaveText('Another player revealed letters')
     expect(await gridTop()).toBe(before)
     // Nor does it hide the square being typed in, here in the top row.
@@ -1420,8 +1603,7 @@ test.describe('the session id is the fragment of the address', () => {
       await page.goto(path)
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('המשחק לא נמצא.')
     }
-    await page.getByRole('link', { name: 'משחק חדש בתשבץ הזה' }).click()
-    await expect(page).toHaveURL(/\/b\/b1$/)
+    await expect(page.getByRole('button', { name: 'משחק חדש בתשבץ הזה' })).toBeEnabled()
   })
 
   test('a missing id on a missing board says the puzzle was not found', async ({ page }) => {

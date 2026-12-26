@@ -14,14 +14,14 @@ export function scrollDelta(start, end, min, max, margin) {
 // An on-screen keyboard takes far more than this; a mobile URL bar collapsing or returning takes less.
 const KEYBOARD_MIN = 120
 
-// Where the sticky clue bar sits once stuck (`top` in solver.css).
-const BAR_TOP = 8
-
 // How far the page must scroll to bring the clue bar to the top of the view, and the bar's bottom edge then.
 function barLead() {
-  const bar = document.querySelector('.sv-cluebar')?.getBoundingClientRect()
-  const top = (window.visualViewport?.offsetTop ?? 0) + BAR_TOP
-  return bar && bar.top > top ? { up: bar.top - top, barBottom: top + bar.height } : null
+  const el = document.querySelector('.sv-cluebar')
+  if (!el) return null
+  const bar = el.getBoundingClientRect()
+  // Where the sticky bar sits once stuck: its `top` in solver.css.
+  const top = (window.visualViewport?.offsetTop ?? 0) + (parseFloat(getComputedStyle(el).top) || 0)
+  return bar.top > top ? { up: bar.top - top, barBottom: top + bar.height } : null
 }
 
 // Like scrollDelta, but with `ifHidden` a span that is already wholly visible stays put, margin or not.
@@ -162,8 +162,12 @@ export function useKeepCursorInView(inputRef, active, solved) {
 
   // The page makes room for the grid while the player types on a phone. Two frames: the clue bar has shrunk by then.
   const typing = useTypingLayout(inputRef, solved)
+  const wasTyping = useRef(typing)
   useEffect(() => {
-    if (!typing) return
+    // A keyboard that shrinks from tight gives room back: the view stays where the player put it.
+    const loosened = wasTyping.current === 'tight' && typing === 'typing'
+    wasTyping.current = typing
+    if (!typing || loosened) return
     let frame = requestAnimationFrame(() => {
       frame = requestAnimationFrame(() => reveal({ lead: true }))
     })

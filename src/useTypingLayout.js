@@ -4,13 +4,22 @@ import { useEffect, useState } from 'react'
 // is too short for the full clue bar anyway (a phone in landscape).
 const SHORT = 560
 
+// Below this, a phone held sideways with its keyboard open: not even the one-row bar leaves room for a square.
+const TIGHT = 240
+
 // `scale` cancels page zoom, which shrinks the visual viewport too. No stored baseline height, so a phone turned
 // with the keyboard open still reads as typing.
 export function isTyping({ focused, coarse, height, scale }) {
   return focused && coarse && height * scale < SHORT
 }
 
-// True while the player types on a phone, when the page makes room for the grid.
+// false, 'typing', or 'tight' when every pixel counts.
+export function typingLayout(view) {
+  if (!isTyping(view)) return false
+  return view.height * view.scale < TIGHT ? 'tight' : 'typing'
+}
+
+// Truthy while the player types on a phone, when the page makes room for the grid.
 export function useTypingLayout(inputRef, solved) {
   const [typing, setTyping] = useState(false)
 
@@ -22,7 +31,7 @@ export function useTypingLayout(inputRef, solved) {
       frame = 0
       const input = inputRef.current
       setTyping(
-        isTyping({
+        typingLayout({
           focused: !!input && document.activeElement === input,
           coarse: window.matchMedia('(pointer: coarse)').matches,
           height: vv.height,
@@ -46,5 +55,5 @@ export function useTypingLayout(inputRef, solved) {
     }
   }, [inputRef, solved])
 
-  return typing && !solved
+  return !solved && typing
 }
