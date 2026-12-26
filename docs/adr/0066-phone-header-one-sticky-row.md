@@ -1,0 +1,15 @@
+# 0066: Below 880px only one header row stays on screen
+
+> **Status:** accepted
+
+**Context.** Below 880px one line cannot hold the logo, language button, account control and "Play now", so the header has two rows. Both stayed on screen while scrolling, about 18% of a phone screen, and the row with the name had too little room for it.
+
+**Decision.**
+- The top row holds the language button and the account control; the row under it holds the logo, section links and "Play now".
+- The header is sticky with a negative `top`, so the top row scrolls away. Keyboard focus inside the header brings the whole of it back.
+- `--lp-header-h` is what stays on screen (jump margins); `--lp-header-full` is the height at the top of the page (the editor's first screen).
+
+**Consequences.**
+- 62px stays on screen below 880px, signed in or out (76px on `/` from 880px, as before).
+- Language and account controls are reached by scrolling to the top, or by keyboard.
+- Whatever sticks under the header offsets by `--lp-header-h`, not by the header's full height.

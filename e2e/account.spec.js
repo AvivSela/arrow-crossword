@@ -241,7 +241,8 @@ for (const lang of ['he', 'en']) {
   }
 }
 
-// The control has its own row up to 880px: one line does not fit the name, the buttons and the control before that.
+// Up to 880px the language button and the control have a row of their own on top: one line does not fit the name,
+// the buttons and the control before that.
 for (const lang of ['he', 'en']) {
   for (const signedIn of [false, true]) {
     for (const path of [...PAGES, '/author/b1']) {
@@ -252,10 +253,10 @@ for (const lang of ['he', 'en']) {
           await page.setViewportSize({ width, height: 800 })
           await fontsReady(page)
           expect(await headerProblems(page), `${width}px`).toEqual([])
-          const toggle = await c.toggle.boundingBox()
+          const logo = await c.banner.locator('.lp-logo').boundingBox()
           const control = await (signedIn ? c.signOut : c.signIn).boundingBox()
           const ownRow = width < 880
-          expect(control.y >= toggle.y + toggle.height, `own row at ${width}px`).toBe(ownRow)
+          expect(logo.y >= control.y + control.height, `own row at ${width}px`).toBe(ownRow)
         }
       })
     }
@@ -298,6 +299,48 @@ async function expectBelowHeader(page, target) {
     expect(box.y).toBeLessThan(page.viewportSize().height / 2)
   }).toPass({ timeout: 3000 })
 }
+
+// How much of the header stays on screen once the page is scrolled.
+const stuckHeight = async (page) => {
+  // eslint-disable-next-line no-undef -- the callback runs in the browser
+  await page.evaluate(() => window.scrollTo({ top: 600, behavior: 'instant' }))
+  return headerBottom(page)
+}
+
+for (const lang of ['he', 'en']) {
+  for (const signedIn of [false, true]) {
+    test(`only one row of the header stays on screen below 880px (${lang}, signed ${signedIn ? 'in' : 'out'})`, async ({
+      page,
+    }) => {
+      await openAs(page, '/', lang, signedIn)
+      const c = controls(page, lang)
+      for (const width of [320, 360, 412, 768, 879]) {
+        await page.setViewportSize({ width, height: 700 })
+        await fontsReady(page)
+        expect(await stuckHeight(page), `${width}px`).toBeLessThanOrEqual(66)
+        // What stays is the row with the name and "play now".
+        await expect(c.banner.locator('a.lp-cta')).toBeInViewport({ ratio: 1 })
+        await expect(c.toggle).not.toBeInViewport()
+      }
+    })
+  }
+}
+
+test('keyboard focus in a scrolled header brings the whole header back (360px)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 700 })
+  await stubBoards(page, 12)
+  await page.goto('/play')
+  await expectSignedOut(page)
+  await expect(page.getByRole('main').getByText('לוח', { exact: true })).toHaveCount(12)
+  const { toggle, signIn } = controls(page)
+  await page.getByRole('main').getByRole('link').first().focus()
+  await stuckHeight(page)
+  // Back from the first board link into the header.
+  await page.keyboard.press('Shift+Tab')
+  await expect(signIn).toBeFocused()
+  await expect(signIn).toBeInViewport({ ratio: 1 })
+  await expect(toggle).toBeInViewport({ ratio: 1 })
+})
 
 test.describe('the sticky header does not cover what the page jumps to', () => {
   // No smooth scrolling to wait for.
