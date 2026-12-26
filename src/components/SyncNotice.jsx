@@ -99,6 +99,17 @@ function useClearOfCursor() {
   return ref
 }
 
+// Another player just revealed letters. Placed like the strip above, so it moves off the cursor's square. Always
+// mounted, so screen readers announce the text when it appears.
+export function RevealNotice({ t, shown }) {
+  const box = useClearOfCursor()
+  return (
+    <p ref={box} aria-live="polite" className="sv-revealed" dir={t.dir}>
+      {shown && <span>{t.solver.revealedByOther}</span>}
+    </p>
+  )
+}
+
 // What could not be saved: a warning while saves are failing, and notices that stay until closed.
 // A hidden status says once that everything is saved when the warning goes away.
 export function SyncNotice({ t, warning, throttled, notices, lost, onDismiss, onGoTo, solved, keepFocus }) {
