@@ -204,8 +204,8 @@ function Solver({ boardId, sessionId }) {
 
   // A solved or expired game is not one to come back to.
   useEffect(() => {
-    if (solved || status === 'no-session') clearLastGame(sessionId)
-  }, [solved, status, sessionId])
+    if (solved || status === 'no-session') clearLastGame({ boardId, sessionId })
+  }, [solved, status, boardId, sessionId])
 
   // The dialog was modal, so focus can only move once it has closed. A solved board takes no typing,
   // so focus lands on the "solved" line.

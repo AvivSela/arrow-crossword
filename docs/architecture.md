@@ -44,7 +44,7 @@ A trigger on `solver_sessions` (`0017`) sends every changed state with `realtime
 
 ### Way back to a game
 
-`useStartSession` (`src/sessions.js`) keeps the game it starts in `localStorage` as `solver:last-game:v1` = `{ boardId, sessionId, title }` (`src/lastGame.js`): one entry, replaced by the next game started ([ADR 0057](adr/0057-last-game-kept-in-the-browser.md)). The board page of that board and the home page hero link to it. `SessionPage` removes it when that session is solved or not found. A game joined from someone else's link is not stored.
+`useStartSession` (`src/sessions.js`) keeps the game it starts in `localStorage` as `solver:last-game:v1` = `{ boardId, sessionId, title }` (`src/lastGame.js`): one entry, replaced by the next game started ([ADR 0057](adr/0057-last-game-kept-in-the-browser.md)). The board page of that board and the home page hero link to it. `SessionPage` removes it when that session is solved or not found under its own board; the same session id under another board's address keeps it. A game joined from someone else's link is not stored.
 
 ### Pencil mode
 

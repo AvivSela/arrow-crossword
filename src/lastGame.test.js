@@ -17,11 +17,12 @@ describe('lastGame', () => {
     expect(getLastGame()).toEqual({ ...game, sessionId: 's2' })
   })
 
-  it('forgets only the session named', () => {
+  it('forgets only the game named, by board and session', () => {
     setLastGame(game)
-    clearLastGame('other')
+    clearLastGame({ boardId: 'b1', sessionId: 'other' })
+    clearLastGame({ boardId: 'other', sessionId: 's1' })
     expect(getLastGame()).toEqual(game)
-    clearLastGame('s1')
+    clearLastGame(game)
     expect(localStorage.getItem(LAST_GAME_KEY)).toBeNull()
   })
 
@@ -42,7 +43,7 @@ describe('lastGame', () => {
       })
     expect(() => setLastGame(game)).not.toThrow()
     expect(getLastGame()).toBeNull()
-    expect(() => clearLastGame('s1')).not.toThrow()
+    expect(() => clearLastGame(game)).not.toThrow()
   })
 
   it('builds the address with the session id in the fragment', () => {
