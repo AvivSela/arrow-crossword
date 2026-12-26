@@ -99,13 +99,15 @@ function useClearOfCursor() {
   return ref
 }
 
-// Another player just revealed letters. Placed like the strip above, so it moves off the cursor's square. Always
-// mounted, so screen readers announce the text when it appears.
-export function RevealNotice({ t, shown }) {
+// Short notes on what just happened: another player revealed letters, or the keyboard is not set to Hebrew. Placed
+// like the strip below, so it moves off the cursor's square. Always mounted, so screen readers announce the text
+// when it appears.
+export function HangingNotice({ t, revealed, wrongKeyboard }) {
   const box = useClearOfCursor()
   return (
-    <p ref={box} aria-live="polite" className="sv-revealed" dir={t.dir}>
-      {shown && <span>{t.solver.revealedByOther}</span>}
+    <p ref={box} role="status" aria-live="polite" className="sv-hanging" dir={t.dir}>
+      {revealed && <span>{t.solver.revealedByOther}</span>}
+      {wrongKeyboard && <span className="sv-hanging-warn">{t.solver.wrongKeyboard}</span>}
     </p>
   )
 }

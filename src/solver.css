@@ -1106,9 +1106,9 @@
   gap: 8px;
 }
 
-/* Another player revealed letters: hangs under the clue bar without moving the board, lets taps through to the
+/* A reveal by another player or a wrong keyboard: hangs under the clue bar without moving the board, lets taps through to the
    squares, and stays under the save warning. */
-.sv-revealed {
+.sv-hanging {
   position: absolute;
   top: calc(100% + 6px);
   /* Only as wide as the text, so it moves only when it would cover the cursor's square. */
@@ -1122,8 +1122,10 @@
   pointer-events: none;
 }
 
-.sv-revealed span {
-  display: inline-block;
+.sv-hanging span {
+  display: block;
+  width: fit-content;
+  margin-inline: auto;
   padding: 4px 10px;
   background: var(--paper-light);
   border: 2px solid var(--ink);
@@ -1151,8 +1153,9 @@
   outline-offset: 3px;
 }
 
-.sv-keys-hint--warn {
-  color: var(--ink);
+.sv-hanging .sv-hanging-warn {
+  background: var(--wrong-tint);
+  border-color: var(--tomato-deep);
   font-weight: 700;
 }
 

@@ -466,6 +466,33 @@ test.describe('the keyboard in landscape', () => {
   }
 })
 
+// The warning used to sit under the whole grid, below the screen.
+for (const height of [839, 400]) {
+  test(`the wrong-keyboard warning is on screen, clear of the cursor and the board stays put (${height}px)`, async ({
+    page,
+  }) => {
+    await stubSolver(page, { size: { rows: 20, cols: 15 } })
+    await page.setViewportSize({ width: 360, height })
+    await page.goto(URL)
+    await page.getByRole('button', { name: 'שורה 4', exact: true }).click()
+    await expect.poll(() => cursorVisible(page)).toBe(true)
+    await page.waitForTimeout(500) // let the smooth scrolling settle
+    // The grid's place in the page, whatever the scroll.
+    const gridTop = () =>
+      page.evaluate(() => document.querySelector('.sv-grid').getBoundingClientRect().top + window.scrollY) // eslint-disable-line no-undef -- browser
+    const before = await gridTop()
+    await page.keyboard.type('a')
+    const note = page.locator('[aria-live="polite"].sv-hanging')
+    await expect(note).toContainText('המקלדת לא בעברית')
+    await expect(note.locator('span')).toBeInViewport({ ratio: 1 })
+    const [strip, cell] = await Promise.all(
+      [note.locator('span'), page.locator('.sv-grid .is-cursor')].map((l) => l.boundingBox())
+    )
+    expect(strip.y >= cell.y + cell.height || strip.y + strip.height <= cell.y).toBe(true)
+    expect(await gridTop()).toBe(before)
+  })
+}
+
 test('previous clue with nothing selected goes to the last clue', async ({ page }) => {
   await stubSolver(page, { size: { rows: 20, cols: 15 } })
   await page.goto(URL)
@@ -1101,7 +1128,7 @@ for (const width of [1100, 320]) {
 
     server.realtime.reveal()
     // In the live region that was there before, so it is announced.
-    const note = page.locator('[aria-live="polite"].sv-revealed')
+    const note = page.locator('[aria-live="polite"].sv-hanging')
     await expect(note).toHaveText('Another player revealed letters')
     expect(await gridTop()).toBe(before)
     // Nor does it hide the square being typed in, here in the top row.

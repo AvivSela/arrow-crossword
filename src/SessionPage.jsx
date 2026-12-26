@@ -21,7 +21,7 @@ import { Grid } from './components/Grid'
 import { OverviewMapHost } from './components/OverviewMapHost'
 import { SolverActions } from './components/SolverActions'
 import { SolverToolbar } from './components/SolverToolbar'
-import { RevealNotice, SyncNotice } from './components/SyncNotice'
+import { HangingNotice, SyncNotice } from './components/SyncNotice'
 import { cx } from './cx'
 import { imageUrl } from './boardImages'
 import { sectionFor } from './sectionColor'
@@ -394,7 +394,7 @@ function Solver({ boardId, sessionId }) {
             }}
             keepFocus={keepFocus}
           />
-          <RevealNotice t={t} shown={session.revealed} />
+          <HangingNotice t={t} revealed={session.revealed} wrongKeyboard={cursor.wrongKeyboard} />
           {/* In the sticky bar, so the bar never covers it. The live region below is what screen readers hear. */}
           {showCheckResult && (
             <p className="sv-checked" dir={t.dir} aria-hidden="true">
@@ -466,11 +466,6 @@ function Solver({ boardId, sessionId }) {
         >
           {s.keysHint}
         </p>
-        {cursor.wrongKeyboard && (
-          <p role="status" className="sv-keys-hint sv-keys-hint--warn" dir={t.dir}>
-            {s.wrongKeyboard}
-          </p>
-        )}
         {/* Outside the clue bar, which is a live region. */}
         {viewing && (
           <PictureViewer
