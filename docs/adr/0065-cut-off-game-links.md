@@ -1,4 +1,4 @@
-# 0062: A cut-off game link still leads to its board
+# 0065: A cut-off game link still leads to its board
 
 > **Status:** accepted. Supersedes in part [0048](0048-session-id-in-url-fragment.md) (what a missing or malformed id shows). Written 2026-12-26.
 

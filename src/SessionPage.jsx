@@ -114,12 +114,12 @@ export default function SessionPage() {
   const { pathname, search, hash } = useLocation()
   const sessionId = hash.slice(1).match(SESSION_ID)?.[0]
   if (!sessionId) return <CutOffLink key={boardId} boardId={boardId} />
-  // The invite button copies the address, so whatever followed the id is dropped from it (ADR 0062).
+  // The invite button copies the address, so whatever followed the id is dropped from it (ADR 0065).
   if (hash !== `#${sessionId}`) return <Navigate to={{ pathname, search, hash: sessionId }} replace />
   return <Solver key={`${boardId}:${sessionId}`} boardId={boardId} sessionId={sessionId} />
 }
 
-// An address with no whole session id. On a board that exists it offers a new game, like an unknown id (ADR 0062).
+// An address with no whole session id. On a board that exists it offers a new game, like an unknown id (ADR 0065).
 function CutOffLink({ boardId }) {
   const [status, setStatus] = useState('loading')
   const [attempt, setAttempt] = useState(0)

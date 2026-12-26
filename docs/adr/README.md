@@ -61,13 +61,13 @@ A new ADR lists what it supersedes or adds to, and marks the older records in th
 | [0040](0040-broadcast-is-a-signal.md) | A session broadcast is a signal to read the session again | accepted; added to by 0050; supersedes in part 0014 |
 | [0041](0041-rate-limits-and-session-expiry.md) | Sessions are rate limited in the database and expire after 90 idle days | accepted; supersedes in part 0014, 0015 |
 | [0047](0047-player-names-expire-in-the-browser.md) | Player names expire in the browser | accepted |
-| [0048](0048-session-id-in-url-fragment.md) | The session id is in the URL fragment, so the host never receives it | accepted; superseded in part by 0049, 0062; added to by 0057; supersedes in part 0015 |
+| [0048](0048-session-id-in-url-fragment.md) | The session id is in the URL fragment, so the host never receives it | accepted; superseded in part by 0049, 0065; added to by 0057; supersedes in part 0015 |
 | [0050](0050-realtime-channels-stay-public.md) | Realtime channels stay public; usage is watched | accepted; added to by 0058; adds to 0040 |
 | [0056](0056-solver-grid-semantics.md) | The solver grid is an ARIA grid; the live line stays the typing announcement | accepted |
 | [0057](0057-last-game-kept-in-the-browser.md) | The last unfinished game is kept in the browser | accepted; adds to 0048 |
 | [0058](0058-player-cursors-broadcast.md) | Players' cursors are broadcast on the presence channel | accepted; supersedes in part 0015; adds to 0050 |
 | [0061](0061-reveals-kept-in-the-browser.md) | What was revealed in a game is kept in the browser | accepted |
-| [0062](0062-cut-off-game-links.md) | A cut-off game link still leads to its board | accepted; supersedes in part 0048 |
+| [0065](0065-cut-off-game-links.md) | A cut-off game link still leads to its board | accepted; supersedes in part 0048 |
 
 ## Accounts and moderation
 
