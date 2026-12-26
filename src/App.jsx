@@ -62,7 +62,6 @@ export default function App() {
   useScrollToTopOnNavigation()
   return (
     <>
-      <BuildTag />
       <Routes>
         {/* Every page but the game shares one auth provider (ADRs 0009, 0054). */}
         <Route
@@ -96,6 +95,7 @@ export default function App() {
         </Route>
         <Route path="/b/:boardId/s" element={<LowerCased>{lazyPage('session', <SessionPage />)}</LowerCased>} />
       </Routes>
+      <BuildTag />
     </>
   )
 }

@@ -325,6 +325,12 @@
   font-size: 16px;
   box-shadow: var(--shadow-sm);
 }
+/* holds a board title: wraps instead of widening the page */
+.lp-page .lp-cta--wrap {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
 .lp-page .lp-cta--vacant {
   visibility: hidden;
 }

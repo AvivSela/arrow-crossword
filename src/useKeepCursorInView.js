@@ -20,29 +20,33 @@ function axisDelta(start, end, min, max, margin, ifHidden) {
 }
 
 // A zoom level or a turned phone lays the board out again: a cell that was wholly visible stays visible.
+// One that was only visible sideways (scrolled past, or the board mostly below the screen) is kept sideways, with no page scroll.
 // Returns `keepThroughZoom`, to call before the level changes. Pinch has its own anchor (usePinchZoom),
 // and pinch zoom, the URL bar and the keyboard leave the layout width alone, so none of them move the view.
-function useKeepThroughLayout(isVisible, reveal) {
-  const seen = useRef(false) // visible at the last look; a resize arrives after the layout has changed
+function useKeepThroughLayout(measureSeen, reveal) {
+  const seen = useRef(null) // { x, y } visible at the last look; a resize arrives after the layout has changed
   const width = useRef(document.documentElement.clientWidth)
   const frame = useRef(0) // the pending reveal
 
   const look = useCallback(() => {
-    if (!frame.current && document.documentElement.clientWidth === width.current) seen.current = isVisible()
-  }, [isVisible])
+    if (!frame.current && document.documentElement.clientWidth === width.current) seen.current = measureSeen()
+  }, [measureSeen])
 
   // Two frames: the overview map comes or goes a frame after the layout, and changes the clue bar's height.
   // Instant, so a second tap finds the cell already there.
-  const revealSettled = useCallback(() => {
-    cancelAnimationFrame(frame.current)
-    frame.current = requestAnimationFrame(() => {
+  const revealSettled = useCallback(
+    ({ x, y }) => {
+      cancelAnimationFrame(frame.current)
       frame.current = requestAnimationFrame(() => {
-        frame.current = 0
-        reveal({ ifHidden: true, smooth: false })
-        look()
+        frame.current = requestAnimationFrame(() => {
+          frame.current = 0
+          reveal({ ifHidden: true, smooth: false, vertical: x && y })
+          look()
+        })
       })
-    })
-  }, [reveal, look])
+    },
+    [reveal, look]
+  )
 
   useEffect(() => () => cancelAnimationFrame(frame.current), [])
   useEffect(() => look()) // the cursor may have moved
@@ -52,7 +56,7 @@ function useKeepThroughLayout(isVisible, reveal) {
       const next = document.documentElement.clientWidth
       if (next === width.current) return look()
       width.current = next
-      if (seen.current) revealSettled()
+      if (seen.current?.x) revealSettled(seen.current)
     }
     // A scrollbar coming or going changes the width with no resize event. A turned phone still reads as a
     // change above: resize events are delivered before observers.
@@ -71,7 +75,9 @@ function useKeepThroughLayout(isVisible, reveal) {
   }, [look, revealSettled])
 
   return () => {
-    if (isVisible()) revealSettled()
+    if (frame.current) return // a second tap: the pending reveal already covers it
+    const now = measureSeen()
+    if (now?.x) revealSettled(now)
   }
 }
 
@@ -95,26 +101,26 @@ export function useKeepCursorInView(inputRef, active, solved) {
 
   // Moves the view if the cursor cell is outside the visible area. Safe to call any time.
   const reveal = useCallback(
-    ({ ifHidden = false, smooth = true } = {}) => {
+    ({ ifHidden = false, smooth = true, vertical = true } = {}) => {
       const view = measure()
       if (!view) return
       const { cell, area, scroller } = view
       const dx = axisDelta(cell.left, cell.right, area.left, area.right, cell.width, ifHidden)
-      const dy = axisDelta(cell.top, cell.bottom, area.top, area.bottom, cell.height, ifHidden)
+      const dy = vertical ? axisDelta(cell.top, cell.bottom, area.top, area.bottom, cell.height, ifHidden) : 0
       if (dx || dy) scrollViewBy(scroller, dx, dy, smooth)
     },
     [measure]
   )
 
-  // Wholly visible, give or take a pixel of rounding.
-  const isVisible = useCallback(() => {
+  // Which axes show the cell wholly, give or take a pixel of rounding.
+  const measureSeen = useCallback(() => {
     const view = pid != null && measure()
-    if (!view) return false
+    if (!view) return null
     const { cell, area } = view
-    return (
-      !scrollDelta(cell.left, cell.right, area.left - 1, area.right + 1, 0) &&
-      !scrollDelta(cell.top, cell.bottom, area.top - 1, area.bottom + 1, 0)
-    )
+    return {
+      x: !scrollDelta(cell.left, cell.right, area.left - 1, area.right + 1, 0),
+      y: !scrollDelta(cell.top, cell.bottom, area.top - 1, area.bottom + 1, 0),
+    }
   }, [measure, pid])
 
   useEffect(() => {
@@ -140,7 +146,7 @@ export function useKeepCursorInView(inputRef, active, solved) {
     return () => vv.removeEventListener('resize', onResize)
   }, [inputRef, reveal])
 
-  const keepThroughZoom = useKeepThroughLayout(isVisible, reveal)
+  const keepThroughZoom = useKeepThroughLayout(measureSeen, reveal)
   const follow = ({ ifHidden = false } = {}) => setRequest(({ n }) => ({ n: n + 1, ifHidden }))
   return { follow, keepThroughZoom }
 }
