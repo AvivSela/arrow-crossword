@@ -634,6 +634,32 @@ test.describe('zoom and rotation keep the current square in view', () => {
     await expect.poll(() => cursorVisible(page)).toBe(true)
   })
 
+  test('with the board mostly below the screen, the square stays in view sideways and the page stays put', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 568 })
+    await zoom(page, 'איפוס הגודל')
+    await page.getByRole('button', { name: 'שורה 12', exact: true }).click()
+    for (let i = 0; i < 11; i++) await page.keyboard.press('ArrowLeft') // the leftmost square
+    await expect.poll(() => cursorVisible(page)).toBe(true)
+    await page.waitForTimeout(500) // let the smooth scrolling settle
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' })) // eslint-disable-line no-undef -- browser
+    const insideSideways = () =>
+      page.evaluate(() => {
+        /* eslint-disable no-undef -- runs in the browser */
+        const cell = document.querySelector('.is-cursor').getBoundingClientRect()
+        const box = document.querySelector('.sv-scroll').getBoundingClientRect()
+        return { below: cell.bottom > window.innerHeight, x: cell.left >= box.left - 1 && cell.right <= box.right + 1 }
+        /* eslint-enable no-undef */
+      })
+    expect(await insideSideways()).toEqual({ below: true, x: true })
+    await zoom(page, 'הקטנה')
+    await page.waitForTimeout(300)
+    await zoom(page, 'הגדלה')
+    await expect.poll(async () => (await insideSideways()).x).toBe(true)
+    expect((await spot(page))[0]).toBe(0)
+  })
+
   test('a square the player scrolled away from stays out of view', async ({ page }) => {
     await zoom(page, 'הגדלה')
     await select(page)
