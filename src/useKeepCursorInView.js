@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTypingLayout } from './useTypingLayout'
 import { scrollViewBy, visibleArea } from './viewArea'
 
 // Rect differences, not scrollLeft values: scrollBy deltas are physical, so this is the same in RTL.
@@ -12,6 +13,16 @@ export function scrollDelta(start, end, min, max, margin) {
 
 // An on-screen keyboard takes far more than this; a mobile URL bar collapsing or returning takes less.
 const KEYBOARD_MIN = 120
+
+// Where the sticky clue bar sits once stuck (`top` in solver.css).
+const BAR_TOP = 8
+
+// How far the page must scroll to bring the clue bar to the top of the view, and the bar's bottom edge then.
+function barLead() {
+  const bar = document.querySelector('.sv-cluebar')?.getBoundingClientRect()
+  const top = (window.visualViewport?.offsetTop ?? 0) + BAR_TOP
+  return bar && bar.top > top ? { up: bar.top - top, barBottom: top + bar.height } : null
+}
 
 // Like scrollDelta, but with `ifHidden` a span that is already wholly visible stays put, margin or not.
 function axisDelta(start, end, min, max, margin, ifHidden) {
@@ -100,13 +111,16 @@ export function useKeepCursorInView(inputRef, active, solved) {
   }, [inputRef, solved])
 
   // Moves the view if the cursor cell is outside the visible area. Safe to call any time.
+  // With `lead`, the page first scrolls the clue bar to the top, and further only if the cell is still hidden.
   const reveal = useCallback(
-    ({ ifHidden = false, smooth = true, vertical = true } = {}) => {
+    ({ ifHidden = false, smooth = true, vertical = true, lead = false } = {}) => {
       const view = measure()
       if (!view) return
       const { cell, area, scroller } = view
       const dx = axisDelta(cell.left, cell.right, area.left, area.right, cell.width, ifHidden)
-      const dy = vertical ? axisDelta(cell.top, cell.bottom, area.top, area.bottom, cell.height, ifHidden) : 0
+      const { up, barBottom } = (lead && barLead()) || { up: 0, barBottom: area.top }
+      const [top, bottom] = [cell.top - up, cell.bottom - up]
+      const dy = vertical ? up + axisDelta(top, bottom, barBottom, area.bottom, cell.height, ifHidden || up > 0) : 0
       if (dx || dy) scrollViewBy(scroller, dx, dy, smooth)
     },
     [measure]
@@ -146,7 +160,17 @@ export function useKeepCursorInView(inputRef, active, solved) {
     return () => vv.removeEventListener('resize', onResize)
   }, [inputRef, reveal])
 
+  // The page makes room for the grid while the player types on a phone. Two frames: the clue bar has shrunk by then.
+  const typing = useTypingLayout(inputRef, solved)
+  useEffect(() => {
+    if (!typing) return
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => reveal({ lead: true }))
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [typing, reveal])
+
   const keepThroughZoom = useKeepThroughLayout(measureSeen, reveal)
   const follow = ({ ifHidden = false } = {}) => setRequest(({ n }) => ({ n: n + 1, ifHidden }))
-  return { follow, keepThroughZoom }
+  return { follow, keepThroughZoom, typing }
 }

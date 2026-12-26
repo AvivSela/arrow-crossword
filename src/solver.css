@@ -617,6 +617,25 @@
   }
 }
 
+/* While the player types on a phone (useTypingLayout.js): the bar is one row, and the page is long enough to
+   scroll it to the top even on a small board. */
+.sv-page--typing {
+  min-height: calc(100dvh + 320px);
+}
+
+.sv-page--typing .sv-cluebar {
+  min-height: 0;
+  padding: 4px;
+}
+
+.sv-page--typing .sv-cluebar::after,
+.sv-page--typing .sv-cluebar-check,
+.sv-page--typing .sv-cluebar-reveal,
+.sv-page--typing .sv-map,
+.sv-page--typing .sv-popover {
+  display: none;
+}
+
 .sv-map-answer {
   fill: var(--paper-light);
 }
