@@ -1,4 +1,4 @@
-import { cellKey, getCellInfo, layoutClues } from '../boardRender'
+import { cellKey, getCellInfo, layoutClues, wordLengths } from '../boardRender'
 import { Arrow } from './Arrow'
 import { PictureCell } from './PictureCell'
 import { fitClues } from '../fitClues'
@@ -36,6 +36,7 @@ export function Grid({
   pictureText,
   gridLabel,
   cellLabel,
+  wordLengthsText,
   flash,
   peers = new Map(),
   onSelectPlacement,
@@ -44,6 +45,11 @@ export function Grid({
 }) {
   const { rows, cols } = board
   const pendingSet = new Set(pendingCells)
+  const spokenClue = ({ snapshot }) => {
+    const clue = snapshot.clue || pictureText
+    const lengths = wordLengths(snapshot.answer)
+    return lengths.length > 1 ? `${clue}, ${wordLengthsText(lengths)}` : clue
+  }
   return (
     <div
       className="sv-grid"
@@ -140,7 +146,7 @@ export function Grid({
                 filled[cellId] || pencil[cellId],
                 !filled[cellId] && !!pencil[cellId],
                 isPending ? pendingText : '',
-                (current.length ? current : clues).map((p) => p.snapshot.clue || pictureText),
+                (current.length ? current : clues).map(spokenClue),
                 here.map((p) => p.name),
                 !!revealedCells[cellId]
               )

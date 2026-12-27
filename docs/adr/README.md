@@ -19,7 +19,7 @@ A new ADR lists what it supersedes or adds to, and marks the older records in th
 | [0002](0002-derive-direction-and-roles.md) | Derive arrows and cell roles; never store them | accepted |
 | [0004](0004-sql-applied-by-hand.md) | Schema and board SQL is applied by hand in the Supabase editor | accepted |
 | [0005](0005-logical-coordinates-rtl.md) | Store logical coordinates; mirror for RTL at render time | accepted |
-| [0008](0008-answers-keep-spaces.md) | Answers keep their spaces; only letters fill cells | accepted |
+| [0008](0008-answers-keep-spaces.md) | Answers keep their spaces; only letters fill cells | accepted; added to by 0068 |
 | [0016](0016-thin-server-authoring.md) | Open authoring on a thin server: unlisted by default, publish locks, change by copy | accepted; superseded in part by 0036, 0039; added to by 0010, 0012 |
 | [0039](0039-server-validates-board-structure.md) | The server checks board structure when a board is published | accepted; superseded in part by 0044, 0071; supersedes in part 0016 |
 | [0044](0044-server-checks-picture-positions.md) | Publishing checks picture positions | accepted; supersedes in part 0039 |
@@ -76,6 +76,7 @@ A new ADR lists what it supersedes or adds to, and marks the older records in th
 | [0065](0065-cut-off-game-links.md) | A cut-off game link still leads to its board | accepted; superseded in part by 0067; supersedes in part 0048 |
 | [0067](0067-game-not-found-starts-a-game.md) | "Game not found" starts a new game itself | accepted; supersedes in part 0065 |
 | [0066](0066-phone-header-one-sticky-row.md) | Below 1024px only one header row stays on screen | accepted; supersedes in part 0009 |
+| [0068](0068-clue-bar-states-word-lengths.md) | The clue bar states the word lengths of a multi-word answer | accepted; adds to 0008 |
 
 ## Accounts and moderation
 

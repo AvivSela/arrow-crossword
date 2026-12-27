@@ -140,6 +140,18 @@ test.describe('solving', () => {
     await expect(page.getByRole('dialog').getByRole('button', { name: 'סגירה' })).toBeInViewport({ ratio: 1 })
   })
 
+  test('a picture clue states the word lengths outside its two-line description', async ({ page }) => {
+    const [picture, text] = board.placements
+    const words = { ...picture, snapshot: { ...picture.snapshot, answer: 'א ב', clue: 'תיאור ארוך '.repeat(20) } }
+    await page.route('**/rest/v1/boards*', (route) => route.fulfill({ json: { ...board, placements: [words, text] } }))
+    await page.setViewportSize({ width: 360, height: 640 })
+    await page.reload()
+    await page.locator('.sv-picture').click()
+    const note = page.locator('.sv-cluebar-text > .sv-enum')
+    await expect(note).toHaveText('(1, 1)')
+    await expect(note).toBeInViewport({ ratio: 1 })
+  })
+
   test('typing goes on after the enlarged picture is closed', async ({ page }) => {
     await page.locator('.sv-picture').click()
     const input = page.locator('.sv-input')
