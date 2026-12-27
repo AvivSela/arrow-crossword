@@ -11,7 +11,7 @@ import { Link, useLocation, useParams } from 'react-router-dom'
 import { isPermanentWrite } from '../../supabaseErrors.js'
 import { supabase } from '../../supabaseClient'
 import { useAuth } from '../../auth/useAuth'
-import { fromRow, toRow } from '../../boardDrafts'
+import { fromRow, sameValue, toRow } from '../../boardDrafts'
 import { findOrCreateClue, listAllForResolution } from '../../clueBank'
 import { imageUrl, uploadImage } from '../../boardImages'
 import { toIpuz } from '../../ipuz'
@@ -51,8 +51,7 @@ const owner = new Map()
 
 // toRow omits a pending placement's text, so compare the working snapshots as well.
 const sameContent = (a, b) =>
-  JSON.stringify([toRow(a), a.placements.map((p) => p.snapshot)]) ===
-  JSON.stringify([toRow(b), b.placements.map((p) => p.snapshot)])
+  sameValue([toRow(a), a.placements.map((p) => p.snapshot)], [toRow(b), b.placements.map((p) => p.snapshot)])
 
 function readKey(key) {
   try {
@@ -77,15 +76,17 @@ function removeConflictCopy(id) {
   }
 }
 
-// Zero rows from a guarded save: true when the board itself is gone, not just changed.
-async function boardIsGone(id) {
+// Zero rows from a guarded save: the row as it is now. `data` is null without an `error` when the board is gone.
+async function reread(id) {
   try {
-    const { data, error } = await supabase.from('boards').select('updated_at').eq('id', id).maybeSingle()
-    return !error && !data
-  } catch {
-    return false
+    return await supabase.from('boards').select('*').eq('id', id).maybeSingle()
+  } catch (error) {
+    return { data: null, error }
   }
 }
+
+// True when the row already holds everything a save would write.
+const holds = (row, draft) => Object.entries(toRow(draft)).every(([column, value]) => sameValue(row[column], value))
 
 // Keyed on boardId so a different board remounts in the loading state.
 export default function DraftEditorPage() {
@@ -154,22 +155,50 @@ function Loader({ boardId }) {
   )
 }
 
-// What an import left out. It takes focus on arrival, so that it is read out and in view; role="alert" would
-// announce it twice.
-function ImportNotice({ pictures, textKept, onDismiss }) {
-  const e = useAuthorCopy().editor
+// A banner that takes focus when it appears, so that it is read out and in view; role="alert" would announce it twice.
+function FocusedNotice({ className, text, children }) {
   const group = useRef(null)
   const textId = useId()
   useEffect(() => group.current.focus(), [])
   return (
-    <div ref={group} role="group" aria-labelledby={textId} tabIndex={-1} className="au-banner au-banner--warn">
-      <span id={textId}>
-        {pictures.length > 0 && e.importedPictures(pictures)} {!textKept && e.importTextLost}
-      </span>
+    <div ref={group} role="group" aria-labelledby={textId} tabIndex={-1} className={className}>
+      <span id={textId}>{text}</span>
+      {children}
+    </div>
+  )
+}
+
+// What an import left out.
+function ImportNotice({ pictures, textKept, onDismiss }) {
+  const e = useAuthorCopy().editor
+  return (
+    <FocusedNotice
+      className="au-banner au-banner--warn"
+      text={
+        <>
+          {pictures.length > 0 && e.importedPictures(pictures)} {!textKept && e.importTextLost}
+        </>
+      }
+    >
       <button type="button" onClick={onDismiss} className={BTN_GHOST}>
         {e.dismiss}
       </button>
-    </div>
+    </FocusedNotice>
+  )
+}
+
+// Offers the edits found in this browser. A reload keeps the scroll position, which can leave it above the screen.
+function RestoreNotice({ onRestore, onDiscard }) {
+  const e = useAuthorCopy().editor
+  return (
+    <FocusedNotice className="au-banner" text={e.restorable}>
+      <button type="button" onClick={onRestore} className={BTN}>
+        {e.restore}
+      </button>
+      <button type="button" onClick={onDiscard} className={BTN_GHOST}>
+        {e.discard}
+      </button>
+    </FocusedNotice>
   )
 }
 
@@ -194,18 +223,10 @@ function DraftNotice(props) {
         {a.backToBoards}
       </Link>
       {imported && <ImportNotice {...imported} onDismiss={dismissImported} />}
-      {!readOnly && restorable && (
-        <div role="alert" className="au-banner">
-          <span>{e.restorable}</span>
-          <button type="button" onClick={onRestore} className={BTN}>
-            {e.restore}
-          </button>
-          <button type="button" onClick={onDiscard} className={BTN_GHOST}>
-            {e.discard}
-          </button>
-        </div>
-      )}
+      {!readOnly && restorable && <RestoreNotice onRestore={onRestore} onDiscard={onDiscard} />}
+      {/* No save state while the offer stands: it would describe the row, not the edits that were found. */}
       {!readOnly &&
+        !restorable &&
         (status === 'deleted' ? (
           <div ref={setWarning} tabIndex={-1} role="alert" className="au-banner au-banner--warn">
             <span>{e.deleted}</span>
@@ -414,7 +435,11 @@ function Editor({ row, initialBank, onReload }) {
       .eq('updated_at', loadedAt.current)
       .select('updated_at')
     const { data, error } = reply
+    const now = !error && !data?.length ? await reread(id) : null
     inFlight.current = false
+    // A save whose reply was lost with the page can land after the next load read the row: zero rows, yet nothing
+    // to overwrite.
+    const saved = data?.[0] ?? (now?.data && holds(now.data, sent) ? now.data : null)
     // A network or server failure says nothing about the session: only an accepted save clears the warning.
     if (reply.status === 401) setSessionRejected(true)
     else if (!error) setSessionRejected(false)
@@ -437,16 +462,16 @@ function Editor({ row, initialBank, onReload }) {
       }
       return
     }
-    if (!data?.length) {
+    if (!saved) {
       halted.current = true
       keep(draftRef.current, true, loadedAt.current)
-      if (await boardIsGone(id)) markGone()
+      if (!now.data && !now.error) markGone()
       else setStatus('conflict')
       return
     }
     failures.current = 0
     saveAccepted()
-    loadedAt.current = data[0].updated_at
+    loadedAt.current = saved.updated_at
     const edited = draftRef.current !== sent // while saving
     dirty.current = edited
     // Stays offered for restore while it holds anything the row doesn't, such as a clue not yet in the bank.
@@ -488,9 +513,17 @@ function Editor({ row, initialBank, onReload }) {
       if (dirty.current && !halted.current && !inFlight.current) save()
     }
     window.addEventListener('online', online)
+    // A page unload skips the flush below, and iOS Safari shows no leave warning: send as the page is hidden.
+    // Best effort: the browser copy stays the safety net.
+    const hidden = () => {
+      // sendRest, not save: with a save in flight, the newer edits go as soon as it returns.
+      if (document.visibilityState === 'hidden') sendRest()
+    }
+    document.addEventListener('visibilitychange', hidden)
     return () => {
       left.current = true
       window.removeEventListener('online', online)
+      document.removeEventListener('visibilitychange', hidden)
       clearTimeout(timer.current)
       closing.set(id, sendRest()) // don't drop an edit still waiting out the debounce
     }
@@ -563,18 +596,20 @@ function Editor({ row, initialBank, onReload }) {
     setRestorable(null)
   }
 
-  // Leaving now would lose edits: the board is gone, or nothing is unsaved-safe in this browser.
-  const losing = status === 'deleted' || (noCopy && status !== 'saved')
+  // Leaving now would leave edits out of the row: not saved yet, or text it cannot hold.
+  const unsaved = !readOnly && (status !== 'saved' || hasPendingText(draft))
   useEffect(() => {
-    if (!losing) return
+    if (!unsaved) return
     const warn = (ev) => ev.preventDefault()
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
-  }, [losing])
+  }, [unsaved])
 
   function restore() {
     // Edits made on top of an older save would replace what was saved since: stop and let the author choose.
-    if (restorable.base && restorable.base !== row.updated_at) {
+    // Not when the row already holds them: the reply to a save can be lost with the page.
+    const olderBase = restorable.base && restorable.base !== row.updated_at
+    if (olderBase && !sameValue(toRow(restorable.draft), toRow(serverDraft))) {
       halted.current = true
       loadedAt.current = restorable.base
       setStatus('conflict')

@@ -115,3 +115,12 @@ export async function authorizeUrl(page, button) {
   await button.click()
   return new URL((await request).url())
 }
+
+// Whether leaving the page now would ask first.
+export const leaveIsGuarded = (page) =>
+  page.evaluate(() => {
+    const event = new Event('beforeunload', { cancelable: true })
+    // eslint-disable-next-line no-undef -- runs in the browser
+    window.dispatchEvent(event)
+    return event.defaultPrevented
+  })
