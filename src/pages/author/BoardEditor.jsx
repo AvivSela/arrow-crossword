@@ -44,7 +44,6 @@ import PictureUpload from './PictureUpload'
 import { pictureFits, pictureArea } from './pictureArea'
 import { usePictureUpload } from './usePictureUpload'
 import SizeInput from './SizeInput'
-import Msg from './Msg'
 import UndoToast from './UndoToast'
 import { useEditorUndo } from './useEditorUndo'
 import { useMediaQuery } from './useMediaQuery'
@@ -215,9 +214,10 @@ export default function BoardEditor({
       selected.pictureAt && selected.path.length === 0 ? imageCells(selected.pictureAt) : [selected.clueCellPos]
     return new Set(starts.flatMap((from) => allowedNext(from, selected.path)).map((q) => cellKey(q.r, q.c)))
   }, [selected])
-  const [pathNotice, setPathNotice] = useState(null) // { sel, length }: the clue and path length a click was refused at
-  // Shown until the path changes, another clue is selected or the mode changes.
-  const showNotice = mode === 'clues' && pathNotice?.sel === sel && pathNotice.length === selected?.path.length
+  const [refused, setRefused] = useState(null) // { m, sel, length }: why, and the clue and path length it was said at
+  // Shown until the path changes, another clue is selected or the mode changes, and then forgotten.
+  const refusalStands = mode === 'clues' && refused?.sel === sel && refused.length === selected?.path.length
+  if (refused && !refusalStands) setRefused(null)
   const selPathOrder = useMemo(
     () => new Map((selected?.path ?? []).map((q, i) => [cellKey(q.r, q.c), i + 1])),
     [selected]
@@ -285,10 +285,9 @@ export default function BoardEditor({
       const from = last ?? selected.clueCellPos
       if (isAdjacent(from, { r, c }) && !selected.path.some((q) => samePos(q, { r, c })) && free) {
         if (nextKeys.has(cellKey(r, c))) {
-          setPathNotice(null)
           patch(sel, (p) => ({ ...p, path: [...p.path, { r, c }] }))
         } else {
-          setPathNotice({ sel, length: selected.path.length })
+          setRefused({ m: { key: 'pathTurn' }, sel, length: selected.path.length })
         }
         return
       }
@@ -490,9 +489,6 @@ export default function BoardEditor({
             </p>
           ))}
         </div>
-        <p className="au-hint au-hint--warn" role="status">
-          {showNotice && <Msg m={{ key: 'pathTurn' }} />}
-        </p>
         <EditorGrid
           draft={draft}
           rows={rows}
@@ -602,6 +598,7 @@ export default function BoardEditor({
         undoRef={undoButton}
         onUndo={takeBack}
         onDismiss={dismissUndo}
+        refusal={refusalStands ? refused.m : null}
       />
     </div>
   )

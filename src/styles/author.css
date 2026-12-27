@@ -230,12 +230,9 @@
   gap: 8px 12px;
   flex-basis: 100%;
 }
-/* messages above the grid keep two lines, so it stays still when they appear or grow */
-.au-savestate,
-.au-editor__main > .au-hint--warn {
-  min-height: 2lh;
-}
 .au-savestate {
+  /* two lines are kept, so the grid stays still when the message appears or grows */
+  min-height: 2lh;
   font-weight: 700;
   overflow-wrap: anywhere;
 }
@@ -395,7 +392,8 @@
   inset-inline: 0;
   bottom: 0;
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
   pointer-events: none;
 }
 .au-toast__box {
@@ -410,6 +408,13 @@
   background: var(--sunshine);
   border: var(--lp-border);
   pointer-events: auto;
+}
+.au-toast__box + .au-toast__box {
+  margin-top: 0;
+}
+/* a refusal has nothing to press, so the cells under it stay tappable */
+.au-toast__box--note {
+  pointer-events: none;
 }
 .lp-page .au-issues {
   margin-top: 4px;

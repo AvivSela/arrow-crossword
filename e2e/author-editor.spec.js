@@ -94,7 +94,7 @@ for (const lang of ['he', 'en']) {
       await cell(page, 0, 0).click() // the hint for a selected clue
       expect(await top()).toBe(start)
       await cell(page, 1, 2).click() // the path cannot turn here
-      await expect(page.locator('.au-editor__main > [role="status"]')).not.toBeEmpty()
+      await expect(page.locator('.au-toast__box--note')).toBeVisible()
       expect(await top()).toBe(start)
       await page.getByRole('button', { name: text('משבצות (חסומה / פתוחה)', 'Cells (block / open)') }).click()
       expect(await top()).toBe(start)
@@ -244,10 +244,51 @@ test.describe('keyboard', () => {
     await expect(cell(page, 0, 3)).toHaveAttribute('class', /au-cell--next/)
     await expect(cell(page, 1, 2)).not.toHaveAttribute('class', /au-cell--next/) // it would turn late
     await cell(page, 1, 2).click()
-    await expect(page.getByRole('status').filter({ hasText: 'only after its first cell' })).toBeVisible()
+    await expect(page.locator('.au-toast__box--note')).toContainText('only after its first cell')
     await expect(cell(page, 1, 2)).not.toHaveAccessibleName(/step 3/)
     await cell(page, 0, 3).click() // straight on is still accepted
     await expect(cell(page, 0, 3)).toHaveAccessibleName(/step 3 of the selected path/)
+  })
+
+  test('on a phone the refused turn is said in view, and taps reach the cells under it', async ({ page }) => {
+    await page.setViewportSize({ width: 393, height: 659 })
+    await edit(page, board(14, 6, [{ clueCellPos: { r: 0, c: 0 }, path: run(0, 1, 2), clueId: 'c9' }]))
+    await cell(page, 0, 0).click()
+    const grid = page.getByRole('grid')
+    await grid.evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }))
+    const top = () => grid.evaluate((el) => el.getBoundingClientRect().top)
+    const start = await top()
+    await cell(page, 1, 2).click() // the path cannot turn here
+    const note = page.locator('.au-toast__box--note')
+    await expect(note).toContainText('only after its first cell')
+    await expect(note).toBeInViewport({ ratio: 1 })
+    expect(await top()).toBe(start)
+
+    // The bottom row in view, under the message: tapping the message reaches it.
+    const box = await note.boundingBox()
+    const under = await grid.evaluate(
+      (el, [x, y]) => el.ownerDocument.elementFromPoint(x, y)?.closest('[data-cell]') !== null,
+      [box.x + box.width / 2, box.y + box.height / 2]
+    )
+    expect(under).toBe(true)
+
+    // Another clue dismisses it for good.
+    await cell(page, 3, 3).click()
+    await expect(note).toHaveCount(0)
+    await cell(page, 0, 0).click()
+    await expect(cell(page, 0, 3)).toHaveAttribute('class', /au-cell--next/)
+    await expect(note).toHaveCount(0)
+
+    // With the undo offer open too, the two stack.
+    await page.getByRole('button', { name: 'Delete clue' }).click()
+    await cell(page, 0, 0).click() // the clue added at 3,3 is left; 0,0 starts a new one
+    await cell(page, 0, 1).click()
+    await cell(page, 0, 2).click()
+    await cell(page, 1, 2).click()
+    await expect(note).toBeInViewport({ ratio: 1 })
+    const undo = await page.locator('.au-toast__box:not(.au-toast__box--note)').boundingBox()
+    const above = await note.boundingBox()
+    expect(above.y + above.height).toBeLessThanOrEqual(undo.y)
   })
 
   test('Enter on a shared clue cell switches between its two clues', async ({ page }) => {

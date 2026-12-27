@@ -1,14 +1,24 @@
-// Offers to take back the last undoable edit: a pick that replaced typed or linked text, or a deleted clue. It stays
-// until it is used, dismissed or no longer applies: no timer. The status region is always mounted, so screen readers
-// announce what appears in it.
+// The messages at the bottom of the editor. The offer to take back the last undoable edit (a pick that replaced typed
+// or linked text, or a deleted clue) stays until it is used, dismissed or no longer applies: no timer. `refusal` (a
+// message, see messages.js) says why an edit was not made; it has no buttons and lets taps through. The status region
+// is always mounted, so screen readers announce what appears in it, and not atomic, so a refusal does not re-read the
+// offer.
 
 import { useAuthorCopy } from './authorCopy'
+import Msg from './Msg'
 import { BTN_GHOST } from './ui'
 
-export default function UndoToast({ kind, undoRef, onUndo, onDismiss }) {
+export default function UndoToast({ kind, undoRef, onUndo, onDismiss, refusal }) {
   const a = useAuthorCopy().editor
   return (
-    <div role="status" className="au-toast">
+    <div role="status" aria-atomic="false" className="au-toast">
+      {refusal && (
+        <div className="au-toast__box au-toast__box--note">
+          <span>
+            <Msg m={refusal} />
+          </span>
+        </div>
+      )}
       {kind && (
         <div className="au-toast__box">
           <span>{a.undoable[kind]}</span>
