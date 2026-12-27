@@ -76,7 +76,7 @@ describe('findOrCreateClue', () => {
   it('finds a pair stored beyond the row cap instead of inserting it again', async () => {
     const wanted = { id: 'c2000', clue: 'כוכב יום', answer: 'שמש', archived_at: null }
     server.rows[2000] = wanted
-    expect(await findOrCreateClue(wanted)).toEqual({ data: wanted })
+    expect(await findOrCreateClue(wanted)).toEqual({ data: wanted, inserted: false })
   })
 })
 

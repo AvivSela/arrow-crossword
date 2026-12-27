@@ -40,11 +40,11 @@ export async function listAllForResolution() {
 }
 
 // Find-or-create for a list of { clue, answer, image? } entries; un-archives a reused entry.
-// Returns { data: rows in input order } or { error }. A plain upsert is not used: PostgREST
+// Returns { data: rows in input order, inserted: ids of the new ones } or { error }. A plain upsert is not used: PostgREST
 // lists every payload column in DO UPDATE SET, and `answer` has no column UPDATE grant (0005).
 /**
  * @param {{ clue: string, answer: string, image?: string }[]} pairs
- * @returns {Promise<{ data?: any[], error?: { message: string, code?: string, reason?: string } }>}
+ * @returns {Promise<{ data?: any[], inserted?: string[], error?: { message: string, code?: string, reason?: string } }>}
  */
 export async function findOrCreateClues(pairs) {
   /** @type {{ clue: string, answer: string, image?: string }[]} */
@@ -63,6 +63,8 @@ export async function findOrCreateClues(pairs) {
     const byKey = new Map((found.data ?? []).map((r) => [pairKey(r), r]))
 
     const missing = [...new Map(checked.filter((p) => !byKey.has(pairKey(p))).map((p) => [pairKey(p), p])).values()]
+    /** @type {string[]} */
+    let inserted = []
     if (missing.length) {
       const created = await supabase.from('clue_bank').insert(missing).select('*')
       if (created.error) {
@@ -71,6 +73,7 @@ export async function findOrCreateClues(pairs) {
         return { error: code === QUOTA_EXCEEDED ? { code, message, reason: 'clueLimit' } : created.error }
       }
       for (const r of created.data) byKey.set(pairKey(r), r)
+      inserted = created.data.map((r) => r.id)
     }
 
     const wanted = new Set(checked.map(pairKey))
@@ -80,7 +83,7 @@ export async function findOrCreateClues(pairs) {
       if (revived.error) return { error: revived.error }
       for (const r of revived.data) byKey.set(pairKey(r), r)
     }
-    return { data: checked.map((p) => byKey.get(pairKey(p))) }
+    return { data: checked.map((p) => byKey.get(pairKey(p))), inserted }
   }
 
   const first = await attempt()
@@ -90,8 +93,8 @@ export async function findOrCreateClues(pairs) {
 
 /** @param {{ clue: string, answer: string, image?: string }} pair */
 export async function findOrCreateClue(pair) {
-  const { data, error } = await findOrCreateClues([pair])
-  return error ? { error } : { data: data?.[0] }
+  const { data, inserted, error } = await findOrCreateClues([pair])
+  return error ? { error } : { data: data?.[0], inserted: Boolean(inserted?.length) }
 }
 
 /** @param {string} id @param {string} clue @param {boolean} [picture] the text is a picture's description */

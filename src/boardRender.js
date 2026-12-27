@@ -223,6 +223,14 @@ export function answerLetters(answer) {
   return [...answer.replace(/\s/g, '')]
 }
 
+// The letter count of each word, for a clue to state where the breaks are.
+/** @param {string} answer @returns {number[]} */
+export function wordLengths(answer) {
+  return normalizeAnswer(answer)
+    .split(' ')
+    .map((word) => answerLetters(word).length)
+}
+
 // Returns the regular Hebrew letter for a typed character, or null if it isn't one.
 /** @param {string} ch @returns {string | null} */
 export function normalizeLetter(ch) {

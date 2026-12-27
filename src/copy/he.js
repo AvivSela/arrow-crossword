@@ -158,6 +158,7 @@ const he = {
     square: (n, of, letter, pencil) =>
       `משבצת ${n} מתוך ${of}, ${letter ? `${letter}${pencil ? ' בעיפרון' : ''}` : 'ריקה'}`,
     grid: 'רשת התשבץ',
+    wordLengths: (lengths) => `אורכי המילים: ${lengths.join(', ')}`,
     cellLabel: (row, col, letter, pencil, pending, clues, players = [], revealed = false) =>
       [
         `שורה ${row}, עמודה ${col}`,

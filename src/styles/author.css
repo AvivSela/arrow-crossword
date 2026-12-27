@@ -31,6 +31,9 @@
   color: var(--ink-soft);
   overflow-wrap: anywhere;
 }
+.au-clash {
+  display: block;
+}
 .au-error {
   flex-basis: 100%;
   font-size: 16px;
@@ -67,6 +70,12 @@
 }
 .au-field--grow {
   flex: 1 1 200px;
+}
+/* a clue too long for its cell, shown whole under its one-line field */
+.au-fulltext {
+  margin: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
 }
 .au-input {
   width: 100%;
@@ -136,18 +145,31 @@
 .lp-page:has(.au-editor) .lp-footer {
   margin-top: 24px;
 }
+/* the height of the bar docked at the bottom (ClueDock.jsx), which the landscape grid leaves room for */
+.lp-page:has(.au-editor) {
+  --au-dock-h: 60px;
+}
+@media (min-width: 1100px) {
+  .lp-page:has(.au-editor) {
+    --au-dock-h: 0px;
+  }
+}
+/* room to scroll the footer past the bar */
+.lp-page:has(.au-dock) {
+  padding-bottom: var(--au-dock-h);
+}
 .au-editor {
   --au-cell-min: 32px;
   --au-pending: color-mix(in srgb, var(--tomato) 18%, var(--paper-light));
-  display: flex;
-  flex-wrap: wrap;
-  align-content: flex-start;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 16px 24px;
-  max-width: 1240px;
+  max-width: 1480px;
   min-height: calc(100dvh - var(--lp-header-full));
   margin-inline: auto;
-  padding: 16px var(--lp-gutter) 0;
+  /* room to scroll the last control past the bar at the bottom (useClearOfBar.js) */
+  padding: 16px var(--lp-gutter) var(--au-clear-bottom, 0px);
   font-size: 15px;
   line-height: 1.4;
 }
@@ -157,31 +179,62 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 16px;
-  flex-basis: 100%;
 }
 .au-editor__head > .au-savestate,
 .au-editor__head > .au-banner {
   flex-basis: 100%;
 }
+.au-editor__head > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
 .au-editor__title {
   font: 400 28px/1.2 var(--font-display);
 }
-/* 685px holds 21 cells of 32px, their right border and the scroll box's padding */
-.au-editor__main {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  flex: 2 1 320px;
-  min-width: 0;
-  max-width: 685px;
-}
+/* One column, the grid at full width and the clue form under it (the bar at the bottom leads there). */
+.au-editor__main,
 .au-editor__side {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  flex: 1 1 260px;
   min-width: 0;
-  max-width: 520px;
+}
+/* Two columns where the form fits beside 20 cells of 32px. The side column stays in view beside the grid and scrolls
+   by itself, between whatever is fixed to the screen's edges (useClearOfBar.js). */
+@media (min-width: 1100px) {
+  .au-editor {
+    grid-template-columns: minmax(0, 1fr) clamp(320px, 28vw, 400px);
+  }
+  .au-editor__head {
+    grid-column: 1 / -1;
+  }
+  .au-editor__side {
+    position: sticky;
+    top: var(--au-clear-top, 0px);
+    align-self: start;
+    max-height: calc(100dvh - var(--au-clear-top, 0px) - var(--au-clear-bottom, 0px));
+    overflow-y: auto;
+    /* room for focus rings and button shadows, which the scroll box would clip */
+    padding: 6px;
+  }
+  /* a full column scrolls rather than squeezing what is in it */
+  .au-editor__side > * {
+    flex-shrink: 0;
+  }
+}
+.au-zoom {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.au-zoom__level {
+  min-width: 3.5em;
+  text-align: center;
+}
+.lp-page .au-editor .au-zoom .au-btn {
+  min-width: 44px;
+  min-height: 44px;
 }
 .au-hint {
   font-size: 14px;
@@ -230,14 +283,30 @@
   gap: 8px 12px;
   flex-basis: 100%;
 }
-/* messages above the grid keep two lines, so it stays still when they appear or grow */
-.au-savestate,
-.au-editor__main > .au-hint--warn {
-  min-height: 2lh;
-}
 .au-savestate {
+  /* two lines are kept, so the grid stays still when the message appears or grows */
+  min-height: 2lh;
   font-weight: 700;
   overflow-wrap: anywhere;
+}
+/* a save problem whose warning is scrolled away; under the picker's sheet, which is in the top layer */
+.au-problem {
+  position: fixed;
+  z-index: 20;
+  inset-inline: 0;
+  top: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 4px 12px;
+  font-weight: 700;
+  background: var(--wrong-tint);
+  border-bottom: var(--lp-border);
+}
+.lp-page .au-editor .au-problem .au-btn {
+  flex-shrink: 0;
+  min-height: 44px;
 }
 .au-bar--end {
   align-items: flex-end;
@@ -269,6 +338,17 @@
 }
 .au-contents {
   display: contents;
+}
+/* the upload status, with room for the button's shadow when it is scrolled into view */
+.au-upload {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  scroll-margin-block: 8px;
+}
+/* empty, it stays in the page to be announced, and takes no room in the clue form */
+.au-fieldset .au-upload:has(> p:empty:only-child) {
+  margin-bottom: -10px;
 }
 .au-state {
   font-weight: 600;
@@ -348,6 +428,10 @@
   display: none;
 }
 /* the picker's sheet on phones: docked at the bottom, with the list scrolling inside it */
+/* the page stays put while the sheet is open */
+html:has(.au-sheet[open]) {
+  overflow: hidden;
+}
 .au-sheet {
   width: 100%;
   max-width: 100%;
@@ -377,6 +461,7 @@
   gap: 8px;
   padding: 12px;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .lp-page .au-editor .au-sheet .au-btn {
   flex-shrink: 0;
@@ -388,6 +473,27 @@
   min-height: 140px;
   max-height: none;
 }
+/* the way to the selected clue's fields while they are off screen; the messages sit on top of it */
+.au-dock {
+  position: fixed;
+  z-index: 20;
+  inset-inline: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: var(--au-dock-h);
+  padding-inline: 12px;
+  background: var(--paper);
+  border-top: var(--lp-border);
+}
+.lp-page .au-editor .au-dock .au-btn {
+  width: min(100%, 360px);
+  min-height: 44px;
+}
+.au-editor:has(.au-dock) .au-toast {
+  bottom: var(--au-dock-h);
+}
 /* the region is always there and lets clicks through; only the message box takes them */
 .au-toast {
   position: fixed;
@@ -395,7 +501,8 @@
   inset-inline: 0;
   bottom: 0;
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
   pointer-events: none;
 }
 .au-toast__box {
@@ -411,6 +518,20 @@
   border: var(--lp-border);
   pointer-events: auto;
 }
+.au-toast__box + .au-toast__box {
+  margin-top: 0;
+}
+/* on phones the message takes a line and the buttons the next, so the box stays short */
+@media (max-width: 640px) {
+  .au-toast__box > span {
+    flex-basis: 100%;
+    text-align: center;
+  }
+}
+/* a refusal has nothing to press, so the cells under it stay tappable */
+.au-toast__box--note {
+  pointer-events: none;
+}
 .lp-page .au-issues {
   margin-top: 4px;
   font-size: 14px;
@@ -422,20 +543,42 @@
 }
 
 /* ---------- editor grid ---------- */
-/* Cells never shrink below --au-cell-min: wider boards scroll sideways in their own box, which opens on
-   column 0 because the box is right-to-left. */
+/* One width rule per zoom level (data-zoom, src/zoomLevels.js). Except in `fit`, cells never shrink below a floor:
+   wider boards scroll sideways in their own box, which opens on column 0 because the box is right-to-left. */
 .au-gridscroll {
   overflow-x: auto;
   padding: 4px 6px 8px;
 }
 .au-gridframe {
-  width: max(min(100%, 560px), calc(var(--cols) * var(--au-cell-min) + 1px));
   margin-inline: auto;
   container-type: inline-size;
   user-select: none;
 }
+/* The whole board: no floor. 32px: .au-gridscroll's padding, the border and some air; --au-dock-h: room for a bar
+   docked at the bottom. svh, not dvh: the grid must not resize when a phone's URL bar hides. */
+.au-gridframe[data-zoom='fit'] {
+  width: min(100%, var(--cols) * 48px, (100svh - 32px - var(--au-dock-h, 0px)) * var(--cols) / var(--rows));
+}
+.au-gridframe[data-zoom='comfortable'] {
+  width: max(
+    min(100%, max(560px, var(--cols) * 48px), var(--au-grid-max, 100%)),
+    var(--cols) * var(--au-cell-min) + 1px
+  );
+}
+.au-gridframe[data-zoom='large'] {
+  width: max(min(100%, max(560px, var(--cols) * 104px)), var(--cols) * 64px + 1px);
+}
+/* A phone on its side: cap the width so the rows fit the height too (20px: .au-gridscroll's padding and the
+   border). Boards too big for that stop at the floor. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .au-gridframe {
+    --au-grid-max: calc((100svh - 20px - var(--au-dock-h, 0px)) * var(--cols) / var(--rows));
+  }
+}
 .au-grid {
   --cell: calc(100cqw / var(--cols));
+  /* Arrows reach into the answer cell, so they shrink with it to stay clear of its letter. */
+  --arrow: min(12px, var(--cell) * 0.2);
   direction: rtl;
   border-top: 1px solid var(--ink);
   border-right: 1px solid var(--ink);
@@ -476,6 +619,27 @@
   border: 3px solid var(--navy);
   box-shadow: inset 0 0 0 2px var(--paper-light);
   pointer-events: none;
+}
+/* The cell of a clue picked from the validation list. Drawn above the contents, as the focus ring is. It blinks;
+   under reduced motion the page-wide `animation: none` leaves it still. The editor removes it. */
+.au-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: color-mix(in srgb, var(--sunshine) 45%, transparent);
+  border: 5px solid var(--tomato);
+  pointer-events: none;
+  animation: au-flash 1.5s forwards;
+}
+@keyframes au-flash {
+  0%,
+  50% {
+    opacity: 1;
+  }
+  25%,
+  100% {
+    opacity: 0;
+  }
 }
 .au-cell--block {
   background: var(--ink);
@@ -522,6 +686,18 @@
 }
 .au-cell--path {
   background: var(--sunshine);
+}
+/* A cell where two answers put different letters. A child of the cell rather than its box-shadow, which a picture
+   uses; no z-index, so the arrows paint over it. The path step holds the top left corner. */
+.au-conflict {
+  position: absolute;
+  inset: 0;
+  padding: 4% 6%;
+  text-align: right;
+  font: 700 max(10px, calc(var(--cell) * 0.26)) / 1 var(--font-ui);
+  color: var(--tomato-deep);
+  border: max(2px, calc(var(--cell) * 0.06)) solid var(--tomato-deep);
+  pointer-events: none;
 }
 .au-cell--next {
   outline: 2px dashed var(--navy);
@@ -571,12 +747,22 @@
   overflow: hidden;
   direction: rtl;
   text-align: center;
-  font-size: max(7px, calc(var(--cell) * 0.22));
+  font-size: max(8px, calc(var(--cell) * 0.22));
+}
+.au-clue__text {
+  min-width: 0;
+}
+/* set by fitClues.js, with the number of lines, when the text doesn't fit even at the smallest size */
+.au-clue__text[data-clamped] {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 .au-cell--split .au-clue {
   padding: 1px;
   line-height: 1;
-  font-size: max(7px, calc(var(--cell) * 0.17));
+  font-size: max(8px, calc(var(--cell) * 0.17));
 }
 .au-cell--clue > .au-clue + .au-clue {
   border-top: 1px solid var(--ink);
@@ -661,4 +847,16 @@
 .au-row--found {
   outline: 3px solid var(--ink);
   outline-offset: 2px;
+}
+
+/* Keyboard help: nothing to read on touch screens. Kept in the DOM, as it describes what it is linked from. */
+@media (hover: none) and (pointer: coarse) {
+  .au-keys {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }

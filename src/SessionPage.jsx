@@ -14,7 +14,7 @@ import { useStartSession } from './sessions'
 import { supabase } from './supabaseClient'
 import { clearLastGame } from './lastGame'
 import { useSessionState } from './useSessionState'
-import { boardFill, cellKey, isSolved } from './boardRender'
+import { boardFill, cellKey, isSolved, wordLengths } from './boardRender'
 import { keepFocus, useSolverCursor } from './useSolverCursor'
 import { FillNotice } from './components/FillNotice'
 import { Grid } from './components/Grid'
@@ -28,14 +28,43 @@ import { sectionFor } from './sectionColor'
 import { DEFAULT_ZOOM, stepZoom } from './zoomLevels'
 import { usePinchZoom } from './usePinchZoom'
 import { useZoomLevel } from './useZoomLevel'
+import { useOpenOnClue } from './useOpenOnClue'
 import { DocumentTitle } from './useDocumentTitle'
 import './solver.css'
+
+// The word lengths of an answer of several words, as `(4, 2)`. Right to left, with the space after the comma, or
+// `4,2` would read backwards. Screen readers get `text` instead, as a new node for each clue.
+function WordLengths({ id, lengths, text, lang }) {
+  return (
+    <>
+      <span className="sv-enum" dir="rtl" aria-hidden="true">
+        {`(${lengths.join(', ')})`}
+      </span>
+      <span key={id} className="lp-sr" lang={lang}>
+        {text(lengths)}
+      </span>
+    </>
+  )
+}
 
 // The selected answer's definition in the clue bar: its text, or its picture, which is the button that shows it
 // large, with the description (cut at two lines; the large view has all of it). `onEnlarge` gets the click, to
 // tell a pointer from a keyboard.
-function CluebarDefinition({ snapshot, fallback, enlargeLabel, onEnlarge }) {
-  if (!snapshot.image) return <span lang="he">{snapshot.clue}</span>
+function CluebarDefinition({ placement, t, lang, onEnlarge }) {
+  const { snapshot } = placement
+  const lengths = wordLengths(snapshot.answer)
+  const note = lengths.length > 1 && (
+    <WordLengths id={placement.id} lengths={lengths} text={t.solver.wordLengths} lang={lang} />
+  )
+  // Inside a text clue, so it follows the last line; the no-break space keeps it with the last word.
+  if (!snapshot.image)
+    return (
+      <span lang="he">
+        {snapshot.clue}
+        {note && '\u00a0'}
+        {note}
+      </span>
+    )
   return (
     <>
       <button
@@ -43,7 +72,7 @@ function CluebarDefinition({ snapshot, fallback, enlargeLabel, onEnlarge }) {
         onMouseDown={keepFocus}
         onClick={onEnlarge}
         className="sv-btn sv-cluebar-enlarge"
-        aria-label={enlargeLabel}
+        aria-label={t.solver.enlarge}
       >
         <img className="sv-cluebar-picture" src={imageUrl(snapshot.image)} alt="" />
         <span className="sv-cluebar-badge" aria-hidden="true">
@@ -51,8 +80,10 @@ function CluebarDefinition({ snapshot, fallback, enlargeLabel, onEnlarge }) {
         </span>
       </button>
       <span className="sv-cluebar-desc" lang={snapshot.clue ? 'he' : undefined}>
-        {snapshot.clue || fallback}
+        {snapshot.clue || t.solver.picture}
       </span>
+      {/* Outside the description, whose two-line cut would hide it. */}
+      {note}
     </>
   )
 }
@@ -186,6 +217,7 @@ function Solver({ boardId, sessionId }) {
   const [zoom, setZoom] = useZoomLevel()
   const [scroller, setScroller] = useState(null)
   const [frame, setFrame] = useState(null)
+  useOpenOnClue(scroller)
   // From this game, so that friends who also play again arrive in the same one.
   const {
     start: playAgain,
@@ -363,12 +395,7 @@ function Solver({ boardId, sessionId }) {
                   {activePlacement.path.filter((_, i) => filled[keyAt(activePlacement, i)]).length}/
                   {activePlacement.path.length}
                 </span>
-                <CluebarDefinition
-                  snapshot={activePlacement.snapshot}
-                  fallback={s.picture}
-                  enlargeLabel={s.enlarge}
-                  onEnlarge={enlargePicture}
-                />
+                <CluebarDefinition placement={activePlacement} t={t} lang={pageLang} onEnlarge={enlargePicture} />
               </>
             ) : (
               <span className="sv-cluebar-hint" dir={t.dir}>
@@ -462,6 +489,7 @@ function Solver({ boardId, sessionId }) {
               pictureText={s.picture}
               gridLabel={s.grid}
               cellLabel={s.cellLabel}
+              wordLengthsText={s.wordLengths}
               pendingLang={pageLang}
               flash={session.flash}
               peers={peers}

@@ -30,6 +30,29 @@ function axisDelta(start, end, min, max, margin, ifHidden) {
   return scrollDelta(start, end, min, max, margin)
 }
 
+// Which axes show the rect wholly, give or take a pixel of rounding.
+export function axesShown(rect, area) {
+  return {
+    x: !scrollDelta(rect.left, rect.right, area.left - 1, area.right + 1, 0),
+    y: !scrollDelta(rect.top, rect.bottom, area.top - 1, area.bottom + 1, 0),
+  }
+}
+
+// Moves the view if `rect`, inside `scroller`, is outside the visible `area`, with about its own size to spare.
+// With `lead`, the page first scrolls the clue bar to the top, and further only if the rect is still hidden.
+export function revealRect(
+  scroller,
+  rect,
+  area,
+  { ifHidden = false, smooth = true, vertical = true, lead = false } = {}
+) {
+  const dx = axisDelta(rect.left, rect.right, area.left, area.right, rect.width, ifHidden)
+  const { up, barBottom } = (lead && barLead()) || { up: 0, barBottom: area.top }
+  const [top, bottom] = [rect.top - up, rect.bottom - up]
+  const dy = vertical ? up + axisDelta(top, bottom, barBottom, area.bottom, rect.height, ifHidden || up > 0) : 0
+  if (dx || dy) scrollViewBy(scroller, dx, dy, smooth)
+}
+
 // A zoom level or a turned phone lays the board out again: a cell that was wholly visible stays visible.
 // One that was only visible sideways (scrolled past, or the board mostly below the screen) is kept sideways, with no page scroll.
 // Returns `keepThroughZoom`, to call before the level changes. Pinch has its own anchor (usePinchZoom),
@@ -110,31 +133,18 @@ export function useKeepCursorInView(inputRef, active, solved) {
     return { cell: input.getBoundingClientRect(), area: visibleArea(scroller), scroller }
   }, [inputRef, solved])
 
-  // Moves the view if the cursor cell is outside the visible area. Safe to call any time.
-  // With `lead`, the page first scrolls the clue bar to the top, and further only if the cell is still hidden.
+  // Moves the view if the cursor cell is outside the visible area (`revealRect`). Safe to call any time.
   const reveal = useCallback(
-    ({ ifHidden = false, smooth = true, vertical = true, lead = false } = {}) => {
+    (options) => {
       const view = measure()
-      if (!view) return
-      const { cell, area, scroller } = view
-      const dx = axisDelta(cell.left, cell.right, area.left, area.right, cell.width, ifHidden)
-      const { up, barBottom } = (lead && barLead()) || { up: 0, barBottom: area.top }
-      const [top, bottom] = [cell.top - up, cell.bottom - up]
-      const dy = vertical ? up + axisDelta(top, bottom, barBottom, area.bottom, cell.height, ifHidden || up > 0) : 0
-      if (dx || dy) scrollViewBy(scroller, dx, dy, smooth)
+      if (view) revealRect(view.scroller, view.cell, view.area, options)
     },
     [measure]
   )
 
-  // Which axes show the cell wholly, give or take a pixel of rounding.
   const measureSeen = useCallback(() => {
     const view = pid != null && measure()
-    if (!view) return null
-    const { cell, area } = view
-    return {
-      x: !scrollDelta(cell.left, cell.right, area.left - 1, area.right + 1, 0),
-      y: !scrollDelta(cell.top, cell.bottom, area.top - 1, area.bottom + 1, 0),
-    }
+    return view ? axesShown(view.cell, view.area) : null
   }, [measure, pid])
 
   useEffect(() => {

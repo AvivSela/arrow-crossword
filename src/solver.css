@@ -571,6 +571,15 @@
   font-size: 15px;
 }
 
+.sv-enum {
+  flex: none;
+  white-space: nowrap;
+}
+
+.sv-cluebar-desc ~ .sv-enum {
+  font-size: 15px;
+}
+
 .sv-cluebar-count {
   flex: none;
   padding: 2px 6px;
@@ -1196,6 +1205,13 @@
 .sv-keys-hint:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 3px;
+}
+
+/* No keys to tell of on touch screens. Not removed: it keeps its room, and Escape still moves focus to it. */
+@media (hover: none) and (pointer: coarse) {
+  #sv-keys-hint:not(:focus) {
+    opacity: 0;
+  }
 }
 
 /* Shown once, for a few seconds: over a save warning, which stays. */

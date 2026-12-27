@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { withClueRequirement, withMissingPictures } from './requireClue'
+import { withClueRequirement, withMissingPictures, withoutEditing } from './requireClue'
 
 const ok = { errors: [], warnings: [] }
 
@@ -25,5 +25,20 @@ describe('withMissingPictures', () => {
   })
   it('keeps the result when no picture is missing', () => {
     expect(withMissingPictures(ok, board, new Set())).toBe(ok)
+  })
+})
+
+describe('withoutEditing', () => {
+  const issue = (rule, placementId) => ({ rule, placementId })
+  const result = {
+    errors: [issue('clue-uncommitted', 'p1'), issue('clue', 'p1'), issue('clue-uncommitted', 'p2')],
+    warnings: [],
+  }
+
+  it('drops only the bank error, and only of the given clues', () => {
+    expect(withoutEditing(result, ['p1']).errors).toEqual([issue('clue', 'p1'), issue('clue-uncommitted', 'p2')])
+  })
+  it('keeps the result when nothing is dropped', () => {
+    expect(withoutEditing(result, [])).toBe(result)
   })
 })

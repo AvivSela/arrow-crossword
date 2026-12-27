@@ -1,6 +1,7 @@
 // A picture definition in the clue form: the picture, its place on the board and its description.
 
 import { imageUrl } from '../../boardImages'
+import { cx } from '../../cx'
 import { hasVisibleText, MAX_ALT_LENGTH } from '../../clueBankRules'
 import { useAuthorCopy } from './authorCopy'
 import { BTN_GHOST } from './ui'
@@ -16,7 +17,7 @@ const MOVES = [
 ]
 
 export default function PictureFields(props) {
-  const { placement, uploading, missing, canMove, onMove, onReplace, onDescribe, onEnter } = props
+  const { placement, uploading, uploadStatus, missing, canMove, onMove, onReplace, onDescribe, onEnter, keys } = props
   const copy = useAuthorCopy()
   const a = copy.editor
   const { pictureAt, snapshot } = placement
@@ -37,6 +38,7 @@ export default function PictureFields(props) {
           </button>
         )}
       </div>
+      {uploadStatus}
       <div className="au-bar" role="group" aria-label={a.movePicture}>
         {MOVES.map(([key, dr, dc]) => {
           const to = { r: pictureAt.r + dr, c: pictureAt.c + dc }
@@ -60,7 +62,8 @@ export default function PictureFields(props) {
           dir="rtl"
           lang="he"
           maxLength={MAX_ALT_LENGTH}
-          aria-describedby={described ? undefined : 'picture-alt-missing'}
+          {...keys}
+          aria-describedby={cx(!described && 'picture-alt-missing', keys['aria-describedby']) || undefined}
           onChange={(e) => onDescribe(oneLine(e.target.value))}
           onKeyDown={(e) => e.key === 'Enter' && onEnter()}
           className="au-input"

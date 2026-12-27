@@ -501,3 +501,19 @@ for (const lang of ['he', 'en']) {
     await expect(page.getByRole('link', { name: `${t.view}: Public A` })).toHaveText(t.view)
   })
 }
+
+test.describe('size fields on a phone', () => {
+  test.use({ viewport: { width: 393, height: 659 }, hasTouch: true })
+
+  test('typing after a tap replaces the size, also on a second tap', async ({ page }) => {
+    await open(page)
+    await page.getByRole('button', { name: 'New board' }).click()
+    const field = page.getByLabel('Rows', { exact: true })
+    await field.tap()
+    await page.keyboard.type('20') // not fill, which replaces anyway
+    await expect(field).toHaveValue('20')
+    await field.tap()
+    await page.keyboard.type('7')
+    await expect(field).toHaveValue('7')
+  })
+})

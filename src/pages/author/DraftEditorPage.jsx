@@ -11,13 +11,13 @@ import { Link, useLocation, useParams } from 'react-router-dom'
 import { isPermanentWrite } from '../../supabaseErrors.js'
 import { supabase } from '../../supabaseClient'
 import { useAuth } from '../../auth/useAuth'
-import { fromRow, toRow } from '../../boardDrafts'
-import { findOrCreateClue, listAllForResolution } from '../../clueBank'
+import { fromRow, sameValue, toRow } from '../../boardDrafts'
+import { listAllForResolution } from '../../clueBank'
 import { imageUrl, uploadImage } from '../../boardImages'
 import { toIpuz } from '../../ipuz'
 import { hasVisibleText, lastUsedById } from '../../clueBankRules'
 import { validateBoard } from '../../validateBoard'
-import { withClueRequirement, withMissingPictures } from './requireClue'
+import { withClueRequirement, withMissingPictures, withoutEditing } from './requireClue'
 import { useMissingPictures } from './useMissingPictures'
 import { toBoardRow } from '../../boardSql'
 import { conflictKey, hasPendingText, localKey, writeLocal } from '../../localDrafts'
@@ -26,6 +26,7 @@ import { useAuthorCopy } from './authorCopy'
 import { DocumentTitle } from '../../useDocumentTitle'
 import BoardEditor from './BoardEditor'
 import PublishedTextForm from './PublishedTextForm'
+import SaveProblemBar from './SaveProblemBar'
 import { forkBoard } from './boardActions'
 import { downloadText, ipuzFileName } from './downloadText'
 import { publishMessage, saveRejectedDetail, toMessage } from './messages'
@@ -33,6 +34,8 @@ import Msg from './Msg'
 import { useNavigateWhileMounted } from './useNavigateWhileMounted'
 import { pendingUpload } from './usePictureUpload'
 import { useReturnFocus } from './useReturnFocus'
+import { useSaveProblem } from './useSaveProblem'
+import { useSessionClues } from './useSessionClues'
 import { BTN, BTN_GHOST } from './ui'
 
 const SAVE_DELAY = 1500
@@ -49,8 +52,7 @@ const owner = new Map()
 
 // toRow omits a pending placement's text, so compare the working snapshots as well.
 const sameContent = (a, b) =>
-  JSON.stringify([toRow(a), a.placements.map((p) => p.snapshot)]) ===
-  JSON.stringify([toRow(b), b.placements.map((p) => p.snapshot)])
+  sameValue([toRow(a), a.placements.map((p) => p.snapshot)], [toRow(b), b.placements.map((p) => p.snapshot)])
 
 function readKey(key) {
   try {
@@ -75,15 +77,17 @@ function removeConflictCopy(id) {
   }
 }
 
-// Zero rows from a guarded save: true when the board itself is gone, not just changed.
-async function boardIsGone(id) {
+// Zero rows from a guarded save: the row as it is now. `data` is null without an `error` when the board is gone.
+async function reread(id) {
   try {
-    const { data, error } = await supabase.from('boards').select('updated_at').eq('id', id).maybeSingle()
-    return !error && !data
-  } catch {
-    return false
+    return await supabase.from('boards').select('*').eq('id', id).maybeSingle()
+  } catch (error) {
+    return { data: null, error }
   }
 }
+
+// True when the row already holds everything a save would write.
+const holds = (row, draft) => Object.entries(toRow(draft)).every(([column, value]) => sameValue(row[column], value))
 
 // Keyed on boardId so a different board remounts in the loading state.
 export default function DraftEditorPage() {
@@ -152,22 +156,50 @@ function Loader({ boardId }) {
   )
 }
 
-// What an import left out. It takes focus on arrival, so that it is read out and in view; role="alert" would
-// announce it twice.
-function ImportNotice({ pictures, textKept, onDismiss }) {
-  const e = useAuthorCopy().editor
+// A banner that takes focus when it appears, so that it is read out and in view; role="alert" would announce it twice.
+function FocusedNotice({ className, text, children }) {
   const group = useRef(null)
   const textId = useId()
   useEffect(() => group.current.focus(), [])
   return (
-    <div ref={group} role="group" aria-labelledby={textId} tabIndex={-1} className="au-banner au-banner--warn">
-      <span id={textId}>
-        {pictures.length > 0 && e.importedPictures(pictures)} {!textKept && e.importTextLost}
-      </span>
+    <div ref={group} role="group" aria-labelledby={textId} tabIndex={-1} className={className}>
+      <span id={textId}>{text}</span>
+      {children}
+    </div>
+  )
+}
+
+// What an import left out.
+function ImportNotice({ pictures, textKept, onDismiss }) {
+  const e = useAuthorCopy().editor
+  return (
+    <FocusedNotice
+      className="au-banner au-banner--warn"
+      text={
+        <>
+          {pictures.length > 0 && e.importedPictures(pictures)} {!textKept && e.importTextLost}
+        </>
+      }
+    >
       <button type="button" onClick={onDismiss} className={BTN_GHOST}>
         {e.dismiss}
       </button>
-    </div>
+    </FocusedNotice>
+  )
+}
+
+// Offers the edits found in this browser. A reload keeps the scroll position, which can leave it above the screen.
+function RestoreNotice({ onRestore, onDiscard }) {
+  const e = useAuthorCopy().editor
+  return (
+    <FocusedNotice className="au-banner" text={e.restorable}>
+      <button type="button" onClick={onRestore} className={BTN}>
+        {e.restore}
+      </button>
+      <button type="button" onClick={onDiscard} className={BTN_GHOST}>
+        {e.discard}
+      </button>
+    </FocusedNotice>
   )
 }
 
@@ -175,7 +207,8 @@ function ImportNotice({ pictures, textKept, onDismiss }) {
 function DraftNotice(props) {
   const { readOnly, restorable, onRestore, onDiscard, status, noCopy, detail, onReload, onOverwrite, overwriteFailed } =
     props
-  const { imported, onDismissImported, sessionRejected } = props
+  const { imported, onDismissImported, sessionRejected, problem } = props
+  const [warning, setWarning] = useState(null) // the save state or the warning, whichever is shown
   const { signIn } = useAuth()
   const a = useAuthorCopy()
   const e = a.editor
@@ -191,24 +224,16 @@ function DraftNotice(props) {
         {a.backToBoards}
       </Link>
       {imported && <ImportNotice {...imported} onDismiss={dismissImported} />}
-      {!readOnly && restorable && (
-        <div role="alert" className="au-banner">
-          <span>{e.restorable}</span>
-          <button type="button" onClick={onRestore} className={BTN}>
-            {e.restore}
-          </button>
-          <button type="button" onClick={onDiscard} className={BTN_GHOST}>
-            {e.discard}
-          </button>
-        </div>
-      )}
+      {!readOnly && restorable && <RestoreNotice onRestore={onRestore} onDiscard={onDiscard} />}
+      {/* No save state while the offer stands: it would describe the row, not the edits that were found. */}
       {!readOnly &&
+        !restorable &&
         (status === 'deleted' ? (
-          <div role="alert" className="au-banner au-banner--warn">
+          <div ref={setWarning} tabIndex={-1} role="alert" className="au-banner au-banner--warn">
             <span>{e.deleted}</span>
           </div>
         ) : status === 'conflict' ? (
-          <div role="alert" className="au-banner au-banner--warn">
+          <div ref={setWarning} tabIndex={-1} role="alert" className="au-banner au-banner--warn">
             <span>{e.conflict}</span>
             {noCopy && <span>{e.noLocalCopy}</span>}
             <button type="button" onClick={onReload} className={BTN}>
@@ -222,7 +247,7 @@ function DraftNotice(props) {
         ) : sessionRejected && (status === 'saving' || status === 'retrying') ? (
           // Signing in redirects and comes back here, where the browser copy is offered. Never sign out first:
           // that deletes the copy (ADR 0034).
-          <div role="alert" className="au-banner au-banner--warn">
+          <div ref={setWarning} tabIndex={-1} role="alert" className="au-banner au-banner--warn">
             <span>{e.sessionRejected}</span>
             {noCopy && <span>{e.noLocalCopy}</span>}
             <button type="button" onClick={signIn} className={BTN}>
@@ -230,7 +255,7 @@ function DraftNotice(props) {
             </button>
           </div>
         ) : (
-          <p role="status" className="au-savestate">
+          <p ref={setWarning} tabIndex={-1} role="status" className="au-savestate">
             {e.status[status]}
             {status === 'error' && detail && (
               <>
@@ -240,6 +265,7 @@ function DraftNotice(props) {
             {noCopy && status !== 'saved' && <> {e.noLocalCopy}</>}
           </p>
         ))}
+      {!readOnly && problem && <SaveProblemBar problem={problem} warning={warning} />}
     </>
   )
 }
@@ -280,6 +306,14 @@ function ExportFile({ draft, restoring, uploading }) {
   )
 }
 
+// Why Publish is disabled, the first reason that applies.
+function PublishHint({ errors, unsaved = false, pending }) {
+  const e = useAuthorCopy().editor
+  if (errors > 0) return <span>{e.fixErrors(errors)}</span>
+  if (unsaved) return <span>{e.waitingSave}</span>
+  return pending > 0 && <span>{e.savedOnLeave}</span>
+}
+
 function Editor({ row, initialBank, onReload }) {
   const a = useAuthorCopy()
   const e = a.editor
@@ -289,8 +323,6 @@ function Editor({ row, initialBank, onReload }) {
   const navigate = useNavigateWhileMounted()
   const [forking, setForking] = useState(false)
   const canFork = row.status === 'published' && row.owner_id === user.id
-  // The whole bank (archived too) resolves clueIds; `bank` grows as clues are committed here.
-  const [bank, setBank] = useState(initialBank)
   const serverDraft = useMemo(() => fromRow(row, new Map(initialBank.map((c) => [c.id, c]))), [row, initialBank])
 
   // What the import that led here left behind, read once: a refresh or a reload must not repeat it.
@@ -337,6 +369,9 @@ function Editor({ row, initialBank, onReload }) {
   const arrived = imported && found && found.base === row.updated_at
   const [restorable, setRestorable] = useState(arrived ? null : found)
   const [draft, setDraft] = useState(arrived ? { ...found.draft, id } : serverDraft)
+  const draftRef = useRef(draft)
+  const left = useRef(false) // the editor is closed: no more retries or debounce
+  const { bank, commitClue, dropClue, reviveClues } = useSessionClues(initialBank, draftRef, left)
   const [status, setStatus] = useState('saved') // saved | saving | retrying | error | conflict
   const [detail, setDetail] = useState(null) // a message descriptor (messages.js), shown after "Save rejected"
   const [message, setMessage] = useState(null)
@@ -344,11 +379,13 @@ function Editor({ row, initialBank, onReload }) {
   const [noCopy, setNoCopy] = useState(false) // the last attempt to keep a browser copy failed
   // A save was answered 401 and none has been accepted since. Kept apart from `status`, so the warning stays put across retries.
   const [sessionRejected, setSessionRejected] = useState(false)
+  const [problem, saveAccepted] = useSaveProblem(status, sessionRejected)
   const [confirmingPublish, setConfirmingPublish] = useState(false)
   const publishButton = useReturnFocus(confirmingPublish)
   const [publishing, setPublishing] = useState(false)
   const [uploading, setUploading] = useState(false) // a picture on its way would miss the publish
   const [refreshing, setRefreshing] = useState('')
+  const [pending, setPending] = useState([]) // clues still being edited or saved: the bank doesn't have them yet
 
   // Owner of a published board: placements whose bank text no longer matches the frozen one.
   const stale = useMemo(() => {
@@ -362,14 +399,12 @@ function Editor({ row, initialBank, onReload }) {
     })
   }, [canFork, row.placements, bank])
 
-  const draftRef = useRef(draft)
   const loadedAt = useRef(row.updated_at)
   const timer = useRef(null)
   const inFlight = useRef(false)
   const failures = useRef(0)
   const halted = useRef(false) // conflict: no autosave until the author decides
   const dirty = useRef(false)
-  const left = useRef(false) // the editor is closed: no more retries or debounce
   const gone = useRef(false) // the board was deleted elsewhere: nothing can be saved or kept
 
   // Mirrors the draft to the browser copy; a tab in conflict writes to its own copy.
@@ -409,7 +444,11 @@ function Editor({ row, initialBank, onReload }) {
       .eq('updated_at', loadedAt.current)
       .select('updated_at')
     const { data, error } = reply
+    const now = !error && !data?.length ? await reread(id) : null
     inFlight.current = false
+    // A save whose reply was lost with the page can land after the next load read the row: zero rows, yet nothing
+    // to overwrite.
+    const saved = data?.[0] ?? (now?.data && holds(now.data, sent) ? now.data : null)
     // A network or server failure says nothing about the session: only an accepted save clears the warning.
     if (reply.status === 401) setSessionRejected(true)
     else if (!error) setSessionRejected(false)
@@ -432,22 +471,23 @@ function Editor({ row, initialBank, onReload }) {
       }
       return
     }
-    if (!data?.length) {
+    if (!saved) {
       halted.current = true
       keep(draftRef.current, true, loadedAt.current)
-      if (await boardIsGone(id)) markGone()
+      if (!now.data && !now.error) markGone()
       else setStatus('conflict')
       return
     }
     failures.current = 0
-    loadedAt.current = data[0].updated_at
+    saveAccepted()
+    loadedAt.current = saved.updated_at
     const edited = draftRef.current !== sent // while saving
     dirty.current = edited
     // Stays offered for restore while it holds anything the row doesn't, such as a clue not yet in the bank.
     keep(draftRef.current, edited || hasPendingText(sent), loadedAt.current)
     setStatus(edited ? 'saving' : 'saved')
     if (edited && !left.current) timer.current = setTimeout(() => saveRef.current(), SAVE_DELAY)
-  }, [id, keep, markGone])
+  }, [id, keep, markGone, saveAccepted])
   useEffect(() => {
     saveRef.current = save
   }, [save])
@@ -463,6 +503,7 @@ function Editor({ row, initialBank, onReload }) {
       // A clue can finish saving to the bank after this editor closed; a newer editor of the board wins.
       if (owner.get(id) !== left) return false
       draftRef.current = next
+      reviveClues(next.placements)
       dirty.current = true
       setDraft(next)
       keep(next, true, loadedAt.current)
@@ -472,7 +513,7 @@ function Editor({ row, initialBank, onReload }) {
       if (left.current) closing.set(id, sendRest())
       else timer.current = setTimeout(save, SAVE_DELAY)
     },
-    [id, keep, save, sendRest]
+    [id, keep, save, sendRest, reviveClues]
   )
 
   useEffect(() => {
@@ -482,9 +523,17 @@ function Editor({ row, initialBank, onReload }) {
       if (dirty.current && !halted.current && !inFlight.current) save()
     }
     window.addEventListener('online', online)
+    // A page unload skips the flush below, and iOS Safari shows no leave warning: send as the page is hidden.
+    // Best effort: the browser copy stays the safety net.
+    const hidden = () => {
+      // sendRest, not save: with a save in flight, the newer edits go as soon as it returns.
+      if (document.visibilityState === 'hidden') sendRest()
+    }
+    document.addEventListener('visibilitychange', hidden)
     return () => {
       left.current = true
       window.removeEventListener('online', online)
+      document.removeEventListener('visibilitychange', hidden)
       clearTimeout(timer.current)
       closing.set(id, sendRest()) // don't drop an edit still waiting out the debounce
     }
@@ -557,18 +606,20 @@ function Editor({ row, initialBank, onReload }) {
     setRestorable(null)
   }
 
-  // Leaving now would lose edits: the board is gone, or nothing is unsaved-safe in this browser.
-  const losing = status === 'deleted' || (noCopy && status !== 'saved')
+  // Leaving now would leave edits out of the row: not saved yet, or text it cannot hold.
+  const unsaved = !readOnly && (status !== 'saved' || hasPendingText(draft))
   useEffect(() => {
-    if (!losing) return
+    if (!unsaved) return
     const warn = (ev) => ev.preventDefault()
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
-  }, [losing])
+  }, [unsaved])
 
   function restore() {
     // Edits made on top of an older save would replace what was saved since: stop and let the author choose.
-    if (restorable.base && restorable.base !== row.updated_at) {
+    // Not when the row already holds them: the reply to a save can be lost with the page.
+    const olderBase = restorable.base && restorable.base !== row.updated_at
+    if (olderBase && !sameValue(toRow(restorable.draft), toRow(serverDraft))) {
       halted.current = true
       loadedAt.current = restorable.base
       setStatus('conflict')
@@ -578,21 +629,15 @@ function Editor({ row, initialBank, onReload }) {
     setRestorable(null)
   }
 
-  const commitClue = useCallback(async (pair) => {
-    const result = await findOrCreateClue(pair)
-    if (result.data) setBank((b) => [result.data, ...b.filter((c) => c.id !== result.data.id)])
-    return result
-  }, [])
-
   const board = useMemo(() => toBoardRow(draft), [draft])
   // Every placement must be in the bank before publishing.
   const { missing, checking } = useMissingPictures(draft.placements)
   const { errors } = useMemo(() => {
     const result = withClueRequirement(validateBoard(board, { requireClueId: !readOnly }), board)
-    return withMissingPictures(result, board, missing)
-  }, [board, readOnly, missing])
-  const publishBlocked =
-    errors.length > 0 || status !== 'saved' || publishing || uploading || checking || restorable != null
+    return withoutEditing(withMissingPictures(result, board, missing), pending)
+  }, [board, readOnly, missing, pending])
+  const unfinished = errors.length > 0 || pending.length > 0
+  const publishBlocked = unfinished || status !== 'saved' || publishing || uploading || checking || restorable != null
 
   async function fork() {
     setForking(true)
@@ -624,8 +669,10 @@ function Editor({ row, initialBank, onReload }) {
       bank={bank}
       lastUsed={lastUsed}
       onCommitClue={commitClue}
+      onDropClue={dropClue}
       onUploadImage={(file) => uploadImage(file, user.id)}
       onUploading={setUploading}
+      onPending={setPending}
       missingPictures={missing}
       requireClueId={!readOnly}
       notice={
@@ -635,6 +682,7 @@ function Editor({ row, initialBank, onReload }) {
           onRestore={restore}
           onDiscard={discard}
           status={status}
+          problem={problem}
           noCopy={noCopy}
           detail={detail}
           onReload={reload}
@@ -677,7 +725,7 @@ function Editor({ row, initialBank, onReload }) {
               <button
                 type="button"
                 onClick={publish}
-                disabled={publishing || uploading || checking || errors.length > 0}
+                disabled={publishing || uploading || checking || unfinished}
                 className={BTN}
               >
                 {publishing ? e.publishing : e.publish}
@@ -692,7 +740,7 @@ function Editor({ row, initialBank, onReload }) {
               >
                 {a.cancel}
               </button>
-              {errors.length > 0 && <span>{e.fixErrors(errors.length)}</span>}
+              <PublishHint errors={errors.length} pending={pending.length} />
             </>
           ) : (
             <>
@@ -705,8 +753,7 @@ function Editor({ row, initialBank, onReload }) {
               >
                 {e.publish}
               </button>
-              {errors.length > 0 && <span>{e.fixErrors(errors.length)}</span>}
-              {errors.length === 0 && status !== 'saved' && <span>{e.waitingSave}</span>}
+              <PublishHint errors={errors.length} unsaved={status !== 'saved'} pending={pending.length} />
             </>
           )}
         </div>

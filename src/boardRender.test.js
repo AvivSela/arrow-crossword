@@ -15,7 +15,23 @@ import {
   normalizeLetter,
   pictureAt,
   pictures,
+  wordLengths,
 } from './boardRender'
+
+describe('wordLengths', () => {
+  it('gives one length for a single word', () => {
+    expect(wordLengths('שמש')).toEqual([3])
+  })
+
+  it('counts the letters of each word', () => {
+    expect(wordLengths('בית ספר')).toEqual([3, 3])
+    expect(wordLengths(' תפוח  עץ ')).toEqual([4, 2])
+  })
+
+  it('counts final letters as letters', () => {
+    expect(wordLengths('עץ רך')).toEqual([2, 2])
+  })
+})
 
 describe('gridPattern', () => {
   const at = (answer, ...path) => ({ clueCellPos: { r: 9, c: 9 }, snapshot: { clue: '', answer }, path })

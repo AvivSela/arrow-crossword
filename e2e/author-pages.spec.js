@@ -114,6 +114,7 @@ for (const lang of ['he', 'en']) {
       await open(page, '/author/local')
       await expectFrame(page, text('עריכת לוח', 'Board editor'))
       await expect(page.getByRole('grid')).toBeVisible()
+      await expect(page.getByLabel(text('מזהה', 'id'), { exact: true })).toBeEditable()
       await expect(page.getByRole('button', { name: 'Export JSON' }).locator('..')).toHaveAttribute('lang', 'en')
     })
 

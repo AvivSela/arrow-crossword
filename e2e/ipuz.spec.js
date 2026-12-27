@@ -5,7 +5,7 @@
 import { readFile } from 'node:fs/promises'
 import { test, expect } from '@playwright/test'
 import { parseIpuz, toIpuz } from '../src/ipuz.js'
-import { CORS, fakeSignIn, gate, stubSupabase, TEST_USER } from './helpers/auth.js'
+import { CORS, fakeSignIn, gate, stubSupabase, TEST_USER, leaveIsGuarded } from './helpers/auth.js'
 import { expectAccessible, setLang } from './helpers/a11y.js'
 import { SUPABASE_URL } from './env.js'
 
@@ -439,7 +439,7 @@ const importButton = (page) => importCard(page).locator('button[type="submit"]')
 const importTitle = (page) => importCard(page).getByLabel('כותרת', { exact: true })
 /* global history -- the callbacks of page.evaluate run in the browser */
 // The editor's notice of what an import left out.
-const notice = (page) => page.locator('.au-editor__head [role="group"].au-banner')
+const notice = (page) => page.locator('.au-editor__head [role="group"].au-banner--warn')
 const localCopy = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('author:draft:new1')))
 
 test('importing saves the clues and a draft, and opens it', async ({ page }) => {
@@ -540,15 +540,6 @@ test('a failed insert keeps the card, and a second try reuses the clues', async 
   expect(posts(seen, undefined).map((r) => r.body.title)).toEqual(['kept', 'kept'])
 })
 
-// Whether leaving the page now would ask first.
-const leaveIsGuarded = (page) =>
-  page.evaluate(() => {
-    const event = new Event('beforeunload', { cancelable: true })
-    // eslint-disable-next-line no-undef -- runs in the browser
-    window.dispatchEvent(event)
-    return event.defaultPrevented
-  })
-
 test('while importing, the card is locked and leaving asks first', async ({ page }) => {
   const write = gate(() => ({ status: 500, body: { message: 'stubbed failure' } }))
   const seen = await openBoards(page, importStubs({ insert: write.handler }))
@@ -619,6 +610,11 @@ test('the imported board opens with its unfinished clues; after a refresh they a
   await expect(page.locator('.au-savestate')).toHaveText('נשמר')
   await page.waitForTimeout(2000) // longer than the autosave delay
   expect(patches(seen)).toEqual([])
+  // Nor does an edit elsewhere turn the missing picture's description into a clue.
+  const saved = posts(seen, 'clue_bank').length
+  await page.getByLabel('כותרת', { exact: true }).fill('אחר')
+  await expect.poll(() => patches(seen).length).toBe(1)
+  expect(posts(seen, 'clue_bank')).toHaveLength(saved)
 
   await page.reload()
   await expect(restoreOffer(page)).toBeVisible()

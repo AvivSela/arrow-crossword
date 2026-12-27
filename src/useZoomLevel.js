@@ -1,23 +1,24 @@
 import { useEffect, useState } from 'react'
 import { DEFAULT_ZOOM, ZOOM_STORAGE_KEY, parseZoom } from './zoomLevels'
 
-function readStored() {
+function readStored(key) {
   try {
-    return parseZoom(localStorage.getItem(ZOOM_STORAGE_KEY))
+    return parseZoom(localStorage.getItem(key))
   } catch {
     return DEFAULT_ZOOM // storage blocked (private mode)
   }
 }
 
-// The solver zoom level, remembered on this device. `setZoom` takes a level or a function of the current one.
-export function useZoomLevel() {
-  const [zoom, setZoom] = useState(readStored)
+// A zoom level remembered on this device under `key` (the solver's by default). `setZoom` takes a level or a
+// function of the current one.
+export function useZoomLevel(key = ZOOM_STORAGE_KEY) {
+  const [zoom, setZoom] = useState(() => readStored(key))
   useEffect(() => {
     try {
-      localStorage.setItem(ZOOM_STORAGE_KEY, zoom)
+      localStorage.setItem(key, zoom)
     } catch {
       // not persisted; the level still applies for this visit
     }
-  }, [zoom])
+  }, [key, zoom])
   return [zoom, setZoom]
 }

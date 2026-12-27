@@ -3,6 +3,7 @@
 // and a reason it could not is shown on the way back.
 
 import { useEffect, useRef, useState } from 'react'
+import { unlink } from '../../boardDrafts'
 import { holdUpload } from '../../localDrafts'
 import { toMessage } from './messages'
 import { pictureArea } from './pictureArea'
@@ -79,7 +80,7 @@ export function usePictureUpload({ boardId, latest, emit, onUploadImage, onPlace
     const draft = latest.current
     const index = targetIndex(draft, target.current)
     if (index < 0) return fail({ key: 'imageDropped' })
-    const { clueId: _, ...placement } = draft.placements[index]
+    const placement = unlink(draft.placements[index])
     const pictureAt = placement.pictureAt ?? pictureArea(draft, index)
     if (!pictureAt) return fail({ key: 'imageSpace' })
     const snapshot = { clue: '', answer: placement.snapshot.answer, image: src }

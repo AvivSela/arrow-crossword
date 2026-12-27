@@ -2,11 +2,16 @@ import { describe, expect, it } from 'vitest'
 import { publishMessage, saveRejectedDetail, toMessage } from './messages'
 
 describe('publishMessage', () => {
-  it('keeps the rule the server reported', () => {
-    expect(publishMessage({ message: 'invalid board: adjacency: p1 clueCellPos is not adjacent to path[0]' })).toEqual({
-      key: 'publishInvalid',
-      detail: 'adjacency: p1 clueCellPos is not adjacent to path[0]',
-    })
+  it('keeps the numbers of the clues the server named, and none of its text', () => {
+    const message =
+      'invalid board: crossing-agreement: p12 cell (1,0) has "א" but another answer has "ב"; ' +
+      'blocked-cell: p2 path[1] (1,1) is a block cell; adjacency: p2 clueCellPos is not adjacent to path[0]'
+    expect(publishMessage({ message })).toEqual({ key: 'publishInvalid', clues: [2, 12] })
+  })
+
+  it('names no clue when the server names none', () => {
+    const message = 'invalid board: structure: cells must be a rows x cols array'
+    expect(publishMessage({ message })).toEqual({ key: 'publishInvalid', clues: [] })
   })
 
   it('leaves other errors as they were', () => {

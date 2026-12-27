@@ -24,12 +24,14 @@
  * A placement as the editor and solver see it. `id` ("p1".."pN") exists only on
  * published rows. `clueId` links a placement to its clue bank entry (on a published
  * board it is only provenance) and is null/absent while pending (fromRow, boardDrafts.js).
+ * A pending one that was linked before keeps that entry's id in `replacesId` (never stored in the row).
  * @typedef {{
  *   id?: string,
  *   clueCellPos: Pos,
  *   path: Pos[],
  *   snapshot: Snapshot,
  *   clueId?: string | null,
+ *   replacesId?: string,
  *   pictureAt?: Pos,
  * }} Placement
  */
@@ -93,8 +95,10 @@
  */
 
 /**
- * A validateBoard error or warning.
- * @typedef {{ rule: string, placementId: string | undefined, message: string }} Issue
+ * A validateBoard error or warning. `crossing` is on a crossing-agreement error only: the clashing cell, the letter
+ * the issue's placement puts there, and the earlier placement and letter it disagrees with.
+ * @typedef {{ rule: string, placementId: string | undefined, message: string,
+ *   crossing?: { cell: Pos, letter: string, otherId: string, otherLetter: string } }} Issue
  */
 
 export {}

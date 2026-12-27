@@ -45,6 +45,7 @@ Code for these is merged; the checks were not recorded as done when this list wa
 - Pinch to zoom on both: browser page zoom doesn't interfere; no lasting blur (Safari, Firefox).
 - The 44px and 64px zoom levels and the scroll margin feel right.
 - Solver save retry: type offline and reconnect (letters saved, warning gone); the close prompt with a letter unsaved (iOS Safari often shows none; a background-killed tab gets none); reload or kill the tab with a letter unsaved, then reopen the game (the letter comes back and is saved); leave and return while offline.
+- Editor unsaved edits on a real iPhone (#404): type, then switch apps or close the tab inside the autosave delay; reopen and check that the edit is in the row (saved as the page was hidden) or offered for restore, with no false conflict.
 - Solver notices: `.sv-notice` layout; the pending-cell corner at 320px; dismissing a notice by keyboard on a solved board drops focus; a tap on Dismiss may open the phone keyboard.
 - Writer lifecycle (follows ADR 0019 as written): a writer with an unread notice is never disposed, and the close prompt stays after leaving the page while a letter is unsaved.
 
@@ -119,5 +120,7 @@ Code for these is merged; the checks were not recorded as done when this list wa
 - `e2e/navigation.spec.js`, the late "Start" test: it ends with a fixed 200 ms wait and failed twice in CI on a stale base. If it fails again, replace the wait with a real signal.
 
 ## Accessibility
+
+- Editor on real phones (#383): with the keyboard open, check that there is room for the path and the focused clue field. If not, dock the two fields themselves (needs an ADR, see 0072).
 
 - Solver grid (#196): check with a real screen reader (NVDA, VoiceOver; Hebrew) that rows, cells and the live line read well together, and whether `aria-activedescendant` on the hidden input would help (see ADR 0056).

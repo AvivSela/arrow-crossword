@@ -139,6 +139,15 @@ describe('validateBoard crossings', () => {
     expect(rules({ ...grid, placements: [horiz(), vert('דג')] })).toContain('crossing-agreement')
   })
 
+  it('crossing-agreement: reports the cell, both letters and the other placement', () => {
+    const [first, second] = [horiz(), vert('דג')]
+    const { errors } = validateBoard({ ...grid, placements: [first, second] })
+    const { crossing } = errors.find((e) => e.rule === 'crossing-agreement')
+    expect(crossing).toMatchObject({ otherId: first.id, letter: 'ד', otherLetter: 'ש' })
+    expect(first.path).toContainEqual(crossing.cell)
+    expect(second.path).toContainEqual(crossing.cell)
+  })
+
   it('crossing-agreement: same letter passes', () => {
     expect(rules({ ...grid, placements: [horiz(), vert('שג')] })).not.toContain('crossing-agreement')
   })

@@ -46,16 +46,18 @@ function Moved({ to }) {
 }
 
 // A followed link opens the next page at its top. Back and Forward keep the browser's position, and a hash its target.
+// On a game's address the hash is the session id, so another one is another page.
 function useScrollToTopOnNavigation() {
   const { pathname, hash } = useLocation()
   const type = useNavigationType()
+  const game = /^\/b\/[^/]+\/s\/?$/.test(pathname)
   useLayoutEffect(() => {
-    // A fragment names a place on the page, except on a game's address, where it is the session id.
-    const anchored = hash && !/^\/b\/[^/]+\/s\/?$/.test(pathname)
+    // A fragment names a place on the page, except on a game's address.
+    const anchored = hash && !game
     // Instant: the stylesheet's smooth scrolling is for jumps within a page.
     if (type !== 'POP' && !anchored) window.scrollTo({ top: 0, behavior: 'instant' })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only a change of page scrolls
-  }, [pathname])
+  }, [pathname, game && hash])
 }
 
 export default function App() {

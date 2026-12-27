@@ -59,7 +59,7 @@ export const MAX_DESCRIPTION_LENGTH = 300
 export const MAX_PLACEMENTS = 150
 const MAX_CLUE_LENGTH = 200
 // Longer than this, a clue is shrunk past reading or cut off in its cell. A rough limit: it depends on the screen.
-const FITTING_CLUE_LENGTH = 40
+export const FITTING_CLUE_LENGTH = 40
 const MAX_ANSWER_LENGTH = 30
 // A storage object name: no scheme, no leading slash, no "..".
 const IMAGE_SRC_RE = /^[\w-]+(\/[\w-]+)*\.(webp|jpg|png)$/
@@ -82,8 +82,11 @@ export function validateBoard(board, { requireClueId = false } = {}) {
   const errors = []
   /** @type {import('./types.js').Issue[]} */
   const warnings = []
-  /** @param {string} rule @param {string | undefined} placementId @param {string} message */
-  const err = (rule, placementId, message) => errors.push({ rule, placementId, message })
+  /**
+   * @param {string} rule @param {string | undefined} placementId @param {string} message
+   * @param {Pick<import('./types.js').Issue, 'crossing'>} [data]
+   */
+  const err = (rule, placementId, message, data) => errors.push({ rule, placementId, message, ...data })
   const seenClueIds = new Set()
   const warnedClueIds = new Set()
 
@@ -239,7 +242,9 @@ export function validateBoard(board, { requireClueId = false } = {}) {
       pathOk[j] ? cell : null
     )
     for (const { cell, letter, prior } of claimLetters(claims, inGrid, letters, id)) {
-      err('crossing-agreement', id, `cell ${label(cell)}: "${letter}" here but "${prior.letter}" in ${prior.owner}`)
+      const crossing = { cell, letter, otherId: String(prior.owner), otherLetter: prior.letter }
+      const message = `cell ${label(cell)}: "${letter}" here but "${prior.letter}" in ${prior.owner}`
+      err('crossing-agreement', id, message, { crossing })
     }
   })
 
