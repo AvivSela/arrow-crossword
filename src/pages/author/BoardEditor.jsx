@@ -43,6 +43,7 @@ import EditorGrid from './EditorGrid'
 import PictureUpload from './PictureUpload'
 import { pictureFits, pictureArea } from './pictureArea'
 import { usePictureUpload } from './usePictureUpload'
+import UploadStatus from './UploadStatus'
 import SizeInput from './SizeInput'
 import Msg from './Msg'
 import UndoToast from './UndoToast'
@@ -180,8 +181,25 @@ export default function BoardEditor({
     onUploadImage,
     onPlaced: commit,
   })
-  const { uploading } = upload
+  const { uploading, message, setMessage } = upload
   useEffect(() => onUploading?.(uploading), [uploading, onUploading])
+
+  // A failure belongs to the clue it was shown beside.
+  const lastSel = useRef(sel)
+  useEffect(() => {
+    if (lastSel.current !== sel && lastSel.current !== null) setMessage(null)
+    lastSel.current = sel
+  }, [sel, setMessage])
+
+  // A button at the bottom edge has no room under it for the status. Only a change scrolls: the status also
+  // remounts with the form on every selection.
+  const lastStatus = useRef({ uploading, message })
+  useEffect(() => {
+    const last = lastStatus.current
+    lastStatus.current = { uploading, message }
+    if ((uploading && !last.uploading) || (message && message !== last.message))
+      root.current.querySelector('.au-upload')?.scrollIntoView({ block: 'nearest' })
+  }, [uploading, message])
 
   const { rows, cols } = draft
   const board = useMemo(() => toBoardRow(draft), [draft])
@@ -476,6 +494,9 @@ export default function BoardEditor({
     </button>
   )
 
+  const uploadStatus = onUploadImage && !readOnly && <UploadStatus upload={upload} />
+  const formOpen = Boolean(selected) && mode === 'clues'
+
   const clueHint = selected ? a.hintSelected : a.hintIdle
   const hint = { cells: a.hintCells, clues: clueHint }[mode]
 
@@ -554,13 +575,14 @@ export default function BoardEditor({
           <SizeInput label={a.cols} value={cols} disabled={readOnly} onCommit={(n) => resize(rows, n)} />
         </div>
 
-        {selected && mode === 'clues' && (
+        {formOpen && (
           <ClueForm
             key={sel}
             selected={selected}
             index={sel}
             sharedCell={sharedCell}
             uploading={uploading}
+            uploadStatus={uploadStatus}
             pictureMissing={missingPictures.has(selected.snapshot.image)}
             onChoosePicture={onUploadImage && (() => upload.choose(sel))}
             onRemovePicture={() => removePicture(sel)}
@@ -595,6 +617,7 @@ export default function BoardEditor({
         )}
 
         {onUploadImage && !readOnly && <PictureUpload upload={upload} />}
+        {!formOpen && uploadStatus}
 
         <ValidationList
           errors={errors}

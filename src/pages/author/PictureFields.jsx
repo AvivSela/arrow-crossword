@@ -16,7 +16,7 @@ const MOVES = [
 ]
 
 export default function PictureFields(props) {
-  const { placement, uploading, missing, canMove, onMove, onReplace, onDescribe, onEnter } = props
+  const { placement, uploading, uploadStatus, missing, canMove, onMove, onReplace, onDescribe, onEnter } = props
   const copy = useAuthorCopy()
   const a = copy.editor
   const { pictureAt, snapshot } = placement
@@ -37,6 +37,7 @@ export default function PictureFields(props) {
           </button>
         )}
       </div>
+      {uploadStatus}
       <div className="au-bar" role="group" aria-label={a.movePicture}>
         {MOVES.map(([key, dr, dc]) => {
           const to = { r: pictureAt.r + dr, c: pictureAt.c + dc }
