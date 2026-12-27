@@ -455,6 +455,8 @@ test.describe('the upload status on a phone', () => {
 
   // Each upload waits for `release`.
   async function openWithHeldUploads(page, placements) {
+    // No smooth scrolling: the one back to the cell after "Done" would still run when the upload is released.
+    await page.emulateMedia({ reducedMotion: 'reduce' })
     const editor = await openEditor(page, draftRow(placements))
     const uploads = { release: undefined }
     await page.route('**/storage/v1/object/board-images/**', async (route) => {
