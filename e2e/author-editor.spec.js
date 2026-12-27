@@ -534,7 +534,7 @@ test.describe('choosing a validation error', () => {
     await expect(cell(page, 1, 0)).toBeFocused()
     await expect(cell(page, 1, 0)).toBeInViewport()
     await expect(cell(page, 1, 0).locator('.au-flash')).toHaveCount(1)
-    await expect(page.locator('legend')).toContainText('Clue p2')
+    await expect(page.locator('legend')).toContainText('Clue 2')
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await expect(flash(page)).toHaveCount(0)
 
@@ -563,7 +563,7 @@ test.describe('choosing a validation error', () => {
   test('a clue cell outside the grid is only selected', async ({ page }) => {
     await edit(page, board(3, 3, [{ clueCellPos: { r: 5, c: 0 }, path: [] }]))
     await entry(page, 1).click()
-    await expect(page.locator('legend')).toContainText('Clue p1')
+    await expect(page.locator('legend')).toContainText('Clue 1')
     await expect(flash(page)).toHaveCount(0)
     await page.getByRole('button', { name: 'Delete clue' }).click()
     await expect(page.locator('.au-issue')).toHaveCount(0)
@@ -602,14 +602,15 @@ for (const viewport of [
       await entry.click()
       await expect(cell(page, 1, 1)).toBeFocused()
       const field = page.locator('fieldset').getByLabel('Answer', { exact: true })
-      await expect(field).toHaveAccessibleDescription(line)
+      // The key back to the grid is described too.
+      await expect(field).toHaveAccessibleDescription(`${line} F2 returns to the grid`)
       await expectAccessible(page)
 
       await field.fill('שגל')
       await expect(marked).toHaveCount(0)
       await expect(entry).toHaveCount(0)
       await expect(page.locator('fieldset')).not.toContainText('in the same cell')
-      await expect(field).toHaveAccessibleDescription('')
+      await expect(field).toHaveAccessibleDescription('F2 returns to the grid')
     })
   })
 }
@@ -628,7 +629,7 @@ test.describe('undoing an added clue, on a phone', () => {
     await expect.poll(() => patches().at(-1)?.body.placements).toHaveLength(2)
     await toast(page).getByRole('button', { name: 'Undo' }).click()
     await expect.poll(() => patches().at(-1)?.body.placements).toEqual(placements)
-    await expect(page.locator('legend')).toContainText('Clue p1')
+    await expect(page.locator('legend')).toContainText('Clue 1')
     await expect(cell(page, 0, 2)).toHaveAccessibleName(/step 2 of the selected path/)
     await expect(cell(page, 3, 3)).toBeFocused()
     await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -672,7 +673,7 @@ test.describe('a path as long as its answer', () => {
     ]) {
       await cell(page, 0, 0).click()
       await cell(page, r, c).click()
-      await expect(page.locator('legend')).toContainText('Clue p2')
+      await expect(page.locator('legend')).toContainText('Clue 2')
       await expect(page.getByRole('combobox', { name: 'Clue', exact: true })).toHaveValue('')
       await expect(page.getByRole('combobox', { name: 'Answer', exact: true })).toHaveValue('')
       await expect.poll(() => patches().at(-1)?.body.placements).toHaveLength(2)
@@ -745,7 +746,7 @@ test.describe('moving a clue', () => {
     const patches = await edit(page, board(4, 4, placements))
     await drag(page, [0, 0], [2, 1])
     await expect(page.locator('.au-toast__box--note')).toContainText('a letter of another answer')
-    await expect(page.locator('legend')).toContainText('Clue p1')
+    await expect(page.locator('legend')).toContainText('Clue 1')
     expect(patches()).toHaveLength(0)
   })
 
