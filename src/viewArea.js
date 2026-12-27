@@ -19,8 +19,9 @@ export function visibleArea(scroller) {
 }
 
 // Scrolls the grid sideways and the page vertically; instant under prefers-reduced-motion or when not `smooth`.
+// 'instant', not 'auto': 'auto' follows the stylesheet's smooth scrolling.
 export function scrollViewBy(scroller, dx, dy, smooth = true) {
-  const behavior = smooth && !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto'
+  const behavior = smooth && !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'instant'
   if (dx) scroller.scrollBy({ left: dx, behavior })
   if (dy) window.scrollBy({ top: dy, behavior })
 }
