@@ -135,6 +135,15 @@ const en = {
     errorCount: (n) => (n === 0 ? 'No errors' : n === 1 ? '1 error' : `${n} errors`),
     status: { saved: 'Saved', saving: 'Saving…', retrying: 'Not saved yet: retrying…', error: 'Save rejected' },
     sessionRejected: 'Not saved yet: sign in again to save.',
+    // the bar at the top of the screen, while the warning itself is scrolled out of view
+    problem: {
+      conflict: 'Not saved: the board changed elsewhere',
+      deleted: 'Not saved: the board was deleted',
+      sessionRejected: 'Not saved: sign in again',
+      retrying: 'Not saved yet',
+      error: 'Save rejected',
+    },
+    showProblem: 'Show',
     restorable: 'Unsaved edits from this browser were found.',
     restore: 'Restore them',
     discard: 'Discard',

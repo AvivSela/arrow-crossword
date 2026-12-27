@@ -26,6 +26,7 @@ import { useAuthorCopy } from './authorCopy'
 import { DocumentTitle } from '../../useDocumentTitle'
 import BoardEditor from './BoardEditor'
 import PublishedTextForm from './PublishedTextForm'
+import SaveProblemBar from './SaveProblemBar'
 import { forkBoard } from './boardActions'
 import { downloadText, ipuzFileName } from './downloadText'
 import { publishMessage, saveRejectedDetail, toMessage } from './messages'
@@ -33,6 +34,7 @@ import Msg from './Msg'
 import { useNavigateWhileMounted } from './useNavigateWhileMounted'
 import { pendingUpload } from './usePictureUpload'
 import { useReturnFocus } from './useReturnFocus'
+import { useSaveProblem } from './useSaveProblem'
 import { BTN, BTN_GHOST } from './ui'
 
 const SAVE_DELAY = 1500
@@ -175,7 +177,8 @@ function ImportNotice({ pictures, textKept, onDismiss }) {
 function DraftNotice(props) {
   const { readOnly, restorable, onRestore, onDiscard, status, noCopy, detail, onReload, onOverwrite, overwriteFailed } =
     props
-  const { imported, onDismissImported, sessionRejected } = props
+  const { imported, onDismissImported, sessionRejected, problem } = props
+  const [warning, setWarning] = useState(null) // the save state or the warning, whichever is shown
   const { signIn } = useAuth()
   const a = useAuthorCopy()
   const e = a.editor
@@ -204,11 +207,11 @@ function DraftNotice(props) {
       )}
       {!readOnly &&
         (status === 'deleted' ? (
-          <div role="alert" className="au-banner au-banner--warn">
+          <div ref={setWarning} tabIndex={-1} role="alert" className="au-banner au-banner--warn">
             <span>{e.deleted}</span>
           </div>
         ) : status === 'conflict' ? (
-          <div role="alert" className="au-banner au-banner--warn">
+          <div ref={setWarning} tabIndex={-1} role="alert" className="au-banner au-banner--warn">
             <span>{e.conflict}</span>
             {noCopy && <span>{e.noLocalCopy}</span>}
             <button type="button" onClick={onReload} className={BTN}>
@@ -222,7 +225,7 @@ function DraftNotice(props) {
         ) : sessionRejected && (status === 'saving' || status === 'retrying') ? (
           // Signing in redirects and comes back here, where the browser copy is offered. Never sign out first:
           // that deletes the copy (ADR 0034).
-          <div role="alert" className="au-banner au-banner--warn">
+          <div ref={setWarning} tabIndex={-1} role="alert" className="au-banner au-banner--warn">
             <span>{e.sessionRejected}</span>
             {noCopy && <span>{e.noLocalCopy}</span>}
             <button type="button" onClick={signIn} className={BTN}>
@@ -230,7 +233,7 @@ function DraftNotice(props) {
             </button>
           </div>
         ) : (
-          <p role="status" className="au-savestate">
+          <p ref={setWarning} tabIndex={-1} role="status" className="au-savestate">
             {e.status[status]}
             {status === 'error' && detail && (
               <>
@@ -240,6 +243,7 @@ function DraftNotice(props) {
             {noCopy && status !== 'saved' && <> {e.noLocalCopy}</>}
           </p>
         ))}
+      {!readOnly && problem && <SaveProblemBar problem={problem} warning={warning} />}
     </>
   )
 }
@@ -344,6 +348,7 @@ function Editor({ row, initialBank, onReload }) {
   const [noCopy, setNoCopy] = useState(false) // the last attempt to keep a browser copy failed
   // A save was answered 401 and none has been accepted since. Kept apart from `status`, so the warning stays put across retries.
   const [sessionRejected, setSessionRejected] = useState(false)
+  const [problem, saveAccepted] = useSaveProblem(status, sessionRejected)
   const [confirmingPublish, setConfirmingPublish] = useState(false)
   const publishButton = useReturnFocus(confirmingPublish)
   const [publishing, setPublishing] = useState(false)
@@ -440,6 +445,7 @@ function Editor({ row, initialBank, onReload }) {
       return
     }
     failures.current = 0
+    saveAccepted()
     loadedAt.current = data[0].updated_at
     const edited = draftRef.current !== sent // while saving
     dirty.current = edited
@@ -447,7 +453,7 @@ function Editor({ row, initialBank, onReload }) {
     keep(draftRef.current, edited || hasPendingText(sent), loadedAt.current)
     setStatus(edited ? 'saving' : 'saved')
     if (edited && !left.current) timer.current = setTimeout(() => saveRef.current(), SAVE_DELAY)
-  }, [id, keep, markGone])
+  }, [id, keep, markGone, saveAccepted])
   useEffect(() => {
     saveRef.current = save
   }, [save])
@@ -635,6 +641,7 @@ function Editor({ row, initialBank, onReload }) {
           onRestore={restore}
           onDiscard={discard}
           status={status}
+          problem={problem}
           noCopy={noCopy}
           detail={detail}
           onReload={reload}

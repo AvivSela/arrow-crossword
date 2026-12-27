@@ -811,3 +811,82 @@ test('long clues shrink to fit their cells, clear of the path label, and are war
   await expect.poll(fits).toBe(true)
   await expect(page.getByText('may not fit in its cell').first()).toBeVisible()
 })
+
+test.describe('a save problem scrolled off screen, on a phone', () => {
+  test.use({ viewport: { width: 360, height: 740 } })
+  test.beforeEach(({ page }) => setLang(page, 'en'))
+
+  const title = (page) => page.getByLabel('title', { exact: true })
+  const bar = (page) => page.locator('.au-problem')
+  const top = async (locator) => (await locator.boundingBox()).y
+  // Puts the title field at the very top of the screen, with the warning far above it.
+  async function scrollToTitle(page) {
+    await title(page).focus()
+    await title(page).evaluate((el) => globalThis.scrollBy(0, el.getBoundingClientRect().top - 4))
+  }
+  const rejected = { status: 400, body: { code: '23514', message: 'title check' } }
+  const expired = { status: 401, body: { code: 'PGRST301', message: 'JWT expired' } }
+  const down = { status: 503, body: { code: 'PGRST002', message: 'schema cache' } }
+
+  for (const [name, reply, typed, text, button] of [
+    ['a conflict', { body: [] }, 'x', 'Not saved: the board changed elsewhere', 'Overwrite'],
+    ['a session refused', expired, 'x', 'Not saved: sign in again', 'Sign in'],
+    ['a server error', down, 'x', 'Not saved yet'],
+    ['a rejected save', rejected, 'x', 'Save rejected'],
+    ['an empty title', rejected, '', 'Save rejected'],
+  ]) {
+    test(`${name} shows a bar that leads to the warning`, async ({ page }) => {
+      await edit(page, board(12, 12), { patch: () => reply })
+      await scrollToTitle(page)
+      await expect(bar(page)).toHaveCount(0)
+      await title(page).fill(typed)
+      await expect(bar(page)).toContainText(text)
+      await expect(bar(page)).toBeInViewport({ ratio: 1 })
+      const show = bar(page).getByRole('button', { name: 'Show' })
+      expect((await show.boundingBox()).height).toBeGreaterThanOrEqual(44)
+      // the field being typed in is scrolled out from under the bar
+      await expect
+        .poll(async () => (await top(title(page))) - (await bar(page).boundingBox()).height)
+        .toBeGreaterThan(-1)
+      await expectAccessible(page)
+
+      await show.click()
+      const warning = page.locator('.au-editor__head :is(.au-banner, .au-savestate)')
+      await expect(warning).toBeFocused()
+      await expect(warning).toBeInViewport({ ratio: 1 })
+      if (button) await expect(warning.getByRole('button', { name: button })).toBeInViewport()
+      await expect(bar(page)).toHaveCount(0)
+    })
+  }
+
+  test('the bar stays through a retry in flight and goes once a save is accepted', async ({ page }) => {
+    const retry = gate(() => ({ body: [{ updated_at: '2026-01-02T00:00:00Z' }] }))
+    let attempts = 0
+    const patch = (req) => (++attempts === 1 ? down : retry.handler(req))
+    await edit(page, board(12, 12), { patch })
+    await scrollToTitle(page)
+    await title(page).fill('x')
+    await expect(bar(page)).toContainText('Not saved yet')
+    await expect.poll(() => attempts, { timeout: 10_000 }).toBe(2)
+    await expect(page.locator('.au-savestate')).toHaveText('Saving…')
+    await expect(bar(page)).toContainText('Not saved yet')
+    retry.release()
+    await expect(bar(page)).toHaveCount(0)
+  })
+
+  test('a button clicked while half under the bar is still clicked', async ({ page }) => {
+    await edit(page, board(12, 12), { patch: () => rejected })
+    await title(page).fill('x')
+    await expect(page.locator('.au-savestate')).toContainText('Save rejected')
+    const toggle = page.getByRole('button', { name: 'Cells (block / open)', exact: true })
+    // the warning above has just left the screen, and the button's lower edge is all that shows below the bar
+    await toggle.evaluate((el) => globalThis.scrollBy(0, el.getBoundingClientRect().top - 14))
+    await expect(bar(page)).toBeVisible()
+    const box = await toggle.boundingBox()
+    const covered = (await bar(page).boundingBox()).height
+    expect(box.y).toBeLessThan(covered)
+    expect(box.y + box.height).toBeGreaterThan(covered + 2)
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height - 2)
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+  })
+})

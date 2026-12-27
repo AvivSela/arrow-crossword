@@ -133,6 +133,15 @@ const he = {
     errorCount: (n) => (n === 0 ? 'אין שגיאות' : n === 1 ? 'שגיאה אחת' : `${n} שגיאות`),
     status: { saved: 'נשמר', saving: 'שומר…', retrying: 'עדיין לא נשמר: מנסה שוב…', error: 'השמירה נדחתה' },
     sessionRejected: 'עדיין לא נשמר: צריך להתחבר מחדש כדי לשמור.',
+    // the bar at the top of the screen, while the warning itself is scrolled out of view
+    problem: {
+      conflict: 'לא נשמר: הלוח השתנה ממקום אחר',
+      deleted: 'לא נשמר: הלוח נמחק',
+      sessionRejected: 'לא נשמר: צריך להתחבר מחדש',
+      retrying: 'עדיין לא נשמר',
+      error: 'השמירה נדחתה',
+    },
+    showProblem: 'הצגה',
     restorable: 'נמצאו בדפדפן הזה שינויים שלא נשמרו.',
     restore: 'שחזור',
     discard: 'ויתור עליהם',
