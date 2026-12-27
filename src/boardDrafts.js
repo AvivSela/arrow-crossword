@@ -60,6 +60,14 @@ export function toRow(draft) {
   }
 }
 
+// Equality of JSON values whatever the order of their keys: `jsonb` reorders them.
+/** @param {unknown} a @param {unknown} b */
+export function sameValue(a, b) {
+  const sorted = (/** @type {string} */ _, /** @type {any} */ v) =>
+    v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v
+  return JSON.stringify(a, sorted) === JSON.stringify(b, sorted)
+}
+
 // A published row as a new draft's writable columns (design §3, "Fork is client-side"):
 // each placement points at the forker's bank entry for its frozen clue/answer pair, so
 // `idByPair` (pairKey -> clue id) must hold every pair; no ids or `snapshot` carry over.

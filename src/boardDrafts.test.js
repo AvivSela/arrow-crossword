@@ -3,7 +3,7 @@
 
 import { strict as assert } from 'node:assert'
 import { describe, it } from 'vitest'
-import { forkRow, fromRow, toRow } from './boardDrafts.js'
+import { forkRow, fromRow, sameValue, toRow } from './boardDrafts.js'
 import { pairKey } from './clueBankRules.js'
 
 const open = { role: 'open' }
@@ -216,5 +216,13 @@ describe('picture definitions', () => {
     const published = row({ ...placed, id: 'p1', snapshot })
     const copy = forkRow(published, new Map([[pairKey(snapshot), 'mine']]))
     assert.deepEqual(copy.placements[0], { ...placed, clueId: 'mine' })
+  })
+})
+
+describe('sameValue', () => {
+  it('ignores the order of keys, at any depth, but not of list items', () => {
+    assert.ok(sameValue({ a: 1, b: [{ r: 0, c: 1 }] }, { b: [{ c: 1, r: 0 }], a: 1 }))
+    assert.ok(!sameValue({ path: [1, 2] }, { path: [2, 1] }))
+    assert.ok(!sameValue({ r: 0, c: 1 }, { r: 1, c: 0 }))
   })
 })

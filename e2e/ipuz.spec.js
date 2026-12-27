@@ -439,7 +439,7 @@ const importButton = (page) => importCard(page).locator('button[type="submit"]')
 const importTitle = (page) => importCard(page).getByLabel('כותרת', { exact: true })
 /* global history -- the callbacks of page.evaluate run in the browser */
 // The editor's notice of what an import left out.
-const notice = (page) => page.locator('.au-editor__head [role="group"].au-banner')
+const notice = (page) => page.locator('.au-editor__head [role="group"].au-banner--warn')
 const localCopy = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('author:draft:new1')))
 
 test('importing saves the clues and a draft, and opens it', async ({ page }) => {

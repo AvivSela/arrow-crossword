@@ -700,6 +700,96 @@ test.describe('saving, restoring and publishing', () => {
     expect((await dialog).type()).toBe('beforeunload')
   })
 
+  // Whether closing the page, as a reload would, asks first.
+  async function asksBeforeLeaving(page) {
+    const asked = []
+    page.on('dialog', (d) => {
+      asked.push(d.type())
+      return d.accept()
+    })
+    const closed = page.waitForEvent('close')
+    await page.close({ runBeforeUnload: true })
+    await closed
+    return asked.includes('beforeunload')
+  }
+
+  test('a reload inside the autosave delay offers the edit, with no "Saved" above it', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await edit(page, board(1, 4))
+    await title(page).fill('שינוי')
+    await page.reload()
+    await expect(page.getByRole('group', { name: /unsaved edits/i })).toBeFocused()
+    await expect(page.locator('.au-savestate')).toHaveCount(0)
+    await restoreButton(page).click()
+    await expect(title(page)).toHaveValue('שינוי')
+    await expect(page.locator('.au-savestate')).toHaveText('Saved')
+  })
+
+  test('leaving the page asks during the autosave delay', async ({ page }) => {
+    await edit(page, board(1, 4))
+    await title(page).fill('שינוי')
+    expect(await asksBeforeLeaving(page)).toBe(true)
+  })
+
+  test('leaving the page asks while a clue is pending, even once saved', async ({ page }) => {
+    await edit(page, board(1, 4, [{ clueCellPos: { r: 0, c: 0 }, path: run(0, 1, 3) }]))
+    await page.getByRole('button', { name: /^Clue 1 of 1/ }).click()
+    await page.getByPlaceholder('clue', { exact: true }).fill('כוכב יום')
+    await expect(page.locator('.au-savestate')).toHaveText('Saved')
+    expect(await asksBeforeLeaving(page)).toBe(true)
+  })
+
+  test('leaving the page after a clean save does not ask', async ({ page }) => {
+    const patches = await edit(page, board(1, 4))
+    await title(page).fill('שינוי')
+    await expect.poll(() => patches().length).toBe(1)
+    await expect(page.locator('.au-savestate')).toHaveText('Saved')
+    expect(await asksBeforeLeaving(page)).toBe(false)
+  })
+
+  test('hiding the page sends the edit without waiting for the delay', async ({ page }) => {
+    await page.clock.install()
+    const patches = await edit(page, board(1, 4))
+    await page.clock.pauseAt(Date.now() + 60_000) // the debounce can no longer run out
+    await title(page).fill('שינוי')
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true })
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    await expect.poll(() => patches().map((p) => p.body.title)).toEqual(['שינוי'])
+  })
+
+  test('a copy on an older save that the row already holds is restored without a conflict', async ({ page }) => {
+    const path = run(0, 1, 3)
+    const row = board(1, 4, [{ clueCellPos: { r: 0, c: 0 }, path }])
+    // The save reached the server, its reply did not: only the pending text is missing from the row. `jsonb` also
+    // returns keys in another order.
+    const placement = { path: path.map(({ r, c }) => ({ c, r })), clueCellPos: { c: 0, r: 0 } }
+    const copy = { ...row, placements: [{ ...placement, snapshot: { clue: 'כוכב יום', answer: '' } }] }
+    await page.addInitScript(
+      (value) => localStorage.setItem('author:draft:b1', value),
+      JSON.stringify({ draft: copy, dirty: true, base: '2025-01-01T00:00:00Z' })
+    )
+    const patches = await edit(page, row)
+    await restoreButton(page).click()
+    await expect.poll(() => patches().length).toBe(1)
+    await expect(page.locator('.au-savestate')).toHaveText('Saved')
+    await expect(page.getByRole('alert')).toHaveCount(0)
+  })
+
+  test('the restore offer is brought into view after a reload that keeps the scroll position', async ({ page }) => {
+    await page.setViewportSize({ width: 393, height: 659 })
+    await edit(page, board(12, 12))
+    await title(page).fill('שינוי')
+    await page.evaluate(() => globalThis.scrollTo(0, document.body.scrollHeight))
+    await page.reload()
+    const offer = page.getByRole('group', { name: /unsaved edits/i })
+    await expect(offer).toBeFocused()
+    await page.waitForLoadState('load')
+    await page.waitForTimeout(500) // a late scroll restoration would move it away again
+    await expect(offer).toBeInViewport({ ratio: 1 })
+  })
+
   test('a board deleted elsewhere says so and offers no Reload or Overwrite', async ({ page }) => {
     let deleted = false
     const row = board(1, 4)

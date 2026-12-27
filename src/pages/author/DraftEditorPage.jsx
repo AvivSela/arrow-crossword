@@ -11,7 +11,7 @@ import { Link, useLocation, useParams } from 'react-router-dom'
 import { isPermanentWrite } from '../../supabaseErrors.js'
 import { supabase } from '../../supabaseClient'
 import { useAuth } from '../../auth/useAuth'
-import { fromRow, toRow } from '../../boardDrafts'
+import { fromRow, sameValue, toRow } from '../../boardDrafts'
 import { findOrCreateClue, listAllForResolution } from '../../clueBank'
 import { imageUrl, uploadImage } from '../../boardImages'
 import { toIpuz } from '../../ipuz'
@@ -51,8 +51,7 @@ const owner = new Map()
 
 // toRow omits a pending placement's text, so compare the working snapshots as well.
 const sameContent = (a, b) =>
-  JSON.stringify([toRow(a), a.placements.map((p) => p.snapshot)]) ===
-  JSON.stringify([toRow(b), b.placements.map((p) => p.snapshot)])
+  sameValue([toRow(a), a.placements.map((p) => p.snapshot)], [toRow(b), b.placements.map((p) => p.snapshot)])
 
 function readKey(key) {
   try {
@@ -173,6 +172,26 @@ function ImportNotice({ pictures, textKept, onDismiss }) {
   )
 }
 
+// Offers the edits found in this browser. It takes focus when it appears: a reload keeps the scroll position, which
+// can leave it above the screen.
+function RestoreNotice({ onRestore, onDiscard }) {
+  const e = useAuthorCopy().editor
+  const group = useRef(null)
+  const textId = useId()
+  useEffect(() => group.current.focus(), [])
+  return (
+    <div ref={group} role="group" aria-labelledby={textId} tabIndex={-1} className="au-banner">
+      <span id={textId}>{e.restorable}</span>
+      <button type="button" onClick={onRestore} className={BTN}>
+        {e.restore}
+      </button>
+      <button type="button" onClick={onDiscard} className={BTN_GHOST}>
+        {e.discard}
+      </button>
+    </div>
+  )
+}
+
 // Above the grid: the way back, edits found in this browser, and the save state or the conflict warning.
 function DraftNotice(props) {
   const { readOnly, restorable, onRestore, onDiscard, status, noCopy, detail, onReload, onOverwrite, overwriteFailed } =
@@ -194,18 +213,10 @@ function DraftNotice(props) {
         {a.backToBoards}
       </Link>
       {imported && <ImportNotice {...imported} onDismiss={dismissImported} />}
-      {!readOnly && restorable && (
-        <div role="alert" className="au-banner">
-          <span>{e.restorable}</span>
-          <button type="button" onClick={onRestore} className={BTN}>
-            {e.restore}
-          </button>
-          <button type="button" onClick={onDiscard} className={BTN_GHOST}>
-            {e.discard}
-          </button>
-        </div>
-      )}
+      {!readOnly && restorable && <RestoreNotice onRestore={onRestore} onDiscard={onDiscard} />}
+      {/* No save state while the offer stands: it would describe the row, not the edits that were found. */}
       {!readOnly &&
+        !restorable &&
         (status === 'deleted' ? (
           <div ref={setWarning} tabIndex={-1} role="alert" className="au-banner au-banner--warn">
             <span>{e.deleted}</span>
@@ -488,9 +499,16 @@ function Editor({ row, initialBank, onReload }) {
       if (dirty.current && !halted.current && !inFlight.current) save()
     }
     window.addEventListener('online', online)
+    // A page unload skips the flush below, and iOS Safari shows no leave warning: send as the page is hidden.
+    // Best effort: the browser copy stays the safety net.
+    const hidden = () => {
+      if (document.visibilityState === 'hidden' && dirty.current) save()
+    }
+    document.addEventListener('visibilitychange', hidden)
     return () => {
       left.current = true
       window.removeEventListener('online', online)
+      document.removeEventListener('visibilitychange', hidden)
       clearTimeout(timer.current)
       closing.set(id, sendRest()) // don't drop an edit still waiting out the debounce
     }
@@ -563,18 +581,20 @@ function Editor({ row, initialBank, onReload }) {
     setRestorable(null)
   }
 
-  // Leaving now would lose edits: the board is gone, or nothing is unsaved-safe in this browser.
-  const losing = status === 'deleted' || (noCopy && status !== 'saved')
+  // Leaving now would leave edits out of the row: not saved yet, or text it cannot hold.
+  const unsaved = !readOnly && (status !== 'saved' || hasPendingText(draft))
   useEffect(() => {
-    if (!losing) return
+    if (!unsaved) return
     const warn = (ev) => ev.preventDefault()
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
-  }, [losing])
+  }, [unsaved])
 
   function restore() {
     // Edits made on top of an older save would replace what was saved since: stop and let the author choose.
-    if (restorable.base && restorable.base !== row.updated_at) {
+    // Not when the row already holds them: the reply to a save can be lost with the page.
+    const stale = restorable.base && restorable.base !== row.updated_at
+    if (stale && !sameValue(toRow(restorable.draft), toRow(serverDraft))) {
       halted.current = true
       loadedAt.current = restorable.base
       setStatus('conflict')
