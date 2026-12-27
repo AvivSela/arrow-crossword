@@ -538,6 +538,17 @@ export default function BoardEditor({
     }
   }, [sel, draft])
 
+  // "Other clue in this cell" goes with its form: focus the same button in the next one, not a field, which would
+  // open a phone's keyboard. A layout effect, so that it runs before the picker's sheet opens, which then hands
+  // focus back to the new button.
+  const otherClueButton = useRef(null)
+  const focusOtherClue = useRef(false)
+  useLayoutEffect(() => {
+    if (!focusOtherClue.current) return
+    focusOtherClue.current = false
+    otherClueButton.current?.focus({ preventScroll: true })
+  }, [sel])
+
   // Deleting removes the button that had focus: move it to the one that brings the clue back.
   const undoButton = useRef(null)
   const focusUndo = useRef(false)
@@ -703,6 +714,11 @@ export default function BoardEditor({
             onToggleExtend={extend.toggle}
             onDelete={removeSelected}
             onAddSecond={() => addSecondClue(selected.clueCellPos)}
+            otherClueRef={otherClueButton}
+            onOtherClue={() => {
+              focusOtherClue.current = true
+              select(sharedCell.find((i) => i !== sel))
+            }}
             onBackToGrid={focusSelectedCell}
             onDone={() => {
               // Retries a save that failed: the fields may not hold focus to leave.

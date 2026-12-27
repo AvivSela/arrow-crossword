@@ -53,6 +53,8 @@ export default function ClueForm({
   onToggleExtend,
   onDelete,
   onAddSecond,
+  onOtherClue,
+  otherClueRef,
   onDone,
   onBackToGrid,
   phone,
@@ -317,6 +319,11 @@ export default function ClueForm({
           {a.deleteClue}
         </button>
         {!onPicture && sharedCell.length < MAX_CLUES_PER_CELL && action(a.addSecond, onAddSecond)}
+        {sharedCell.length > 1 && (
+          <button type="button" ref={otherClueRef} onClick={onOtherClue} className={BTN_GHOST}>
+            {a.otherClue}
+          </button>
+        )}
         {action(a.done, onDone)}
       </div>
       {sharedCell.length >= MAX_CLUES_PER_CELL && <span className="au-hint">{a.cellFull}</span>}

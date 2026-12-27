@@ -3,6 +3,7 @@
 // only the grid uses them. In cells mode a mouse drag paints the cells it crosses.
 // The grid is one tab stop: arrows move between cells as seen on screen, and
 // Enter or Space does what a click on the cell does; F2 goes to the clue fields and Shift+Enter adds a second clue.
+// On touch a second clue is added from the clue form, and tapping the selected half of a cell selects the other one.
 // Wide boards scroll sideways inside .au-gridscroll.
 
 import { useEffect, useId, useRef, useState } from 'react'
@@ -14,8 +15,9 @@ import { fitEditorClues } from '../../fitClues'
 import { pathShapeOk } from '../../pathRules'
 import { useAuthorCopy } from './authorCopy'
 import { cellsBetween } from './boardCells'
+import { useMediaQuery } from './useMediaQuery'
 
-// The "+ clue" slot is offered only while cells are big enough to tap it at the grid's usual 560px width.
+// The "+ clue" slot is for a mouse, and only while cells are big enough for it at the grid's usual 560px width.
 const GRID_WIDTH = 560
 const MIN_SLOT_CELL = 40
 // Below this an empty slot's candidate count is shown as a bare number.
@@ -67,6 +69,8 @@ function ClueHalf({ pi, n, count, placement: p, isSel, editable, onSelect, setDr
       title={text}
       onClick={(e) => {
         if (!editable) return
+        // The selected half of a shared cell: the cell's click switches to the other clue, as Enter does.
+        if (isSel && count > 1) return
         e.stopPropagation()
         onSelect(pi)
       }}
@@ -108,7 +112,7 @@ function ClueHalf({ pi, n, count, placement: p, isSel, editable, onSelect, setDr
 
 // The class and contents of a cell holding one or two clues.
 function clueCell({ r, c, here, info, ctx }) {
-  const { draft, cols, readOnly, mode, sel, copy, counts, inWords, onSelect, onAddSecondClue, setDragging } = ctx
+  const { draft, cols, readOnly, mode, sel, copy, counts, inWords, touch, onSelect, onAddSecondClue, setDragging } = ctx
   // Pathless (pending) clues aren't in `analysis`, so only some of the cell's
   // clues may have arrow info; the rest are drawn as tinted halves without one.
   const arrows = new Map((info.clues ?? []).map((cl) => [idToIndex(cl.placement.id), cl]))
@@ -121,7 +125,9 @@ function clueCell({ r, c, here, info, ctx }) {
   }
   // The "+ clue" slot sits under the selected clue when its cell has room for a second one.
   const editable = !readOnly && mode === 'clues'
-  const showSlot = editable && halves.length === 1 && halves[0].i === sel && GRID_WIDTH / cols >= MIN_SLOT_CELL
+  // On touch two targets do not fit in a cell, so there is no slot.
+  const showSlot =
+    !touch && editable && halves.length === 1 && halves[0].i === sel && GRID_WIDTH / cols >= MIN_SLOT_CELL
   if (showSlot) orientation = 'stacked'
 
   return {
@@ -148,7 +154,7 @@ function clueCell({ r, c, here, info, ctx }) {
           />
         ))}
         {showSlot && (
-          // Mouse and touch only; the keyboard has "Add second clue here" in the clue form.
+          // Mouse only; the keyboard has "Add second clue here" in the clue form.
           <button
             type="button"
             tabIndex={-1}
@@ -304,6 +310,7 @@ export default function EditorGrid({
   const copy = useAuthorCopy().grid
   const keysId = useId()
   const inWords = GRID_WIDTH / cols >= MIN_WORDS_CELL
+  const touch = useMediaQuery('(pointer: coarse)')
   // Drag a clue to another cell (the editor's onMoveClue decides whether it may go there).
   const [dragging, setDragging] = useState(null)
   // Drag a picture by any of its cells; `dr` and `dc` say which, so it lands where it is dropped.
@@ -385,6 +392,7 @@ export default function EditorGrid({
     copy,
     counts,
     inWords,
+    touch,
     missingPictures,
     onSelect,
     onAddSecondClue,

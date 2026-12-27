@@ -775,6 +775,66 @@ test.describe('moving a clue', () => {
   })
 })
 
+test.describe('two clues in one cell, on touch', () => {
+  test.use({ hasTouch: true, viewport: { width: 375, height: 667 } })
+  test.beforeEach(({ page }) => setLang(page, 'en'))
+  const at = { r: 0, c: 0 }
+  const other = (page) => page.getByRole('button', { name: 'Other clue in this cell' })
+  const half = (page, n) => cell(page, 0, 0).getByRole('button', { name: new RegExp(`^Clue ${n} of 2`) })
+  // No paths, so no empty slot: nothing opens the picker's sheet.
+  const pair = [
+    { clueCellPos: at, path: [] },
+    { clueCellPos: at, path: [] },
+  ]
+
+  test('there is no "+ clue" slot, and the form adds the second clue', async ({ page }) => {
+    await edit(page, board(4, 4, [pair[0]]))
+    await cell(page, 0, 0).tap()
+    await expect(page.locator('legend')).toHaveText('Clue 1')
+    await expect(page.locator('.au-slot')).toHaveCount(0)
+    await expect(other(page)).toHaveCount(0)
+    await page.getByRole('button', { name: 'Add second clue here' }).tap()
+    await expect(page.locator('legend')).toHaveText('Clue 2 · 2 of 2 in cell')
+  })
+
+  test('tapping the selected half and the form button each select the other clue', async ({ page }) => {
+    await edit(page, board(4, 4, pair))
+    const legend = page.locator('legend')
+    await half(page, 1).tap()
+    await expect(legend).toHaveText('Clue 1 · 1 of 2 in cell')
+    await half(page, 1).tap()
+    await expect(legend).toHaveText('Clue 2 · 2 of 2 in cell')
+    await half(page, 2).tap()
+    await expect(legend).toHaveText('Clue 1 · 1 of 2 in cell')
+    await other(page).tap()
+    await expect(legend).toHaveText('Clue 2 · 2 of 2 in cell')
+    await expect(other(page)).toBeFocused()
+    await other(page).tap()
+    await expect(legend).toHaveText('Clue 1 · 1 of 2 in cell')
+    await expect(other(page)).toBeFocused()
+  })
+
+  test('the button to an empty slot opens the sheet, and closing it leaves focus on the button', async ({ page }) => {
+    // The first clue has text; the second is a path with nothing typed.
+    const full = { clueCellPos: at, path: run(0, 1, 3), clueId: 'c9' }
+    await edit(page, board(4, 4, [full, { clueCellPos: at, path: [{ r: 1, c: 0 }] }]))
+    await half(page, 1).tap()
+    await other(page).tap()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await page.getByRole('dialog').getByRole('button', { name: 'Close' }).tap()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(page.locator('legend')).toHaveText('Clue 2 · 2 of 2 in cell')
+    await expect(other(page)).toBeFocused()
+  })
+})
+
+test('with a mouse the selected clue still has the "+ clue" slot', async ({ page }) => {
+  await setLang(page, 'en')
+  await edit(page, sample)
+  await cell(page, 1, 0).click()
+  await expect(cell(page, 1, 0).locator('.au-slot')).toBeVisible()
+})
+
 for (const [name, use, width] of [
   ['a touch screen hides the keyboard help', { hasTouch: true, viewport: { width: 393, height: 659 } }, 1],
   ['a mouse screen shows the keyboard help', { viewport: { width: 1440, height: 900 } }],
