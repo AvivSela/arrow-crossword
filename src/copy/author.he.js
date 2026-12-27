@@ -161,8 +161,8 @@ const he = {
     fixErrors: (n) =>
       n === 1 ? 'כדי לפרסם צריך לתקן את השגיאה שלמעלה.' : `כדי לפרסם צריך לתקן ${n} שגיאות שמופיעות למעלה.`,
     waitingSave: 'מחכים לשמירת הטיוטה.',
-    picked: 'ההגדרה הוחלפה.',
-    undo: 'ביטול הבחירה',
+    undoable: { pick: 'ההגדרה הוחלפה.', delete: 'ההגדרה נמחקה.' },
+    undo: 'ביטול הפעולה',
     dismiss: 'סגירת ההודעה',
     importedPictures: (numbers) =>
       numbers.length === 1

@@ -46,7 +46,7 @@ import { usePictureUpload } from './usePictureUpload'
 import SizeInput from './SizeInput'
 import Msg from './Msg'
 import UndoToast from './UndoToast'
-import { useUndoPick } from './useUndoPick'
+import { useEditorUndo } from './useEditorUndo'
 import { useMediaQuery } from './useMediaQuery'
 import ValidationList from './ValidationList'
 import { withClueRequirement, withMissingPictures } from './requireClue'
@@ -88,15 +88,15 @@ export default function BoardEditor({
   // The selection indexes into this draft's placements, so drop it when the draft
   // is replaced from outside (import, new board) rather than by our own edits.
   const lastEmitted = useRef(draft)
-  const undoPick = useUndoPick(draft.placements)
-  const forgetPick = undoPick.forget
+  const undo = useEditorUndo(draft)
+  const forgetUndo = undo.forget
   useEffect(() => {
     if (draft !== lastEmitted.current) {
       setSel(null)
-      forgetPick()
+      forgetUndo()
     }
     lastEmitted.current = draft
-  }, [draft, forgetPick])
+  }, [draft, forgetUndo])
   const emit = (next) => {
     lastEmitted.current = next
     return onChange(next)
@@ -113,7 +113,7 @@ export default function BoardEditor({
   const editSnapshot = (i, field, text) => {
     setCommitError(null)
     // Otherwise committing the same pair again would bring the offer back.
-    if (undoPick.offered?.index === i) forgetPick()
+    if (undo.offered?.kind === 'pick' && undo.offered.index === i) forgetUndo()
     patch(i, (p) => ({ ...unlink(p), snapshot: { ...p.snapshot, [field]: text } }))
   }
   // A bank entry brings its definition: a picture needs room around the clue cell, text gives the room back.
@@ -123,7 +123,7 @@ export default function BoardEditor({
     const area = entry.image ? (at ?? pictureArea(draft, i)) : null
     if (entry.image && !area) return upload.noRoom()
     upload.setMessage(null)
-    undoPick.remember(i, entry)
+    undo.rememberPick(i, entry)
     const snapshot = { clue: entry.clue, answer: entry.answer, ...(entry.image && { image: entry.image }) }
     patch(i, () => ({ ...rest, ...(area && { pictureAt: area }), snapshot, clueId: entry.id }))
   }
@@ -357,20 +357,38 @@ export default function BoardEditor({
   }
 
   // Taking a pick back restores the text and the link, never the path.
-  function takeBack() {
-    const { index, before } = undoPick.offered
+  function takeBackPick({ index, before }) {
     // The cells the picture gave up may be taken by now.
     const at = before.pictureAt
     const covered = (q) => imageCells(at).some((cell) => samePos(cell, q))
     if (at && (!pictureFits(draft, at, index) || draft.placements[index].path.some(covered))) {
-      forgetPick()
+      forgetUndo()
       return upload.noRoom()
     }
     patch(index, ({ pictureAt: _, ...p }) => ({ ...unlink(p), ...before }))
-    forgetPick()
+    forgetUndo()
     setMode('clues')
     setSel(index)
     focusClueInput.current = true
+  }
+
+  // A deleted clue comes back whole: path, picture, link and text not yet saved. Not `select`, which would open the
+  // picker's sheet for an empty slot, and focus goes to its cell: a picture clue has no text field.
+  function restoreDeleted({ index, placement }) {
+    const { placements } = draft
+    emit({ ...draft, placements: [...placements.slice(0, index), placement, ...placements.slice(index)] })
+    forgetUndo()
+    setMode('clues')
+    setSel(index)
+    focusCell(placement.clueCellPos)
+    // Links a clue whose bank save finished while it was gone.
+    commit(index)
+  }
+
+  const takeBack = () => {
+    const { offered } = undo
+    if (offered.kind === 'pick') takeBackPick(offered)
+    else restoreDeleted(offered)
   }
 
   // After adding a clue or taking a pick back, move focus to its text field so the author can type at once.
@@ -382,6 +400,16 @@ export default function BoardEditor({
       clueInput.current.focus()
     }
   }, [sel, draft])
+
+  // Deleting removes the button that had focus: move it to the one that brings the clue back.
+  const undoButton = useRef(null)
+  const focusUndo = useRef(false)
+  useEffect(() => {
+    if (focusUndo.current && undoButton.current) {
+      focusUndo.current = false
+      undoButton.current.focus()
+    }
+  }, [draft])
 
   function resize(nextRows, nextCols) {
     const rr = Math.min(MAX_SIZE, Math.max(1, nextRows || 1))
@@ -401,23 +429,29 @@ export default function BoardEditor({
       placements,
     })
     setSel(null)
-    forgetPick() // placement indexes may have shifted
+    forgetUndo() // placement indexes may have shifted
   }
 
   function removeSelected() {
+    undo.rememberDelete(sel)
+    focusUndo.current = true
+    // The Undo button is fixed to the screen, so focusing it does not bring the grid back into view.
+    cellAt(selected.clueCellPos).scrollIntoView({ block: 'nearest', behavior: 'instant' })
     emit({ ...draft, placements: draft.placements.filter((_, i) => i !== sel) })
     setSel(null)
-    forgetPick()
   }
 
-  // The clue form holds focus when "Done" or "Delete clue" closes it: hand focus back to the clue's cell.
+  // The clue form holds focus when "Done" closes it: hand focus back to the clue's cell.
   const root = useRef(null)
-  const focusCell = ({ r, c }) => root.current.querySelector(`[data-cell="${r}-${c}"]`).focus()
+  const cellAt = ({ r, c }) => root.current.querySelector(`[data-cell="${r}-${c}"]`)
+  const focusCell = (pos) => cellAt(pos).focus()
   const focusSelectedCell = () => focusCell(selected.clueCellPos)
 
   function dismissUndo() {
-    focusCell(draft.placements[undoPick.offered.index].clueCellPos)
-    forgetPick()
+    const { offered } = undo
+    // After a delete, the clue at that index is another one, or none.
+    focusCell((offered.kind === 'delete' ? offered.placement : draft.placements[offered.index]).clueCellPos)
+    forgetUndo()
   }
 
   const modeButton = (value, label) => (
@@ -539,10 +573,7 @@ export default function BoardEditor({
             onCommit={() => commit(sel)}
             onPick={(entry) => pick(sel, entry)}
             onClearPath={() => patch(sel, (p) => ({ ...p, path: [] }))}
-            onDelete={() => {
-              focusSelectedCell()
-              removeSelected()
-            }}
+            onDelete={removeSelected}
             onAddSecond={() => addSecondClue(selected.clueCellPos)}
             onDone={() => {
               focusSelectedCell()
@@ -566,7 +597,12 @@ export default function BoardEditor({
         {children}
       </div>
 
-      <UndoToast open={Boolean(undoPick.offered)} onUndo={takeBack} onDismiss={dismissUndo} />
+      <UndoToast
+        kind={readOnly ? undefined : undo.offered?.kind}
+        undoRef={undoButton}
+        onUndo={takeBack}
+        onDismiss={dismissUndo}
+      />
     </div>
   )
 }

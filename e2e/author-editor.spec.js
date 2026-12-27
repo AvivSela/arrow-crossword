@@ -287,16 +287,67 @@ test.describe('focus', () => {
     await expect(live).toHaveText('Clue p4 selected, 2 of 2 in its cell')
   })
 
-  for (const button of ['Done', 'Delete clue']) {
-    test(`"${button}" hands focus back to the clue's cell`, async ({ page }) => {
-      await edit(page, sample)
-      await cell(page, 1, 0).focus()
-      await page.keyboard.press('Enter')
-      await page.getByRole('button', { name: button }).press('Enter')
-      await expect(page.locator('fieldset')).toHaveCount(0)
-      await expect(cell(page, 1, 0)).toBeFocused()
-    })
+  test('"Done" hands focus back to the clue\'s cell', async ({ page }) => {
+    await edit(page, sample)
+    await cell(page, 1, 0).focus()
+    await page.keyboard.press('Enter')
+    await page.getByRole('button', { name: 'Done' }).press('Enter')
+    await expect(page.locator('fieldset')).toHaveCount(0)
+    await expect(cell(page, 1, 0)).toBeFocused()
+  })
+
+  test('"Delete clue" hands focus to Undo, and Dismiss to the clue\'s cell', async ({ page }) => {
+    await edit(page, sample)
+    await cell(page, 1, 0).focus()
+    await page.keyboard.press('Enter')
+    await page.getByRole('button', { name: 'Delete clue' }).press('Enter')
+    await expect(page.locator('fieldset')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Undo' })).toBeFocused()
+    await page.getByRole('button', { name: 'Dismiss' }).press('Enter')
+    await expect(cell(page, 1, 0)).toBeFocused()
+    await expect(page.getByRole('button', { name: 'Undo' })).toHaveCount(0)
+  })
+})
+
+test.describe('undoing a delete, on a phone', () => {
+  test.use({ viewport: { width: 393, height: 659 } })
+  test.beforeEach(({ page }) => setLang(page, 'en'))
+  const photo = { id: 'c8', clue: 'מי בתמונה', answer: 'אב', length: 2, image: 'u/pic.webp', archived_at: null }
+  // A picture clue over (0,0)-(1,1) and a text clue below it.
+  const placements = [
+    { clueCellPos: { r: 0, c: 1 }, pictureAt: { r: 0, c: 0 }, path: run(0, 2, 2), clueId: 'c8' },
+    { clueCellPos: { r: 2, c: 0 }, path: run(2, 1, 2) },
+  ]
+  const toast = (page) => page.getByRole('status').filter({ hasText: 'Clue deleted.' })
+  const deleteFirst = async (page) => {
+    await page.route('**/storage/v1/**', (route) => route.fulfill({ contentType: 'image/png', body: '' }))
+    const patches = await edit(page, board(3, 4, placements), { clues: [clue, photo] })
+    await cell(page, 1, 0).click()
+    await page.getByRole('button', { name: 'Delete clue' }).click()
+    await expect.poll(() => patches().at(-1)?.body.placements).toEqual([placements[1]])
+    await expect(cell(page, 0, 1)).toBeInViewport() // the page did not stay down by the form
+    return patches
   }
+
+  test('a clue comes back with its path and picture, selected', async ({ page }) => {
+    const patches = await deleteFirst(page)
+    await toast(page).getByRole('button', { name: 'Undo' }).click()
+    await expect.poll(() => patches().at(-1)?.body.placements).toEqual(placements)
+    await expect(page.locator('legend')).toContainText('Clue p1')
+    await expect(cell(page, 0, 1)).toBeFocused()
+    await expect(toast(page)).toHaveCount(0)
+  })
+
+  test('the offer stays through typing in another clue, and goes once a path takes its place', async ({ page }) => {
+    await deleteFirst(page)
+    await cell(page, 2, 0).click()
+    // The empty slot opens the picker's sheet, which is modal.
+    await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
+    await page.getByRole('textbox', { name: 'Clue' }).fill('ים')
+    await expect(toast(page)).toBeVisible()
+    await cell(page, 0, 3).click() // a new clue on the deleted one's path
+    await expect(toast(page)).toHaveCount(0)
+  })
 })
 
 test.describe('large boards', () => {
