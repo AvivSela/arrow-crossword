@@ -103,6 +103,33 @@ for (const lang of ['he', 'en']) {
       expect(await top()).toBe(start)
     })
 
+    for (const width of [360, 393]) {
+      test(`the hint leaves the grid close under it, at ${width}px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 659 })
+        await edit(page, board(3, 4, [{ clueCellPos: { r: 0, c: 0 }, path: run(0, 1, 2), clueId: 'c9' }]))
+        const grid = page.getByRole('grid')
+        // From the hint to the grid: rows above the hint may come and go.
+        const gap = async () => (await grid.boundingBox()).y - (await page.locator('.au-modehint').boundingBox()).y
+        const start = await gap()
+        expect(start).toBeLessThanOrEqual(80)
+        await cell(page, 0, 0).click() // the hint for a selected clue
+        expect(await gap()).toBe(start)
+        await cell(page, 1, 2).click() // the path cannot turn here
+        await expect(page.locator('.au-toast__box--note')).toBeVisible()
+        expect(await gap()).toBe(start)
+        await page.getByRole('button', { name: text('משבצות (חסומה / פתוחה)', 'Cells (block / open)') }).click()
+        expect(await gap()).toBe(start)
+
+        const summary = page.locator('summary', { hasText: text('איך מציירים מסלול', 'How to draw a path') })
+        const step = page.getByText(text('אפשר לגרור הגדרה', 'Drag a clue to move it.'))
+        await expect(step).toBeHidden()
+        expect((await summary.boundingBox()).height).toBeGreaterThanOrEqual(44)
+        await summary.click()
+        await expect(step).toBeVisible()
+        expect(await gap()).toBe(start)
+      })
+    }
+
     test('a resize that deletes nothing does not ask', async ({ page }) => {
       await edit(page, sample)
       let asked = false
@@ -228,7 +255,7 @@ test.describe('keyboard', () => {
 
     // Leaving the grid takes one Tab, and coming back returns to the same cell.
     await page.keyboard.press('Tab')
-    await expect(page.getByLabel('id', { exact: true })).toBeFocused()
+    await expect(page.locator('summary', { hasText: 'How to draw a path' })).toBeFocused()
     await page.keyboard.press('Shift+Tab')
     await expect(cell(page, 1, 0)).toBeFocused()
 
