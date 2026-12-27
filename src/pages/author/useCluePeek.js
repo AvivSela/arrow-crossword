@@ -55,8 +55,10 @@ export function useCluePeek(disabled) {
       setPeek({ cell, r, c, by: 'focus' })
     },
     onBlur: (e) => {
-      if (e.currentTarget.contains(e.relatedTarget)) return
-      setPeek((p) => (p?.by === 'focus' && p.cell === e.currentTarget ? null : p))
+      // Read now: the updater below may run after React has cleared the event's currentTarget.
+      const cell = e.currentTarget
+      if (cell.contains(e.relatedTarget)) return
+      setPeek((p) => (p?.by === 'focus' && p.cell === cell ? null : p))
     },
   })
 

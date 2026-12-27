@@ -942,6 +942,13 @@ test.describe('the full text of a clue', () => {
     await page.keyboard.press('Escape')
     await expect(peek(page)).toHaveCount(0)
     await expect(cell(page, 19, 0)).toBeFocused()
+    // It also goes when focus leaves the cell, as F2 takes it to the clue fields.
+    await page.keyboard.press('ArrowLeft')
+    await page.keyboard.press('ArrowRight')
+    await expect(peek(page)).toBeVisible()
+    await page.keyboard.press('F2')
+    await expect(cell(page, 19, 0)).not.toBeFocused()
+    await expect(peek(page)).toHaveCount(0)
   })
 })
 
