@@ -477,11 +477,9 @@ export default function EditorGrid({
   const renderCell = (r, c) => {
     const { kind, content, style } = describeCell(r, c, ctx)
     const clash = clashAt.get(cellKey(r, c))
-    const { onFocus, onBlur, onPointerMove, onPointerLeave } = peekProps(r, c)
+    const { onFocus, ...peekHandlers } = peekProps(r, c)
     const cellProps = {
-      onBlur,
-      onPointerMove,
-      onPointerLeave,
+      ...peekHandlers,
       ...paintProps(r, c),
       ...dragProps(r, c),
       ...dropProps(r, c),
