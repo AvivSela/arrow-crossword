@@ -2,7 +2,7 @@
 // and what happens to unsaved edits on leaving, restoring and publishing.
 
 import { test, expect } from '@playwright/test'
-import { authorizeUrl, CORS, gate, fakeSignIn, stubSupabase, TEST_USER } from './helpers/auth.js'
+import { authorizeUrl, CORS, gate, fakeSignIn, stubSupabase, leaveIsGuarded, TEST_USER } from './helpers/auth.js'
 import { expectAccessible, setLang } from './helpers/a11y.js'
 
 const open = { role: 'open' }
@@ -700,19 +700,6 @@ test.describe('saving, restoring and publishing', () => {
     expect((await dialog).type()).toBe('beforeunload')
   })
 
-  // Whether closing the page, as a reload would, asks first.
-  async function asksBeforeLeaving(page) {
-    const asked = []
-    page.on('dialog', (d) => {
-      asked.push(d.type())
-      return d.accept()
-    })
-    const closed = page.waitForEvent('close')
-    await page.close({ runBeforeUnload: true })
-    await closed
-    return asked.includes('beforeunload')
-  }
-
   test('a reload inside the autosave delay offers the edit, with no "Saved" above it', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await edit(page, board(1, 4))
@@ -728,7 +715,7 @@ test.describe('saving, restoring and publishing', () => {
   test('leaving the page asks during the autosave delay', async ({ page }) => {
     await edit(page, board(1, 4))
     await title(page).fill('שינוי')
-    expect(await asksBeforeLeaving(page)).toBe(true)
+    expect(await leaveIsGuarded(page)).toBe(true)
   })
 
   test('leaving the page asks while a clue is pending, even once saved', async ({ page }) => {
@@ -736,7 +723,7 @@ test.describe('saving, restoring and publishing', () => {
     await page.getByRole('button', { name: /^Clue 1 of 1/ }).click()
     await page.getByPlaceholder('clue', { exact: true }).fill('כוכב יום')
     await expect(page.locator('.au-savestate')).toHaveText('Saved')
-    expect(await asksBeforeLeaving(page)).toBe(true)
+    expect(await leaveIsGuarded(page)).toBe(true)
   })
 
   test('leaving the page after a clean save does not ask', async ({ page }) => {
@@ -744,7 +731,7 @@ test.describe('saving, restoring and publishing', () => {
     await title(page).fill('שינוי')
     await expect.poll(() => patches().length).toBe(1)
     await expect(page.locator('.au-savestate')).toHaveText('Saved')
-    expect(await asksBeforeLeaving(page)).toBe(false)
+    expect(await leaveIsGuarded(page)).toBe(false)
   })
 
   test('hiding the page sends the edit without waiting for the delay', async ({ page }) => {
@@ -753,8 +740,8 @@ test.describe('saving, restoring and publishing', () => {
     await page.clock.pauseAt(Date.now() + 60_000) // the debounce can no longer run out
     await title(page).fill('שינוי')
     await page.evaluate(() => {
-      Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true })
-      document.dispatchEvent(new Event('visibilitychange'))
+      Object.defineProperty(globalThis.document, 'visibilityState', { value: 'hidden', configurable: true })
+      globalThis.document.dispatchEvent(new Event('visibilitychange'))
     })
     await expect.poll(() => patches().map((p) => p.body.title)).toEqual(['שינוי'])
   })
@@ -781,7 +768,7 @@ test.describe('saving, restoring and publishing', () => {
     await page.setViewportSize({ width: 393, height: 659 })
     await edit(page, board(12, 12))
     await title(page).fill('שינוי')
-    await page.evaluate(() => globalThis.scrollTo(0, document.body.scrollHeight))
+    await page.evaluate(() => globalThis.scrollTo(0, globalThis.document.body.scrollHeight))
     await page.reload()
     const offer = page.getByRole('group', { name: /unsaved edits/i })
     await expect(offer).toBeFocused()

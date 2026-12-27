@@ -5,7 +5,7 @@
 import { readFile } from 'node:fs/promises'
 import { test, expect } from '@playwright/test'
 import { parseIpuz, toIpuz } from '../src/ipuz.js'
-import { CORS, fakeSignIn, gate, stubSupabase, TEST_USER } from './helpers/auth.js'
+import { CORS, fakeSignIn, gate, stubSupabase, TEST_USER, leaveIsGuarded } from './helpers/auth.js'
 import { expectAccessible, setLang } from './helpers/a11y.js'
 import { SUPABASE_URL } from './env.js'
 
@@ -539,15 +539,6 @@ test('a failed insert keeps the card, and a second try reuses the clues', async 
   expect(posts(seen, 'clue_bank')).toHaveLength(1)
   expect(posts(seen, undefined).map((r) => r.body.title)).toEqual(['kept', 'kept'])
 })
-
-// Whether leaving the page now would ask first.
-const leaveIsGuarded = (page) =>
-  page.evaluate(() => {
-    const event = new Event('beforeunload', { cancelable: true })
-    // eslint-disable-next-line no-undef -- runs in the browser
-    window.dispatchEvent(event)
-    return event.defaultPrevented
-  })
 
 test('while importing, the card is locked and leaving asks first', async ({ page }) => {
   const write = gate(() => ({ status: 500, body: { message: 'stubbed failure' } }))

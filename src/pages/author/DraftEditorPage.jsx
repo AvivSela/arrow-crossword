@@ -153,42 +153,50 @@ function Loader({ boardId }) {
   )
 }
 
-// What an import left out. It takes focus on arrival, so that it is read out and in view; role="alert" would
-// announce it twice.
-function ImportNotice({ pictures, textKept, onDismiss }) {
-  const e = useAuthorCopy().editor
+// A banner that takes focus when it appears, so that it is read out and in view; role="alert" would announce it twice.
+function FocusedNotice({ className, text, children }) {
   const group = useRef(null)
   const textId = useId()
   useEffect(() => group.current.focus(), [])
   return (
-    <div ref={group} role="group" aria-labelledby={textId} tabIndex={-1} className="au-banner au-banner--warn">
-      <span id={textId}>
-        {pictures.length > 0 && e.importedPictures(pictures)} {!textKept && e.importTextLost}
-      </span>
-      <button type="button" onClick={onDismiss} className={BTN_GHOST}>
-        {e.dismiss}
-      </button>
+    <div ref={group} role="group" aria-labelledby={textId} tabIndex={-1} className={className}>
+      <span id={textId}>{text}</span>
+      {children}
     </div>
   )
 }
 
-// Offers the edits found in this browser. It takes focus when it appears: a reload keeps the scroll position, which
-// can leave it above the screen.
+// What an import left out.
+function ImportNotice({ pictures, textKept, onDismiss }) {
+  const e = useAuthorCopy().editor
+  return (
+    <FocusedNotice
+      className="au-banner au-banner--warn"
+      text={
+        <>
+          {pictures.length > 0 && e.importedPictures(pictures)} {!textKept && e.importTextLost}
+        </>
+      }
+    >
+      <button type="button" onClick={onDismiss} className={BTN_GHOST}>
+        {e.dismiss}
+      </button>
+    </FocusedNotice>
+  )
+}
+
+// Offers the edits found in this browser. A reload keeps the scroll position, which can leave it above the screen.
 function RestoreNotice({ onRestore, onDiscard }) {
   const e = useAuthorCopy().editor
-  const group = useRef(null)
-  const textId = useId()
-  useEffect(() => group.current.focus(), [])
   return (
-    <div ref={group} role="group" aria-labelledby={textId} tabIndex={-1} className="au-banner">
-      <span id={textId}>{e.restorable}</span>
+    <FocusedNotice className="au-banner" text={e.restorable}>
       <button type="button" onClick={onRestore} className={BTN}>
         {e.restore}
       </button>
       <button type="button" onClick={onDiscard} className={BTN_GHOST}>
         {e.discard}
       </button>
-    </div>
+    </FocusedNotice>
   )
 }
 
@@ -593,8 +601,8 @@ function Editor({ row, initialBank, onReload }) {
   function restore() {
     // Edits made on top of an older save would replace what was saved since: stop and let the author choose.
     // Not when the row already holds them: the reply to a save can be lost with the page.
-    const stale = restorable.base && restorable.base !== row.updated_at
-    if (stale && !sameValue(toRow(restorable.draft), toRow(serverDraft))) {
+    const olderBase = restorable.base && restorable.base !== row.updated_at
+    if (olderBase && !sameValue(toRow(restorable.draft), toRow(serverDraft))) {
       halted.current = true
       loadedAt.current = restorable.base
       setStatus('conflict')
