@@ -173,6 +173,11 @@
 .au-editor__head > .au-banner {
   flex-basis: 100%;
 }
+.au-editor__head > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
 .au-editor__title {
   font: 400 28px/1.2 var(--font-display);
 }
