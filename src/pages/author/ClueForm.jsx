@@ -4,11 +4,12 @@
 // lives here (the editor keys this form by selection, which resets it). On phones the picker moves into a
 // sheet and the two fields are plain inputs.
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import { answerLetters, MAX_CLUES_PER_CELL } from '../../boardRender'
 import { cx } from '../../cx'
 import { useAuthorCopy } from './authorCopy'
 import BankPicker from './BankPicker'
+import { clashText } from './crossings'
 import { useBankCombobox } from './useBankCombobox'
 import Msg from './Msg'
 import PickerSheet from './PickerSheet'
@@ -32,6 +33,8 @@ export default function ClueForm({
   bank,
   pattern,
   usedHere,
+  clashes,
+  placements,
   lastUsed,
   onCommitClue,
   committing,
@@ -48,7 +51,13 @@ export default function ClueForm({
   onSheetOpen,
   onSheetClose,
 }) {
-  const { form: a, clues } = useAuthorCopy()
+  const { form: a, clues, issues } = useAuthorCopy()
+  // What is wrong with the answer, from this clue's side of each clash.
+  const problems = clashes.flatMap(({ sides }) => {
+    const mine = sides.findIndex((side) => side.index === index)
+    return mine < 0 ? [] : [clashText(issues, placements, sides[mine], sides[1 - mine])]
+  })
+  const problemsId = useId()
   const onPicture = Boolean(selected.pictureAt)
   const letterCount = answerLetters(selected.snapshot.answer).length
   // A link whose bank entry was not read has no text to show, so it is not reported as "from bank".
@@ -91,6 +100,7 @@ export default function ClueForm({
         dir="rtl"
         lang="he"
         placeholder={a[field]}
+        aria-describedby={field === 'answer' && problems.length > 0 ? problemsId : undefined}
         onChange={(e) => {
           onEdit(field, e.target.value)
           if (suggesting) combobox.type(e.target.value)
@@ -191,6 +201,15 @@ export default function ClueForm({
           textField('clue')
         )}
         {textField('answer')}
+        {problems.length > 0 && (
+          <span id={problemsId} className="au-error">
+            {problems.map((text) => (
+              <span key={text} className="au-problem">
+                {text}
+              </span>
+            ))}
+          </span>
+        )}
         <span className={cx('au-state', letterCount === selected.path.length ? 'au-state--ok' : 'au-state--bad')}>
           {a.letters(letterCount, selected.path.length)}
         </span>

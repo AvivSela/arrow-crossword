@@ -294,6 +294,8 @@ export default function EditorGrid({
   canMovePicture,
   onMovePicture,
   onAddSecondClue,
+  flash,
+  clashes,
 }) {
   const copy = useAuthorCopy().grid
   const keysId = useId()
@@ -377,9 +379,12 @@ export default function EditorGrid({
           },
         }
 
+  const clashAt = new Map(clashes.map((clash) => [cellKey(clash.cell.r, clash.cell.c), clash.sides]))
+
   // One element per position whatever it holds, so focus stays put when a cell changes kind.
   const renderCell = (r, c) => {
     const { kind, content, style } = describeCell(r, c, ctx)
+    const clash = clashAt.get(cellKey(r, c))
     const cellProps = {
       onClick: readOnly ? undefined : () => onCellClick(r, c),
       ...dragProps(r, c),
@@ -391,12 +396,23 @@ export default function EditorGrid({
         role="gridcell"
         data-cell={`${r}-${c}`}
         tabIndex={r === at.r && c === at.c ? 0 : -1}
-        className={cx('au-cell', kind)}
+        className={cx('au-cell', kind, clash && 'au-cell--conflict')}
         style={style}
         onFocus={() => setActive({ r, c })}
         {...cellProps}
       >
         {content}
+        {clash && (
+          <>
+            <span aria-hidden="true" className="au-conflict">
+              !
+            </span>
+            {/* The earlier clue's letter is the one the cell shows. */}
+            <Spoken>, {copy.conflict(clash[1].letter, clash[0].letter)}</Spoken>
+          </>
+        )}
+        {/* A new key restarts the animation. */}
+        {flash?.cell.r === r && flash.cell.c === c && <span key={flash.n} aria-hidden="true" className="au-flash" />}
       </div>
     )
   }

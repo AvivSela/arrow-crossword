@@ -163,7 +163,7 @@ const en = {
     publishing: 'Publishing…',
     fixErrors: (n) => `Fix the ${n} validation error${n === 1 ? '' : 's'} above to publish.`,
     waitingSave: 'Waiting for the draft to save.',
-    picked: 'Clue replaced.',
+    undoable: { pick: 'Clue replaced.', delete: 'Clue deleted.' },
     undo: 'Undo',
     dismiss: 'Dismiss',
     importedPictures: (numbers) =>
@@ -191,6 +191,7 @@ const en = {
     options: (n) => (n === 1 ? '1 option' : `${n} options`),
     pathMissing: 'path?',
     badShape: "doesn't fit the rules",
+    conflict: (a, b) => `crossing letters differ: ${a} and ${b}`,
     slot: '+ clue',
     slotLabel: 'Add a second clue to this cell',
   },
@@ -230,7 +231,7 @@ const en = {
     cellFull: 'This cell holds two clues (the maximum). Click a half of the cell to switch between them.',
   },
   // The validation rules in plain words (src/validateBoard.js). `x` has what a rule may mention:
-  // { letters, cells, noPath, maxAnswer, maxPerCell }. validateBoard.test.js checks that every rule is here.
+  // { letters, cells, noPath, maxAnswer, maxPerCell }; a crossing clash has { at, letter, other, otherLetter } instead. validateBoard.test.js checks that every rule is here.
   issues: {
     clue: (n, text) => (text ? `Clue ${n} ("${text}")` : `Clue ${n}`),
     board: 'The board',
@@ -257,7 +258,8 @@ const en = {
       'answer-charset': (x) =>
         `The answer must use Hebrew letters only, up to ${x.maxAnswer}, with single spaces between words.`,
       'length-match': (x) => `The answer has ${x.letters} letters, but the path has ${x.cells} cells.`,
-      'crossing-agreement': () => 'In one cell, the letter differs from the one in an answer that crosses it.',
+      'crossing-agreement': (x) =>
+        `Letter ${x.at} of the answer is ${x.letter}, but ${x.other} puts ${x.otherLetter} in the same cell.`,
       'clue-in-path': () => 'The clue cell is also part of an answer path.',
       'clue-uncommitted': () => 'The clue is not saved to your clue bank yet.',
       'clue-duplicate': () => 'The same clue is used more than once on the board.',

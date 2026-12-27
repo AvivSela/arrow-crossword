@@ -31,6 +31,9 @@
   color: var(--ink-soft);
   overflow-wrap: anywhere;
 }
+.au-problem {
+  display: block;
+}
 .au-error {
   flex-basis: 100%;
   font-size: 16px;
@@ -477,6 +480,27 @@
   box-shadow: inset 0 0 0 2px var(--paper-light);
   pointer-events: none;
 }
+/* The cell of a clue picked from the validation list. Drawn above the contents, as the focus ring is. It blinks;
+   under reduced motion the page-wide `animation: none` leaves it still. The editor removes it. */
+.au-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: color-mix(in srgb, var(--sunshine) 45%, transparent);
+  border: 5px solid var(--tomato);
+  pointer-events: none;
+  animation: au-flash 1.5s forwards;
+}
+@keyframes au-flash {
+  0%,
+  50% {
+    opacity: 1;
+  }
+  25%,
+  100% {
+    opacity: 0;
+  }
+}
 .au-cell--block {
   background: var(--ink);
 }
@@ -522,6 +546,18 @@
 }
 .au-cell--path {
   background: var(--sunshine);
+}
+/* A cell where two answers put different letters. A child of the cell rather than its box-shadow, which a picture
+   uses; no z-index, so the arrows paint over it. The path step holds the top left corner. */
+.au-conflict {
+  position: absolute;
+  inset: 0;
+  padding: 4% 6%;
+  text-align: right;
+  font: 700 max(10px, calc(var(--cell) * 0.26)) / 1 var(--font-ui);
+  color: var(--tomato-deep);
+  border: max(2px, calc(var(--cell) * 0.06)) solid var(--tomato-deep);
+  pointer-events: none;
 }
 .au-cell--next {
   outline: 2px dashed var(--navy);

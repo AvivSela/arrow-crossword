@@ -287,17 +287,161 @@ test.describe('focus', () => {
     await expect(live).toHaveText('Clue p4 selected, 2 of 2 in its cell')
   })
 
-  for (const button of ['Done', 'Delete clue']) {
-    test(`"${button}" hands focus back to the clue's cell`, async ({ page }) => {
-      await edit(page, sample)
-      await cell(page, 1, 0).focus()
-      await page.keyboard.press('Enter')
-      await page.getByRole('button', { name: button }).press('Enter')
-      await expect(page.locator('fieldset')).toHaveCount(0)
-      await expect(cell(page, 1, 0)).toBeFocused()
-    })
-  }
+  test('"Done" hands focus back to the clue\'s cell', async ({ page }) => {
+    await edit(page, sample)
+    await cell(page, 1, 0).focus()
+    await page.keyboard.press('Enter')
+    await page.getByRole('button', { name: 'Done' }).press('Enter')
+    await expect(page.locator('fieldset')).toHaveCount(0)
+    await expect(cell(page, 1, 0)).toBeFocused()
+  })
+
+  test('"Delete clue" hands focus to Undo, and Dismiss to the clue\'s cell', async ({ page }) => {
+    await edit(page, sample)
+    await cell(page, 1, 0).focus()
+    await page.keyboard.press('Enter')
+    await page.getByRole('button', { name: 'Delete clue' }).press('Enter')
+    await expect(page.locator('fieldset')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Undo' })).toBeFocused()
+    await page.getByRole('button', { name: 'Dismiss' }).press('Enter')
+    await expect(cell(page, 1, 0)).toBeFocused()
+    await expect(page.getByRole('button', { name: 'Undo' })).toHaveCount(0)
+  })
 })
+
+test.describe('undoing a delete, on a phone', () => {
+  test.use({ viewport: { width: 393, height: 659 } })
+  test.beforeEach(({ page }) => setLang(page, 'en'))
+  const photo = { id: 'c8', clue: 'מי בתמונה', answer: 'אב', length: 2, image: 'u/pic.webp', archived_at: null }
+  // A picture clue over (0,0)-(1,1) and a text clue below it.
+  const placements = [
+    { clueCellPos: { r: 0, c: 1 }, pictureAt: { r: 0, c: 0 }, path: run(0, 2, 2), clueId: 'c8' },
+    { clueCellPos: { r: 2, c: 0 }, path: run(2, 1, 2) },
+  ]
+  const toast = (page) => page.getByRole('status').filter({ hasText: 'Clue deleted.' })
+  const deleteFirst = async (page) => {
+    await page.route('**/storage/v1/**', (route) => route.fulfill({ contentType: 'image/png', body: '' }))
+    const patches = await edit(page, board(3, 4, placements), { clues: [clue, photo] })
+    await cell(page, 1, 0).click()
+    await page.getByRole('button', { name: 'Delete clue' }).click()
+    await expect.poll(() => patches().at(-1)?.body.placements).toEqual([placements[1]])
+    await expect(cell(page, 0, 1)).toBeInViewport() // the page did not stay down by the form
+    return patches
+  }
+
+  test('a clue comes back with its path and picture, selected', async ({ page }) => {
+    const patches = await deleteFirst(page)
+    await toast(page).getByRole('button', { name: 'Undo' }).click()
+    await expect.poll(() => patches().at(-1)?.body.placements).toEqual(placements)
+    await expect(page.locator('legend')).toContainText('Clue p1')
+    await expect(cell(page, 0, 1)).toBeFocused()
+    await expect(toast(page)).toHaveCount(0)
+  })
+
+  test('the offer stays through typing in another clue, and goes once a path takes its place', async ({ page }) => {
+    await deleteFirst(page)
+    await cell(page, 2, 0).click()
+    // The empty slot opens the picker's sheet, which is modal.
+    await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
+    await page.getByRole('textbox', { name: 'Clue' }).fill('ים')
+    await expect(toast(page)).toBeVisible()
+    await cell(page, 0, 3).click() // a new clue on the deleted one's path
+    await expect(toast(page)).toHaveCount(0)
+  })
+})
+
+test.describe('choosing a validation error', () => {
+  test.use({ viewport: { width: 393, height: 659 } })
+  test.beforeEach(({ page }) => setLang(page, 'en'))
+  const entry = (page, n) => page.locator('.au-issue', { hasText: `Clue ${n}` }).first()
+  const flash = (page) => page.locator('.au-flash')
+
+  test('brings the clue cell into view and focuses it, also when already selected, with no sheet', async ({ page }) => {
+    await edit(page, sample)
+    // The second clue has no text: an empty slot.
+    await entry(page, 2).click()
+    await expect(cell(page, 1, 0)).toBeFocused()
+    await expect(cell(page, 1, 0)).toBeInViewport()
+    await expect(cell(page, 1, 0).locator('.au-flash')).toHaveCount(1)
+    await expect(page.locator('legend')).toContainText('Clue p2')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(flash(page)).toHaveCount(0)
+
+    await entry(page, 2).click()
+    await expect(cell(page, 1, 0)).toBeFocused()
+    await expect(cell(page, 1, 0)).toBeInViewport()
+    await expect(cell(page, 1, 0).locator('.au-flash')).toHaveCount(1)
+  })
+
+  test('scrolls a wide board sideways and the page down to the cell', async ({ page }) => {
+    await edit(page, board(21, 21, [{ clueCellPos: { r: 20, c: 20 }, path: [] }]))
+    await expect(cell(page, 20, 20)).not.toBeInViewport()
+    await entry(page, 1).click()
+    await expect(cell(page, 20, 20)).toBeFocused()
+    await expect(cell(page, 20, 20)).toBeInViewport({ ratio: 1 })
+  })
+
+  test('with reduced motion the highlight stays still, then goes', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await edit(page, sample)
+    await entry(page, 2).click()
+    await expect(flash(page)).toHaveCSS('animation-name', 'none')
+    await expect(flash(page)).toHaveCount(0)
+  })
+
+  test('a clue cell outside the grid is only selected', async ({ page }) => {
+    await edit(page, board(3, 3, [{ clueCellPos: { r: 5, c: 0 }, path: [] }]))
+    await entry(page, 1).click()
+    await expect(page.locator('legend')).toContainText('Clue p1')
+    await expect(flash(page)).toHaveCount(0)
+    await page.getByRole('button', { name: 'Delete clue' }).click()
+    await expect(page.locator('.au-issue')).toHaveCount(0)
+  })
+})
+
+for (const viewport of [
+  { width: 1440, height: 900 },
+  { width: 393, height: 659 },
+]) {
+  test.describe(`crossing letters that differ, at ${viewport.width}px`, () => {
+    test.use({ viewport })
+    test.beforeEach(({ page }) => setLang(page, 'en'))
+
+    test('mark the cell, name both clues and letters, and clear once fixed', async ({ page }) => {
+      const snapshot = (clue, answer) => ({ clue, answer })
+      await edit(
+        page,
+        board(4, 4, [
+          { clueCellPos: { r: 1, c: 0 }, path: run(1, 1, 3), snapshot: snapshot('first', 'שמש') },
+          {
+            clueCellPos: { r: 0, c: 1 },
+            path: [1, 2, 3].map((r) => ({ r, c: 1 })),
+            snapshot: snapshot('second', 'דגל'),
+          },
+        ])
+      )
+      const marked = page.locator('.au-cell--conflict')
+      await expect(page.locator('fieldset')).toHaveCount(0)
+      await expect(marked).toHaveCount(1)
+      await expect(cell(page, 1, 1)).toHaveAccessibleName(/crossing letters differ: ש and ד/)
+
+      const line = 'Letter 1 of the answer is ד, but Clue 1 ("first") puts ש in the same cell.'
+      const entry = page.locator('.au-issue', { hasText: line })
+      await expect(entry).toContainText('Clue 2 ("second")')
+      await entry.click()
+      await expect(cell(page, 1, 1)).toBeFocused()
+      const field = page.locator('fieldset').getByLabel('Answer', { exact: true })
+      await expect(field).toHaveAccessibleDescription(line)
+      await expectAccessible(page)
+
+      await field.fill('שגל')
+      await expect(marked).toHaveCount(0)
+      await expect(entry).toHaveCount(0)
+      await expect(page.locator('fieldset')).not.toContainText('in the same cell')
+      await expect(field).toHaveAccessibleDescription('')
+    })
+  })
+}
 
 test.describe('large boards', () => {
   const big = board(21, 21)
