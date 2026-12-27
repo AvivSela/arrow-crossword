@@ -395,6 +395,25 @@ test.describe('large boards', () => {
   })
 })
 
+test.describe('a phone on its side', () => {
+  for (const [width, height] of [
+    [852, 393],
+    [915, 412],
+  ]) {
+    test(`at ${width}×${height} a 7×7 grid fits the height, and a 21×21 one keeps 32px cells`, async ({ page }) => {
+      await page.setViewportSize({ width, height })
+      await edit(page, board(7, 7))
+      const box = await page.locator('.au-gridscroll').boundingBox()
+      expect(box.height).toBeLessThanOrEqual(height)
+      expect((await cell(page, 0, 0).boundingBox()).width).toBeGreaterThanOrEqual(32)
+      await edit(page, board(21, 21))
+      const side = (await cell(page, 0, 0).boundingBox()).width
+      expect(side).toBeGreaterThanOrEqual(32)
+      expect(side).toBeLessThan(33)
+    })
+  }
+})
+
 test.describe('saving, restoring and publishing', () => {
   test.beforeEach(({ page }) => setLang(page, 'en'))
   const title = (page) => page.getByLabel('title', { exact: true })

@@ -435,10 +435,17 @@
   padding: 4px 6px 8px;
 }
 .au-gridframe {
-  width: max(min(100%, 560px), calc(var(--cols) * var(--au-cell-min) + 1px));
+  width: max(min(100%, var(--au-grid-max, 560px)), calc(var(--cols) * var(--au-cell-min) + 1px));
   margin-inline: auto;
   container-type: inline-size;
   user-select: none;
+}
+/* A phone on its side: cap the width so the rows fit the height too (20px: .au-gridscroll's padding and the
+   border; --au-dock-h: room for a bar docked at the bottom). Boards too big for that stop at the floor. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .au-gridframe {
+    --au-grid-max: min(560px, (100svh - 20px - var(--au-dock-h, 0px)) * var(--cols) / var(--rows));
+  }
 }
 .au-grid {
   --cell: calc(100cqw / var(--cols));
