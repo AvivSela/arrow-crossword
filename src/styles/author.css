@@ -150,7 +150,8 @@
   max-width: 1240px;
   min-height: calc(100dvh - var(--lp-header-full));
   margin-inline: auto;
-  padding: 16px var(--lp-gutter) 0;
+  /* room to scroll the last control past the bar at the bottom (useClearOfBar.js) */
+  padding: 16px var(--lp-gutter) var(--au-clear-bottom, 0px);
   font-size: 15px;
   line-height: 1.4;
 }
@@ -233,14 +234,30 @@
   gap: 8px 12px;
   flex-basis: 100%;
 }
-/* messages above the grid keep two lines, so it stays still when they appear or grow */
-.au-savestate,
-.au-editor__main > .au-hint--warn {
-  min-height: 2lh;
-}
 .au-savestate {
+  /* two lines are kept, so the grid stays still when the message appears or grows */
+  min-height: 2lh;
   font-weight: 700;
   overflow-wrap: anywhere;
+}
+/* a save problem whose warning is scrolled away; under the picker's sheet, which is in the top layer */
+.au-problem {
+  position: fixed;
+  z-index: 20;
+  inset-inline: 0;
+  top: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 4px 12px;
+  font-weight: 700;
+  background: var(--wrong-tint);
+  border-bottom: var(--lp-border);
+}
+.lp-page .au-editor .au-problem .au-btn {
+  flex-shrink: 0;
+  min-height: 44px;
 }
 .au-bar--end {
   align-items: flex-end;
@@ -272,6 +289,17 @@
 }
 .au-contents {
   display: contents;
+}
+/* the upload status, with room for the button's shadow when it is scrolled into view */
+.au-upload {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  scroll-margin-block: 8px;
+}
+/* empty, it stays in the page to be announced, and takes no room in the clue form */
+.au-fieldset .au-upload:has(> p:empty:only-child) {
+  margin-bottom: -10px;
 }
 .au-state {
   font-weight: 600;
@@ -398,7 +426,8 @@
   inset-inline: 0;
   bottom: 0;
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
   pointer-events: none;
 }
 .au-toast__box {
@@ -413,6 +442,20 @@
   background: var(--sunshine);
   border: var(--lp-border);
   pointer-events: auto;
+}
+.au-toast__box + .au-toast__box {
+  margin-top: 0;
+}
+/* on phones the message takes a line and the buttons the next, so the box stays short */
+@media (max-width: 640px) {
+  .au-toast__box > span {
+    flex-basis: 100%;
+    text-align: center;
+  }
+}
+/* a refusal has nothing to press, so the cells under it stay tappable */
+.au-toast__box--note {
+  pointer-events: none;
 }
 .lp-page .au-issues {
   margin-top: 4px;

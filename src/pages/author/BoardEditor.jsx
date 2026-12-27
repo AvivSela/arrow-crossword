@@ -37,6 +37,7 @@ import { clashOf } from './crossings'
 import BoardTextFields from './BoardTextFields'
 import { useAuthorCopy } from './authorCopy'
 import { toMessage } from './messages'
+import { planMove } from './moveClue'
 import { BTN_GHOST } from './ui'
 import { cx } from '../../cx'
 import ClueForm from './ClueForm'
@@ -44,10 +45,11 @@ import EditorGrid from './EditorGrid'
 import PictureUpload from './PictureUpload'
 import { pictureFits, pictureArea } from './pictureArea'
 import { usePictureUpload } from './usePictureUpload'
+import UploadStatus from './UploadStatus'
 import SizeInput from './SizeInput'
-import Msg from './Msg'
 import UndoToast from './UndoToast'
 import { useEditorUndo } from './useEditorUndo'
+import { useExtendPath } from './useExtendPath'
 import { useMediaQuery } from './useMediaQuery'
 import ValidationList from './ValidationList'
 import { withClueRequirement, withMissingPictures } from './requireClue'
@@ -57,6 +59,13 @@ const samePos = (a, b) => a.r === b.r && a.c === b.c
 const NONE_MISSING = new Set()
 // As long as the flash's animation in author.css.
 const FLASH_MS = 1500
+const MOVE_REFUSALS = {
+  blocked: 'moveBlocked',
+  onPath: 'moveLetters',
+  full: 'moveFull',
+  underPicture: 'movePicture',
+  noRoom: 'moveNoRoom',
+}
 
 // Names a bank save by its text: a clue's place in the list shifts on delete, resize and undo.
 const entryKey = (snapshot) => {
@@ -88,40 +97,33 @@ export default function BoardEditor({
   const [sheetOpen, setSheetOpen] = useState(false)
   if (sheetOpen && !phone) setSheetOpen(false)
 
-  // The selection indexes into this draft's placements, so drop it when the draft
-  // is replaced from outside (import, new board) rather than by our own edits.
   const lastEmitted = useRef(draft)
   const undo = useEditorUndo(draft)
   const forgetUndo = undo.forget
-  useEffect(() => {
-    if (draft !== lastEmitted.current) {
-      setSel(null)
-      forgetUndo()
-    }
-    lastEmitted.current = draft
-  }, [draft, forgetUndo])
   const emit = (next) => {
     lastEmitted.current = next
     return onChange(next)
   }
 
-  // Typing in the clue form unlinks the placement (it becomes pending); pressing Enter, or focus leaving the
-  // fields and picker, with both fields valid commits the pair to the bank and links it. The old
+  // Typing in the clue form unlinks the placement (it becomes pending); pressing Enter or "Done", or focus leaving
+  // the fields and picker, with both fields valid commits the pair to the bank and links it. The old
   // bank entry is never touched. The commit applies to the unlinked placements that still hold that text.
   // Only the forms of clues with that text show its state.
-  const [commitError, setCommitError] = useState(null) // { key, error }
+  const [commitErrors, setCommitErrors] = useState({}) // pair key -> why its last commit failed
   const [committing, setCommitting] = useState([]) // pair keys with a commit in flight
   const inFlight = useRef(new Set())
   const unlink = ({ clueId, ...rest }) => rest
+  const clearError = (key) => setCommitErrors(({ [key]: _, ...others }) => others)
+  const clearErrorAt = (i) => clearError(entryKey(draft.placements[i].snapshot))
   const editSnapshot = (i, field, text) => {
-    setCommitError(null)
+    clearErrorAt(i)
     // Otherwise committing the same pair again would bring the offer back.
     if (undo.offered?.kind === 'pick' && undo.offered.index === i) forgetUndo()
     patch(i, (p) => ({ ...unlink(p), snapshot: { ...p.snapshot, [field]: text } }))
   }
   // A bank entry brings its definition: a picture needs room around the clue cell, text gives the room back.
   const pick = (i, entry) => {
-    setCommitError(null)
+    clearErrorAt(i)
     const { pictureAt: at, ...rest } = draft.placements[i]
     const area = entry.image ? (at ?? pictureArea(draft, i)) : null
     if (entry.image && !area) return upload.noRoom()
@@ -138,14 +140,14 @@ export default function BoardEditor({
     if (!key || inFlight.current.has(key)) return
     inFlight.current.add(key)
     setCommitting([...inFlight.current])
-    setCommitError(null)
+    clearError(key)
     const { clue, answer, image } = checkClueInput(p.snapshot)
     const { data, error } = await onCommitClue({ clue, answer, ...(image && { image }) })
     inFlight.current.delete(key)
     setCommitting([...inFlight.current])
     if (error) {
       const why = toMessage(error)
-      setCommitError({ key, error: why })
+      setCommitErrors((all) => ({ ...all, [key]: why }))
       return why
     }
     const latest = lastEmitted.current
@@ -165,6 +167,23 @@ export default function BoardEditor({
     })
   }
 
+  function commitPending() {
+    lastEmitted.current.placements.forEach((_, i) => commit(i))
+  }
+
+  // The selection indexes into this draft's placements, so drop it when the draft
+  // is replaced from outside (import, new board) rather than by our own edits.
+  useEffect(() => {
+    const replaced = draft !== lastEmitted.current
+    lastEmitted.current = draft
+    if (!replaced) return
+    setSel(null)
+    forgetUndo()
+    // A restored copy may hold typed clues, and no field loses focus to save them.
+    commitPending()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new draft can have been replaced
+  }, [draft, forgetUndo])
+
   // The answer may be typed already, and no field loses focus to save it.
   const upload = usePictureUpload({
     boardId: draft.id,
@@ -173,8 +192,25 @@ export default function BoardEditor({
     onUploadImage,
     onPlaced: commit,
   })
-  const { uploading } = upload
+  const { uploading, message, setMessage } = upload
   useEffect(() => onUploading?.(uploading), [uploading, onUploading])
+
+  // A failure belongs to the clue it was shown beside.
+  const lastSel = useRef(sel)
+  useEffect(() => {
+    if (lastSel.current !== sel && lastSel.current !== null) setMessage(null)
+    lastSel.current = sel
+  }, [sel, setMessage])
+
+  // A button at the bottom edge has no room under it for the status. Only a change scrolls: the status also
+  // remounts with the form on every selection.
+  const lastStatus = useRef({ uploading, message })
+  useEffect(() => {
+    const last = lastStatus.current
+    lastStatus.current = { uploading, message }
+    if ((uploading && !last.uploading) || (message && message !== last.message))
+      root.current.querySelector('.au-upload')?.scrollIntoView({ block: 'nearest' })
+  }, [uploading, message])
 
   const { rows, cols } = draft
   const board = useMemo(() => toBoardRow(draft), [draft])
@@ -214,17 +250,20 @@ export default function BoardEditor({
   )
   const selected = sel != null ? draft.placements[sel] : null
   const selKey = selected && entryKey(selected.snapshot)
+  const extend = useExtendPath(selected, sel)
+  const { closed } = extend
   // Where the selected clue's path may go next (shown on the grid and enforced on click).
   const nextKeys = useMemo(() => {
-    if (!selected) return new Set()
+    if (!selected || closed) return new Set()
     // A picture's path may start beside any of its cells.
     const starts =
       selected.pictureAt && selected.path.length === 0 ? imageCells(selected.pictureAt) : [selected.clueCellPos]
     return new Set(starts.flatMap((from) => allowedNext(from, selected.path)).map((q) => cellKey(q.r, q.c)))
-  }, [selected])
-  const [pathNotice, setPathNotice] = useState(null) // { sel, length }: the clue and path length a click was refused at
-  // Shown until the path changes, another clue is selected or the mode changes.
-  const showNotice = mode === 'clues' && pathNotice?.sel === sel && pathNotice.length === selected?.path.length
+  }, [selected, closed])
+  const [refused, setRefused] = useState(null) // { m, sel, length }: why, and the clue and path length it was said at
+  // Shown until the path changes, another clue is selected or the mode changes, and then forgotten.
+  const refusalStands = mode === 'clues' && refused?.sel === sel && refused.length === selected?.path.length
+  if (refused && !refusalStands) setRefused(null)
   const selPathOrder = useMemo(
     () => new Map((selected?.path ?? []).map((q, i) => [cellKey(q.r, q.c), i + 1])),
     [selected]
@@ -271,10 +310,9 @@ export default function BoardEditor({
 
   // A clue appended to the draft, and selected.
   const addClue = (clueCellPos) => {
-    emit({
-      ...draft,
-      placements: [...draft.placements, { clueCellPos, path: [], snapshot: { clue: '', answer: '' } }],
-    })
+    const placement = { clueCellPos, path: [], snapshot: { clue: '', answer: '' } }
+    undo.rememberAdd(placement, sel)
+    emit({ ...draft, placements: [...draft.placements, placement] })
     setSel(draft.placements.length)
   }
 
@@ -313,12 +351,11 @@ export default function BoardEditor({
         return
       }
       const from = last ?? selected.clueCellPos
-      if (isAdjacent(from, { r, c }) && !selected.path.some((q) => samePos(q, { r, c })) && free) {
+      if (!closed && isAdjacent(from, { r, c }) && !selected.path.some((q) => samePos(q, { r, c })) && free) {
         if (nextKeys.has(cellKey(r, c))) {
-          setPathNotice(null)
           patch(sel, (p) => ({ ...p, path: [...p.path, { r, c }] }))
         } else {
-          setPathNotice({ sel, length: selected.path.length })
+          setRefused({ m: { key: 'pathTurn' }, sel, length: selected.path.length })
         }
         return
       }
@@ -330,42 +367,33 @@ export default function BoardEditor({
     if (!pathKeys.has(cellKey(r, c))) addClue({ r, c })
   }
 
-  // Drag a clue to another cell. The target must be an open cell outside every
-  // path with room for one more clue. The path is kept only if it still starts
-  // next to the new clue cell, otherwise it is cleared so the author redraws it.
-  const canDrop = (pi, r, c) => {
-    const p = draft.placements[pi]
-    if (!p || draft.cells[r][c].role === 'block' || pathKeys.has(cellKey(r, c))) return false
-    // A picture's clue moves only with its picture.
-    if (pictureKeys.has(cellKey(r, c)) || pictureKeys.has(cellKey(p.clueCellPos.r, p.clueCellPos.c))) return false
-    if (samePos(p.clueCellPos, { r, c })) return false
-    return cluesAt(r, c).length < MAX_CLUES_PER_CELL
-  }
-  function moveClue(pi, r, c) {
-    if (readOnly || mode !== 'clues' || !canDrop(pi, r, c)) return
-    patch(pi, (p) => ({
-      ...p,
-      clueCellPos: { r, c },
-      path: p.path.length > 0 && isAdjacent({ r, c }, p.path[0]) ? p.path : [],
-    }))
-    setSel(pi)
-  }
-
-  // A picture moves with its clue. As for a text clue, a path that no longer starts beside it is cleared.
-  const canMovePicture = (i, anchor) => pictureFits(draft, anchor, i)
-  function movePicture(i, anchor) {
-    if (readOnly || !canMovePicture(i, anchor)) return
-    const { clueCellPos, pictureAt: from, path } = draft.placements[i]
-    const to = { r: clueCellPos.r + anchor.r - from.r, c: clueCellPos.c + anchor.c - from.c }
-    const under = (q) => imageCells(anchor).some((cell) => samePos(cell, q))
-    const keeps = path.length > 0 && isAdjacent(to, path[0]) && !path.some(under)
-    patch(i, (p) => ({ ...p, clueCellPos: to, pictureAt: anchor, path: keeps ? path : [] }))
+  // A clue moved by dragging, or a picture by dragging or its buttons (see planMove for what happens to the path).
+  function move(i, to) {
+    const p = draft.placements[i]
+    if (readOnly || samePos(p.clueCellPos, to)) return
+    const plan = planMove(draft, i, to)
+    if (plan.refused) {
+      setSel(i)
+      setRefused({ m: { key: MOVE_REFUSALS[plan.refused] }, sel: i, length: p.path.length })
+      return
+    }
+    // Ask first, as resize does: the path would have to be drawn again.
+    if (plan.clearsPath && !window.confirm(a.confirmClearPath)) return
+    undo.rememberMove(i, plan.placement)
+    setRefused(null)
+    patch(i, () => plan.placement)
     setSel(i)
+  }
+  const canMovePicture = (i, anchor) => pictureFits(draft, anchor, i)
+  // A picture is named by its top-left cell; its clue cell moves as far as that does.
+  function movePicture(i, anchor) {
+    const { clueCellPos, pictureAt: from } = draft.placements[i]
+    move(i, { r: clueCellPos.r + anchor.r - from.r, c: clueCellPos.c + anchor.c - from.c })
   }
 
   // Back to a text definition: the answer and the path stay.
   function removePicture(i) {
-    setCommitError(null)
+    clearErrorAt(i)
     upload.setMessage(null)
     patch(i, ({ pictureAt: _, ...p }) => {
       const { image: __, ...snapshot } = p.snapshot
@@ -402,6 +430,26 @@ export default function BoardEditor({
     focusClueInput.current = true
   }
 
+  // Only the cells and the path go back; the text may have changed since.
+  function takeBackMove({ index, before }) {
+    const { pictureAt: at, ...cells } = before
+    patch(index, (p) => ({ ...p, ...cells, ...(at && { pictureAt: at }) }))
+    forgetUndo()
+    setMode('clues')
+    setSel(index)
+    focusCell(before.clueCellPos)
+  }
+
+  // A stray tap, taken back: the clue goes, and the one selected before is selected again. Not `select`, which would
+  // open the picker's sheet for an empty slot, and focus goes to the tapped cell.
+  function removeAdded({ index, placement, previous }) {
+    emit({ ...draft, placements: draft.placements.filter((_, i) => i !== index) })
+    forgetUndo()
+    setMode('clues')
+    setSel(previous)
+    focusCell(placement.clueCellPos)
+  }
+
   // A deleted clue comes back whole: path, picture, link and text not yet saved. Not `select`, which would open the
   // picker's sheet for an empty slot, and focus goes to its cell: a picture clue has no text field.
   function restoreDeleted({ index, placement }) {
@@ -410,6 +458,7 @@ export default function BoardEditor({
     forgetUndo()
     setMode('clues')
     setSel(index)
+    extend.reset() // the same index may now name another clue
     focusCell(placement.clueCellPos)
     // Links a clue whose bank save finished while it was gone.
     commit(index)
@@ -418,6 +467,8 @@ export default function BoardEditor({
   const takeBack = () => {
     const { offered } = undo
     if (offered.kind === 'pick') takeBackPick(offered)
+    else if (offered.kind === 'add') removeAdded(offered)
+    else if (offered.kind === 'move') takeBackMove(offered)
     else restoreDeleted(offered)
   }
 
@@ -494,6 +545,9 @@ export default function BoardEditor({
     </button>
   )
 
+  const uploadStatus = onUploadImage && !readOnly && <UploadStatus upload={upload} />
+  const formOpen = Boolean(selected) && mode === 'clues'
+
   const clueHint = selected ? a.hintSelected : a.hintIdle
   const hint = { cells: a.hintCells, clues: clueHint }[mode]
 
@@ -518,9 +572,6 @@ export default function BoardEditor({
             </p>
           ))}
         </div>
-        <p className="au-hint au-hint--warn" role="status">
-          {showNotice && <Msg m={{ key: 'pathTurn' }} />}
-        </p>
         <EditorGrid
           draft={draft}
           rows={rows}
@@ -535,11 +586,9 @@ export default function BoardEditor({
           counts={counts}
           missingPictures={missingPictures}
           cluesAt={cluesAt}
-          canDrop={canDrop}
           onCellClick={clickCell}
           onSelect={select}
-          onMoveClue={moveClue}
-          canMovePicture={canMovePicture}
+          onMoveClue={(i, r, c) => move(i, { r, c })}
           onMovePicture={movePicture}
           onAddSecondClue={addSecondClue}
           flash={flash}
@@ -574,13 +623,14 @@ export default function BoardEditor({
           <SizeInput label={a.cols} value={cols} disabled={readOnly} onCommit={(n) => resize(rows, n)} />
         </div>
 
-        {selected && mode === 'clues' && (
+        {formOpen && (
           <ClueForm
             key={sel}
             selected={selected}
             index={sel}
             sharedCell={sharedCell}
             uploading={uploading}
+            uploadStatus={uploadStatus}
             pictureMissing={missingPictures.has(selected.snapshot.image)}
             onChoosePicture={onUploadImage && (() => upload.choose(sel))}
             onRemovePicture={() => removePicture(sel)}
@@ -600,14 +650,19 @@ export default function BoardEditor({
             onSheetClose={() => setSheetOpen(false)}
             onCommitClue={onCommitClue}
             committing={committing.includes(selKey)}
-            commitError={selKey && commitError?.key === selKey ? commitError.error : null}
+            commitError={commitErrors[selKey]}
             onEdit={(field, text) => editSnapshot(sel, field, text)}
             onCommit={() => commit(sel)}
             onPick={(entry) => pick(sel, entry)}
             onClearPath={() => patch(sel, (p) => ({ ...p, path: [] }))}
+            finished={extend.finished}
+            extending={extend.extending}
+            onToggleExtend={extend.toggle}
             onDelete={removeSelected}
             onAddSecond={() => addSecondClue(selected.clueCellPos)}
             onDone={() => {
+              // Retries a save that failed: the fields may not hold focus to leave.
+              commit(sel)
               focusSelectedCell()
               setSel(null)
             }}
@@ -615,6 +670,7 @@ export default function BoardEditor({
         )}
 
         {onUploadImage && !readOnly && <PictureUpload upload={upload} />}
+        {!formOpen && uploadStatus}
 
         <ValidationList errors={errors} warnings={warnings} placements={board.placements} onSelect={showClue} />
 
@@ -626,6 +682,7 @@ export default function BoardEditor({
         undoRef={undoButton}
         onUndo={takeBack}
         onDismiss={dismissUndo}
+        refusal={refusalStands ? refused.m : null}
       />
     </div>
   )

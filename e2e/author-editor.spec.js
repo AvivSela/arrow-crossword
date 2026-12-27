@@ -94,7 +94,7 @@ for (const lang of ['he', 'en']) {
       await cell(page, 0, 0).click() // the hint for a selected clue
       expect(await top()).toBe(start)
       await cell(page, 1, 2).click() // the path cannot turn here
-      await expect(page.locator('.au-editor__main > [role="status"]')).not.toBeEmpty()
+      await expect(page.locator('.au-toast__box--note')).toBeVisible()
       expect(await top()).toBe(start)
       await page.getByRole('button', { name: text('משבצות (חסומה / פתוחה)', 'Cells (block / open)') }).click()
       expect(await top()).toBe(start)
@@ -244,10 +244,50 @@ test.describe('keyboard', () => {
     await expect(cell(page, 0, 3)).toHaveAttribute('class', /au-cell--next/)
     await expect(cell(page, 1, 2)).not.toHaveAttribute('class', /au-cell--next/) // it would turn late
     await cell(page, 1, 2).click()
-    await expect(page.getByRole('status').filter({ hasText: 'only after its first cell' })).toBeVisible()
+    await expect(page.locator('.au-toast__box--note')).toContainText('only after its first cell')
     await expect(cell(page, 1, 2)).not.toHaveAccessibleName(/step 3/)
     await cell(page, 0, 3).click() // straight on is still accepted
     await expect(cell(page, 0, 3)).toHaveAccessibleName(/step 3 of the selected path/)
+  })
+
+  test('on a phone the refused turn is said in view, and taps reach the cells under it', async ({ page }) => {
+    await page.setViewportSize({ width: 393, height: 659 })
+    await edit(page, board(14, 6, [{ clueCellPos: { r: 0, c: 0 }, path: run(0, 1, 2), clueId: 'c9' }]))
+    await cell(page, 0, 0).click()
+    const grid = page.getByRole('grid')
+    await grid.evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }))
+    const top = () => grid.evaluate((el) => el.getBoundingClientRect().top)
+    const start = await top()
+    await cell(page, 1, 2).click() // the path cannot turn here
+    const note = page.locator('.au-toast__box--note')
+    await expect(note).toContainText('only after its first cell')
+    await expect(note).toBeInViewport({ ratio: 1 })
+    expect(await top()).toBe(start)
+
+    // The bottom row in view, under the message: tapping the message reaches it.
+    const box = await note.boundingBox()
+    const under = await grid.evaluate(
+      (el, [x, y]) => el.ownerDocument.elementFromPoint(x, y)?.closest('[data-cell]') !== null,
+      [box.x + box.width / 2, box.y + box.height / 2]
+    )
+    expect(under).toBe(true)
+
+    // Another clue dismisses it for good.
+    await cell(page, 3, 3).click()
+    await expect(note).toHaveCount(0)
+    await cell(page, 0, 0).click()
+    await expect(cell(page, 0, 3)).toHaveAttribute('class', /au-cell--next/)
+    await expect(note).toHaveCount(0)
+
+    // With the undo offer open too, the two stack.
+    await cell(page, 3, 3).click() // the clue added above
+    await page.getByRole('button', { name: 'Delete clue' }).click()
+    await cell(page, 0, 0).click()
+    await cell(page, 1, 2).click()
+    await expect(note).toBeInViewport({ ratio: 1 })
+    const undo = await page.locator('.au-toast__box:not(.au-toast__box--note)').boundingBox()
+    const above = await note.boundingBox()
+    expect(above.y + above.height).toBeLessThanOrEqual(undo.y)
   })
 
   test('Enter on a shared clue cell switches between its two clues', async ({ page }) => {
@@ -291,7 +331,7 @@ test.describe('focus', () => {
     await edit(page, sample)
     await cell(page, 1, 0).focus()
     await page.keyboard.press('Enter')
-    await page.getByRole('button', { name: 'Done' }).press('Enter')
+    await page.getByRole('button', { name: 'Done', exact: true }).press('Enter')
     await expect(page.locator('fieldset')).toHaveCount(0)
     await expect(cell(page, 1, 0)).toBeFocused()
   })
@@ -442,6 +482,162 @@ for (const viewport of [
     })
   })
 }
+test.describe('undoing an added clue, on a phone', () => {
+  test.use({ viewport: { width: 393, height: 659 } })
+  test.beforeEach(({ page }) => setLang(page, 'en'))
+  // A path and nothing typed: an empty slot, which selecting would open in the picker's sheet.
+  const placements = [{ clueCellPos: { r: 0, c: 0 }, path: run(0, 1, 2) }]
+  const toast = (page) => page.getByRole('status').filter({ hasText: 'Clue added.' })
+
+  test('Undo after a stray tap leaves the clue, selection and path as before', async ({ page }) => {
+    const patches = await edit(page, board(4, 4, placements))
+    await cell(page, 0, 0).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
+    await cell(page, 3, 3).click()
+    await expect.poll(() => patches().at(-1)?.body.placements).toHaveLength(2)
+    await toast(page).getByRole('button', { name: 'Undo' }).click()
+    await expect.poll(() => patches().at(-1)?.body.placements).toEqual(placements)
+    await expect(page.locator('legend')).toContainText('Clue p1')
+    await expect(cell(page, 0, 2)).toHaveAccessibleName(/step 2 of the selected path/)
+    await expect(cell(page, 3, 3)).toBeFocused()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(toast(page)).toHaveCount(0)
+  })
+
+  test('with nothing selected, Undo leaves no clue', async ({ page }) => {
+    const patches = await edit(page, board(4, 4))
+    await cell(page, 1, 1).click()
+    await toast(page).getByRole('button', { name: 'Undo' }).click()
+    await expect.poll(() => patches().at(-1)?.body.placements).toEqual([])
+    await expect(page.locator('fieldset')).toHaveCount(0)
+  })
+
+  test('the offer goes once the added clue gets a letter or a path step', async ({ page }) => {
+    await edit(page, board(4, 4))
+    await cell(page, 0, 0).click()
+    await expect(toast(page)).toBeVisible()
+    await page.getByRole('textbox', { name: 'Clue' }).fill('a')
+    await expect(toast(page)).toHaveCount(0)
+    await cell(page, 2, 0).click()
+    await expect(toast(page)).toBeVisible()
+    await cell(page, 2, 1).click()
+    await expect(toast(page)).toHaveCount(0)
+    await cell(page, 2, 1).click() // taking the step back does not revive the offer
+    await expect(toast(page)).toHaveCount(0)
+  })
+})
+
+test.describe('a path as long as its answer', () => {
+  test.use({ viewport: { width: 1440, height: 900 } })
+  test.beforeEach(({ page }) => setLang(page, 'en'))
+  const finished = { clueCellPos: { r: 0, c: 0 }, path: run(0, 1, 3), clueId: 'c9' }
+  const extend = (page) => page.getByRole('button', { name: 'Extend path' })
+
+  test('a click beside it adds a clue, also straight ahead', async ({ page }) => {
+    const patches = await edit(page, board(4, 5, [finished]))
+    for (const [r, c] of [
+      [1, 3], // beside the last letter
+      [0, 4], // straight ahead of it
+    ]) {
+      await cell(page, 0, 0).click()
+      await cell(page, r, c).click()
+      await expect(page.locator('legend')).toContainText('Clue p2')
+      await expect(page.getByRole('combobox', { name: 'Clue', exact: true })).toHaveValue('')
+      await expect(page.getByRole('combobox', { name: 'Answer', exact: true })).toHaveValue('')
+      await expect.poll(() => patches().at(-1)?.body.placements).toHaveLength(2)
+      expect(patches().at(-1).body.placements[0]).toEqual(finished)
+      await page.getByRole('status').filter({ hasText: 'Clue added.' }).getByRole('button', { name: 'Undo' }).click()
+      await expect.poll(() => patches().at(-1)?.body.placements).toHaveLength(1)
+    }
+  })
+
+  test('"Extend path" adds a fourth cell, until another clue is selected', async ({ page }) => {
+    const other = { clueCellPos: { r: 2, c: 0 }, path: [] }
+    const patches = await edit(page, board(4, 5, [finished, other]))
+    await cell(page, 0, 0).click()
+    await extend(page).click()
+    await expect(extend(page)).toBeFocused()
+    await expect(extend(page)).toHaveAttribute('aria-pressed', 'true')
+    await cell(page, 0, 4).click()
+    await expect.poll(() => patches().at(-1)?.body.placements[0].path).toEqual(run(0, 1, 4))
+    await cell(page, 2, 0).click()
+    await expect(extend(page)).toHaveCount(0)
+    await cell(page, 0, 0).click()
+    await expect(extend(page)).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  test('on a phone "Extend path" is a full tap target', async ({ page }) => {
+    await page.setViewportSize({ width: 393, height: 659 })
+    await edit(page, board(4, 5, [finished]))
+    await cell(page, 0, 0).click()
+    expect((await extend(page).boundingBox()).height).toBeGreaterThanOrEqual(44)
+  })
+})
+
+test.describe('moving a clue', () => {
+  test.use({ viewport: { width: 1440, height: 900 } })
+  test.beforeEach(({ page }) => setLang(page, 'en'))
+  const placements = [
+    { clueCellPos: { r: 0, c: 0 }, path: run(0, 1, 2), clueId: 'c9' },
+    { clueCellPos: { r: 2, c: 0 }, path: run(2, 1, 2) },
+  ]
+  const drag = (page, from, to) =>
+    cell(page, ...from)
+      .getByRole('button')
+      .first()
+      .dragTo(cell(page, ...to))
+  const moved = [{ ...placements[0], clueCellPos: { r: 1, c: 0 }, path: run(1, 1, 2) }, placements[1]]
+
+  test('the path moves with the clue, and Undo puts both back', async ({ page }) => {
+    const patches = await edit(page, board(4, 4, placements))
+    await drag(page, [0, 0], [1, 0])
+    await expect.poll(() => patches().at(-1)?.body.placements).toEqual(moved)
+    const toast = page.getByRole('status').filter({ hasText: 'Clue moved.' })
+    await toast.getByRole('button', { name: 'Undo' }).click()
+    await expect.poll(() => patches().at(-1)?.body.placements).toEqual(placements)
+    await expect(cell(page, 0, 0)).toBeFocused()
+    await expect(toast).toHaveCount(0)
+  })
+
+  test('the offer goes once the moved path is edited', async ({ page }) => {
+    await edit(page, board(4, 4, placements))
+    await drag(page, [0, 0], [1, 0])
+    const toast = page.getByRole('status').filter({ hasText: 'Clue moved.' })
+    await expect(toast).toBeVisible()
+    await cell(page, 1, 2).click() // takes the last path cell back
+    await expect(toast).toHaveCount(0)
+    await cell(page, 1, 2).click() // drawing it again does not revive the offer
+    await expect(toast).toHaveCount(0)
+  })
+
+  test("a drop on another answer's letter says why", async ({ page }) => {
+    const patches = await edit(page, board(4, 4, placements))
+    await drag(page, [0, 0], [2, 1])
+    await expect(page.locator('.au-toast__box--note')).toContainText('a letter of another answer')
+    await expect(page.locator('legend')).toContainText('Clue p1')
+    expect(patches()).toHaveLength(0)
+  })
+
+  test('a path with no room is cleared only if confirmed', async ({ page }) => {
+    const patches = await edit(page, board(4, 4, placements))
+    let asked = ''
+    page.once('dialog', (dialog) => {
+      asked = dialog.message()
+      return dialog.dismiss()
+    })
+    await drag(page, [0, 0], [1, 3])
+    await expect.poll(() => asked).toContain('clear the path')
+    await expect(cell(page, 0, 0).getByRole('button')).toBeVisible()
+    await expect(page.getByRole('status').filter({ hasText: 'Clue moved.' })).toHaveCount(0)
+    expect(patches()).toHaveLength(0)
+
+    page.once('dialog', (dialog) => dialog.accept())
+    await drag(page, [0, 0], [1, 3])
+    await expect
+      .poll(() => patches().at(-1)?.body.placements[0])
+      .toEqual({ ...placements[0], clueCellPos: { r: 1, c: 3 }, path: [] })
+  })
+})
 
 test.describe('large boards', () => {
   const big = board(21, 21)
@@ -903,4 +1099,83 @@ test('long clues shrink to fit their cells, clear of the path label, and are war
     )
   await expect.poll(fits).toBe(true)
   await expect(page.getByText('may not fit in its cell').first()).toBeVisible()
+})
+
+test.describe('a save problem scrolled off screen, on a phone', () => {
+  test.use({ viewport: { width: 360, height: 740 } })
+  test.beforeEach(({ page }) => setLang(page, 'en'))
+
+  const title = (page) => page.getByLabel('title', { exact: true })
+  const bar = (page) => page.locator('.au-problem')
+  const top = async (locator) => (await locator.boundingBox()).y
+  // Puts the title field at the very top of the screen, with the warning far above it.
+  async function scrollToTitle(page) {
+    await title(page).focus()
+    await title(page).evaluate((el) => globalThis.scrollBy(0, el.getBoundingClientRect().top - 4))
+  }
+  const rejected = { status: 400, body: { code: '23514', message: 'title check' } }
+  const expired = { status: 401, body: { code: 'PGRST301', message: 'JWT expired' } }
+  const down = { status: 503, body: { code: 'PGRST002', message: 'schema cache' } }
+
+  for (const [name, reply, typed, text, button] of [
+    ['a conflict', { body: [] }, 'x', 'Not saved: the board changed elsewhere', 'Overwrite'],
+    ['a session refused', expired, 'x', 'Not saved: sign in again', 'Sign in'],
+    ['a server error', down, 'x', 'Not saved yet'],
+    ['a rejected save', rejected, 'x', 'Save rejected'],
+    ['an empty title', rejected, '', 'Save rejected'],
+  ]) {
+    test(`${name} shows a bar that leads to the warning`, async ({ page }) => {
+      await edit(page, board(12, 12), { patch: () => reply })
+      await scrollToTitle(page)
+      await expect(bar(page)).toHaveCount(0)
+      await title(page).fill(typed)
+      await expect(bar(page)).toContainText(text)
+      await expect(bar(page)).toBeInViewport({ ratio: 1 })
+      const show = bar(page).getByRole('button', { name: 'Show' })
+      expect((await show.boundingBox()).height).toBeGreaterThanOrEqual(44)
+      // the field being typed in is scrolled out from under the bar
+      await expect
+        .poll(async () => (await top(title(page))) - (await bar(page).boundingBox()).height)
+        .toBeGreaterThan(-1)
+      await expectAccessible(page)
+
+      await show.click()
+      const warning = page.locator('.au-editor__head :is(.au-banner, .au-savestate)')
+      await expect(warning).toBeFocused()
+      await expect(warning).toBeInViewport({ ratio: 1 })
+      if (button) await expect(warning.getByRole('button', { name: button })).toBeInViewport()
+      await expect(bar(page)).toHaveCount(0)
+    })
+  }
+
+  test('the bar stays through a retry in flight and goes once a save is accepted', async ({ page }) => {
+    const retry = gate(() => ({ body: [{ updated_at: '2026-01-02T00:00:00Z' }] }))
+    let attempts = 0
+    const patch = (req) => (++attempts === 1 ? down : retry.handler(req))
+    await edit(page, board(12, 12), { patch })
+    await scrollToTitle(page)
+    await title(page).fill('x')
+    await expect(bar(page)).toContainText('Not saved yet')
+    await expect.poll(() => attempts, { timeout: 10_000 }).toBe(2)
+    await expect(page.locator('.au-savestate')).toHaveText('Saving…')
+    await expect(bar(page)).toContainText('Not saved yet')
+    retry.release()
+    await expect(bar(page)).toHaveCount(0)
+  })
+
+  test('a button clicked while half under the bar is still clicked', async ({ page }) => {
+    await edit(page, board(12, 12), { patch: () => rejected })
+    await title(page).fill('x')
+    await expect(page.locator('.au-savestate')).toContainText('Save rejected')
+    const toggle = page.getByRole('button', { name: 'Cells (block / open)', exact: true })
+    // the warning above has just left the screen, and the button's lower edge is all that shows below the bar
+    await toggle.evaluate((el) => globalThis.scrollBy(0, el.getBoundingClientRect().top - 14))
+    await expect(bar(page)).toBeVisible()
+    const box = await toggle.boundingBox()
+    const covered = (await bar(page).boundingBox()).height
+    expect(box.y).toBeLessThan(covered)
+    expect(box.y + box.height).toBeGreaterThan(covered + 2)
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height - 2)
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+  })
 })
