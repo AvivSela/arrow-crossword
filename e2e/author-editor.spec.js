@@ -881,6 +881,140 @@ test.describe('large boards', () => {
   })
 })
 
+test.describe('the full text of a clue', () => {
+  test.use({ viewport: { width: 1440, height: 900 } })
+  test.beforeEach(({ page }) => setLang(page, 'en'))
+  const texts = [
+    'A very long clue that no cell of this grid has any chance of showing in full',
+    'The first of the two clues that share one cell here',
+    'The second of them, with just as much to say',
+  ]
+  const snapshot = (text) => ({ clue: text, answer: 'שמש', length: 3 })
+  const draft = board(20, 20, [
+    { clueCellPos: { r: 0, c: 0 }, path: run(0, 1, 3), snapshot: snapshot(texts[0]) },
+    { clueCellPos: { r: 19, c: 0 }, path: run(19, 1, 3), snapshot: snapshot(texts[1]) },
+    { clueCellPos: { r: 19, c: 0 }, path: [], snapshot: snapshot(texts[2]) },
+  ])
+  const peek = (page) => page.locator('.au-peek')
+
+  test('shows on hover, is kept under the pointer and closes on Escape and on leaving', async ({ page }) => {
+    await edit(page, draft)
+    await cell(page, 0, 0).hover()
+    await expect(peek(page)).toHaveText(texts[0])
+    await peek(page).hover()
+    await page.waitForTimeout(500)
+    await expect(peek(page)).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(peek(page)).toHaveCount(0)
+    await cell(page, 0, 5).hover()
+    await cell(page, 0, 0).hover()
+    await expect(peek(page)).toBeVisible()
+    await cell(page, 0, 5).hover()
+    await expect(peek(page)).toHaveCount(0)
+  })
+
+  test('a scroll closes the popup that the mouse opened', async ({ page }) => {
+    await edit(page, draft)
+    await cell(page, 0, 0).hover()
+    await expect(peek(page)).toBeVisible()
+    await page.mouse.wheel(0, 200)
+    await expect(peek(page)).toHaveCount(0)
+  })
+
+  test('shows both clues of a cell that keyboard focus has to scroll to', async ({ page }) => {
+    await edit(page, draft)
+    await cell(page, 0, 0).focus()
+    await page.keyboard.press('ArrowLeft')
+    await page.keyboard.press('ArrowRight')
+    await expect(peek(page)).toHaveText(texts[0])
+    await expect(cell(page, 19, 0)).not.toBeInViewport()
+    for (let i = 0; i < 19; i++) await page.keyboard.press('ArrowDown')
+    await expect(cell(page, 19, 0)).toBeInViewport()
+    await expect(peek(page).locator('p')).toHaveText([texts[1], texts[2]])
+    // It moved with its cell and is on the screen, beside it.
+    await expect(peek(page)).toBeInViewport({ ratio: 1 })
+    await expect
+      .poll(async () => {
+        const popup = await peek(page).boundingBox()
+        return Math.abs(popup.y + popup.height - (await cell(page, 19, 0).boundingBox()).y)
+      })
+      .toBeLessThanOrEqual(1)
+    await page.keyboard.press('Escape')
+    await expect(peek(page)).toHaveCount(0)
+    await expect(cell(page, 19, 0)).toBeFocused()
+  })
+})
+
+test('at 32px cells no arrow reaches the answer letter', async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 659 })
+  // Straight and bent, to every side of its clue cell that stays on the board.
+  const clues = [
+    [{ r: 0, c: 0 }, run(0, 1, 2)],
+    [
+      { r: 0, c: 4 },
+      [
+        { r: 1, c: 4 },
+        { r: 1, c: 5 },
+      ],
+    ],
+    [
+      { r: 3, c: 4 },
+      [
+        { r: 3, c: 3 },
+        { r: 4, c: 3 },
+      ],
+    ],
+    [
+      { r: 6, c: 1 },
+      [
+        { r: 5, c: 1 },
+        { r: 5, c: 0 },
+      ],
+    ],
+  ]
+  const placements = clues.map(([clueCellPos, path]) => ({
+    clueCellPos,
+    path,
+    snapshot: { clue: 'רמז', answer: 'לק', length: 2 },
+  }))
+  await edit(page, board(8, 20, placements))
+  expect((await cell(page, 0, 0).boundingBox()).width).toBeLessThan(33)
+  await page.evaluate(() => document.fonts.ready) // eslint-disable-line no-undef -- runs in the browser
+  const overlaps = await page.getByRole('grid').evaluate((grid) => {
+    const arrows = [...grid.querySelectorAll('svg')].flatMap((svg) =>
+      [...svg.querySelectorAll('path, polygon')].map((shape) => shape.getBoundingClientRect())
+    )
+    // The letter is a bare text node of its cell. A range gives the line it stands on; the font says how much
+    // of that line the letter inks.
+    const ctx = grid.ownerDocument.createElement('canvas').getContext('2d')
+    const letters = [...grid.querySelectorAll('.au-cell--answer')].flatMap((cell) =>
+      [...cell.childNodes]
+        .filter((node) => node.nodeType === 3 && node.textContent.trim())
+        .map((node) => {
+          const range = grid.ownerDocument.createRange()
+          range.selectNodeContents(node)
+          const line = range.getBoundingClientRect()
+          ctx.font = grid.ownerDocument.defaultView.getComputedStyle(cell).font
+          const ink = ctx.measureText(node.textContent.trim())
+          const baseline = line.top + ink.fontBoundingBoxAscent
+          return {
+            left: line.left,
+            right: line.right,
+            top: baseline - ink.actualBoundingBoxAscent,
+            bottom: baseline + ink.actualBoundingBoxDescent,
+          }
+        })
+    )
+    const overlap = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+    return {
+      arrows: arrows.length,
+      letters: letters.length,
+      hits: arrows.filter((a) => letters.some((b) => overlap(a, b))).length,
+    }
+  })
+  expect(overlaps).toEqual({ arrows: 8, letters: 8, hits: 0 })
+})
+
 test.describe('the side column', () => {
   test.beforeEach(({ page }) => setLang(page, 'en'))
   // No clue text in the last two, so the error list makes the column longer than the screen.

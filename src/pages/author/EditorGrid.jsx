@@ -1,6 +1,6 @@
 // The editor's grid: draws every cell (block, clue halves, answer, empty) right-to-left like the solver.
-// Presentational: all edits go out through the callbacks. Drag and keyboard-focus state live here since
-// only the grid uses them. In cells mode a mouse drag paints the cells it crosses.
+// Presentational: all edits go out through the callbacks. Drag, keyboard-focus and full-text popup state live
+// here since only the grid uses them. In cells mode a mouse drag paints the cells it crosses.
 // The grid is one tab stop: arrows move between cells as seen on screen, and
 // Enter or Space does what a click on the cell does; F2 goes to the clue fields and Shift+Enter adds a second clue.
 // On touch a second clue is added from the clue form, and tapping the selected half of a cell selects the other one.
@@ -14,7 +14,9 @@ import { cx } from '../../cx'
 import { fitEditorClues } from '../../fitClues'
 import { pathShapeOk } from '../../pathRules'
 import { useAuthorCopy } from './authorCopy'
+import { CluePeek } from './CluePeek'
 import { cellsBetween } from './boardCells'
+import { useCluePeek } from './useCluePeek'
 import { useMediaQuery } from './useMediaQuery'
 
 // The "+ clue" slot is for a mouse, and only while cells are big enough for it.
@@ -65,7 +67,6 @@ function ClueHalf({ pi, n, count, placement: p, isSel, editable, onSelect, setDr
     <div
       role="button"
       aria-pressed={isSel}
-      title={text}
       onClick={(e) => {
         if (!editable) return
         // The selected half of a shared cell: the cell's click switches to the other clue, as Enter does.
@@ -142,6 +143,7 @@ function clueCell({ r, c, here, info, ctx }) {
   if (showSlot) orientation = 'stacked'
 
   return {
+    texts: halves.map(({ i }) => draft.placements[i].snapshot.clue).filter(Boolean),
     kind: cx(
       'au-cell--clue',
       (halves.length > 1 || showSlot) && 'au-cell--split',
@@ -333,6 +335,7 @@ export default function EditorGrid({
   const inWords = cellWidth >= MIN_WORDS_CELL
   const roomForSlot = cellWidth >= MIN_SLOT_CELL
   const touch = useMediaQuery('(pointer: coarse)')
+  const { peek, close: closePeek, cellProps: peekProps, popupProps } = useCluePeek(touch)
   // Drag a clue to another cell (the editor's onMoveClue decides whether it may go there).
   const [dragging, setDragging] = useState(null)
   // Drag a picture by any of its cells; `dr` and `dc` say which, so it lands where it is dropped.
@@ -474,7 +477,11 @@ export default function EditorGrid({
   const renderCell = (r, c) => {
     const { kind, content, style } = describeCell(r, c, ctx)
     const clash = clashAt.get(cellKey(r, c))
+    const { onFocus, onBlur, onPointerMove, onPointerLeave } = peekProps(r, c)
     const cellProps = {
+      onBlur,
+      onPointerMove,
+      onPointerLeave,
       ...paintProps(r, c),
       ...dragProps(r, c),
       ...dropProps(r, c),
@@ -487,7 +494,10 @@ export default function EditorGrid({
         tabIndex={r === at.r && c === at.c ? 0 : -1}
         className={cx('au-cell', kind, clash && 'au-cell--conflict')}
         style={style}
-        onFocus={() => setActive({ r, c })}
+        onFocus={(e) => {
+          setActive({ r, c })
+          onFocus(e)
+        }}
         {...cellProps}
       >
         {content}
@@ -506,9 +516,13 @@ export default function EditorGrid({
     )
   }
 
+  // The grid may have shrunk past the cell, or the clue may have lost its text.
+  const peeked = peek?.cell.isConnected ? describeCell(peek.r, peek.c, ctx).texts : null
+
   return (
     <div>
-      <div className="au-gridscroll" dir="rtl">
+      {/* A press starts a click, a drag or a paint stroke, and the popup would be in the way. */}
+      <div className="au-gridscroll" dir="rtl" onPointerDown={closePeek} onDragStart={closePeek}>
         <div ref={frame} className="au-gridframe" data-zoom={zoom} style={{ '--cols': cols, '--rows': rows }}>
           {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- the cells hold the focus (roving tabindex) */}
           <div
@@ -529,6 +543,9 @@ export default function EditorGrid({
           </div>
         </div>
       </div>
+      {peeked?.length > 0 && (
+        <CluePeek cell={peek.cell} by={peek.by} texts={peeked} onClose={closePeek} {...popupProps} />
+      )}
       <p className="lp-sr" aria-live="polite">
         {selected && copy.selected(sel + 1, inCell.indexOf(sel) + 1, inCell.length)}
       </p>
