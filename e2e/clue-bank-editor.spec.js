@@ -94,7 +94,7 @@ test('editing a linked clue unlinks it; the old entry is not patched', async ({ 
   await page.getByRole('button', { name: /^Clue 1 of 1: כוכב יום/ }).click()
   await expect(page.getByText('from bank')).toBeVisible()
   await page.getByPlaceholder('clue', { exact: true }).fill('כוכב החמה')
-  await expect(page.getByText('not saved to bank')).toBeVisible()
+  await expect(page.getByText('will be saved when you leave the clue')).toBeVisible()
   await page.getByPlaceholder('clue', { exact: true }).blur()
   await expect(page.getByText('from bank')).toBeVisible()
   expect(requests(seen, 'clue_bank', 'PATCH')).toHaveLength(0)
@@ -132,6 +132,70 @@ test('an uncommitted placement blocks publish; committing enables it', async ({ 
   await expect(page.getByText('Saved', { exact: true })).toBeVisible()
   await expect(publish).toBeEnabled()
 })
+
+for (const viewport of [
+  { width: 1440, height: 900 },
+  { width: 393, height: 659 },
+]) {
+  test.describe(`the clue being edited at ${viewport.width}px`, () => {
+    test.use({ viewport })
+    const bankError = (page) => page.getByText(/not saved to your clue bank/)
+    const publish = (page) => page.getByRole('button', { name: 'Publish' })
+    const onLeave = (page) => page.getByText('The clue is saved when you leave it')
+    // On a phone, selecting an empty slot opens the picker's sheet over the fields.
+    const openEmpty = async (page) => {
+      await page.getByRole('button', { name: /^Clue 1 of 1/ }).click()
+      if (viewport.width <= 640) await page.getByRole('button', { name: 'Close' }).click()
+    }
+    const typeClue = async (page) => {
+      await openEmpty(page)
+      await page.getByPlaceholder('clue', { exact: true }).fill('כוכב יום')
+      await page.getByPlaceholder('answer', { exact: true }).fill('שמש')
+    }
+
+    test('is no error while typed, and Publish waits for it', async ({ page }) => {
+      await fakeSignIn(page)
+      await stubSupabase(page, draftStubs(pending))
+      await page.goto('/author/b1')
+      await expect(bankError(page)).toBeVisible()
+      await typeClue(page)
+      await expect(page.getByText('will be saved when you leave the clue')).toBeVisible()
+      await expect(bankError(page)).toHaveCount(0)
+      await expect(onLeave(page)).toBeVisible()
+      await expect(publish(page)).toBeDisabled()
+      await page.getByRole('button', { name: 'Done', exact: true }).click()
+      await expect(publish(page)).toBeEnabled()
+      await expect(onLeave(page)).toHaveCount(0)
+    })
+
+    test('is listed again after its save failed', async ({ page }) => {
+      await fakeSignIn(page)
+      const stubs = draftStubs(pending)
+      const POST = () => ({ status: 500, body: { message: 'boom' } })
+      await stubSupabase(page, { ...stubs, clues: { ...stubs.clues, POST } })
+      await page.goto('/author/b1')
+      await typeClue(page)
+      await page.getByPlaceholder('answer', { exact: true }).blur()
+      await expect(page.getByText('not saved to bank')).toBeVisible()
+      await expect(bankError(page)).toBeVisible()
+      await expect(publish(page)).toBeDisabled()
+    })
+
+    test('that was saved leaves Publish enabled, until it is edited under the confirmation', async ({ page }) => {
+      await fakeSignIn(page)
+      const linked = [{ clueCellPos: { r: 0, c: 0 }, path, clueId: 'c9' }]
+      await stubSupabase(page, draftStubs(linked, { bank: [sunClue] }))
+      await page.goto('/author/b1')
+      await page.getByRole('button', { name: /^Clue 1 of 1/ }).click()
+      await expect(publish(page)).toBeEnabled()
+      await publish(page).click()
+      await expect(publish(page)).toBeEnabled()
+      await page.getByPlaceholder('clue', { exact: true }).fill('כוכב החמה')
+      await expect(publish(page)).toBeDisabled()
+      await expect(onLeave(page)).toBeVisible()
+    })
+  })
+}
 
 test('uncommitted text is not sent to the server but is restored from the local copy after a reload', async ({
   page,
@@ -384,7 +448,7 @@ test('showing the clashing answers does not save half-typed text to the bank', a
   await page.getByRole('button', { name: 'Show them' }).click()
   await expect(page.getByRole('option', { name: /מתנגשת/ })).toBeVisible()
   await expect(answer).toBeFocused()
-  await expect(page.getByText('not saved to bank')).toBeVisible()
+  await expect(page.getByText(/will be saved once the clue is complete/)).toBeVisible()
 })
 
 test('a search that matches only clashing answers can be cleared', async ({ page }) => {
@@ -452,7 +516,7 @@ test('Undo after a pick restores the typed text and unlinks, saving nothing to t
   await expect(page.getByPlaceholder('clue', { exact: true })).toHaveValue('כוכ')
   await expect(page.getByPlaceholder('answer', { exact: true })).toHaveValue('שמ')
   await expect(page.getByPlaceholder('clue', { exact: true })).toBeFocused()
-  await expect(page.getByText('not saved to bank')).toBeVisible()
+  await expect(page.getByText(/will be saved once the clue is complete/)).toBeVisible()
   await expect(toast(page)).toHaveCount(0)
   await expect.poll(() => lastBoardPatch(seen)?.body.placements[0]).toEqual({ clueCellPos: { r: 0, c: 0 }, path })
   expect(requests(seen, 'clue_bank', 'POST')).toHaveLength(0)

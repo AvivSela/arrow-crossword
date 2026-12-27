@@ -13,10 +13,11 @@
 // makes an uncommitted placement a validation error. `onDropClue(id)` hears of an entry that a commit or a pick replaced.
 // `lastUsed` (clue id -> timestamp) ranks the picker.
 // Without them it edits plain snapshots. `onUploadImage(file)` (async, resolves { data: src } or { error })
-// lets a definition be a picture, and `onUploading(busy)` reports an upload in progress. `missingPictures` is the
+// lets a definition be a picture, and `onUploading(busy)` reports an upload in progress. `onPending(ids)` reports the clues that are still being edited or
+// saved, which are not errors yet. `missingPictures` is the
 // set of picture names that have no file.
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   analyzeBoard,
   cellKey,
@@ -51,7 +52,7 @@ import UndoToast from './UndoToast'
 import { useEditorUndo } from './useEditorUndo'
 import { useMediaQuery } from './useMediaQuery'
 import ValidationList from './ValidationList'
-import { withClueRequirement, withMissingPictures } from './requireClue'
+import { withClueRequirement, withMissingPictures, withoutEditing } from './requireClue'
 import { DocumentTitle } from '../../useDocumentTitle'
 
 const samePos = (a, b) => a.r === b.r && a.c === b.c
@@ -74,6 +75,7 @@ export default function BoardEditor({
   onDropClue,
   onUploadImage,
   onUploading,
+  onPending,
   missingPictures = NONE_MISSING,
   requireClueId = false,
   notice,
@@ -187,10 +189,23 @@ export default function BoardEditor({
 
   const { rows, cols } = draft
   const board = useMemo(() => toBoardRow(draft), [draft])
+  // The clue in the open form and those on their way to the bank, unless their save failed. Joined into a string,
+  // so that the list changes only with its content.
+  const pendingIds = draft.placements
+    .flatMap((p, i) => {
+      if (p.clueId != null) return []
+      const key = entryKey(p.snapshot)
+      const busy = (!readOnly && mode === 'clues' && i === sel) || committing.includes(key)
+      return busy && !commitErrors[key] ? [board.placements[i].id] : []
+    })
+    .join()
+  const pending = useMemo(() => (pendingIds ? pendingIds.split(',') : []), [pendingIds])
+  // Before paint: the page would otherwise show the error for a moment.
+  useLayoutEffect(() => onPending?.(pending), [pending, onPending])
   const { errors, warnings } = useMemo(() => {
     const result = withClueRequirement(validateBoard(board, { requireClueId }), board)
-    return withMissingPictures(result, board, missingPictures)
-  }, [board, requireClueId, missingPictures])
+    return withoutEditing(withMissingPictures(result, board, missingPictures), pending)
+  }, [board, requireClueId, missingPictures, pending])
 
   // analyzeBoard/getCellInfo throw on malformed data (e.g. an imported board),
   // so fall back to a plain grid. Placements without a path yet are drawn by hand.
@@ -595,6 +610,7 @@ export default function BoardEditor({
             onSheetOpen={() => setSheetOpen(true)}
             onSheetClose={() => setSheetOpen(false)}
             onCommitClue={onCommitClue}
+            ready={readyToSave(draft.placements, sel)}
             committing={committing.includes(selKey)}
             commitError={commitErrors[selKey]}
             onEdit={(field, text) => editSnapshot(sel, field, text)}

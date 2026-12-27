@@ -35,6 +35,7 @@ export default function ClueForm({
   usedHere,
   lastUsed,
   onCommitClue,
+  ready,
   committing,
   commitError,
   onEdit,
@@ -58,6 +59,12 @@ export default function ClueForm({
   // A link whose bank entry was not read has no text to show, so it is not reported as "from bank".
   const linked = selected.clueId != null && selected.snapshot.answer !== ''
   const length = selected.path.length
+  const bankState = () => {
+    if (linked) return a.fromBank
+    if (committing) return a.saving
+    if (commitError || readOnly) return a.notSaved
+    return ready ? a.willSave : a.willSaveWhenFits
+  }
   const dialog = useRef(null)
   const combobox = useBankCombobox({
     bank: bank ?? EMPTY_BANK,
@@ -236,7 +243,7 @@ export default function ClueForm({
         {bank && onCommitClue && (
           <>
             <span role="status" className={cx('au-state', linked && 'au-state--ok')}>
-              {committing && !linked ? a.saving : linked ? a.fromBank : a.notSaved}
+              {bankState()}
             </span>
             {commitError && (
               <span role="alert" className="au-error">

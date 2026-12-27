@@ -17,7 +17,7 @@ import { imageUrl, uploadImage } from '../../boardImages'
 import { toIpuz } from '../../ipuz'
 import { hasVisibleText, lastUsedById } from '../../clueBankRules'
 import { validateBoard } from '../../validateBoard'
-import { withClueRequirement, withMissingPictures } from './requireClue'
+import { withClueRequirement, withMissingPictures, withoutEditing } from './requireClue'
 import { useMissingPictures } from './useMissingPictures'
 import { toBoardRow } from '../../boardSql'
 import { conflictKey, hasPendingText, localKey, writeLocal } from '../../localDrafts'
@@ -281,6 +281,14 @@ function ExportFile({ draft, restoring, uploading }) {
   )
 }
 
+// Why Publish is disabled, the first reason that applies.
+function PublishHint({ errors, unsaved = false, pending }) {
+  const e = useAuthorCopy().editor
+  if (errors > 0) return <span>{e.fixErrors(errors)}</span>
+  if (unsaved) return <span>{e.waitingSave}</span>
+  return pending > 0 && <span>{e.savedOnLeave}</span>
+}
+
 function Editor({ row, initialBank, onReload }) {
   const a = useAuthorCopy()
   const e = a.editor
@@ -351,6 +359,7 @@ function Editor({ row, initialBank, onReload }) {
   const [publishing, setPublishing] = useState(false)
   const [uploading, setUploading] = useState(false) // a picture on its way would miss the publish
   const [refreshing, setRefreshing] = useState('')
+  const [pending, setPending] = useState([]) // clues still being edited or saved: the bank doesn't have them yet
 
   // Owner of a published board: placements whose bank text no longer matches the frozen one.
   const stale = useMemo(() => {
@@ -584,10 +593,10 @@ function Editor({ row, initialBank, onReload }) {
   const { missing, checking } = useMissingPictures(draft.placements)
   const { errors } = useMemo(() => {
     const result = withClueRequirement(validateBoard(board, { requireClueId: !readOnly }), board)
-    return withMissingPictures(result, board, missing)
-  }, [board, readOnly, missing])
-  const publishBlocked =
-    errors.length > 0 || status !== 'saved' || publishing || uploading || checking || restorable != null
+    return withoutEditing(withMissingPictures(result, board, missing), pending)
+  }, [board, readOnly, missing, pending])
+  const unfinished = errors.length > 0 || pending.length > 0
+  const publishBlocked = unfinished || status !== 'saved' || publishing || uploading || checking || restorable != null
 
   async function fork() {
     setForking(true)
@@ -622,6 +631,7 @@ function Editor({ row, initialBank, onReload }) {
       onDropClue={dropClue}
       onUploadImage={(file) => uploadImage(file, user.id)}
       onUploading={setUploading}
+      onPending={setPending}
       missingPictures={missing}
       requireClueId={!readOnly}
       notice={
@@ -673,7 +683,7 @@ function Editor({ row, initialBank, onReload }) {
               <button
                 type="button"
                 onClick={publish}
-                disabled={publishing || uploading || checking || errors.length > 0}
+                disabled={publishing || uploading || checking || unfinished}
                 className={BTN}
               >
                 {publishing ? e.publishing : e.publish}
@@ -688,7 +698,7 @@ function Editor({ row, initialBank, onReload }) {
               >
                 {a.cancel}
               </button>
-              {errors.length > 0 && <span>{e.fixErrors(errors.length)}</span>}
+              <PublishHint errors={errors.length} pending={pending.length} />
             </>
           ) : (
             <>
@@ -701,8 +711,7 @@ function Editor({ row, initialBank, onReload }) {
               >
                 {e.publish}
               </button>
-              {errors.length > 0 && <span>{e.fixErrors(errors.length)}</span>}
-              {errors.length === 0 && status !== 'saved' && <span>{e.waitingSave}</span>}
+              <PublishHint errors={errors.length} unsaved={status !== 'saved'} pending={pending.length} />
             </>
           )}
         </div>
