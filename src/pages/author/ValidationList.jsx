@@ -16,7 +16,7 @@ function details(p) {
 const clueText = (p) => (typeof p?.snapshot?.clue === 'string' ? p.snapshot.clue.trim() : '')
 
 // Each issue in plain words, with the clue it is about: no rule code, no placement id. A clue's issue is
-// a button that selects that clue.
+// a button that shows that clue on the grid.
 function Issues({ items, placements, onSelect, className }) {
   const a = useAuthorCopy()
   return (

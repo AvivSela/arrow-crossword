@@ -477,6 +477,27 @@
   box-shadow: inset 0 0 0 2px var(--paper-light);
   pointer-events: none;
 }
+/* The cell of a clue picked from the validation list. Drawn above the contents, as the focus ring is. It blinks;
+   under reduced motion the page-wide `animation: none` leaves it still. The editor removes it. */
+.au-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: color-mix(in srgb, var(--sunshine) 45%, transparent);
+  border: 5px solid var(--tomato);
+  pointer-events: none;
+  animation: au-flash 1.5s forwards;
+}
+@keyframes au-flash {
+  0%,
+  50% {
+    opacity: 1;
+  }
+  25%,
+  100% {
+    opacity: 0;
+  }
+}
 .au-cell--block {
   background: var(--ink);
 }

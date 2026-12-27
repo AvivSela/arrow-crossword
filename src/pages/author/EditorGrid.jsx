@@ -294,6 +294,7 @@ export default function EditorGrid({
   canMovePicture,
   onMovePicture,
   onAddSecondClue,
+  flash,
 }) {
   const copy = useAuthorCopy().grid
   const keysId = useId()
@@ -397,6 +398,8 @@ export default function EditorGrid({
         {...cellProps}
       >
         {content}
+        {/* A new key restarts the animation. */}
+        {flash?.cell.r === r && flash.cell.c === c && <span key={flash.n} aria-hidden="true" className="au-flash" />}
       </div>
     )
   }

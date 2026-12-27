@@ -350,6 +350,55 @@ test.describe('undoing a delete, on a phone', () => {
   })
 })
 
+test.describe('choosing a validation error', () => {
+  test.use({ viewport: { width: 393, height: 659 } })
+  test.beforeEach(({ page }) => setLang(page, 'en'))
+  const entry = (page, n) => page.locator('.au-issue', { hasText: `Clue ${n}` }).first()
+  const flash = (page) => page.locator('.au-flash')
+
+  test('brings the clue cell into view and focuses it, also when already selected, with no sheet', async ({ page }) => {
+    await edit(page, sample)
+    // The second clue has no text: an empty slot.
+    await entry(page, 2).click()
+    await expect(cell(page, 1, 0)).toBeFocused()
+    await expect(cell(page, 1, 0)).toBeInViewport()
+    await expect(cell(page, 1, 0).locator('.au-flash')).toHaveCount(1)
+    await expect(page.locator('legend')).toContainText('Clue p2')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(flash(page)).toHaveCount(0)
+
+    await entry(page, 2).click()
+    await expect(cell(page, 1, 0)).toBeFocused()
+    await expect(cell(page, 1, 0)).toBeInViewport()
+    await expect(cell(page, 1, 0).locator('.au-flash')).toHaveCount(1)
+  })
+
+  test('scrolls a wide board sideways and the page down to the cell', async ({ page }) => {
+    await edit(page, board(21, 21, [{ clueCellPos: { r: 20, c: 20 }, path: [] }]))
+    await expect(cell(page, 20, 20)).not.toBeInViewport()
+    await entry(page, 1).click()
+    await expect(cell(page, 20, 20)).toBeFocused()
+    await expect(cell(page, 20, 20)).toBeInViewport({ ratio: 1 })
+  })
+
+  test('with reduced motion the highlight stays still, then goes', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await edit(page, sample)
+    await entry(page, 2).click()
+    await expect(flash(page)).toHaveCSS('animation-name', 'none')
+    await expect(flash(page)).toHaveCount(0)
+  })
+
+  test('a clue cell outside the grid is only selected', async ({ page }) => {
+    await edit(page, board(3, 3, [{ clueCellPos: { r: 5, c: 0 }, path: [] }]))
+    await entry(page, 1).click()
+    await expect(page.locator('legend')).toContainText('Clue p1')
+    await expect(flash(page)).toHaveCount(0)
+    await page.getByRole('button', { name: 'Delete clue' }).click()
+    await expect(page.locator('.au-issue')).toHaveCount(0)
+  })
+})
+
 test.describe('large boards', () => {
   const big = board(21, 21)
 

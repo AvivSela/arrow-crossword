@@ -54,6 +54,8 @@ import { DocumentTitle } from '../../useDocumentTitle'
 
 const samePos = (a, b) => a.r === b.r && a.c === b.c
 const NONE_MISSING = new Set()
+// As long as the flash's animation in author.css.
+const FLASH_MS = 1500
 
 // Names a bank save by its text: a clue's place in the list shifts on delete, resize and undo.
 const entryKey = (snapshot) => {
@@ -238,6 +240,29 @@ export default function BoardEditor({
     setSel(i)
     if (phone && isEmptySlot(draft.placements[i])) setSheetOpen(true)
   }
+
+  const root = useRef(null)
+  const cellAt = ({ r, c }) => root.current.querySelector(`[data-cell="${r}-${c}"]`)
+
+  // A clue picked from the validation list: selected, and `cell` (the clue's own by default) is scrolled to,
+  // focused and flashed. Not `select`: the picker's sheet would hide the grid. `n` replays the flash, and the
+  // effect runs even when the clue was already selected.
+  const [flash, setFlash] = useState(null) // { cell, n }
+  const showClue = (i, cell = draft.placements[i].clueCellPos) => {
+    setMode('clues')
+    setSel(i)
+    setFlash((last) => ({ cell, n: (last?.n ?? 0) + 1 }))
+  }
+  useEffect(() => {
+    if (!flash) return
+    // A clue cell outside the grid has no element: the clue is only selected.
+    const el = cellAt(flash.cell)
+    el?.focus({ preventScroll: true })
+    // `inline` covers wide boards, which scroll sideways.
+    el?.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })
+    const timer = setTimeout(() => setFlash(null), FLASH_MS)
+    return () => clearTimeout(timer)
+  }, [flash])
 
   // A clue appended to the draft, and selected.
   const addClue = (clueCellPos) => {
@@ -436,15 +461,13 @@ export default function BoardEditor({
     undo.rememberDelete(sel)
     focusUndo.current = true
     // The Undo button is fixed to the screen, so focusing it does not bring the grid back into view.
-    cellAt(selected.clueCellPos).scrollIntoView({ block: 'nearest', behavior: 'instant' })
+    cellAt(selected.clueCellPos)?.scrollIntoView({ block: 'nearest', behavior: 'instant' })
     emit({ ...draft, placements: draft.placements.filter((_, i) => i !== sel) })
     setSel(null)
   }
 
   // The clue form holds focus when "Done" closes it: hand focus back to the clue's cell.
-  const root = useRef(null)
-  const cellAt = ({ r, c }) => root.current.querySelector(`[data-cell="${r}-${c}"]`)
-  const focusCell = (pos) => cellAt(pos).focus()
+  const focusCell = (pos) => cellAt(pos)?.focus()
   const focusSelectedCell = () => focusCell(selected.clueCellPos)
 
   function dismissUndo() {
@@ -514,6 +537,7 @@ export default function BoardEditor({
           canMovePicture={canMovePicture}
           onMovePicture={movePicture}
           onAddSecondClue={addSecondClue}
+          flash={flash}
         />
       </div>
 
@@ -584,15 +608,7 @@ export default function BoardEditor({
 
         {onUploadImage && !readOnly && <PictureUpload upload={upload} />}
 
-        <ValidationList
-          errors={errors}
-          warnings={warnings}
-          placements={board.placements}
-          onSelect={(i) => {
-            setMode('clues')
-            select(i)
-          }}
-        />
+        <ValidationList errors={errors} warnings={warnings} placements={board.placements} onSelect={showClue} />
 
         {children}
       </div>
