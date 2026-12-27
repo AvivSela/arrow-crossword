@@ -175,6 +175,7 @@ const en = {
   },
   grid: {
     label: 'Board grid',
+    countLegend: 'A number in a clue cell is how many saved clues fit its path.',
     note: 'Keyboard: arrows move between cells, Enter or Space acts as a click.',
     block: 'block',
     empty: 'empty',

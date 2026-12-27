@@ -105,7 +105,7 @@ function ClueHalf({ pi, n, count, placement: p, isSel, editable, onSelect, setDr
 
 // The class and contents of a cell holding one or two clues.
 function clueCell({ r, c, here, info, ctx }) {
-  const { draft, cols, readOnly, mode, sel, copy, counts, onSelect, onAddSecondClue, setDragging } = ctx
+  const { draft, cols, readOnly, mode, sel, copy, counts, inWords, onSelect, onAddSecondClue, setDragging } = ctx
   // Pathless (pending) clues aren't in `analysis`, so only some of the cell's
   // clues may have arrow info; the rest are drawn as tinted halves without one.
   const arrows = new Map((info.clues ?? []).map((cl) => [idToIndex(cl.placement.id), cl]))
@@ -141,7 +141,7 @@ function clueCell({ r, c, here, info, ctx }) {
             onSelect={onSelect}
             setDragging={setDragging}
             options={counts?.get(pi)}
-            inWords={GRID_WIDTH / cols >= MIN_WORDS_CELL}
+            inWords={inWords}
           />
         ))}
         {showSlot && (
@@ -297,6 +297,7 @@ export default function EditorGrid({
 }) {
   const copy = useAuthorCopy().grid
   const keysId = useId()
+  const inWords = GRID_WIDTH / cols >= MIN_WORDS_CELL
   // Drag a clue to another cell (see canDrop/onMoveClue in the editor for the rules).
   const [dragging, setDragging] = useState(null)
   // Drag a picture by any of its cells; `dr` and `dc` say which, so it lands where it is dropped.
@@ -337,6 +338,7 @@ export default function EditorGrid({
     cluesAt,
     copy,
     counts,
+    inWords,
     missingPictures,
     onSelect,
     onAddSecondClue,
@@ -426,6 +428,8 @@ export default function EditorGrid({
       <p className="lp-sr" aria-live="polite">
         {selected && copy.selected(sel + 1, inCell.indexOf(sel) + 1, inCell.length)}
       </p>
+      {/* A bare number doesn't say what it counts, and on touch there is nothing to hover. */}
+      {!inWords && counts?.size > 0 && <p className="au-hint">{copy.countLegend}</p>}
       <p id={keysId} className="au-hint au-keys">
         {copy.note}
       </p>
