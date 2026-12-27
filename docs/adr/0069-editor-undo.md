@@ -1,4 +1,4 @@
-# 0068. The editor has one undo, for every edit that is easy to make by mistake
+# 0069. The editor has one undo, for every edit that is easy to make by mistake
 
 > **Status:** accepted. Supersedes in part [0022](0022-picker-slots-undo-sheet.md) (one level of undo, for picks only).
 

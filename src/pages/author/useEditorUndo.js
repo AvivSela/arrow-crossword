@@ -1,4 +1,4 @@
-// The editor's one level of undo (ADR 0068): the last offer that still applies to the draft, or null.
+// The editor's one level of undo (ADR 0069): the last offer that still applies to the draft, or null.
 // `{ kind: 'pick', index, pickedId, before }` or `{ kind: 'delete', index, placement, already }`.
 
 import { useCallback, useState } from 'react'
