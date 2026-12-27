@@ -880,6 +880,66 @@ test.describe('large boards', () => {
   })
 })
 
+test.describe('the side column', () => {
+  test.beforeEach(({ page }) => setLang(page, 'en'))
+  // No clue text in the last two, so the error list makes the column longer than the screen.
+  const big = board(20, 20, [
+    { clueCellPos: { r: 0, c: 0 }, path: run(0, 1, 3), clueId: 'c9' },
+    { clueCellPos: { r: 1, c: 0 }, path: [] },
+    { clueCellPos: { r: 2, c: 0 }, path: [] },
+  ])
+  const side = (page) => page.locator('.au-editor__side')
+  const fields = (page) => [
+    page.getByRole('combobox', { name: 'Clue', exact: true }),
+    page.getByRole('combobox', { name: 'Answer', exact: true }),
+  ]
+  async function expectBeside(page) {
+    const gridBox = await page.locator('.au-gridscroll').boundingBox()
+    for (const field of fields(page)) {
+      await expect(field).toBeInViewport({ ratio: 1 })
+      const box = await field.boundingBox()
+      // Right to left or not, no overlap sideways.
+      expect(box.x >= gridBox.x + gridBox.width || box.x + box.width <= gridBox.x).toBe(true)
+    }
+  }
+
+  test('on a desktop the fields stay in view beside the grid, and a picked clue shows them', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 })
+    await edit(page, big)
+    await cell(page, 0, 0).click()
+    await expectBeside(page)
+    await cell(page, 19, 0).evaluate((el) => el.scrollIntoView({ block: 'end', behavior: 'instant' }))
+    await expect(cell(page, 19, 0)).toBeInViewport()
+    await expectBeside(page)
+
+    const toEnd = () => side(page).evaluate((el) => el.scrollTo(0, el.scrollHeight))
+    const top = () => side(page).evaluate((el) => el.scrollTop)
+    // Down at the error list: a clue picked there, then the same one picked in the grid, shows its fields.
+    await toEnd()
+    expect(await top()).toBeGreaterThan(0)
+    await page.locator('.au-issue').first().click()
+    expect(await top()).toBe(0)
+    await toEnd()
+    await page.locator('[data-cell="1-0"] .au-clue').click()
+    expect(await top()).toBe(0)
+  })
+
+  test('at 960px (150% zoom) the grid is not clipped sideways', async ({ page }) => {
+    await page.setViewportSize({ width: 960, height: 600 })
+    await edit(page, big)
+    const hidden = await page.locator('.au-gridscroll').evaluate((el) => el.scrollWidth - el.clientWidth)
+    expect(hidden).toBeLessThanOrEqual(0)
+  })
+
+  test('below 1100px it is under the grid, which takes the full width', async ({ page }) => {
+    await page.setViewportSize({ width: 768, height: 1024 })
+    await edit(page, big)
+    const gridBox = await page.locator('.au-gridscroll').boundingBox()
+    expect(gridBox.width).toBeGreaterThan(650)
+    expect((await side(page).boundingBox()).y).toBeGreaterThanOrEqual(gridBox.y + gridBox.height)
+  })
+})
+
 test.describe('a phone on its side', () => {
   for (const [width, height] of [
     [852, 393],
@@ -899,11 +959,11 @@ test.describe('a phone on its side', () => {
   }
 })
 
-// `row` holds the path: in one column only one low in the grid fits above the field.
-for (const { row, ...viewport } of [
-  { width: 393, height: 659, row: 11 },
-  { width: 768, height: 1024, row: 0 },
-  { width: 852, height: 393, row: 0 },
+// The path is in the last row: in one column the form is under the whole grid.
+for (const viewport of [
+  { width: 393, height: 659 },
+  { width: 768, height: 1024 },
+  { width: 852, height: 393 },
 ]) {
   test.describe(`the clue fields, at ${viewport.width}×${viewport.height}`, () => {
     test.use({ viewport })
@@ -916,9 +976,9 @@ for (const { row, ...viewport } of [
     test('one tap reaches the field with the path still in view, and swiping adds nothing', async ({ page }) => {
       const patches = await edit(
         page,
-        board(12, 6, [{ clueCellPos: { r: row, c: 0 }, path: run(row, 1, 3), clueId: 'c9' }])
+        board(12, 6, [{ clueCellPos: { r: 11, c: 0 }, path: run(11, 1, 3), clueId: 'c9' }])
       )
-      await cell(page, row, 0).click()
+      await cell(page, 11, 0).click()
       await expect(page.locator('legend')).toHaveText('Clue 1')
       // The bar is there only when the field is not.
       await scrollTo(page, 0)
@@ -935,7 +995,7 @@ for (const { row, ...viewport } of [
       await expect(field(page)).toBeFocused()
       await expect(field(page)).toBeInViewport({ ratio: 1 })
       await expect(dock(page)).toHaveCount(0)
-      await expect(cell(page, row, 3)).toBeInViewport()
+      await expect(cell(page, 11, 3)).toBeInViewport()
 
       // Away from the field the bar comes back, and nothing is added on the way.
       await scrollTo(page, 100000)

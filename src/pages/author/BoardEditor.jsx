@@ -304,6 +304,16 @@ export default function BoardEditor({
     setSel(i)
     if (phone && isEmptySlot(draft.placements[i])) setSheetOpen(true)
   }
+  // In two columns the side column scrolls by itself (author.css), and may be down at the error list: a clue picked
+  // there or in the grid shows its form, at the top. On the pick, as the clue may be selected already.
+  const side = useRef(null)
+  const showForm = () => {
+    side.current.scrollTop = 0
+  }
+  const pickInGrid = (i) => {
+    showForm()
+    select(i)
+  }
 
   const root = useRef(null)
   const cellAt = ({ r, c }) => root.current.querySelector(`[data-cell="${r}-${c}"]`)
@@ -319,6 +329,7 @@ export default function BoardEditor({
   // effect runs even when the clue was already selected.
   const [flash, setFlash] = useState(null) // { cell, n }
   const showClue = (i, cell = draft.placements[i].clueCellPos) => {
+    showForm()
     setMode('clues')
     setSel(i)
     setFlash((last) => ({ cell, n: (last?.n ?? 0) + 1 }))
@@ -337,6 +348,7 @@ export default function BoardEditor({
   // A clue appended to the draft, and selected.
   const addClue = (clueCellPos) => {
     const placement = { clueCellPos, path: [], snapshot: { clue: '', answer: '' } }
+    showForm()
     undo.rememberAdd(placement, sel)
     emit({ ...draft, placements: [...draft.placements, placement] })
     setSel(draft.placements.length)
@@ -374,7 +386,7 @@ export default function BoardEditor({
     if (draft.cells[r][c].role === 'block') return
 
     const image = pictureAt(draft.placements, r, c)
-    if (image) return select(draft.placements.indexOf(image.placement))
+    if (image) return pickInGrid(draft.placements.indexOf(image.placement))
 
     const here = cluesAt(r, c)
     if (selected) {
@@ -403,7 +415,7 @@ export default function BoardEditor({
       }
     }
     if (here.length > 0) {
-      select(here.length > 1 && here[0] === sel ? here[1] : here[0])
+      pickInGrid(here.length > 1 && here[0] === sel ? here[1] : here[0])
       return
     }
     if (!pathKeys.has(cellKey(r, c))) addClue({ r, c })
@@ -417,6 +429,7 @@ export default function BoardEditor({
     const here = image ? [draft.placements.indexOf(image.placement)] : cluesAt(r, c)
     const i = here.length === 0 || here.includes(sel) ? sel : here[0]
     if (i == null) return
+    showForm()
     if (i === sel) return clueInput.current.focus()
     setSel(i)
     focusClueInput.current = true
@@ -426,6 +439,7 @@ export default function BoardEditor({
   function move(i, to) {
     const p = draft.placements[i]
     if (readOnly || samePos(p.clueCellPos, to)) return
+    showForm()
     const plan = planMove(draft, i, to)
     if (plan.refused) {
       setSel(i)
@@ -465,6 +479,7 @@ export default function BoardEditor({
         { clueCellPos: { r: pos.r, c: pos.c }, path: [], snapshot: { clue: '', answer: '' } },
       ],
     })
+    showForm()
     setSel(draft.placements.length)
     focusClueInput.current = true
   }
@@ -656,7 +671,7 @@ export default function BoardEditor({
           onCellClick={clickCell}
           canPaint={canPaint}
           onPaint={paintCells}
-          onSelect={select}
+          onSelect={pickInGrid}
           onMoveClue={(i, r, c) => move(i, { r, c })}
           onMovePicture={movePicture}
           onAddSecondClue={addSecondClue}
@@ -673,7 +688,7 @@ export default function BoardEditor({
         </details>
       </div>
 
-      <div className="au-editor__side">
+      <div className="au-editor__side" ref={side}>
         {/* First, right under the grid: on a phone the board fields would push it a screen away. */}
         {formOpen && (
           <ClueForm

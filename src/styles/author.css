@@ -161,12 +161,11 @@
 .au-editor {
   --au-cell-min: 32px;
   --au-pending: color-mix(in srgb, var(--tomato) 18%, var(--paper-light));
-  display: flex;
-  flex-wrap: wrap;
-  align-content: flex-start;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 16px 24px;
-  max-width: 1240px;
+  max-width: 1480px;
   min-height: calc(100dvh - var(--lp-header-full));
   margin-inline: auto;
   /* room to scroll the last control past the bar at the bottom (useClearOfBar.js) */
@@ -180,7 +179,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 16px;
-  flex-basis: 100%;
 }
 .au-editor__head > .au-savestate,
 .au-editor__head > .au-banner {
@@ -194,22 +192,36 @@
 .au-editor__title {
   font: 400 28px/1.2 var(--font-display);
 }
-/* 685px holds 21 cells of 32px, their right border and the scroll box's padding */
-.au-editor__main {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  flex: 2 1 320px;
-  min-width: 0;
-  max-width: 685px;
-}
+/* One column, the grid at full width and the clue form under it (the bar at the bottom leads there). */
+.au-editor__main,
 .au-editor__side {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  flex: 1 1 260px;
   min-width: 0;
-  max-width: 520px;
+}
+/* Two columns where the form fits beside 20 cells of 32px. The side column stays in view beside the grid and scrolls
+   by itself, between whatever is fixed to the screen's edges (useClearOfBar.js). */
+@media (min-width: 1100px) {
+  .au-editor {
+    grid-template-columns: minmax(0, 1fr) clamp(320px, 28vw, 400px);
+  }
+  .au-editor__head {
+    grid-column: 1 / -1;
+  }
+  .au-editor__side {
+    position: sticky;
+    top: var(--au-clear-top, 0px);
+    align-self: start;
+    max-height: calc(100dvh - var(--au-clear-top, 0px) - var(--au-clear-bottom, 0px));
+    overflow-y: auto;
+    /* room for focus rings and button shadows, which the scroll box would clip */
+    padding: 6px;
+  }
+  /* a full column scrolls rather than squeezing what is in it */
+  .au-editor__side > * {
+    flex-shrink: 0;
+  }
 }
 .au-hint {
   font-size: 14px;
