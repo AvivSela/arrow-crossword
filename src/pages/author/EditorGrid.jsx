@@ -479,7 +479,7 @@ export default function EditorGrid({
   return (
     <div>
       <div className="au-gridscroll" dir="rtl">
-        <div className="au-gridframe" style={{ '--cols': cols }}>
+        <div className="au-gridframe" style={{ '--cols': cols, '--rows': rows }}>
           {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- the cells hold the focus (roving tabindex) */}
           <div
             ref={fitEditorClues}
