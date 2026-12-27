@@ -291,7 +291,7 @@ test.describe('focus', () => {
     await edit(page, sample)
     await cell(page, 1, 0).focus()
     await page.keyboard.press('Enter')
-    await page.getByRole('button', { name: 'Done' }).press('Enter')
+    await page.getByRole('button', { name: 'Done', exact: true }).press('Enter')
     await expect(page.locator('fieldset')).toHaveCount(0)
     await expect(cell(page, 1, 0)).toBeFocused()
   })
