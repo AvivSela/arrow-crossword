@@ -204,7 +204,7 @@ export default function ClueForm({
         {problems.length > 0 && (
           <span id={problemsId} className="au-error">
             {problems.map((text) => (
-              <span key={text} className="au-problem">
+              <span key={text} className="au-clash">
                 {text}
               </span>
             ))}
