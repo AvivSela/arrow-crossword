@@ -1,5 +1,5 @@
 // The messages at the bottom of the editor. The offer to take back the last undoable edit (a pick that replaced typed
-// or linked text, or a deleted clue) stays until it is used, dismissed or no longer applies: no timer. `refusal` (a
+// or linked text, an added, deleted or moved clue) stays until it is used, dismissed or no longer applies: no timer. `refusal` (a
 // message, see messages.js) says why an edit was not made; it has no buttons and lets taps through. The status region
 // is always mounted, so screen readers announce what appears in it, and not atomic, so a refusal does not re-read the
 // offer.

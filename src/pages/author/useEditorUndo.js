@@ -1,5 +1,6 @@
 // The editor's one level of undo (ADR 0069): the last offer that still applies to the draft, or null.
-// `{ kind: 'pick', index, pickedId, before }`, `{ kind: 'delete', index, placement, already }` or
+// `{ kind: 'pick', index, pickedId, before }`, `{ kind: 'add', index, placement, previous }` (`previous` is the selection
+// before the tap), `{ kind: 'delete', index, placement, already }` or
 // `{ kind: 'move', index, before, after, already }`, where `before` and `after` hold what a move changes.
 
 import { useCallback, useState } from 'react'
@@ -10,10 +11,11 @@ const without = (draft, index) => ({ ...draft, placements: draft.placements.filt
 const nothingNew = (draft, placement, already) =>
   restoreProblems(draft, placement).every((problem) => already.includes(problem))
 
-// A pick stays undoable while the placement holds the picked entry. A deleted clue can come back, and a moved one
-// go back, while nothing new is in its way; what was already wrong then does not count. A move offer also needs
+// A pick stays undoable while the placement holds the picked entry. An added clue can be removed while untouched (an
+// edit replaces the placement, so identity tells). A deleted clue can come back, and a moved one go back, while nothing new is in its way; what was already wrong then does not count. A move offer also needs
 // the cells and path the move left (an edit replaces them, so identity tells).
 const applies = (undo, draft) => {
+  if (undo.kind === 'add') return draft.placements[undo.index] === undo.placement
   if (undo.kind === 'delete') return nothingNew(draft, undo.placement, undo.already)
   const p = draft.placements[undo.index]
   if (undo.kind === 'pick') return p?.clueId === undo.pickedId
@@ -35,6 +37,9 @@ export function useEditorUndo(draft) {
     if (blank || same) return setUndo((u) => (u?.kind === 'pick' ? null : u))
     setUndo({ kind: 'pick', index, pickedId: entry.id, before: { snapshot, clueId, pictureAt } })
   }
+  // Called before `placement` is appended to the draft.
+  const rememberAdd = (placement, previous) =>
+    setUndo({ kind: 'add', index: draft.placements.length, placement, previous })
   const rememberDelete = (index) => {
     const placement = draft.placements[index]
     setUndo({ kind: 'delete', index, placement, already: restoreProblems(without(draft, index), placement) })
@@ -47,5 +52,5 @@ export function useEditorUndo(draft) {
   }
   const forget = useCallback(() => setUndo(null), [])
   const offered = undo && applies(undo, draft) ? undo : null
-  return { offered, rememberPick, rememberDelete, rememberMove, forget }
+  return { offered, rememberPick, rememberAdd, rememberDelete, rememberMove, forget }
 }

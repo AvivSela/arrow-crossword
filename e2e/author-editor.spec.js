@@ -280,10 +280,9 @@ test.describe('keyboard', () => {
     await expect(note).toHaveCount(0)
 
     // With the undo offer open too, the two stack.
+    await cell(page, 3, 3).click() // the clue added above
     await page.getByRole('button', { name: 'Delete clue' }).click()
-    await cell(page, 0, 0).click() // the clue added at 3,3 is left; 0,0 starts a new one
-    await cell(page, 0, 1).click()
-    await cell(page, 0, 2).click()
+    await cell(page, 0, 0).click()
     await cell(page, 1, 2).click()
     await expect(note).toBeInViewport({ ratio: 1 })
     const undo = await page.locator('.au-toast__box:not(.au-toast__box--note)').boundingBox()
@@ -387,6 +386,51 @@ test.describe('undoing a delete, on a phone', () => {
     await page.getByRole('textbox', { name: 'Clue' }).fill('ים')
     await expect(toast(page)).toBeVisible()
     await cell(page, 0, 3).click() // a new clue on the deleted one's path
+    await expect(toast(page)).toHaveCount(0)
+  })
+})
+
+test.describe('undoing an added clue, on a phone', () => {
+  test.use({ viewport: { width: 393, height: 659 } })
+  test.beforeEach(({ page }) => setLang(page, 'en'))
+  // A path and nothing typed: an empty slot, which selecting would open in the picker's sheet.
+  const placements = [{ clueCellPos: { r: 0, c: 0 }, path: run(0, 1, 2) }]
+  const toast = (page) => page.getByRole('status').filter({ hasText: 'Clue added.' })
+
+  test('Undo after a stray tap leaves the clue, selection and path as before', async ({ page }) => {
+    const patches = await edit(page, board(4, 4, placements))
+    await cell(page, 0, 0).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
+    await cell(page, 3, 3).click()
+    await expect.poll(() => patches().at(-1)?.body.placements).toHaveLength(2)
+    await toast(page).getByRole('button', { name: 'Undo' }).click()
+    await expect.poll(() => patches().at(-1)?.body.placements).toEqual(placements)
+    await expect(page.locator('legend')).toContainText('Clue p1')
+    await expect(cell(page, 0, 2)).toHaveAccessibleName(/step 2 of the selected path/)
+    await expect(cell(page, 3, 3)).toBeFocused()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(toast(page)).toHaveCount(0)
+  })
+
+  test('with nothing selected, Undo leaves no clue', async ({ page }) => {
+    const patches = await edit(page, board(4, 4))
+    await cell(page, 1, 1).click()
+    await toast(page).getByRole('button', { name: 'Undo' }).click()
+    await expect.poll(() => patches().at(-1)?.body.placements).toEqual([])
+    await expect(page.locator('fieldset')).toHaveCount(0)
+  })
+
+  test('the offer goes once the added clue gets a letter or a path step', async ({ page }) => {
+    await edit(page, board(4, 4))
+    await cell(page, 0, 0).click()
+    await expect(toast(page)).toBeVisible()
+    await page.getByRole('textbox', { name: 'Clue' }).fill('a')
+    await expect(toast(page)).toHaveCount(0)
+    await cell(page, 2, 0).click()
+    await expect(toast(page)).toBeVisible()
+    await cell(page, 2, 1).click()
+    await expect(toast(page)).toHaveCount(0)
+    await cell(page, 2, 1).click() // taking the step back does not revive the offer
     await expect(toast(page)).toHaveCount(0)
   })
 })

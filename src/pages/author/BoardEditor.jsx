@@ -249,10 +249,9 @@ export default function BoardEditor({
 
   // A clue appended to the draft, and selected.
   const addClue = (clueCellPos) => {
-    emit({
-      ...draft,
-      placements: [...draft.placements, { clueCellPos, path: [], snapshot: { clue: '', answer: '' } }],
-    })
+    const placement = { clueCellPos, path: [], snapshot: { clue: '', answer: '' } }
+    undo.rememberAdd(placement, sel)
+    emit({ ...draft, placements: [...draft.placements, placement] })
     setSel(draft.placements.length)
   }
 
@@ -380,6 +379,16 @@ export default function BoardEditor({
     focusCell(before.clueCellPos)
   }
 
+  // A stray tap, taken back: the clue goes, and the one selected before is selected again. Not `select`, which would
+  // open the picker's sheet for an empty slot, and focus goes to the tapped cell.
+  function removeAdded({ index, placement, previous }) {
+    emit({ ...draft, placements: draft.placements.filter((_, i) => i !== index) })
+    forgetUndo()
+    setMode('clues')
+    setSel(previous)
+    focusCell(placement.clueCellPos)
+  }
+
   // A deleted clue comes back whole: path, picture, link and text not yet saved. Not `select`, which would open the
   // picker's sheet for an empty slot, and focus goes to its cell: a picture clue has no text field.
   function restoreDeleted({ index, placement }) {
@@ -396,6 +405,7 @@ export default function BoardEditor({
   const takeBack = () => {
     const { offered } = undo
     if (offered.kind === 'pick') takeBackPick(offered)
+    else if (offered.kind === 'add') removeAdded(offered)
     else if (offered.kind === 'move') takeBackMove(offered)
     else restoreDeleted(offered)
   }

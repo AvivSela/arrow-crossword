@@ -164,7 +164,7 @@ const en = {
     publishing: 'Publishing…',
     fixErrors: (n) => `Fix the ${n} validation error${n === 1 ? '' : 's'} above to publish.`,
     waitingSave: 'Waiting for the draft to save.',
-    undoable: { pick: 'Clue replaced.', delete: 'Clue deleted.', move: 'Clue moved.' },
+    undoable: { pick: 'Clue replaced.', add: 'Clue added.', delete: 'Clue deleted.', move: 'Clue moved.' },
     undo: 'Undo',
     dismiss: 'Dismiss',
     importedPictures: (numbers) =>
