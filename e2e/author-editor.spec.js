@@ -103,6 +103,12 @@ for (const lang of ['he', 'en']) {
       expect(await top()).toBe(start)
     })
 
+    test('the back link is a 44px tap target', async ({ page }) => {
+      await edit(page, sample)
+      const back = page.getByRole('main').getByRole('link', { name: text('הלוחות שלי', 'My boards') })
+      expect((await back.boundingBox()).height).toBeGreaterThanOrEqual(44)
+    })
+
     test('a resize that deletes nothing does not ask', async ({ page }) => {
       await edit(page, sample)
       let asked = false
