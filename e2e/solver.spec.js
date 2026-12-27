@@ -2195,3 +2195,26 @@ test('a player mark leaves the tick of a right letter readable at every zoom lev
     }
   }
 })
+
+for (const [name, use, opacity] of [
+  [
+    'a touch screen hides the key hint until it has focus',
+    { hasTouch: true, viewport: { width: 393, height: 659 } },
+    '0',
+  ],
+  ['a mouse screen shows the key hint', { viewport: { width: 1440, height: 900 } }, '1'],
+]) {
+  test.describe(name, () => {
+    test.use(use)
+
+    test('keeping its room either way', async ({ page }) => {
+      await page.goto(URL)
+      const hint = page.locator('#sv-keys-hint')
+      // toBeVisible passes for both: opacity is what hides it.
+      await expect(hint).toHaveCSS('opacity', opacity)
+      expect((await hint.boundingBox()).height).toBeGreaterThan(10)
+      await hint.focus()
+      await expect(hint).toHaveCSS('opacity', '1')
+    })
+  })
+}

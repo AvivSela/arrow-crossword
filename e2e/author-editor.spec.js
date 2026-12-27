@@ -322,11 +322,98 @@ test.describe('keyboard', () => {
     await cell(page, 2, 0).focus()
     const legend = page.locator('legend')
     await page.keyboard.press('Enter')
-    await expect(legend).toContainText('Clue p3')
+    await expect(legend).toHaveText('Clue 3 · 1 of 2 in cell') // no cell coordinates
     await page.keyboard.press('Enter')
-    await expect(legend).toContainText('Clue p4')
+    await expect(legend).toHaveText('Clue 4 · 2 of 2 in cell')
   })
 })
+
+test.describe('keys between the grid and the clue fields', () => {
+  test.beforeEach(({ page }) => setLang(page, 'en'))
+  const field = (page, name) => page.getByRole('combobox', { name, exact: true })
+
+  test('a clue is added, written and given its path without leaving the keyboard', async ({ page }) => {
+    const patches = await edit(page, board(2, 3))
+    await cell(page, 0, 0).focus()
+    await page.keyboard.press('Enter') // a new clue; focus stays for the arrows
+    await expect(cell(page, 0, 0)).toBeFocused()
+    await page.keyboard.press('F2')
+    await expect(field(page, 'Clue')).toBeFocused()
+    await expect(field(page, 'Clue')).toHaveAccessibleDescription('F2 returns to the grid')
+    await page.keyboard.press('F2')
+    await expect(cell(page, 0, 0)).toBeFocused()
+    await page.keyboard.press('ArrowLeft')
+    await page.keyboard.press('Enter')
+    await expect.poll(() => patches().at(-1)?.body.placements[0].path).toEqual(run(0, 1, 1))
+    await page.keyboard.press('F2') // from a path cell: the selected clue
+    await expect(field(page, 'Clue')).toBeFocused()
+  })
+
+  test('the first Escape closes the suggestions, the next returns to the grid', async ({ page }) => {
+    await edit(page, sample)
+    await cell(page, 0, 0).focus()
+    await page.keyboard.press('F2') // nothing was selected
+    await expect(page.locator('legend')).toHaveText('Clue 1')
+    await field(page, 'Answer').fill('שמ')
+    await expect(field(page, 'Answer')).toHaveAttribute('aria-expanded', 'true')
+    await page.keyboard.press('Escape')
+    await expect(field(page, 'Answer')).toHaveAttribute('aria-expanded', 'false')
+    await expect(field(page, 'Answer')).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(cell(page, 0, 0)).toBeFocused()
+  })
+
+  test('Shift+Enter adds a second clue to the cell and goes to its text', async ({ page }) => {
+    await edit(page, sample)
+    await cell(page, 1, 0).focus()
+    await page.keyboard.press('Shift+Enter')
+    await expect(page.locator('legend')).toHaveText('Clue 5 · 2 of 2 in cell')
+    await expect(field(page, 'Clue')).toBeFocused()
+  })
+
+  test('F2 on any cell of a picture reaches its answer and returns to its clue cell', async ({ page }) => {
+    await page.route('**/storage/v1/**', (route) => route.fulfill({ contentType: 'image/png', body: '' }))
+    const photo = { id: 'c8', clue: 'מי בתמונה', answer: 'אב', length: 2, image: 'u/pic.webp', archived_at: null }
+    const picture = { clueCellPos: { r: 0, c: 1 }, pictureAt: { r: 0, c: 0 }, path: run(0, 2, 2), clueId: 'c8' }
+    await edit(page, board(3, 4, [picture]), { clues: [photo] })
+    await cell(page, 1, 0).focus()
+    await page.keyboard.press('F2')
+    await expect(field(page, 'Answer')).toBeFocused()
+    await page.keyboard.press('F2')
+    await expect(cell(page, 0, 1)).toBeFocused()
+  })
+})
+
+for (const [size, viewport] of [
+  ['desktop', { width: 1280, height: 720 }],
+  ['phone', { width: 393, height: 659 }],
+]) {
+  test.describe(`a non-Hebrew answer, on a ${size}`, () => {
+    test.use({ viewport })
+
+    test('is reported at the field before the clue has a path', async ({ page }) => {
+      await setLang(page, 'en')
+      await edit(page, board(2, 3))
+      await cell(page, 0, 0).click()
+      const answer = page.getByLabel('Answer', { exact: true })
+      const error = page.getByRole('alert').filter({ hasText: 'only Hebrew letters' })
+      await answer.fill('school')
+      // Measured in one go: the page may still be scrolling.
+      const gap = await error.evaluate((el) => {
+        const field = el.previousElementSibling.querySelector('input')
+        return el.getBoundingClientRect().top - field.getBoundingClientRect().bottom
+      })
+      expect(gap).toBeGreaterThanOrEqual(0)
+      expect(gap).toBeLessThan(24) // right under the field
+      await expect(answer).toHaveAttribute('aria-invalid', 'true')
+      await expect(answer).toHaveAccessibleDescription(/only Hebrew letters.*F2 returns to the grid/)
+      await answer.fill('שלום עולם') // two words and a final letter
+      await expect(error).toHaveCount(0)
+      await expect(answer).not.toHaveAttribute('aria-invalid')
+      await expect(answer).toHaveAccessibleDescription('F2 returns to the grid')
+    })
+  })
+}
 
 test.describe('focus', () => {
   test.beforeEach(({ page }) => setLang(page, 'en'))
@@ -349,9 +436,9 @@ test.describe('focus', () => {
     await cell(page, 2, 0).focus()
     const live = page.locator('p[aria-live="polite"]')
     await page.keyboard.press('Enter')
-    await expect(live).toHaveText('Clue p3 selected, 1 of 2 in its cell')
+    await expect(live).toHaveText('Clue 3 selected, 1 of 2 in its cell')
     await page.keyboard.press('Enter')
-    await expect(live).toHaveText('Clue p4 selected, 2 of 2 in its cell')
+    await expect(live).toHaveText('Clue 4 selected, 2 of 2 in its cell')
   })
 
   test('"Done" hands focus back to the clue\'s cell', async ({ page }) => {
@@ -400,9 +487,20 @@ test.describe('undoing a delete, on a phone', () => {
     const patches = await deleteFirst(page)
     await toast(page).getByRole('button', { name: 'Undo' }).click()
     await expect.poll(() => patches().at(-1)?.body.placements).toEqual(placements)
-    await expect(page.locator('legend')).toContainText('Clue p1')
+    await expect(page.locator('legend')).toHaveText('Clue 1')
     await expect(cell(page, 0, 1)).toBeFocused()
     await expect(toast(page)).toHaveCount(0)
+  })
+
+  test('"Write a new clue" on a picture clue focuses the answer field', async ({ page }) => {
+    await page.route('**/storage/v1/**', (route) => route.fulfill({ contentType: 'image/png', body: '' }))
+    // No clue in the bank has one letter, so the sheet offers to write one.
+    const short = { ...placements[0], path: run(0, 2, 1) }
+    await edit(page, board(3, 4, [short]), { clues: [clue, photo] })
+    await cell(page, 1, 0).click()
+    await page.getByRole('button', { name: 'Pick from my clues' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Write a new clue' }).click()
+    await expect(page.getByRole('textbox', { name: 'Answer', exact: true })).toBeFocused()
   })
 
   test('the offer stays through typing in another clue, and goes once a path takes its place', async ({ page }) => {
@@ -665,6 +763,26 @@ test.describe('moving a clue', () => {
       .toEqual({ ...placements[0], clueCellPos: { r: 1, c: 3 }, path: [] })
   })
 })
+
+for (const [name, use, width] of [
+  ['a touch screen hides the keyboard help', { hasTouch: true, viewport: { width: 393, height: 659 } }, 1],
+  ['a mouse screen shows the keyboard help', { viewport: { width: 1440, height: 900 } }],
+]) {
+  test.describe(name, () => {
+    test.use(use)
+
+    test('under the grid, which it still describes', async ({ page }) => {
+      await setLang(page, 'en')
+      await edit(page, sample)
+      const note = page.getByText(/^Keyboard: arrows move/)
+      // toBeVisible passes for the hidden note too: it is 1px wide.
+      const { width: shown } = await note.boundingBox()
+      if (width) expect(shown).toBe(width)
+      else expect(shown).toBeGreaterThan(100)
+      await expect(page.getByRole('grid')).toHaveAccessibleDescription(/^Keyboard: arrows move/)
+    })
+  })
+}
 
 test.describe('large boards', () => {
   const big = board(21, 21)
@@ -943,11 +1061,10 @@ test.describe('saving, restoring and publishing', () => {
     )
     await edit(page, row)
     const id = page.getByLabel('id', { exact: true })
-    await expect(id).not.toBeEditable()
+    await expect(id).toHaveCount(0)
     await restoreButton(page).click()
     await expect(title(page)).toHaveValue('ישן')
-    await expect(id).not.toBeEditable()
-    await expect(id).toHaveValue('b1')
+    await expect(id).toHaveCount(0)
   })
 
   test('a failed Overwrite is explained inside the conflict warning', async ({ page }) => {

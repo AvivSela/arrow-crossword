@@ -610,6 +610,11 @@ test('the imported board opens with its unfinished clues; after a refresh they a
   await expect(page.locator('.au-savestate')).toHaveText('נשמר')
   await page.waitForTimeout(2000) // longer than the autosave delay
   expect(patches(seen)).toEqual([])
+  // Nor does an edit elsewhere turn the missing picture's description into a clue.
+  const saved = posts(seen, 'clue_bank').length
+  await page.getByLabel('כותרת', { exact: true }).fill('אחר')
+  await expect.poll(() => patches(seen).length).toBe(1)
+  expect(posts(seen, 'clue_bank')).toHaveLength(saved)
 
   await page.reload()
   await expect(restoreOffer(page)).toBeVisible()

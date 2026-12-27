@@ -1,7 +1,8 @@
 // The editor's grid: draws every cell (block, clue halves, answer, empty) right-to-left like the solver.
 // Presentational: all edits go out through the callbacks. Drag and keyboard-focus state live here since
 // only the grid uses them. The grid is one tab stop: arrows move between cells as seen on screen, and
-// Enter or Space does what a click on the cell does. Wide boards scroll sideways inside .au-gridscroll.
+// Enter or Space does what a click on the cell does; F2 goes to the clue fields and Shift+Enter adds a second clue.
+// Wide boards scroll sideways inside .au-gridscroll.
 
 import { useId, useState } from 'react'
 import { Arrow } from '../../components/Arrow'
@@ -294,6 +295,7 @@ export default function EditorGrid({
   onAddSecondClue,
   flash,
   clashes,
+  onEditClue,
 }) {
   const copy = useAuthorCopy().grid
   const keysId = useId()
@@ -352,9 +354,20 @@ export default function EditorGrid({
       e.preventDefault()
       const next = `${clamp(r + step[0], rows)}-${clamp(c + step[1], cols)}`
       e.currentTarget.querySelector(`[data-cell="${next}"]`).focus()
+    } else if (e.key === 'F2') {
+      e.preventDefault()
+      onEditClue(r, c)
     } else if ((e.key === 'Enter' || e.key === ' ') && e.target === cell) {
       e.preventDefault()
-      if (!readOnly) onCellClick(r, c)
+      if (readOnly) return
+      const second =
+        e.key === 'Enter' &&
+        e.shiftKey &&
+        mode === 'clues' &&
+        !pictureAt(draft.placements, r, c) &&
+        cluesAt(r, c).length === 1
+      if (second) onAddSecondClue({ r, c })
+      else onCellClick(r, c)
     }
   }
 
@@ -427,6 +440,7 @@ export default function EditorGrid({
             role="grid"
             aria-label={copy.label}
             aria-describedby={keysId}
+            aria-keyshortcuts="F2"
             aria-readonly={readOnly}
             className="au-grid"
             onKeyDown={onKeyDown}
@@ -442,7 +456,7 @@ export default function EditorGrid({
       <p className="lp-sr" aria-live="polite">
         {selected && copy.selected(sel + 1, inCell.indexOf(sel) + 1, inCell.length)}
       </p>
-      <p id={keysId} className="au-hint">
+      <p id={keysId} className="au-hint au-keys">
         {copy.note}
       </p>
     </div>

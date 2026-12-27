@@ -6,16 +6,18 @@
 // (the page's save state and way back). `readOnly` still draws the grid and the
 // validation list but disables every editing control and click handler. `textFields`
 // replaces the title and description fields (a published board's owner can still edit those).
-// `fixedId` makes the board id field read-only, for a page whose board already has its id.
+// `fixedId` leaves out the board id field, for a page whose board already has its id.
 // Optional clue bank props (the server-backed draft page passes them, /author/local does not):
 // `bank` (rows { id, clue, answer, archived_at }) enables the picker, `onCommitClue({ clue, answer })`
 // (async, resolves { data: row } or { error }) saves a typed pair to the bank, and `requireClueId`
-// makes an uncommitted placement a validation error. `lastUsed` (clue id -> timestamp) ranks the picker.
+// makes an uncommitted placement a validation error. `onDropClue(id)` hears of an entry that a commit or a pick replaced.
+// `lastUsed` (clue id -> timestamp) ranks the picker.
 // Without them it edits plain snapshots. `onUploadImage(file)` (async, resolves { data: src } or { error })
-// lets a definition be a picture, and `onUploading(busy)` reports an upload in progress. `missingPictures` is the
+// lets a definition be a picture, and `onUploading(busy)` reports an upload in progress. `onPending(ids)` reports the clues that are still being edited or
+// saved, which are not errors yet. `missingPictures` is the
 // set of picture names that have no file.
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   analyzeBoard,
   cellKey,
@@ -31,7 +33,8 @@ import {
 import { allowedNext } from '../../pathRules'
 import { validateBoard } from '../../validateBoard'
 import { toBoardRow } from '../../boardSql'
-import { checkClueInput, isEmptySlot, pairKey, slotCounts } from '../../clueBankRules'
+import { checkClueInput, isEmptySlot, pairKey, readyToSave, slotCounts } from '../../clueBankRules'
+import { heldClueId, link, unlink } from '../../boardDrafts'
 import { blankCells } from './boardCells'
 import { clashOf } from './crossings'
 import BoardTextFields from './BoardTextFields'
@@ -52,7 +55,7 @@ import { useEditorUndo } from './useEditorUndo'
 import { useExtendPath } from './useExtendPath'
 import { useMediaQuery } from './useMediaQuery'
 import ValidationList from './ValidationList'
-import { withClueRequirement, withMissingPictures } from './requireClue'
+import { withClueRequirement, withMissingPictures, withoutEditing } from './requireClue'
 import { DocumentTitle } from '../../useDocumentTitle'
 
 const samePos = (a, b) => a.r === b.r && a.c === b.c
@@ -81,8 +84,10 @@ export default function BoardEditor({
   bank,
   lastUsed,
   onCommitClue,
+  onDropClue,
   onUploadImage,
   onUploading,
+  onPending,
   missingPictures = NONE_MISSING,
   requireClueId = false,
   notice,
@@ -106,13 +111,12 @@ export default function BoardEditor({
   }
 
   // Typing in the clue form unlinks the placement (it becomes pending); pressing Enter or "Done", or focus leaving
-  // the fields and picker, with both fields valid commits the pair to the bank and links it. The old
-  // bank entry is never touched. The commit applies to the unlinked placements that still hold that text.
+  // the fields and picker, commits the pair to the bank and links it, once the answer fits (`readyToSave`). The
+  // commit applies to the unlinked placements that still hold that text.
   // Only the forms of clues with that text show its state.
   const [commitErrors, setCommitErrors] = useState({}) // pair key -> why its last commit failed
   const [committing, setCommitting] = useState([]) // pair keys with a commit in flight
   const inFlight = useRef(new Set())
-  const unlink = ({ clueId, ...rest }) => rest
   const clearError = (key) => setCommitErrors(({ [key]: _, ...others }) => others)
   const clearErrorAt = (i) => clearError(entryKey(draft.placements[i].snapshot))
   const editSnapshot = (i, field, text) => {
@@ -125,19 +129,21 @@ export default function BoardEditor({
   const pick = (i, entry) => {
     clearErrorAt(i)
     const { pictureAt: at, ...rest } = draft.placements[i]
+    const replaced = heldClueId(rest)
     const area = entry.image ? (at ?? pictureArea(draft, i)) : null
     if (entry.image && !area) return upload.noRoom()
     upload.setMessage(null)
     undo.rememberPick(i, entry)
-    const snapshot = { clue: entry.clue, answer: entry.answer, ...(entry.image && { image: entry.image }) }
-    patch(i, () => ({ ...rest, ...(area && { pictureAt: area }), snapshot, clueId: entry.id }))
+    patch(i, () => link({ ...rest, ...(area && { pictureAt: area }) }, entry))
+    if (replaced != null && replaced !== entry.id) onDropClue?.(replaced)
   }
   async function commit(i) {
     // Not `draft`: closing the picker's sheet can commit right after a pick, before the next render.
-    const p = lastEmitted.current.placements[i]
-    if (readOnly || !onCommitClue || !p || p.clueId != null) return
+    const { placements } = lastEmitted.current
+    const p = placements[i]
+    if (readOnly || !onCommitClue || !p || p.clueId != null || !readyToSave(placements, i)) return
     const key = entryKey(p.snapshot)
-    if (!key || inFlight.current.has(key)) return
+    if (inFlight.current.has(key)) return
     inFlight.current.add(key)
     setCommitting([...inFlight.current])
     clearError(key)
@@ -152,23 +158,11 @@ export default function BoardEditor({
     }
     const latest = lastEmitted.current
     const waiting = (q) => q.clueId == null && entryKey(q.snapshot) === key
-    if (!latest.placements.some(waiting)) return
-    emit({
-      ...latest,
-      placements: latest.placements.map((q) =>
-        waiting(q)
-          ? {
-              ...q,
-              snapshot: { clue: data.clue, answer: data.answer, ...(data.image && { image: data.image }) },
-              clueId: data.id,
-            }
-          : q
-      ),
-    })
-  }
-
-  function commitPending() {
-    lastEmitted.current.placements.forEach((_, i) => commit(i))
+    const linked = latest.placements.filter(waiting)
+    // Edited or deleted while the save was on its way: nothing wants this entry.
+    if (linked.length === 0) return onDropClue?.(data.id)
+    emit({ ...latest, placements: latest.placements.map((q) => (waiting(q) ? link(q, data) : q)) })
+    linked.forEach(({ replacesId }) => replacesId != null && replacesId !== data.id && onDropClue?.(replacesId))
   }
 
   // The selection indexes into this draft's placements, so drop it when the draft
@@ -179,10 +173,20 @@ export default function BoardEditor({
     if (!replaced) return
     setSel(null)
     forgetUndo()
-    // A restored copy may hold typed clues, and no field loses focus to save them.
-    commitPending()
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new draft can have been replaced
   }, [draft, forgetUndo])
+
+  // A clue may get its path after its fields were left, and a restored copy's fields never had focus: save every
+  // pending clue that fits, except the one being edited. A failed save waits for a new text, or for "Done". A clue
+  // untouched since opening is left alone: an import leaves the description of a missing picture pending, and it is
+  // not a clue until the author says so.
+  const opened = useRef(draft)
+  useEffect(() => {
+    lastEmitted.current.placements.forEach((p, i) => {
+      const skip = (mode === 'clues' && i === sel) || opened.current.placements.includes(p)
+      if (!skip && !commitErrors[entryKey(p.snapshot)]) commit(i)
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- not a retry whenever an error or the props change
+  }, [draft, sel, mode])
 
   // The answer may be typed already, and no field loses focus to save it.
   const upload = usePictureUpload({
@@ -214,10 +218,23 @@ export default function BoardEditor({
 
   const { rows, cols } = draft
   const board = useMemo(() => toBoardRow(draft), [draft])
+  // The clue in the open form and those on their way to the bank, unless their save failed. Joined into a string,
+  // so that the list changes only with its content.
+  const pendingIds = draft.placements
+    .flatMap((p, i) => {
+      if (p.clueId != null) return []
+      const key = entryKey(p.snapshot)
+      const busy = (!readOnly && mode === 'clues' && i === sel) || committing.includes(key)
+      return busy && !commitErrors[key] ? [board.placements[i].id] : []
+    })
+    .join()
+  const pending = useMemo(() => (pendingIds ? pendingIds.split(',') : []), [pendingIds])
+  // Before paint: the page would otherwise show the error for a moment.
+  useLayoutEffect(() => onPending?.(pending), [pending, onPending])
   const { errors, warnings } = useMemo(() => {
     const result = withClueRequirement(validateBoard(board, { requireClueId }), board)
-    return withMissingPictures(result, board, missingPictures)
-  }, [board, requireClueId, missingPictures])
+    return withoutEditing(withMissingPictures(result, board, missingPictures), pending)
+  }, [board, requireClueId, missingPictures, pending])
   const clashes = useMemo(
     () => errors.map((e) => clashOf(e, board.placements)).filter((clash) => clash !== null),
     [errors, board]
@@ -367,6 +384,19 @@ export default function BoardEditor({
     if (!pathKeys.has(cellKey(r, c))) addClue({ r, c })
   }
 
+  // F2 in the grid: to the fields of the clue in this cell, or of the selected one. Not `select`, which would open
+  // the picker's sheet for an empty slot.
+  function editClue(r, c) {
+    if (readOnly || mode !== 'clues') return
+    const image = pictureAt(draft.placements, r, c)
+    const here = image ? [draft.placements.indexOf(image.placement)] : cluesAt(r, c)
+    const i = here.length === 0 || here.includes(sel) ? sel : here[0]
+    if (i == null) return
+    if (i === sel) return clueInput.current.focus()
+    setSel(i)
+    focusClueInput.current = true
+  }
+
   // A clue moved by dragging, or a picture by dragging or its buttons (see planMove for what happens to the path).
   function move(i, to) {
     const p = draft.placements[i]
@@ -423,7 +453,7 @@ export default function BoardEditor({
       forgetUndo()
       return upload.noRoom()
     }
-    patch(index, ({ pictureAt: _, ...p }) => ({ ...unlink(p), ...before }))
+    patch(index, ({ pictureAt: _, clueId: __, replacesId: ___, ...p }) => ({ ...p, ...before }))
     forgetUndo()
     setMode('clues')
     setSel(index)
@@ -472,7 +502,8 @@ export default function BoardEditor({
     else restoreDeleted(offered)
   }
 
-  // After adding a clue or taking a pick back, move focus to its text field so the author can type at once.
+  // After adding a clue, taking a pick back or F2, move focus to its first field (a picture clue has only the answer)
+  // so the author can type at once.
   const clueInput = useRef(null)
   const focusClueInput = useRef(false)
   useEffect(() => {
@@ -593,6 +624,7 @@ export default function BoardEditor({
           onAddSecondClue={addSecondClue}
           flash={flash}
           clashes={clashes}
+          onEditClue={editClue}
         />
         {/* Below the grid, so opening it never moves the grid. */}
         <details className="lp-details">
@@ -604,19 +636,20 @@ export default function BoardEditor({
       </div>
 
       <div className="au-editor__side">
-        <div className="au-bar au-bar--end">
-          <label className="au-field">
-            {a.id}
-            <input
-              value={draft.id}
-              dir="ltr"
-              disabled={readOnly}
-              readOnly={fixedId}
-              onChange={(e) => emit({ ...draft, id: e.target.value.trim() })}
-              className="au-input au-input--short"
-            />
-          </label>
-        </div>
+        {!fixedId && (
+          <div className="au-bar au-bar--end">
+            <label className="au-field">
+              {a.id}
+              <input
+                value={draft.id}
+                dir="ltr"
+                disabled={readOnly}
+                onChange={(e) => emit({ ...draft, id: e.target.value.trim() })}
+                className="au-input au-input--short"
+              />
+            </label>
+          </div>
+        )}
         {textFields ?? (
           <BoardTextFields
             title={draft.title}
@@ -656,6 +689,7 @@ export default function BoardEditor({
             onSheetOpen={() => setSheetOpen(true)}
             onSheetClose={() => setSheetOpen(false)}
             onCommitClue={onCommitClue}
+            ready={readyToSave(draft.placements, sel)}
             committing={committing.includes(selKey)}
             commitError={commitErrors[selKey]}
             onEdit={(field, text) => editSnapshot(sel, field, text)}
@@ -667,6 +701,7 @@ export default function BoardEditor({
             onToggleExtend={extend.toggle}
             onDelete={removeSelected}
             onAddSecond={() => addSecondClue(selected.clueCellPos)}
+            onBackToGrid={focusSelectedCell}
             onDone={() => {
               // Retries a save that failed: the fields may not hold focus to leave.
               commit(sel)

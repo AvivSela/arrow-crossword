@@ -181,6 +181,7 @@ const en = {
     publishing: 'Publishing…',
     fixErrors: (n) => `Fix the ${n} validation error${n === 1 ? '' : 's'} above to publish.`,
     waitingSave: 'Waiting for the draft to save.',
+    savedOnLeave: 'The clue is saved when you leave it ("Done").',
     undoable: { pick: 'Clue replaced.', add: 'Clue added.', delete: 'Clue deleted.', move: 'Clue moved.' },
     undo: 'Undo',
     dismiss: 'Dismiss',
@@ -193,7 +194,7 @@ const en = {
   },
   grid: {
     label: 'Board grid',
-    note: 'Drawn right-to-left like the solver: column 0 is the right edge. Keyboard: arrows move between cells, Enter or Space acts as a click.',
+    note: 'Keyboard: arrows move between cells, Enter or Space acts as a click. F2 moves to the clue fields, Shift+Enter adds a second clue to the cell.',
     block: 'block',
     empty: 'empty',
     picture: 'picture',
@@ -204,7 +205,7 @@ const en = {
     pathStep: (n) => `step ${n} of the selected path`,
     clueOf: (n, count) => `Clue ${n} of ${count}:`,
     needsPath: '(needs path)',
-    selected: (p, n, count) => `Clue p${p} selected, ${n} of ${count} in its cell`,
+    selected: (p, n, count) => `Clue ${p} selected, ${n} of ${count} in its cell`,
     cluePlaceholder: 'clue…',
     options: (n) => (n === 1 ? '1 option' : `${n} options`),
     pathMissing: 'path?',
@@ -214,7 +215,7 @@ const en = {
     slotLabel: 'Add a second clue to this cell',
   },
   form: {
-    legend: (n) => `Clue p${n}`,
+    legend: (n) => `Clue ${n}`,
     inCell: (n, count) => `${n} of ${count} in cell`,
     clue: 'clue',
     answer: 'answer',
@@ -222,6 +223,8 @@ const en = {
     saving: 'Saving to bank…',
     fromBank: 'from bank',
     notSaved: 'not saved to bank',
+    willSave: 'will be saved when you leave the clue',
+    willSaveWhenFits: 'will be saved once the clue is complete and the answer fits the path and the crossing letters',
     pick: 'Pick from my clues',
     closePicker: 'Close',
     search: 'Search my clues',
@@ -247,6 +250,7 @@ const en = {
     pictureOption: 'picture',
     addSecond: 'Add second clue here',
     done: 'Done',
+    backHint: 'F2 returns to the grid',
     cellFull: 'This cell holds two clues (the maximum). Click a half of the cell to switch between them.',
   },
   // The validation rules in plain words (src/validateBoard.js). `x` has what a rule may mention:
@@ -280,7 +284,8 @@ const en = {
       'crossing-agreement': (x) =>
         `Letter ${x.at} of the answer is ${x.letter}, but ${x.other} puts ${x.otherLetter} in the same cell.`,
       'clue-in-path': () => 'The clue cell is also part of an answer path.',
-      'clue-uncommitted': () => 'The clue is not saved to your clue bank yet. Open it and tap "Done" to save it.',
+      'clue-uncommitted': () =>
+        'The clue is not saved to your clue bank yet. It is saved once its answer fits the path and the crossing letters: open it and tap "Done".',
       'clue-duplicate': () => 'The same clue is used more than once on the board.',
       'no-clues': () => 'The board needs at least one clue.',
       'image-bounds': () => 'The picture does not fit inside the grid.',
@@ -313,8 +318,10 @@ const en = {
     clueLimit: "You have reached the limit of 10,000 clues in your bank. New clues can't be added.",
     boardLimit: 'You have reached the limit of 50 boards. Delete a draft to make room.',
     rereadFailed: 'Could not re-read the board; try again',
-    publishInvalid:
-      'The server refused to publish this board because its grid is not valid. Fix it in the editor and try again:',
+    publishInvalid: (clues) =>
+      `The server refused to publish this board because its grid is not valid. Fix it in the editor and try again${
+        clues.length ? `: ${clues.length > 1 ? 'Clues' : 'Clue'} ${clues.join(', ')}` : '.'
+      }`,
     flushFailed: 'Could not save the latest edits; fix that before publishing',
     imageType: 'This file could not be read as a picture.',
     imageTooBig: 'The picture is too large even after resizing. Try another one.',

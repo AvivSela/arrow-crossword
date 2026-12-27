@@ -1,6 +1,6 @@
 # 0039: The server checks board structure when a board is published
 
-> **Status:** accepted. Superseded in part by [0044](0044-server-checks-picture-positions.md) (the picture rules). Supersedes in part [0016](0016-thin-server-authoring.md) (puzzle correctness is checked only in the editor). Written 2026-12-12.
+> **Status:** accepted. Superseded in part by [0044](0044-server-checks-picture-positions.md) (the picture rules). Superseded in part by [0071](0071-refused-publish-names-clues.md) (the reason is no longer shown). Supersedes in part [0016](0016-thin-server-authoring.md) (puzzle correctness is checked only in the editor). Written 2026-12-12.
 
 ## Context
 

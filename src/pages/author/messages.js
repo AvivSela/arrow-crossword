@@ -15,10 +15,14 @@ export const toMessage = (error) =>
 // and internal), the server's text otherwise.
 export const saveRejectedDetail = (error) => (error.code === CHECK_VIOLATION ? null : { raw: error.message })
 
-// The server refused to publish: its text ("invalid board: <rule>: ...") says which rule failed.
+// The server refused to publish ("invalid board: <rule>: p1 ...; ..."). Its text is English, with ids and
+// zero-based cells, so only the clue numbers are kept: the server's p<n> is the editor's clue n.
 export const publishMessage = (error) =>
   error.message?.startsWith('invalid board: ')
-    ? { key: 'publishInvalid', detail: error.message.slice('invalid board: '.length) }
+    ? { key: 'publishInvalid', clues: clueNumbers(error.message) }
     : toMessage(error)
+
+const clueNumbers = (text) =>
+  [...new Set(Array.from(text.matchAll(/\bp(\d+)\b/g), ([, n]) => Number(n)))].sort((a, b) => a - b)
 
 export const insertMessage = (error) => (isBoardLimit(error) ? { key: 'boardLimit' } : toMessage(error))

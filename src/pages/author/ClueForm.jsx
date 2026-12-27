@@ -7,6 +7,7 @@
 import { useEffect, useId, useRef } from 'react'
 import { answerLetters, MAX_CLUES_PER_CELL } from '../../boardRender'
 import { cx } from '../../cx'
+import { checkAnswer } from '../../clueBankRules'
 import { useAuthorCopy } from './authorCopy'
 import BankPicker from './BankPicker'
 import { clashText } from './crossings'
@@ -38,6 +39,7 @@ export default function ClueForm({
   placements,
   lastUsed,
   onCommitClue,
+  ready,
   committing,
   commitError,
   onEdit,
@@ -50,6 +52,7 @@ export default function ClueForm({
   onDelete,
   onAddSecond,
   onDone,
+  onBackToGrid,
   phone,
   sheetOpen,
   onSheetOpen,
@@ -64,9 +67,17 @@ export default function ClueForm({
   const problemsId = useId()
   const onPicture = Boolean(selected.pictureAt)
   const letterCount = answerLetters(selected.snapshot.answer).length
+  // Said at the field, with or without a path: publish validation skips a clue that has none.
+  const notHebrew = checkAnswer(selected.snapshot.answer).reason === 'answerNotHebrew'
   // A link whose bank entry was not read has no text to show, so it is not reported as "from bank".
   const linked = selected.clueId != null && selected.snapshot.answer !== ''
   const length = selected.path.length
+  const bankState = () => {
+    if (linked) return a.fromBank
+    if (committing) return a.saving
+    if (commitError || readOnly) return a.notSaved
+    return ready ? a.willSave : a.willSaveWhenFits
+  }
   const dialog = useRef(null)
   const combobox = useBankCombobox({
     bank: bank ?? EMPTY_BANK,
@@ -84,6 +95,7 @@ export default function ClueForm({
   // inside it does not save half-typed text.
   const area = useRef(null)
   const holdsFocus = useRef(false)
+  const deleteButton = useRef(null)
   const leaveArea = () => {
     holdsFocus.current = false
     onCommit()
@@ -92,19 +104,35 @@ export default function ClueForm({
   useEffect(() => {
     if (holdsFocus.current && !area.current.contains(document.activeElement)) leaveArea()
   })
+  const hintId = useId()
+  const errorId = useId()
+  const keys = readOnly ? {} : { 'aria-describedby': hintId, 'aria-keyshortcuts': 'F2' }
+  // F2 goes back to the clue's cell, and so does an Escape that nothing else used (an open suggestion list takes the
+  // first one). In the picker, its sheet or its search box, Escape means something else.
+  const backToGrid = (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.nativeEvent.isComposing || dialog.current?.contains(e.target)) return
+    const escape = e.key === 'Escape' && !e.defaultPrevented && e.target.type !== 'search'
+    if (e.key !== 'F2' && !escape) return
+    e.preventDefault()
+    onBackToGrid()
+  }
   const picking = Boolean(bank && onCommitClue && !readOnly)
   const suggesting = picking && !phone
+  // Why the answer is wrong, then the key that leads back to the grid.
+  const answerDescription = cx(problems.length > 0 && problemsId, notHebrew && errorId, keys['aria-describedby'])
   const textField = (field) => (
     <label className="au-field">
       {clues[field]}
       <input
         {...(suggesting && combobox.inputProps(field))}
-        ref={field === 'clue' ? inputRef : undefined}
+        ref={field === (onPicture ? 'answer' : 'clue') ? inputRef : undefined}
+        {...keys}
+        {...(field === 'answer' && notHebrew && { 'aria-invalid': true })}
+        {...(field === 'answer' && answerDescription && { 'aria-describedby': answerDescription })}
         value={selected.snapshot[field]}
         dir="rtl"
         lang="he"
         placeholder={a[field]}
-        aria-describedby={field === 'answer' && problems.length > 0 ? problemsId : undefined}
         onChange={(e) => {
           onEdit(field, e.target.value)
           if (suggesting) combobox.type(e.target.value)
@@ -167,13 +195,11 @@ export default function ClueForm({
     </>
   )
   return (
-    <fieldset disabled={readOnly} className="au-fieldset">
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- keys bubbling up from its fields
+    <fieldset disabled={readOnly} className="au-fieldset" onKeyDown={backToGrid}>
       <legend>
         {a.legend(index + 1)}
-        {sharedCell.length > 1 && ` · ${a.inCell(sharedCell.indexOf(index) + 1, sharedCell.length)}`} ·{' '}
-        <bdi dir="ltr">
-          ({selected.clueCellPos.r},{selected.clueCellPos.c})
-        </bdi>
+        {sharedCell.length > 1 && ` · ${a.inCell(sharedCell.indexOf(index) + 1, sharedCell.length)}`}
       </legend>
       {/* Pressing anything here but an input must not move focus out of the area. */}
       {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- it only keeps focus where it is */}
@@ -182,7 +208,12 @@ export default function ClueForm({
         className="au-contents"
         onMouseDown={(e) => e.target.tagName !== 'INPUT' && e.preventDefault()}
         onFocus={() => (holdsFocus.current = true)}
-        onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && leaveArea()}
+        onBlur={(e) => {
+          if (e.currentTarget.contains(e.relatedTarget)) return
+          // A clue about to be deleted is not saved on the way out.
+          if (e.relatedTarget && e.relatedTarget === deleteButton.current) holdsFocus.current = false
+          else leaveArea()
+        }}
       >
         {(onChoosePicture || onPicture) && (
           <div className="au-bar" role="group" aria-label={a.definition}>
@@ -202,6 +233,7 @@ export default function ClueForm({
             onReplace={onChoosePicture}
             onDescribe={(text) => onEdit('clue', text)}
             onEnter={onCommit}
+            keys={keys}
           />
         ) : (
           textField('clue')
@@ -216,13 +248,28 @@ export default function ClueForm({
             ))}
           </span>
         )}
-        <span className={cx('au-state', letterCount === selected.path.length ? 'au-state--ok' : 'au-state--bad')}>
+        {notHebrew && (
+          <span id={errorId} role="alert" className="au-error">
+            <Msg m={{ key: 'answerNotHebrew' }} />
+          </span>
+        )}
+        <span
+          className={cx(
+            'au-state',
+            !notHebrew && letterCount === selected.path.length ? 'au-state--ok' : 'au-state--bad'
+          )}
+        >
           {a.letters(letterCount, selected.path.length)}
         </span>
+        {!readOnly && (
+          <span id={hintId} className="au-hint au-keys">
+            {a.backHint}
+          </span>
+        )}
         {bank && onCommitClue && (
           <>
             <span role="status" className={cx('au-state', linked && 'au-state--ok')}>
-              {committing && !linked ? a.saving : linked ? a.fromBank : a.notSaved}
+              {bankState()}
             </span>
             {commitError && (
               <span role="alert" className="au-error">
@@ -245,7 +292,16 @@ export default function ClueForm({
             {a.extendPath}
           </button>
         )}
-        {action(a.deleteClue, onDelete)}
+        {/* Keeps focus where it is: Safari reports no target for the blur a tapped button causes. */}
+        <button
+          type="button"
+          ref={deleteButton}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={onDelete}
+          className={BTN_GHOST}
+        >
+          {a.deleteClue}
+        </button>
         {!onPicture && sharedCell.length < MAX_CLUES_PER_CELL && action(a.addSecond, onAddSecond)}
         {action(a.done, onDone)}
       </div>

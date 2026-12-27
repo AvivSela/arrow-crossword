@@ -12,12 +12,12 @@ import { isPermanentWrite } from '../../supabaseErrors.js'
 import { supabase } from '../../supabaseClient'
 import { useAuth } from '../../auth/useAuth'
 import { fromRow, sameValue, toRow } from '../../boardDrafts'
-import { findOrCreateClue, listAllForResolution } from '../../clueBank'
+import { listAllForResolution } from '../../clueBank'
 import { imageUrl, uploadImage } from '../../boardImages'
 import { toIpuz } from '../../ipuz'
 import { hasVisibleText, lastUsedById } from '../../clueBankRules'
 import { validateBoard } from '../../validateBoard'
-import { withClueRequirement, withMissingPictures } from './requireClue'
+import { withClueRequirement, withMissingPictures, withoutEditing } from './requireClue'
 import { useMissingPictures } from './useMissingPictures'
 import { toBoardRow } from '../../boardSql'
 import { conflictKey, hasPendingText, localKey, writeLocal } from '../../localDrafts'
@@ -35,6 +35,7 @@ import { useNavigateWhileMounted } from './useNavigateWhileMounted'
 import { pendingUpload } from './usePictureUpload'
 import { useReturnFocus } from './useReturnFocus'
 import { useSaveProblem } from './useSaveProblem'
+import { useSessionClues } from './useSessionClues'
 import { BTN, BTN_GHOST } from './ui'
 
 const SAVE_DELAY = 1500
@@ -305,6 +306,14 @@ function ExportFile({ draft, restoring, uploading }) {
   )
 }
 
+// Why Publish is disabled, the first reason that applies.
+function PublishHint({ errors, unsaved = false, pending }) {
+  const e = useAuthorCopy().editor
+  if (errors > 0) return <span>{e.fixErrors(errors)}</span>
+  if (unsaved) return <span>{e.waitingSave}</span>
+  return pending > 0 && <span>{e.savedOnLeave}</span>
+}
+
 function Editor({ row, initialBank, onReload }) {
   const a = useAuthorCopy()
   const e = a.editor
@@ -314,8 +323,6 @@ function Editor({ row, initialBank, onReload }) {
   const navigate = useNavigateWhileMounted()
   const [forking, setForking] = useState(false)
   const canFork = row.status === 'published' && row.owner_id === user.id
-  // The whole bank (archived too) resolves clueIds; `bank` grows as clues are committed here.
-  const [bank, setBank] = useState(initialBank)
   const serverDraft = useMemo(() => fromRow(row, new Map(initialBank.map((c) => [c.id, c]))), [row, initialBank])
 
   // What the import that led here left behind, read once: a refresh or a reload must not repeat it.
@@ -362,6 +369,9 @@ function Editor({ row, initialBank, onReload }) {
   const arrived = imported && found && found.base === row.updated_at
   const [restorable, setRestorable] = useState(arrived ? null : found)
   const [draft, setDraft] = useState(arrived ? { ...found.draft, id } : serverDraft)
+  const draftRef = useRef(draft)
+  const left = useRef(false) // the editor is closed: no more retries or debounce
+  const { bank, commitClue, dropClue, reviveClues } = useSessionClues(initialBank, draftRef, left)
   const [status, setStatus] = useState('saved') // saved | saving | retrying | error | conflict
   const [detail, setDetail] = useState(null) // a message descriptor (messages.js), shown after "Save rejected"
   const [message, setMessage] = useState(null)
@@ -375,6 +385,7 @@ function Editor({ row, initialBank, onReload }) {
   const [publishing, setPublishing] = useState(false)
   const [uploading, setUploading] = useState(false) // a picture on its way would miss the publish
   const [refreshing, setRefreshing] = useState('')
+  const [pending, setPending] = useState([]) // clues still being edited or saved: the bank doesn't have them yet
 
   // Owner of a published board: placements whose bank text no longer matches the frozen one.
   const stale = useMemo(() => {
@@ -388,14 +399,12 @@ function Editor({ row, initialBank, onReload }) {
     })
   }, [canFork, row.placements, bank])
 
-  const draftRef = useRef(draft)
   const loadedAt = useRef(row.updated_at)
   const timer = useRef(null)
   const inFlight = useRef(false)
   const failures = useRef(0)
   const halted = useRef(false) // conflict: no autosave until the author decides
   const dirty = useRef(false)
-  const left = useRef(false) // the editor is closed: no more retries or debounce
   const gone = useRef(false) // the board was deleted elsewhere: nothing can be saved or kept
 
   // Mirrors the draft to the browser copy; a tab in conflict writes to its own copy.
@@ -494,6 +503,7 @@ function Editor({ row, initialBank, onReload }) {
       // A clue can finish saving to the bank after this editor closed; a newer editor of the board wins.
       if (owner.get(id) !== left) return false
       draftRef.current = next
+      reviveClues(next.placements)
       dirty.current = true
       setDraft(next)
       keep(next, true, loadedAt.current)
@@ -503,7 +513,7 @@ function Editor({ row, initialBank, onReload }) {
       if (left.current) closing.set(id, sendRest())
       else timer.current = setTimeout(save, SAVE_DELAY)
     },
-    [id, keep, save, sendRest]
+    [id, keep, save, sendRest, reviveClues]
   )
 
   useEffect(() => {
@@ -619,21 +629,15 @@ function Editor({ row, initialBank, onReload }) {
     setRestorable(null)
   }
 
-  const commitClue = useCallback(async (pair) => {
-    const result = await findOrCreateClue(pair)
-    if (result.data) setBank((b) => [result.data, ...b.filter((c) => c.id !== result.data.id)])
-    return result
-  }, [])
-
   const board = useMemo(() => toBoardRow(draft), [draft])
   // Every placement must be in the bank before publishing.
   const { missing, checking } = useMissingPictures(draft.placements)
   const { errors } = useMemo(() => {
     const result = withClueRequirement(validateBoard(board, { requireClueId: !readOnly }), board)
-    return withMissingPictures(result, board, missing)
-  }, [board, readOnly, missing])
-  const publishBlocked =
-    errors.length > 0 || status !== 'saved' || publishing || uploading || checking || restorable != null
+    return withoutEditing(withMissingPictures(result, board, missing), pending)
+  }, [board, readOnly, missing, pending])
+  const unfinished = errors.length > 0 || pending.length > 0
+  const publishBlocked = unfinished || status !== 'saved' || publishing || uploading || checking || restorable != null
 
   async function fork() {
     setForking(true)
@@ -665,8 +669,10 @@ function Editor({ row, initialBank, onReload }) {
       bank={bank}
       lastUsed={lastUsed}
       onCommitClue={commitClue}
+      onDropClue={dropClue}
       onUploadImage={(file) => uploadImage(file, user.id)}
       onUploading={setUploading}
+      onPending={setPending}
       missingPictures={missing}
       requireClueId={!readOnly}
       notice={
@@ -719,7 +725,7 @@ function Editor({ row, initialBank, onReload }) {
               <button
                 type="button"
                 onClick={publish}
-                disabled={publishing || uploading || checking || errors.length > 0}
+                disabled={publishing || uploading || checking || unfinished}
                 className={BTN}
               >
                 {publishing ? e.publishing : e.publish}
@@ -734,7 +740,7 @@ function Editor({ row, initialBank, onReload }) {
               >
                 {a.cancel}
               </button>
-              {errors.length > 0 && <span>{e.fixErrors(errors.length)}</span>}
+              <PublishHint errors={errors.length} pending={pending.length} />
             </>
           ) : (
             <>
@@ -747,8 +753,7 @@ function Editor({ row, initialBank, onReload }) {
               >
                 {e.publish}
               </button>
-              {errors.length > 0 && <span>{e.fixErrors(errors.length)}</span>}
-              {errors.length === 0 && status !== 'saved' && <span>{e.waitingSave}</span>}
+              <PublishHint errors={errors.length} unsaved={status !== 'saved'} pending={pending.length} />
             </>
           )}
         </div>

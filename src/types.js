@@ -24,12 +24,14 @@
  * A placement as the editor and solver see it. `id` ("p1".."pN") exists only on
  * published rows. `clueId` links a placement to its clue bank entry (on a published
  * board it is only provenance) and is null/absent while pending (fromRow, boardDrafts.js).
+ * A pending one that was linked before keeps that entry's id in `replacesId` (never stored in the row).
  * @typedef {{
  *   id?: string,
  *   clueCellPos: Pos,
  *   path: Pos[],
  *   snapshot: Snapshot,
  *   clueId?: string | null,
+ *   replacesId?: string,
  *   pictureAt?: Pos,
  * }} Placement
  */

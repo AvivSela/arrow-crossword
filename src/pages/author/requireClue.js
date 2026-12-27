@@ -15,3 +15,10 @@ export function withMissingPictures(result, board, missing) {
   )
   return issues.length ? { ...result, errors: [...result.errors, ...issues] } : result
 }
+
+// A clue that is still being edited, or whose save is on its way, is not an error yet (ADR 0023). The page keeps
+// Publish disabled while there is one.
+export function withoutEditing(result, ids) {
+  const errors = result.errors.filter((e) => e.rule !== 'clue-uncommitted' || !ids.includes(e.placementId))
+  return errors.length === result.errors.length ? result : { ...result, errors }
+}
