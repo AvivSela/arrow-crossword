@@ -119,6 +119,8 @@ function NewBoardForm({ titleRef, busy, setBusy, onCreate, onCancel }) {
         value={value}
         disabled={busy}
         className="au-input au-input--num"
+        // A tap selects the old size, so typed digits replace it. Not onFocus: the field may have focus already.
+        onClick={(e) => e.currentTarget.select()}
         onChange={(e) => set(e.target.value === '' ? '' : Number(e.target.value))}
       />
     </label>

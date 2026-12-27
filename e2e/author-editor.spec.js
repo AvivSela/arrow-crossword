@@ -1506,3 +1506,19 @@ test.describe('painting cells by drag', () => {
     await expect.poll(roles).toEqual(['open', 'open', 'open', 'block', 'block'])
   })
 })
+
+test.describe('size fields on a phone', () => {
+  test.use({ viewport: { width: 393, height: 659 }, hasTouch: true })
+  test.beforeEach(({ page }) => setLang(page, 'en'))
+
+  test('typing after a tap replaces the size, also on a second tap', async ({ page }) => {
+    await edit(page, board(4, 4))
+    const field = page.getByLabel('rows', { exact: true })
+    await field.tap()
+    await page.keyboard.type('20') // not fill, which replaces anyway
+    await expect(field).toHaveValue('20') // before Enter or blur applies it
+    await field.tap()
+    await page.keyboard.type('7')
+    await expect(field).toHaveValue('7')
+  })
+})
