@@ -594,6 +594,13 @@ export default function BoardEditor({
           flash={flash}
           clashes={clashes}
         />
+        {/* Below the grid, so opening it never moves the grid. */}
+        <details className="lp-details">
+          <summary>{a.howToDraw}</summary>
+          {a.howToDrawSteps.map((step) => (
+            <p key={step}>{step}</p>
+          ))}
+        </details>
       </div>
 
       <div className="au-editor__side">
