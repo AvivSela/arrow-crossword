@@ -32,6 +32,8 @@ export default function SizeInput({ label, value, onCommit, disabled }) {
         value={text}
         disabled={disabled}
         className="au-input au-input--num"
+        // A tap selects the old size, so typed digits replace it. Not onFocus: the field may have focus already.
+        onClick={(e) => e.currentTarget.select()}
         onChange={(e) => setText(e.target.value)}
         onBlur={commit}
         onKeyDown={(e) => e.key === 'Enter' && commit()}
