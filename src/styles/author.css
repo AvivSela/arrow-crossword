@@ -31,6 +31,9 @@
   color: var(--ink-soft);
   overflow-wrap: anywhere;
 }
+.au-problem {
+  display: block;
+}
 .au-error {
   flex-basis: 100%;
   font-size: 16px;
@@ -543,6 +546,18 @@
 }
 .au-cell--path {
   background: var(--sunshine);
+}
+/* A cell where two answers put different letters. A child of the cell rather than its box-shadow, which a picture
+   uses; no z-index, so the arrows paint over it. The path step holds the top left corner. */
+.au-conflict {
+  position: absolute;
+  inset: 0;
+  padding: 4% 6%;
+  text-align: right;
+  font: 700 max(10px, calc(var(--cell) * 0.26)) / 1 var(--font-ui);
+  color: var(--tomato-deep);
+  border: max(2px, calc(var(--cell) * 0.06)) solid var(--tomato-deep);
+  pointer-events: none;
 }
 .au-cell--next {
   outline: 2px dashed var(--navy);

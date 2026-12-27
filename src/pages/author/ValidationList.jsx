@@ -1,6 +1,7 @@
 import { MAX_ANSWER_LENGTH } from '../../clueBankRules'
 import { answerLetters, MAX_CLUES_PER_CELL } from '../../boardRender'
 import { useAuthorCopy } from './authorCopy'
+import { clashOf, clashText, clueName } from './crossings'
 
 // What an issue's wording may mention, read from the placement it is about.
 function details(p) {
@@ -13,10 +14,8 @@ function details(p) {
   }
 }
 
-const clueText = (p) => (typeof p?.snapshot?.clue === 'string' ? p.snapshot.clue.trim() : '')
-
 // Each issue in plain words, with the clue it is about: no rule code, no placement id. A clue's issue is
-// a button that shows that clue on the grid.
+// a button that shows that clue on the grid, at the clashing cell when there is one.
 function Issues({ items, placements, onSelect, className }) {
   const a = useAuthorCopy()
   return (
@@ -24,7 +23,10 @@ function Issues({ items, placements, onSelect, className }) {
       {items.map((e, i) => {
         const at = e.placementId == null ? -1 : placements.findIndex((p, j) => (p?.id ?? `#${j}`) === e.placementId)
         // A rule without wording would show the validator's English message; the copy test keeps that from happening.
-        const text = a.issues.rules[e.rule]?.(details(placements[at])) ?? e.message
+        const clash = clashOf(e, placements)
+        const text = clash
+          ? clashText(a.issues, placements, ...clash.sides)
+          : (a.issues.rules[e.rule]?.(details(placements[at])) ?? e.message)
         const fallback = a.issues.rules[e.rule] == null
         const body = fallback ? (
           <bdi dir="ltr" lang="en">
@@ -34,10 +36,10 @@ function Issues({ items, placements, onSelect, className }) {
           text
         )
         if (at < 0) return <li key={i}>{body}</li>
-        const who = a.issues.clue(at + 1, clueText(placements[at]))
+        const who = clueName(a.issues, placements, at)
         return (
           <li key={i}>
-            <button type="button" className="au-issue" onClick={() => onSelect(at)}>
+            <button type="button" className="au-issue" onClick={() => onSelect(at, clash?.cell)}>
               <bdi>{who}</bdi>: {body}
             </button>
           </li>

@@ -25,7 +25,17 @@ describe('validation rules', () => {
   ]) {
     it(`has plain wording for every rule (${lang})`, () => {
       expect(Object.keys(copy.issues.rules).sort()).toEqual([...RULES].sort())
-      const x = { letters: 4, cells: 3, noPath: false, maxAnswer: 30, maxPerCell: 2 }
+      const x = {
+        letters: 4,
+        cells: 3,
+        noPath: false,
+        maxAnswer: 30,
+        maxPerCell: 2,
+        at: 2,
+        letter: 'א',
+        other: 'x',
+        otherLetter: 'ב',
+      }
       for (const rule of RULES) {
         const text = copy.issues.rules[rule](x)
         expect(text, rule).toMatch(/\S/)

@@ -33,6 +33,7 @@ import { validateBoard } from '../../validateBoard'
 import { toBoardRow } from '../../boardSql'
 import { checkClueInput, isEmptySlot, pairKey, slotCounts } from '../../clueBankRules'
 import { blankCells } from './boardCells'
+import { clashOf } from './crossings'
 import BoardTextFields from './BoardTextFields'
 import { useAuthorCopy } from './authorCopy'
 import { toMessage } from './messages'
@@ -181,6 +182,10 @@ export default function BoardEditor({
     const result = withClueRequirement(validateBoard(board, { requireClueId }), board)
     return withMissingPictures(result, board, missingPictures)
   }, [board, requireClueId, missingPictures])
+  const clashes = useMemo(
+    () => errors.map((e) => clashOf(e, board.placements)).filter((clash) => clash !== null),
+    [errors, board]
+  )
 
   // analyzeBoard/getCellInfo throw on malformed data (e.g. an imported board),
   // so fall back to a plain grid. Placements without a path yet are drawn by hand.
@@ -538,6 +543,7 @@ export default function BoardEditor({
           onMovePicture={movePicture}
           onAddSecondClue={addSecondClue}
           flash={flash}
+          clashes={clashes}
         />
       </div>
 
@@ -585,6 +591,8 @@ export default function BoardEditor({
             bank={bank}
             lastUsed={lastUsed}
             pattern={pattern}
+            clashes={clashes}
+            placements={board.placements}
             usedHere={usedHere}
             phone={phone}
             sheetOpen={sheetOpen}

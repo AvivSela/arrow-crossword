@@ -188,6 +188,7 @@ const he = {
     options: (n) => (n === 1 ? 'אפשרות אחת' : `${n} אפשרויות`),
     pathMissing: 'מסלול?',
     badShape: 'לא תואם לכללים',
+    conflict: (a, b) => `אותיות מתנגשות: ${a} ו־${b}`,
     slot: '+ הגדרה',
     slotLabel: 'הוספת הגדרה שנייה למשבצת',
   },
@@ -227,7 +228,7 @@ const he = {
     cellFull: 'במשבצת יש שתי הגדרות (המקסימום). לחיצה על חצי מהמשבצת עוברת ביניהן.',
   },
   // The validation rules in plain words (src/validateBoard.js). `x` has what a rule may mention:
-  // { letters, cells, noPath, maxAnswer, maxPerCell }. validateBoard.test.js checks that every rule is here.
+  // { letters, cells, noPath, maxAnswer, maxPerCell }; a crossing clash has { at, letter, other, otherLetter } instead. validateBoard.test.js checks that every rule is here.
   issues: {
     clue: (n, text) => (text ? `הגדרה ${n} («${text}»)` : `הגדרה ${n}`),
     board: 'הלוח',
@@ -252,7 +253,8 @@ const he = {
       'answer-charset': (x) =>
         `התשובה צריכה להיות באותיות עבריות בלבד, עד ${x.maxAnswer} אותיות, עם רווח בודד בין מילים.`,
       'length-match': (x) => `בתשובה יש ${x.letters} אותיות, אבל הנתיב כולל ${x.cells} משבצות.`,
-      'crossing-agreement': () => 'באחת המשבצות יש אות שונה מזו של תשובה אחרת שחוצה אותה.',
+      'crossing-agreement': (x) =>
+        `האות ה־${x.at} בתשובה היא «${x.letter}», אבל ב${x.other} יש באותה משבצת «${x.otherLetter}».`,
       'clue-in-path': () => 'משבצת ההגדרה היא גם חלק מנתיב של תשובה.',
       'clue-uncommitted': () => 'ההגדרה עוד לא נשמרה במאגר ההגדרות שלכם.',
       'clue-duplicate': () => 'אותה הגדרה משמשת בלוח יותר מפעם אחת.',

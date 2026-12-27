@@ -399,6 +399,50 @@ test.describe('choosing a validation error', () => {
   })
 })
 
+for (const viewport of [
+  { width: 1440, height: 900 },
+  { width: 393, height: 659 },
+]) {
+  test.describe(`crossing letters that differ, at ${viewport.width}px`, () => {
+    test.use({ viewport })
+    test.beforeEach(({ page }) => setLang(page, 'en'))
+
+    test('mark the cell, name both clues and letters, and clear once fixed', async ({ page }) => {
+      const snapshot = (clue, answer) => ({ clue, answer })
+      await edit(
+        page,
+        board(4, 4, [
+          { clueCellPos: { r: 1, c: 0 }, path: run(1, 1, 3), snapshot: snapshot('first', 'שמש') },
+          {
+            clueCellPos: { r: 0, c: 1 },
+            path: [1, 2, 3].map((r) => ({ r, c: 1 })),
+            snapshot: snapshot('second', 'דגל'),
+          },
+        ])
+      )
+      const marked = page.locator('.au-cell--conflict')
+      await expect(page.locator('fieldset')).toHaveCount(0)
+      await expect(marked).toHaveCount(1)
+      await expect(cell(page, 1, 1)).toHaveAccessibleName(/crossing letters differ: ש and ד/)
+
+      const line = 'Letter 1 of the answer is ד, but Clue 1 ("first") puts ש in the same cell.'
+      const entry = page.locator('.au-issue', { hasText: line })
+      await expect(entry).toContainText('Clue 2 ("second")')
+      await entry.click()
+      await expect(cell(page, 1, 1)).toBeFocused()
+      const field = page.locator('fieldset').getByLabel('Answer', { exact: true })
+      await expect(field).toHaveAccessibleDescription(line)
+      await expectAccessible(page)
+
+      await field.fill('שגל')
+      await expect(marked).toHaveCount(0)
+      await expect(entry).toHaveCount(0)
+      await expect(page.locator('fieldset')).not.toContainText('in the same cell')
+      await expect(field).toHaveAccessibleDescription('')
+    })
+  })
+}
+
 test.describe('large boards', () => {
   const big = board(21, 21)
 
