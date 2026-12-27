@@ -451,3 +451,65 @@ test('a picture still uploading when the author leaves is put on the board', asy
   await expect(page.locator('.au-picture')).toHaveCount(0)
   expect(saved()[0].image).toBe(last)
 })
+
+test.describe('the upload status on a phone', () => {
+  test.use({ viewport: { width: 360, height: 740 } })
+
+  // Each upload waits for `release`.
+  async function openWithHeldUploads(page, placements) {
+    // No smooth scrolling: the one back to the cell after "Done" would still run when the upload is released.
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const editor = await openEditor(page, draftRow(placements))
+    const uploads = { release: undefined }
+    await page.route('**/storage/v1/object/board-images/**', async (route) => {
+      if (route.request().method() !== 'POST') return route.fulfill({ status: 204, headers: CORS })
+      await new Promise((resolve) => (uploads.release = resolve))
+      return route.abort()
+    })
+    // Chooses a file with the button at the bottom edge of the screen, so nothing under it is in view.
+    const choose = async (button) => {
+      uploads.release = undefined
+      await button.evaluate((el) => el.scrollIntoView({ block: 'end', behavior: 'instant' }))
+      const chooser = page.waitForEvent('filechooser')
+      await button.click()
+      await (await chooser).setFiles({ name: 'photo.png', mimeType: 'image/png', buffer: PIXEL })
+      await expect.poll(() => typeof uploads.release).toBe('function')
+    }
+    return { ...editor, uploads, choose }
+  }
+  const status = (page) => page.locator('#au-upload-status')
+
+  // There is room for a picture only without the other clue. `other` is another clue's cell, or a new one.
+  const [picture, text] = board.placements
+  // Without a path, so that a picture fits around its cell.
+  const unplaced = { ...text, path: [] }
+  for (const [name, placements, at, other, button] of [
+    ['the Picture toggle', [unplaced], [2, 0], [0, 0], (page) => kind(page, 'תמונה')],
+    ['Replace picture', [picture, text], [0, 0], [2, 0], (page) => page.getByRole('button', { name: 'החלפת התמונה' })],
+  ]) {
+    test(`is in view from ${name}, and a failure leaves with its clue`, async ({ page }) => {
+      const { cell, uploads, choose } = await openWithHeldUploads(page, placements)
+      await cell(...at).click()
+      await choose(button(page))
+      await expect(status(page)).toContainText('התמונה עולה')
+      await expect(status(page)).toBeInViewport({ ratio: 1 })
+      uploads.release()
+      await expect(status(page)).toContainText('החיבור נכשל')
+      await expect(status(page)).toBeInViewport({ ratio: 1 })
+
+      await cell(...other).click()
+      await expect(status(page)).toBeEmpty()
+    })
+  }
+
+  test('a failure still shows when the form was closed during the upload', async ({ page }) => {
+    const { cell, uploads, choose } = await openWithHeldUploads(page, [unplaced])
+    await cell(2, 0).click()
+    await choose(kind(page, 'תמונה'))
+    await page.getByRole('button', { name: 'סיום', exact: true }).click()
+    await expect(page.locator('.au-fieldset')).toHaveCount(0)
+    uploads.release()
+    await expect(status(page)).toContainText('החיבור נכשל')
+    await expect(status(page)).toBeInViewport({ ratio: 1 })
+  })
+})

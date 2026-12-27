@@ -409,7 +409,7 @@ test('moving around the fields and picker saves only once focus leaves them', as
   await page.getByRole('button', { name: 'Clear search' }).press('Enter')
   await expect(search).toBeFocused()
   expect(requests(seen, 'clue_bank', 'POST')).toHaveLength(0)
-  await page.getByRole('button', { name: 'Done' }).focus()
+  await page.getByRole('button', { name: 'Done', exact: true }).focus()
   await expect.poll(() => requests(seen, 'clue_bank', 'POST').length).toBe(1)
 })
 
@@ -430,7 +430,7 @@ const slotClue = (page) => page.locator('[data-cell="0-0"]').getByRole('button')
 
 test('an empty slot shows how many clues fit, following its crossings', async ({ page }) => {
   await openCrossing(page)
-  await page.getByRole('button', { name: 'Done' }).click()
+  await page.getByRole('button', { name: 'Done', exact: true }).click()
   await expect(slotClue(page)).toContainText('1 option')
   await page.getByRole('button', { name: /^Clue 1 of 1: חוצה/ }).click()
   await page.getByPlaceholder('answer', { exact: true }).fill('א') // the crossing cell is now blank
@@ -585,3 +585,71 @@ for (const [outcome, reply, shown] of [
     await expect(shown(page)).toBeVisible()
   })
 }
+
+// On a phone, selecting an empty slot opens the picker's sheet over the fields.
+async function openSlotFields(page) {
+  await page.getByRole('button', { name: /^Clue 1 of 1/ }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
+}
+
+test('a restored clue that was never saved is committed without focusing a field', async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 659 })
+  await fakeSignIn(page)
+  const seen = await stubSupabase(page, draftStubs(pending))
+  await page.goto('/author/b1')
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible()
+  await openSlotFields(page)
+  await page.getByPlaceholder('clue', { exact: true }).fill('כוכב יום')
+  await page.getByPlaceholder('answer', { exact: true }).fill('שמש')
+  await page.reload() // focus never left the fields
+  await page.getByRole('button', { name: 'Restore them' }).click()
+  await expect.poll(() => lastBoardPatch(seen)?.body.placements[0].clueId).toBe('c9')
+  expect(requests(seen, 'clue_bank', 'POST')).toHaveLength(1)
+})
+
+test('"Done" retries a save that failed, with no field focused', async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 659 })
+  await fakeSignIn(page)
+  let down = true
+  const stubs = draftStubs(pending)
+  const POST = (req) => (down ? atLimit() : stubs.clues.POST(req))
+  const seen = await stubSupabase(page, { ...stubs, clues: { ...stubs.clues, POST } })
+  await page.goto('/author/b1')
+  await openSlotFields(page)
+  await page.getByPlaceholder('clue', { exact: true }).fill('כוכב יום')
+  await page.getByPlaceholder('answer', { exact: true }).fill('שמש')
+  await page.getByPlaceholder('answer', { exact: true }).blur()
+  await expect(page.getByRole('alert')).toHaveText(LIMIT_MESSAGE)
+  down = false
+  await page.getByRole('button', { name: 'Done', exact: true }).click()
+  await expect.poll(() => lastBoardPatch(seen)?.body.placements[0].clueId).toBe('c9')
+  expect(requests(seen, 'clue_bank', 'POST')).toHaveLength(2)
+})
+
+test('clues that fail together after a restore each keep their own reason', async ({ page }) => {
+  await fakeSignIn(page)
+  const rows = [0, 1].map((r) => ({ clueCellPos: { r, c: 0 }, path: path.map((p) => ({ ...p, r })) }))
+  const stubs = draftStubs(rows)
+  const board = boardRow(rows, { rows: 2, cells: [Array(4).fill(open), Array(4).fill(open)] })
+  const copy = {
+    ...board,
+    placements: rows.map((p, i) => ({ ...p, snapshot: { clue: `רמז ${i}`, answer: 'שמש' } })),
+  }
+  await page.addInitScript(
+    (value) => localStorage.setItem('author:draft:b1', value),
+    JSON.stringify({ draft: copy, dirty: true, base: board.updated_at })
+  )
+  const seen = await stubSupabase(page, {
+    ...stubs,
+    list: () => ({ body: board }),
+    clues: { ...stubs.clues, POST: atLimit },
+  })
+  await page.goto('/author/b1')
+  await page.getByRole('button', { name: 'Restore them' }).click()
+  await expect.poll(() => requests(seen, 'clue_bank', 'POST').length).toBe(2)
+  const clueCells = page.getByRole('button', { name: /^Clue 1 of 1/ })
+  for (const i of [0, 1]) {
+    await clueCells.nth(i).click()
+    await expect(page.getByRole('alert')).toHaveText(LIMIT_MESSAGE)
+  }
+})

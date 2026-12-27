@@ -44,6 +44,7 @@ import EditorGrid from './EditorGrid'
 import PictureUpload from './PictureUpload'
 import { pictureFits, pictureArea } from './pictureArea'
 import { usePictureUpload } from './usePictureUpload'
+import UploadStatus from './UploadStatus'
 import SizeInput from './SizeInput'
 import UndoToast from './UndoToast'
 import { useEditorUndo } from './useEditorUndo'
@@ -93,40 +94,33 @@ export default function BoardEditor({
   const [sheetOpen, setSheetOpen] = useState(false)
   if (sheetOpen && !phone) setSheetOpen(false)
 
-  // The selection indexes into this draft's placements, so drop it when the draft
-  // is replaced from outside (import, new board) rather than by our own edits.
   const lastEmitted = useRef(draft)
   const undo = useEditorUndo(draft)
   const forgetUndo = undo.forget
-  useEffect(() => {
-    if (draft !== lastEmitted.current) {
-      setSel(null)
-      forgetUndo()
-    }
-    lastEmitted.current = draft
-  }, [draft, forgetUndo])
   const emit = (next) => {
     lastEmitted.current = next
     return onChange(next)
   }
 
-  // Typing in the clue form unlinks the placement (it becomes pending); pressing Enter, or focus leaving the
-  // fields and picker, with both fields valid commits the pair to the bank and links it. The old
+  // Typing in the clue form unlinks the placement (it becomes pending); pressing Enter or "Done", or focus leaving
+  // the fields and picker, with both fields valid commits the pair to the bank and links it. The old
   // bank entry is never touched. The commit applies to the unlinked placements that still hold that text.
   // Only the forms of clues with that text show its state.
-  const [commitError, setCommitError] = useState(null) // { key, error }
+  const [commitErrors, setCommitErrors] = useState({}) // pair key -> why its last commit failed
   const [committing, setCommitting] = useState([]) // pair keys with a commit in flight
   const inFlight = useRef(new Set())
   const unlink = ({ clueId, ...rest }) => rest
+  const clearError = (key) => setCommitErrors(({ [key]: _, ...others }) => others)
+  const clearErrorAt = (i) => clearError(entryKey(draft.placements[i].snapshot))
   const editSnapshot = (i, field, text) => {
-    setCommitError(null)
+    clearErrorAt(i)
     // Otherwise committing the same pair again would bring the offer back.
     if (undo.offered?.kind === 'pick' && undo.offered.index === i) forgetUndo()
     patch(i, (p) => ({ ...unlink(p), snapshot: { ...p.snapshot, [field]: text } }))
   }
   // A bank entry brings its definition: a picture needs room around the clue cell, text gives the room back.
   const pick = (i, entry) => {
-    setCommitError(null)
+    clearErrorAt(i)
     const { pictureAt: at, ...rest } = draft.placements[i]
     const area = entry.image ? (at ?? pictureArea(draft, i)) : null
     if (entry.image && !area) return upload.noRoom()
@@ -143,14 +137,14 @@ export default function BoardEditor({
     if (!key || inFlight.current.has(key)) return
     inFlight.current.add(key)
     setCommitting([...inFlight.current])
-    setCommitError(null)
+    clearError(key)
     const { clue, answer, image } = checkClueInput(p.snapshot)
     const { data, error } = await onCommitClue({ clue, answer, ...(image && { image }) })
     inFlight.current.delete(key)
     setCommitting([...inFlight.current])
     if (error) {
       const why = toMessage(error)
-      setCommitError({ key, error: why })
+      setCommitErrors((all) => ({ ...all, [key]: why }))
       return why
     }
     const latest = lastEmitted.current
@@ -170,6 +164,23 @@ export default function BoardEditor({
     })
   }
 
+  function commitPending() {
+    lastEmitted.current.placements.forEach((_, i) => commit(i))
+  }
+
+  // The selection indexes into this draft's placements, so drop it when the draft
+  // is replaced from outside (import, new board) rather than by our own edits.
+  useEffect(() => {
+    const replaced = draft !== lastEmitted.current
+    lastEmitted.current = draft
+    if (!replaced) return
+    setSel(null)
+    forgetUndo()
+    // A restored copy may hold typed clues, and no field loses focus to save them.
+    commitPending()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new draft can have been replaced
+  }, [draft, forgetUndo])
+
   // The answer may be typed already, and no field loses focus to save it.
   const upload = usePictureUpload({
     boardId: draft.id,
@@ -178,8 +189,25 @@ export default function BoardEditor({
     onUploadImage,
     onPlaced: commit,
   })
-  const { uploading } = upload
+  const { uploading, message, setMessage } = upload
   useEffect(() => onUploading?.(uploading), [uploading, onUploading])
+
+  // A failure belongs to the clue it was shown beside.
+  const lastSel = useRef(sel)
+  useEffect(() => {
+    if (lastSel.current !== sel && lastSel.current !== null) setMessage(null)
+    lastSel.current = sel
+  }, [sel, setMessage])
+
+  // A button at the bottom edge has no room under it for the status. Only a change scrolls: the status also
+  // remounts with the form on every selection.
+  const lastStatus = useRef({ uploading, message })
+  useEffect(() => {
+    const last = lastStatus.current
+    lastStatus.current = { uploading, message }
+    if ((uploading && !last.uploading) || (message && message !== last.message))
+      root.current.querySelector('.au-upload')?.scrollIntoView({ block: 'nearest' })
+  }, [uploading, message])
 
   const { rows, cols } = draft
   const board = useMemo(() => toBoardRow(draft), [draft])
@@ -335,7 +363,7 @@ export default function BoardEditor({
 
   // Back to a text definition: the answer and the path stay.
   function removePicture(i) {
-    setCommitError(null)
+    clearErrorAt(i)
     upload.setMessage(null)
     patch(i, ({ pictureAt: _, ...p }) => {
       const { image: __, ...snapshot } = p.snapshot
@@ -489,6 +517,9 @@ export default function BoardEditor({
     </button>
   )
 
+  const uploadStatus = onUploadImage && !readOnly && <UploadStatus upload={upload} />
+  const formOpen = Boolean(selected) && mode === 'clues'
+
   const clueHint = selected ? a.hintSelected : a.hintIdle
   const hint = { cells: a.hintCells, clues: clueHint }[mode]
 
@@ -562,13 +593,14 @@ export default function BoardEditor({
           <SizeInput label={a.cols} value={cols} disabled={readOnly} onCommit={(n) => resize(rows, n)} />
         </div>
 
-        {selected && mode === 'clues' && (
+        {formOpen && (
           <ClueForm
             key={sel}
             selected={selected}
             index={sel}
             sharedCell={sharedCell}
             uploading={uploading}
+            uploadStatus={uploadStatus}
             pictureMissing={missingPictures.has(selected.snapshot.image)}
             onChoosePicture={onUploadImage && (() => upload.choose(sel))}
             onRemovePicture={() => removePicture(sel)}
@@ -586,7 +618,7 @@ export default function BoardEditor({
             onSheetClose={() => setSheetOpen(false)}
             onCommitClue={onCommitClue}
             committing={committing.includes(selKey)}
-            commitError={selKey && commitError?.key === selKey ? commitError.error : null}
+            commitError={commitErrors[selKey]}
             onEdit={(field, text) => editSnapshot(sel, field, text)}
             onCommit={() => commit(sel)}
             onPick={(entry) => pick(sel, entry)}
@@ -597,6 +629,8 @@ export default function BoardEditor({
             onDelete={removeSelected}
             onAddSecond={() => addSecondClue(selected.clueCellPos)}
             onDone={() => {
+              // Retries a save that failed: the fields may not hold focus to leave.
+              commit(sel)
               focusSelectedCell()
               setSel(null)
             }}
@@ -604,6 +638,7 @@ export default function BoardEditor({
         )}
 
         {onUploadImage && !readOnly && <PictureUpload upload={upload} />}
+        {!formOpen && uploadStatus}
 
         <ValidationList
           errors={errors}

@@ -236,6 +236,25 @@
   font-weight: 700;
   overflow-wrap: anywhere;
 }
+/* a save problem whose warning is scrolled away; under the picker's sheet, which is in the top layer */
+.au-problem {
+  position: fixed;
+  z-index: 20;
+  inset-inline: 0;
+  top: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 4px 12px;
+  font-weight: 700;
+  background: var(--wrong-tint);
+  border-bottom: var(--lp-border);
+}
+.lp-page .au-editor .au-problem .au-btn {
+  flex-shrink: 0;
+  min-height: 44px;
+}
 .au-bar--end {
   align-items: flex-end;
 }
@@ -266,6 +285,17 @@
 }
 .au-contents {
   display: contents;
+}
+/* the upload status, with room for the button's shadow when it is scrolled into view */
+.au-upload {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  scroll-margin-block: 8px;
+}
+/* empty, it stays in the page to be announced, and takes no room in the clue form */
+.au-fieldset .au-upload:has(> p:empty:only-child) {
+  margin-bottom: -10px;
 }
 .au-state {
   font-weight: 600;

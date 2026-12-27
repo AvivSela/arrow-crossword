@@ -22,6 +22,7 @@ export default function ClueForm({
   index,
   sharedCell,
   uploading,
+  uploadStatus,
   pictureMissing,
   onChoosePicture,
   onRemovePicture,
@@ -179,10 +180,12 @@ export default function ClueForm({
             {kind(a.kindPicture, onPicture, onChoosePicture)}
           </div>
         )}
+        {!onPicture && uploadStatus}
         {onPicture ? (
           <PictureFields
             placement={selected}
             uploading={uploading}
+            uploadStatus={uploadStatus}
             missing={pictureMissing}
             canMove={canMovePicture}
             onMove={onMovePicture}
