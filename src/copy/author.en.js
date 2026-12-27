@@ -217,6 +217,7 @@ const en = {
   },
   form: {
     legend: (n) => `Clue ${n}`,
+    dock: (clue) => `${clue} · Edit`,
     inCell: (n, count) => `${n} of ${count} in cell`,
     clue: 'clue',
     answer: 'answer',

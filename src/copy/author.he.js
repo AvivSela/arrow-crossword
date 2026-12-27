@@ -214,6 +214,7 @@ const he = {
   },
   form: {
     legend: (n) => `הגדרה ${n}`,
+    dock: (clue) => `${clue} · עריכה`,
     inCell: (n, count) => `${n} מתוך ${count} במשבצת`,
     clue: 'הגדרה',
     answer: 'תשובה',

@@ -262,6 +262,10 @@ test.describe('keyboard', () => {
     // Leaving the grid takes one Tab, and coming back returns to the same cell.
     await page.keyboard.press('Tab')
     await expect(page.locator('summary', { hasText: 'How to draw a path' })).toBeFocused()
+    // Then the clue form, before the board's own fields.
+    await page.keyboard.press('Tab')
+    await expect(page.locator('fieldset :focus')).toHaveCount(1)
+    await page.keyboard.press('Shift+Tab')
     await page.keyboard.press('Shift+Tab')
     await expect(cell(page, 1, 0)).toBeFocused()
 
@@ -833,6 +837,93 @@ test.describe('a phone on its side', () => {
       expect(side).toBeLessThan(33)
     })
   }
+})
+
+// `row` holds the path: in one column only one low in the grid fits above the field.
+for (const { row, ...viewport } of [
+  { width: 393, height: 659, row: 11 },
+  { width: 768, height: 1024, row: 0 },
+  { width: 852, height: 393, row: 0 },
+]) {
+  test.describe(`the clue fields, at ${viewport.width}×${viewport.height}`, () => {
+    test.use({ viewport })
+    test.beforeEach(({ page }) => setLang(page, 'en'))
+    const dock = (page) => page.locator('.au-dock').getByRole('button')
+    const field = (page) => page.locator('fieldset input').first()
+    const scrollTo = (page, y) =>
+      page.locator('html').evaluate((el, to) => el.ownerDocument.defaultView.scrollTo(0, to), y)
+
+    test('one tap reaches the field with the path still in view, and swiping adds nothing', async ({ page }) => {
+      const patches = await edit(
+        page,
+        board(12, 6, [{ clueCellPos: { r: row, c: 0 }, path: run(row, 1, 3), clueId: 'c9' }])
+      )
+      await cell(page, row, 0).click()
+      await expect(page.locator('legend')).toHaveText('Clue 1')
+      // The bar is there only when the field is not.
+      await scrollTo(page, 0)
+      const offScreen = await field(page).evaluate((el) => {
+        const { top, bottom, height } = el.getBoundingClientRect()
+        return Math.min(bottom, el.ownerDocument.defaultView.innerHeight) - Math.max(top, 0) < height / 2
+      })
+      if (offScreen) {
+        await expect(dock(page)).toHaveText('Clue 1 · Edit')
+        await dock(page).click()
+      } else {
+        await field(page).click()
+      }
+      await expect(field(page)).toBeFocused()
+      await expect(field(page)).toBeInViewport({ ratio: 1 })
+      await expect(dock(page)).toHaveCount(0)
+      await expect(cell(page, row, 3)).toBeInViewport()
+
+      // Away from the field the bar comes back, and nothing is added on the way.
+      await scrollTo(page, 100000)
+      await expect(dock(page)).toBeVisible()
+      // It covers none of the page's end.
+      await scrollTo(page, 100000)
+      const bar = await page.locator('.au-dock').boundingBox()
+      const last = await page.locator('.lp-footer a').last().boundingBox()
+      expect(last.y + last.height).toBeLessThanOrEqual(bar.y)
+      await scrollTo(page, 0)
+      await page.waitForTimeout(1500)
+      expect(patches()).toHaveLength(0)
+    })
+  })
+}
+
+test.describe('the bar to the clue fields', () => {
+  test.use({ viewport: { width: 393, height: 659 } })
+  test.beforeEach(({ page }) => setLang(page, 'en'))
+  const clueAt = { clueCellPos: { r: 0, c: 0 }, path: run(0, 1, 3), clueId: 'c9' }
+
+  test('is not there in cells mode, on a read-only board or on a desktop', async ({ page }) => {
+    await edit(page, board(12, 6, [clueAt]))
+    await cell(page, 0, 0).click()
+    await expect(page.locator('.au-dock')).toBeVisible()
+    await page.getByRole('button', { name: 'Cells (block / open)' }).click()
+    await expect(page.locator('.au-dock')).toHaveCount(0)
+    await page.getByRole('button', { name: 'Clues & paths' }).click()
+    await expect(page.locator('.au-dock')).toBeVisible()
+    await page.setViewportSize({ width: 1280, height: 500 })
+    await expect(page.locator('.au-dock')).toHaveCount(0)
+  })
+
+  test("sits under the undo offer, and reaches a picture clue's answer field", async ({ page }) => {
+    await page.route('**/storage/v1/**', (route) => route.fulfill({ contentType: 'image/png', body: '' }))
+    const photo = { id: 'c8', clue: 'מי בתמונה', answer: 'אב', length: 2, image: 'u/pic.webp', archived_at: null }
+    const picture = { clueCellPos: { r: 0, c: 1 }, pictureAt: { r: 0, c: 0 }, path: run(0, 2, 2), clueId: 'c8' }
+    await edit(page, board(12, 6, [picture]), { clues: [photo] })
+    await cell(page, 1, 0).click()
+    await page.locator('.au-dock button').click()
+    await expect(page.getByRole('textbox', { name: 'Answer', exact: true })).toBeFocused()
+
+    await cell(page, 5, 0).click() // a new clue: the offer to take it back shows
+    await cell(page, 5, 0).evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }))
+    const offer = await page.locator('.au-toast__box').boundingBox()
+    const bar = await page.locator('.au-dock').boundingBox()
+    expect(offer.y + offer.height).toBeLessThanOrEqual(bar.y)
+  })
 })
 
 test.describe('saving, restoring and publishing', () => {

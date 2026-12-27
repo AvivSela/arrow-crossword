@@ -121,4 +121,6 @@ Code for these is merged; the checks were not recorded as done when this list wa
 
 ## Accessibility
 
+- Editor on real phones (#383): with the keyboard open, check that there is room for the path and the focused clue field. If not, dock the two fields themselves (needs an ADR, see 0072).
+
 - Solver grid (#196): check with a real screen reader (NVDA, VoiceOver; Hebrew) that rows, cells and the live line read well together, and whether `aria-activedescendant` on the hidden input would help (see ADR 0056).

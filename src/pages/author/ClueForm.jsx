@@ -33,6 +33,7 @@ export default function ClueForm({
   onMovePicture,
   readOnly,
   inputRef,
+  onFieldFocus,
   bank,
   pattern,
   usedHere,
@@ -208,7 +209,11 @@ export default function ClueForm({
         ref={area}
         className="au-contents"
         onMouseDown={(e) => e.target.tagName !== 'INPUT' && e.preventDefault()}
-        onFocus={() => (holdsFocus.current = true)}
+        onFocus={(e) => {
+          holdsFocus.current = true
+          // Not the picker's search box, which has its own list to show.
+          if (e.target.tagName === 'INPUT' && e.target.type !== 'search') onFieldFocus(e.target)
+        }}
         onBlur={(e) => {
           if (e.currentTarget.contains(e.relatedTarget)) return
           // A clue about to be deleted is not saved on the way out.

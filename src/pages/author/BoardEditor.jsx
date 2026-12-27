@@ -43,6 +43,7 @@ import { toMessage } from './messages'
 import { planMove } from './moveClue'
 import { BTN_GHOST } from './ui'
 import { cx } from '../../cx'
+import ClueDock from './ClueDock'
 import ClueForm from './ClueForm'
 import EditorGrid from './EditorGrid'
 import PictureUpload from './PictureUpload'
@@ -53,6 +54,7 @@ import SizeInput from './SizeInput'
 import UndoToast from './UndoToast'
 import { useEditorUndo } from './useEditorUndo'
 import { useExtendPath } from './useExtendPath'
+import { useFieldAbovePath } from './useFieldAbovePath'
 import { useMediaQuery } from './useMediaQuery'
 import ValidationList from './ValidationList'
 import { withClueRequirement, withMissingPictures, withoutEditing } from './requireClue'
@@ -101,6 +103,7 @@ export default function BoardEditor({
   const phone = useMediaQuery('(max-width: 640px)')
   const [sheetOpen, setSheetOpen] = useState(false)
   if (sheetOpen && !phone) setSheetOpen(false)
+  const [dock, setDock] = useState(null)
 
   const lastEmitted = useRef(draft)
   const undo = useEditorUndo(draft)
@@ -304,6 +307,12 @@ export default function BoardEditor({
 
   const root = useRef(null)
   const cellAt = ({ r, c }) => root.current.querySelector(`[data-cell="${r}-${c}"]`)
+
+  const revealPath = useFieldAbovePath(() => {
+    const cells = selected.path.length > 0 ? selected.path : [selected.clueCellPos]
+    // A clue cell outside the grid has no element.
+    return cells.map(cellAt).filter(Boolean)
+  })
 
   // A clue picked from the validation list: selected, and `cell` (the clue's own by default) is scrolled to,
   // focused and flashed. Not `select`: the picker's sheet would hide the grid. `n` replays the flash, and the
@@ -654,33 +663,7 @@ export default function BoardEditor({
       </div>
 
       <div className="au-editor__side">
-        {!fixedId && (
-          <div className="au-bar au-bar--end">
-            <label className="au-field">
-              {a.id}
-              <input
-                value={draft.id}
-                dir="ltr"
-                disabled={readOnly}
-                onChange={(e) => emit({ ...draft, id: e.target.value.trim() })}
-                className="au-input au-input--short"
-              />
-            </label>
-          </div>
-        )}
-        {textFields ?? (
-          <BoardTextFields
-            title={draft.title}
-            description={draft.description ?? ''}
-            disabled={readOnly}
-            onChange={(change) => emit({ ...draft, ...change })}
-          />
-        )}
-        <div className="au-bar au-bar--end">
-          <SizeInput label={a.rows} value={rows} disabled={readOnly} onCommit={(n) => resize(n, cols)} />
-          <SizeInput label={a.cols} value={cols} disabled={readOnly} onCommit={(n) => resize(rows, n)} />
-        </div>
-
+        {/* First, right under the grid: on a phone the board fields would push it a screen away. */}
         {formOpen && (
           <ClueForm
             key={sel}
@@ -696,6 +679,7 @@ export default function BoardEditor({
             onMovePicture={(anchor) => movePicture(sel, anchor)}
             readOnly={readOnly}
             inputRef={clueInput}
+            onFieldFocus={revealPath}
             bank={bank}
             lastUsed={lastUsed}
             pattern={pattern}
@@ -729,6 +713,33 @@ export default function BoardEditor({
           />
         )}
 
+        {!fixedId && (
+          <div className="au-bar au-bar--end">
+            <label className="au-field">
+              {a.id}
+              <input
+                value={draft.id}
+                dir="ltr"
+                disabled={readOnly}
+                onChange={(e) => emit({ ...draft, id: e.target.value.trim() })}
+                className="au-input au-input--short"
+              />
+            </label>
+          </div>
+        )}
+        {textFields ?? (
+          <BoardTextFields
+            title={draft.title}
+            description={draft.description ?? ''}
+            disabled={readOnly}
+            onChange={(change) => emit({ ...draft, ...change })}
+          />
+        )}
+        <div className="au-bar au-bar--end">
+          <SizeInput label={a.rows} value={rows} disabled={readOnly} onCommit={(n) => resize(n, cols)} />
+          <SizeInput label={a.cols} value={cols} disabled={readOnly} onCommit={(n) => resize(rows, n)} />
+        </div>
+
         {onUploadImage && !readOnly && <PictureUpload upload={upload} />}
         {!formOpen && uploadStatus}
 
@@ -737,7 +748,18 @@ export default function BoardEditor({
         {children}
       </div>
 
+      {/* Outside the toast's status region, or it would be announced on every selection. */}
+      {formOpen && !readOnly && !sheetOpen && (
+        <ClueDock
+          // A new field to watch.
+          key={`${sel}-${Boolean(selected.pictureAt)}`}
+          barRef={setDock}
+          fieldRef={clueInput}
+          index={sel}
+        />
+      )}
       <UndoToast
+        dock={dock}
         kind={readOnly ? undefined : undo.offered?.kind}
         undoRef={undoButton}
         onUndo={takeBack}

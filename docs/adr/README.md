@@ -42,6 +42,7 @@ A new ADR lists what it supersedes or adds to, and marks the older records in th
 | [0069](0069-editor-undo.md) | The editor has one undo, for picks, deletes, taps that add a clue, and moves | accepted; supersedes in part 0022 |
 | [0070](0070-save-clues-that-fit.md) | The bank takes a typed clue once it fits; a correction archives the attempt | accepted; supersedes in part 0023; adds to 0003 |
 | [0071](0071-refused-publish-names-clues.md) | A refused publish names the clues, not the server's text | accepted; supersedes in part 0039 |
+| [0072](0072-editor-clue-fields-within-reach.md) | The editor keeps the clue fields within reach on small screens | accepted |
 
 ## Pictures
 
