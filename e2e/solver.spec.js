@@ -2195,3 +2195,59 @@ test('a player mark leaves the tick of a right letter readable at every zoom lev
     }
   }
 })
+
+// An answer of two words (4 and 2 letters), and one of a single word under it.
+const wordsBoard = {
+  id: 'b1',
+  title: 'לוח',
+  status: 'published',
+  rows: 2,
+  cols: 7,
+  cells: Array.from({ length: 2 }, () => Array(7).fill({ role: 'open' })),
+  placements: [
+    ['תפוח עץ', 'פרי מהגן'],
+    ['שמש', 'כוכב יום'],
+  ].map(([answer, clue], r) => ({
+    id: `p${r}`,
+    clueCellPos: { r, c: 0 },
+    path: Array.from({ length: answer.replace(' ', '').length }, (_, i) => ({ r, c: i + 1 })),
+    snapshot: { clue, answer },
+  })),
+}
+
+for (const [lang, spoken] of [
+  ['he', 'אורכי המילים: 4, 2'],
+  ['en', 'word lengths: 4, 2'],
+]) {
+  for (const width of [393, 360]) {
+    test(`a clue of several words states their lengths (${lang}, ${width}px)`, async ({ page }) => {
+      await page.addInitScript((l) => localStorage.setItem('landing:lang', l), lang)
+      await page.route('**/rest/v1/boards*', (route) => route.fulfill({ json: wordsBoard }))
+      await page.setViewportSize({ width, height: 659 })
+      await page.goto(URL)
+      await page.getByRole('button', { name: 'פרי מהגן' }).click()
+      const bar = page.locator('.sv-cluebar-text')
+      const note = bar.locator('.sv-enum')
+      await expect(note).toHaveText('(4, 2)')
+      await expect(note).toHaveAttribute('aria-hidden', 'true')
+      // Right to left: the first word's length is on the right.
+      const [four, two] = await note.evaluate((el) =>
+        ['4', '2'].map((digit) => {
+          const range = document.createRange() // eslint-disable-line no-undef -- browser
+          const at = el.textContent.indexOf(digit)
+          range.setStart(el.firstChild, at)
+          range.setEnd(el.firstChild, at + 1)
+          return range.getBoundingClientRect().x
+        })
+      )
+      expect(four).toBeGreaterThan(two)
+      await expect(bar.getByText(spoken)).toHaveAttribute('lang', lang)
+      await expect(page.locator('#sv-cell-0-1')).toHaveAttribute('aria-label', new RegExp(`פרי מהגן, ${spoken}`))
+
+      await page.getByRole('button', { name: 'כוכב יום' }).click()
+      await expect(bar.locator('[lang="he"]')).toHaveText('כוכב יום')
+      await expect(note).toHaveCount(0)
+      await expect(page.locator('#sv-cell-1-1')).not.toHaveAttribute('aria-label', /אורכי|word lengths/)
+    })
+  }
+}

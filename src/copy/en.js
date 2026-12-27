@@ -165,6 +165,7 @@ const en = {
     square: (n, of, letter, pencil) =>
       `Square ${n} of ${of}, ${letter ? `${letter}${pencil ? ', pencil' : ''}` : 'empty'}`,
     grid: 'Crossword grid',
+    wordLengths: (lengths) => `word lengths: ${lengths.join(', ')}`,
     cellLabel: (row, col, letter, pencil, pending, clues, players = [], revealed = false) =>
       [
         `Row ${row}, column ${col}`,

@@ -571,6 +571,15 @@
   font-size: 15px;
 }
 
+.sv-enum {
+  flex: none;
+  white-space: nowrap;
+}
+
+.sv-cluebar-desc ~ .sv-enum {
+  font-size: 15px;
+}
+
 .sv-cluebar-count {
   flex: none;
   padding: 2px 6px;
