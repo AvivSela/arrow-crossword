@@ -7,6 +7,7 @@
 import { useEffect, useId, useRef } from 'react'
 import { answerLetters, MAX_CLUES_PER_CELL } from '../../boardRender'
 import { cx } from '../../cx'
+import { checkAnswer } from '../../clueBankRules'
 import { useAuthorCopy } from './authorCopy'
 import BankPicker from './BankPicker'
 import { useBankCombobox } from './useBankCombobox'
@@ -52,6 +53,8 @@ export default function ClueForm({
   const { form: a, clues } = useAuthorCopy()
   const onPicture = Boolean(selected.pictureAt)
   const letterCount = answerLetters(selected.snapshot.answer).length
+  // Said at the field, with or without a path: publish validation skips a clue that has none.
+  const notHebrew = checkAnswer(selected.snapshot.answer).reason === 'answerNotHebrew'
   // A link whose bank entry was not read has no text to show, so it is not reported as "from bank".
   const linked = selected.clueId != null && selected.snapshot.answer !== ''
   const length = selected.path.length
@@ -82,6 +85,7 @@ export default function ClueForm({
     if (holdsFocus.current && !area.current.contains(document.activeElement)) leaveArea()
   })
   const hintId = useId()
+  const errorId = useId()
   const keys = readOnly ? {} : { 'aria-describedby': hintId, 'aria-keyshortcuts': 'F2' }
   // F2 goes back to the clue's cell, and so does an Escape that nothing else used (an open suggestion list takes the
   // first one). In the picker, its sheet or its search box, Escape means something else.
@@ -101,6 +105,8 @@ export default function ClueForm({
         {...(suggesting && combobox.inputProps(field))}
         ref={field === (onPicture ? 'answer' : 'clue') ? inputRef : undefined}
         {...keys}
+        {...(field === 'answer' &&
+          notHebrew && { 'aria-invalid': true, 'aria-describedby': cx(errorId, keys['aria-describedby']) })}
         value={selected.snapshot[field]}
         dir="rtl"
         lang="he"
@@ -209,7 +215,17 @@ export default function ClueForm({
           textField('clue')
         )}
         {textField('answer')}
-        <span className={cx('au-state', letterCount === selected.path.length ? 'au-state--ok' : 'au-state--bad')}>
+        {notHebrew && (
+          <span id={errorId} role="alert" className="au-error">
+            <Msg m={{ key: 'answerNotHebrew' }} />
+          </span>
+        )}
+        <span
+          className={cx(
+            'au-state',
+            !notHebrew && letterCount === selected.path.length ? 'au-state--ok' : 'au-state--bad'
+          )}
+        >
           {a.letters(letterCount, selected.path.length)}
         </span>
         {!readOnly && (

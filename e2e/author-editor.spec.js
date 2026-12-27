@@ -317,6 +317,37 @@ test.describe('keys between the grid and the clue fields', () => {
   })
 })
 
+for (const [size, viewport] of [
+  ['desktop', { width: 1280, height: 720 }],
+  ['phone', { width: 393, height: 659 }],
+]) {
+  test.describe(`a non-Hebrew answer, on a ${size}`, () => {
+    test.use({ viewport })
+
+    test('is reported at the field before the clue has a path', async ({ page }) => {
+      await setLang(page, 'en')
+      await edit(page, board(2, 3))
+      await cell(page, 0, 0).click()
+      const answer = page.getByLabel('Answer', { exact: true })
+      const error = page.getByRole('alert').filter({ hasText: 'only Hebrew letters' })
+      await answer.fill('school')
+      // Measured in one go: the page may still be scrolling.
+      const gap = await error.evaluate((el) => {
+        const field = el.previousElementSibling.querySelector('input')
+        return el.getBoundingClientRect().top - field.getBoundingClientRect().bottom
+      })
+      expect(gap).toBeGreaterThanOrEqual(0)
+      expect(gap).toBeLessThan(24) // right under the field
+      await expect(answer).toHaveAttribute('aria-invalid', 'true')
+      await expect(answer).toHaveAccessibleDescription(/only Hebrew letters.*F2 returns to the grid/)
+      await answer.fill('שלום עולם') // two words and a final letter
+      await expect(error).toHaveCount(0)
+      await expect(answer).not.toHaveAttribute('aria-invalid')
+      await expect(answer).toHaveAccessibleDescription('F2 returns to the grid')
+    })
+  })
+}
+
 test.describe('focus', () => {
   test.beforeEach(({ page }) => setLang(page, 'en'))
 
