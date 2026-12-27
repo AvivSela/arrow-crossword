@@ -746,6 +746,20 @@ test.describe('saving, restoring and publishing', () => {
     await expect.poll(() => patches().map((p) => p.body.title)).toEqual(['שינוי'])
   })
 
+  test('a save that the row already holds is not a conflict', async ({ page }) => {
+    // The page's earlier save lands after the row was read: the next one matches no row, though the row holds it.
+    const server = board(1, 4)
+    const patch = (req) => {
+      Object.assign(server, JSON.parse(req.postData()), { updated_at: '2026-01-02T00:00:00Z' })
+      return { body: [] }
+    }
+    const patches = await edit(page, server, { patch })
+    await title(page).fill('שינוי')
+    await expect.poll(() => patches().length).toBe(1)
+    await expect(page.locator('.au-savestate')).toHaveText('Saved')
+    await expect(page.getByRole('alert')).toHaveCount(0)
+  })
+
   test('a copy on an older save that the row already holds is restored without a conflict', async ({ page }) => {
     const path = run(0, 1, 3)
     const row = board(1, 4, [{ clueCellPos: { r: 0, c: 0 }, path }])

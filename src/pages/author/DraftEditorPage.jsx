@@ -76,15 +76,17 @@ function removeConflictCopy(id) {
   }
 }
 
-// Zero rows from a guarded save: true when the board itself is gone, not just changed.
-async function boardIsGone(id) {
+// Zero rows from a guarded save: the row as it is now. `data` is null without an `error` when the board is gone.
+async function reread(id) {
   try {
-    const { data, error } = await supabase.from('boards').select('updated_at').eq('id', id).maybeSingle()
-    return !error && !data
-  } catch {
-    return false
+    return await supabase.from('boards').select('*').eq('id', id).maybeSingle()
+  } catch (error) {
+    return { data: null, error }
   }
 }
+
+// True when the row already holds everything a save would write.
+const holds = (row, draft) => Object.entries(toRow(draft)).every(([column, value]) => sameValue(row[column], value))
 
 // Keyed on boardId so a different board remounts in the loading state.
 export default function DraftEditorPage() {
@@ -433,7 +435,11 @@ function Editor({ row, initialBank, onReload }) {
       .eq('updated_at', loadedAt.current)
       .select('updated_at')
     const { data, error } = reply
+    const now = !error && !data?.length ? await reread(id) : null
     inFlight.current = false
+    // A save whose reply was lost with the page can land after the next load read the row: zero rows, yet nothing
+    // to overwrite.
+    const saved = data?.[0] ?? (now?.data && holds(now.data, sent) ? now.data : null)
     // A network or server failure says nothing about the session: only an accepted save clears the warning.
     if (reply.status === 401) setSessionRejected(true)
     else if (!error) setSessionRejected(false)
@@ -456,16 +462,16 @@ function Editor({ row, initialBank, onReload }) {
       }
       return
     }
-    if (!data?.length) {
+    if (!saved) {
       halted.current = true
       keep(draftRef.current, true, loadedAt.current)
-      if (await boardIsGone(id)) markGone()
+      if (!now.data && !now.error) markGone()
       else setStatus('conflict')
       return
     }
     failures.current = 0
     saveAccepted()
-    loadedAt.current = data[0].updated_at
+    loadedAt.current = saved.updated_at
     const edited = draftRef.current !== sent // while saving
     dirty.current = edited
     // Stays offered for restore while it holds anything the row doesn't, such as a clue not yet in the bank.
@@ -510,7 +516,8 @@ function Editor({ row, initialBank, onReload }) {
     // A page unload skips the flush below, and iOS Safari shows no leave warning: send as the page is hidden.
     // Best effort: the browser copy stays the safety net.
     const hidden = () => {
-      if (document.visibilityState === 'hidden' && dirty.current) save()
+      // sendRest, not save: with a save in flight, the newer edits go as soon as it returns.
+      if (document.visibilityState === 'hidden') sendRest()
     }
     document.addEventListener('visibilitychange', hidden)
     return () => {
