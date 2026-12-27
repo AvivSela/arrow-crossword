@@ -104,7 +104,7 @@ const en = {
     modes: 'Edit mode',
     cellsMode: 'Cells (block / open)',
     cluesMode: 'Clues & paths',
-    hintCells: 'Click a cell to toggle block / open.',
+    hintCells: 'Click a cell, or drag with the mouse, to toggle block / open.',
     hintSelected:
       'Click cells in order to build the answer path: the first one next to the clue cell, then straight on, or one turn right after it (the marked cells). Click the last cell again to remove it. Drag a clue to move it. Click an empty open cell to add another clue, or "+ clue" under this clue to put a second clue in the same cell.',
     hintIdle: 'Click an empty open cell to add a clue, or a clue cell (or one half of it) to edit it.',

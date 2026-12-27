@@ -1,9 +1,9 @@
 // The editor's grid: draws every cell (block, clue halves, answer, empty) right-to-left like the solver.
 // Presentational: all edits go out through the callbacks. Drag and keyboard-focus state live here since
-// only the grid uses them. The grid is one tab stop: arrows move between cells as seen on screen, and
+// only the grid uses them. In cells mode a mouse drag paints the cells it crosses. The grid is one tab stop: arrows move between cells as seen on screen, and
 // Enter or Space does what a click on the cell does. Wide boards scroll sideways inside .au-gridscroll.
 
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Arrow } from '../../components/Arrow'
 import { answerLetters, cellKey, getCellInfo, layoutClues, normalizeLetter, pictureAt } from '../../boardRender'
 import { imageUrl } from '../../boardImages'
@@ -11,6 +11,7 @@ import { cx } from '../../cx'
 import { fitEditorClues } from '../../fitClues'
 import { pathShapeOk } from '../../pathRules'
 import { useAuthorCopy } from './authorCopy'
+import { cellsBetween } from './boardCells'
 
 // The "+ clue" slot is offered only while cells are big enough to tap it at the grid's usual 560px width.
 const GRID_WIDTH = 560
@@ -289,6 +290,8 @@ export default function EditorGrid({
   cluesAt,
   canDrop,
   onCellClick,
+  canPaint,
+  onPaint,
   onSelect,
   onMoveClue,
   canMovePicture,
@@ -315,6 +318,46 @@ export default function EditorGrid({
         setHeld({ index, dr: r - picture.r, dc: c - picture.c })
       },
       onDragEnd: () => setHeld(null),
+    }
+  }
+  // A paint stroke. It gives every cell the role its first one does not have, once the pointer reaches a
+  // second cell, so a plain click still toggles. Mouse only: a finger drag scrolls the grid.
+  const stroke = useRef(null) // { from, last, role, down, painted }
+  useEffect(() => {
+    const end = () => {
+      if (stroke.current) stroke.current.down = false
+    }
+    window.addEventListener('pointerup', end)
+    window.addEventListener('pointercancel', end)
+    return () => {
+      window.removeEventListener('pointerup', end)
+      window.removeEventListener('pointercancel', end)
+    }
+  }, [])
+  const paintProps = (r, c) => {
+    if (readOnly) return {}
+    return {
+      onPointerDown: (e) => {
+        stroke.current = null
+        if (mode !== 'cells' || e.pointerType !== 'mouse' || e.button !== 0 || !canPaint(r, c)) return
+        const role = draft.cells[r][c].role === 'block' ? 'open' : 'block'
+        stroke.current = { from: { r, c }, last: { r, c }, role, down: true, painted: false }
+      },
+      onPointerEnter: (e) => {
+        const s = stroke.current
+        if (mode !== 'cells' || !s?.down || !(e.buttons & 1)) return
+        const crossed = cellsBetween(s.last, { r, c })
+        onPaint(s.painted ? crossed : [s.from, ...crossed], s.role)
+        s.last = { r, c }
+        s.painted = true
+      },
+      // A drag back to its first cell ends in a click there, which would undo the paint.
+      onClick: () => {
+        const s = stroke.current
+        stroke.current = null
+        if (s?.painted && s.from.r === r && s.from.c === c) return
+        onCellClick(r, c)
+      },
     }
   }
   // The one cell in the tab order; it follows focus.
@@ -383,7 +426,7 @@ export default function EditorGrid({
   const renderCell = (r, c) => {
     const { kind, content, style } = describeCell(r, c, ctx)
     const cellProps = {
-      onClick: readOnly ? undefined : () => onCellClick(r, c),
+      ...paintProps(r, c),
       ...dragProps(r, c),
       ...dropProps(r, c),
     }

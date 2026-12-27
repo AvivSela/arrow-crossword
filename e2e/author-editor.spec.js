@@ -865,3 +865,41 @@ test('a clue too long for a small cell is cut with an ellipsis and shown whole i
   await expect(page.locator('.au-fulltext')).toHaveText(long)
   await expect(page.getByRole('textbox', { name: 'Clue', exact: true })).toHaveValue(long)
 })
+
+test.describe('painting cells by drag', () => {
+  test.use({ viewport: { width: 1440, height: 900 } })
+
+  test('a mouse drag paints what it crosses but clues and paths; a click still toggles', async ({ page }) => {
+    await setLang(page, 'en')
+    const patches = await edit(page, board(2, 5, [{ clueCellPos: { r: 0, c: 1 }, path: run(0, 2, 1) }]))
+    await page.getByRole('button', { name: 'Cells (block / open)' }).click()
+    const roles = () =>
+      patches()
+        .at(-1)
+        ?.body.cells[0].map((q) => q.role)
+    const center = async (c) => {
+      const { x, y, width, height } = await cell(page, 0, c).boundingBox()
+      return [x + width / 2, y + height / 2]
+    }
+    // One move per cell given, so the cells between two of them are skipped as by a fast pointer.
+    const drag = async (from, ...to) => {
+      await page.mouse.move(...(await center(from)))
+      await page.mouse.down()
+      for (const c of to) await page.mouse.move(...(await center(c)))
+      await page.mouse.up()
+    }
+
+    await drag(0, 4)
+    await expect.poll(roles).toEqual(['block', 'open', 'open', 'block', 'block'])
+    await drag(4, 0)
+    await expect.poll(roles).toEqual(['open', 'open', 'open', 'open', 'open'])
+
+    await cell(page, 0, 3).click()
+    await expect.poll(roles).toEqual(['open', 'open', 'open', 'block', 'open'])
+    await cell(page, 0, 3).click()
+    await expect.poll(roles).toEqual(['open', 'open', 'open', 'open', 'open'])
+
+    await drag(3, 4, 3)
+    await expect.poll(roles).toEqual(['open', 'open', 'open', 'block', 'block'])
+  })
+})
