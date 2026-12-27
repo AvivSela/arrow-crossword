@@ -24,14 +24,14 @@ const row = {
 const entry = (id, clue, answer) => ({ id, clue, answer, length: 3, archived_at: null, created_at: row.updated_at })
 const bank = [entry('c9', 'כוכב יום', 'שמש'), entry('c8', 'מאור לילה', 'ירח')]
 
-async function openEditor(page, lang = 'en', POST) {
+async function openEditor(page, lang = 'en', POST, clues = bank) {
   await setLang(page, lang)
   await page.setViewportSize({ width: 375, height: 740 })
   await fakeSignIn(page)
   const seen = await stubSupabase(page, {
     list: () => ({ body: row }),
     patch: () => ({ body: [{ updated_at: '2026-01-01T00:00:01Z' }] }),
-    clues: { GET: () => ({ body: bank }), POST },
+    clues: { GET: () => ({ body: clues }), POST },
   })
   await page.goto('/author/b1')
   await expect(page.getByRole('grid')).toBeVisible()
@@ -87,6 +87,44 @@ test('the close button and the backdrop close the sheet; tapping the slot reopen
   await cell(page).click()
   await page.mouse.click(180, 30) // the backdrop, above the sheet
   await expect(sheet(page)).toHaveCount(0)
+})
+
+test('the page behind the open sheet does not scroll', async ({ page }) => {
+  // Enough clues for the list to scroll.
+  const many = Array.from({ length: 20 }, (_, i) => entry(`m${i}`, `רמז ${i}`, 'שמש'))
+  await openEditor(page, 'en', undefined, many)
+  // eslint-disable-next-line no-undef -- the callback runs in the browser
+  const scrollY = () => page.evaluate(() => window.scrollY)
+  // eslint-disable-next-line no-undef -- the callback runs in the browser
+  const toTop = () => page.evaluate(() => window.scrollTo(0, 0))
+  const list = sheet(page).getByRole('listbox')
+  const wheel = async (x, y) => {
+    await page.mouse.move(x, y)
+    await page.mouse.wheel(0, 4000)
+  }
+  await cell(page).click()
+  await page.keyboard.press('Escape')
+  await wheel(180, 30)
+  await expect.poll(scrollY).toBeGreaterThan(0) // the page itself can scroll
+  await toTop()
+
+  const button = page.getByRole('button', { name: 'Pick from my clues' })
+  await button.click()
+  const before = await scrollY() // the click may have scrolled the button into view
+  await wheel(180, 30) // the backdrop
+  const box = await list.boundingBox()
+  await wheel(box.x + box.width / 2, box.y + box.height / 2)
+  await expect.poll(() => list.evaluate((el) => el.scrollTop + el.clientHeight - el.scrollHeight)).toBeGreaterThan(-1)
+  await wheel(box.x + box.width / 2, box.y + box.height / 2) // past the end of the list
+  // A wheel event scrolls on a later frame, so there is nothing to wait for.
+  await page.waitForTimeout(300)
+  expect(await scrollY()).toBe(before)
+
+  await page.keyboard.press('Escape')
+  await expect(button).toBeFocused()
+  await toTop()
+  await wheel(180, 30)
+  await expect.poll(scrollY).toBeGreaterThan(0)
 })
 
 test('a pick does not save the text it replaces, even if focus then returns outside the form', async ({ page }) => {

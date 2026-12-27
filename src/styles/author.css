@@ -348,6 +348,10 @@
   display: none;
 }
 /* the picker's sheet on phones: docked at the bottom, with the list scrolling inside it */
+/* the page stays put while the sheet is open */
+html:has(.au-sheet[open]) {
+  overflow: hidden;
+}
 .au-sheet {
   width: 100%;
   max-width: 100%;
@@ -377,6 +381,7 @@
   gap: 8px;
   padding: 12px;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .lp-page .au-editor .au-sheet .au-btn {
   flex-shrink: 0;
