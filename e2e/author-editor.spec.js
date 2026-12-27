@@ -261,6 +261,62 @@ test.describe('keyboard', () => {
   })
 })
 
+test.describe('keys between the grid and the clue fields', () => {
+  test.beforeEach(({ page }) => setLang(page, 'en'))
+  const field = (page, name) => page.getByRole('combobox', { name, exact: true })
+
+  test('a clue is added, written and given its path without leaving the keyboard', async ({ page }) => {
+    const patches = await edit(page, board(2, 3))
+    await cell(page, 0, 0).focus()
+    await page.keyboard.press('Enter') // a new clue; focus stays for the arrows
+    await expect(cell(page, 0, 0)).toBeFocused()
+    await page.keyboard.press('F2')
+    await expect(field(page, 'Clue')).toBeFocused()
+    await expect(field(page, 'Clue')).toHaveAccessibleDescription('F2 returns to the grid')
+    await page.keyboard.press('F2')
+    await expect(cell(page, 0, 0)).toBeFocused()
+    await page.keyboard.press('ArrowLeft')
+    await page.keyboard.press('Enter')
+    await expect.poll(() => patches().at(-1)?.body.placements[0].path).toEqual(run(0, 1, 1))
+    await page.keyboard.press('F2') // from a path cell: the selected clue
+    await expect(field(page, 'Clue')).toBeFocused()
+  })
+
+  test('the first Escape closes the suggestions, the next returns to the grid', async ({ page }) => {
+    await edit(page, sample)
+    await cell(page, 0, 0).focus()
+    await page.keyboard.press('F2') // nothing was selected
+    await expect(page.locator('legend')).toHaveText('Clue 1')
+    await field(page, 'Answer').fill('שמ')
+    await expect(field(page, 'Answer')).toHaveAttribute('aria-expanded', 'true')
+    await page.keyboard.press('Escape')
+    await expect(field(page, 'Answer')).toHaveAttribute('aria-expanded', 'false')
+    await expect(field(page, 'Answer')).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(cell(page, 0, 0)).toBeFocused()
+  })
+
+  test('Shift+Enter adds a second clue to the cell and goes to its text', async ({ page }) => {
+    await edit(page, sample)
+    await cell(page, 1, 0).focus()
+    await page.keyboard.press('Shift+Enter')
+    await expect(page.locator('legend')).toHaveText('Clue 5 · 2 of 2 in cell')
+    await expect(field(page, 'Clue')).toBeFocused()
+  })
+
+  test('F2 on any cell of a picture reaches its answer and returns to its clue cell', async ({ page }) => {
+    await page.route('**/storage/v1/**', (route) => route.fulfill({ contentType: 'image/png', body: '' }))
+    const photo = { id: 'c8', clue: 'מי בתמונה', answer: 'אב', length: 2, image: 'u/pic.webp', archived_at: null }
+    const picture = { clueCellPos: { r: 0, c: 1 }, pictureAt: { r: 0, c: 0 }, path: run(0, 2, 2), clueId: 'c8' }
+    await edit(page, board(3, 4, [picture]), { clues: [photo] })
+    await cell(page, 1, 0).focus()
+    await page.keyboard.press('F2')
+    await expect(field(page, 'Answer')).toBeFocused()
+    await page.keyboard.press('F2')
+    await expect(cell(page, 0, 1)).toBeFocused()
+  })
+})
+
 test.describe('focus', () => {
   test.beforeEach(({ page }) => setLang(page, 'en'))
 
@@ -336,6 +392,17 @@ test.describe('undoing a delete, on a phone', () => {
     await expect(page.locator('legend')).toHaveText('Clue 1')
     await expect(cell(page, 0, 1)).toBeFocused()
     await expect(toast(page)).toHaveCount(0)
+  })
+
+  test('"Write a new clue" on a picture clue focuses the answer field', async ({ page }) => {
+    await page.route('**/storage/v1/**', (route) => route.fulfill({ contentType: 'image/png', body: '' }))
+    // No clue in the bank has one letter, so the sheet offers to write one.
+    const short = { ...placements[0], path: run(0, 2, 1) }
+    await edit(page, board(3, 4, [short]), { clues: [clue, photo] })
+    await cell(page, 1, 0).click()
+    await page.getByRole('button', { name: 'Pick from my clues' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Write a new clue' }).click()
+    await expect(page.getByRole('textbox', { name: 'Answer', exact: true })).toBeFocused()
   })
 
   test('the offer stays through typing in another clue, and goes once a path takes its place', async ({ page }) => {

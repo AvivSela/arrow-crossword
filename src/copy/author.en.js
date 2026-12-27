@@ -175,7 +175,7 @@ const en = {
   },
   grid: {
     label: 'Board grid',
-    note: 'Keyboard: arrows move between cells, Enter or Space acts as a click.',
+    note: 'Keyboard: arrows move between cells, Enter or Space acts as a click. F2 moves to the clue fields, Shift+Enter adds a second clue to the cell.',
     block: 'block',
     empty: 'empty',
     picture: 'picture',
@@ -227,6 +227,7 @@ const en = {
     pictureOption: 'picture',
     addSecond: 'Add second clue here',
     done: 'Done',
+    backHint: 'F2 returns to the grid',
     cellFull: 'This cell holds two clues (the maximum). Click a half of the cell to switch between them.',
   },
   // The validation rules in plain words (src/validateBoard.js). `x` has what a rule may mention:

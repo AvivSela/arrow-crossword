@@ -312,6 +312,19 @@ export default function BoardEditor({
     if (!pathKeys.has(cellKey(r, c))) addClue({ r, c })
   }
 
+  // F2 in the grid: to the fields of the clue in this cell, or of the selected one. Not `select`, which would open
+  // the picker's sheet for an empty slot.
+  function editClue(r, c) {
+    if (readOnly || mode !== 'clues') return
+    const image = pictureAt(draft.placements, r, c)
+    const here = image ? [draft.placements.indexOf(image.placement)] : cluesAt(r, c)
+    const i = here.length === 0 || here.includes(sel) ? sel : here[0]
+    if (i == null) return
+    if (i === sel) return clueInput.current.focus()
+    setSel(i)
+    focusClueInput.current = true
+  }
+
   // Drag a clue to another cell. The target must be an open cell outside every
   // path with room for one more clue. The path is kept only if it still starts
   // next to the new clue cell, otherwise it is cleared so the author redraws it.
@@ -403,7 +416,8 @@ export default function BoardEditor({
     else restoreDeleted(offered)
   }
 
-  // After adding a clue or taking a pick back, move focus to its text field so the author can type at once.
+  // After adding a clue, taking a pick back or F2, move focus to its first field (a picture clue has only the answer)
+  // so the author can type at once.
   const clueInput = useRef(null)
   const focusClueInput = useRef(false)
   useEffect(() => {
@@ -526,6 +540,7 @@ export default function BoardEditor({
           canMovePicture={canMovePicture}
           onMovePicture={movePicture}
           onAddSecondClue={addSecondClue}
+          onEditClue={editClue}
         />
       </div>
 
@@ -588,6 +603,7 @@ export default function BoardEditor({
             onClearPath={() => patch(sel, (p) => ({ ...p, path: [] }))}
             onDelete={removeSelected}
             onAddSecond={() => addSecondClue(selected.clueCellPos)}
+            onBackToGrid={focusSelectedCell}
             onDone={() => {
               // Retries a save that failed: the fields may not hold focus to leave.
               commit(sel)

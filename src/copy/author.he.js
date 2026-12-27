@@ -172,7 +172,7 @@ const he = {
   },
   grid: {
     label: 'רשת הלוח',
-    note: 'מקלדת: החצים עוברים בין משבצות, ו-Enter או רווח פועלים כמו לחיצה.',
+    note: 'מקלדת: החצים עוברים בין משבצות, ו-Enter או רווח פועלים כמו לחיצה. F2 עובר לשדות ההגדרה, ו-Shift+Enter מוסיף הגדרה שנייה למשבצת.',
     block: 'חסומה',
     empty: 'ריקה',
     picture: 'תמונה',
@@ -224,6 +224,7 @@ const he = {
     pictureOption: 'תמונה',
     addSecond: 'הוספת הגדרה שנייה כאן',
     done: 'סיום',
+    backHint: 'מקש F2 מחזיר לרשת',
     cellFull: 'במשבצת יש שתי הגדרות (המקסימום). לחיצה על חצי מהמשבצת עוברת ביניהן.',
   },
   // The validation rules in plain words (src/validateBoard.js). `x` has what a rule may mention:

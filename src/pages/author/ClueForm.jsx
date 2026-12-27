@@ -4,7 +4,7 @@
 // lives here (the editor keys this form by selection, which resets it). On phones the picker moves into a
 // sheet and the two fields are plain inputs.
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import { answerLetters, MAX_CLUES_PER_CELL } from '../../boardRender'
 import { cx } from '../../cx'
 import { useAuthorCopy } from './authorCopy'
@@ -43,6 +43,7 @@ export default function ClueForm({
   onDelete,
   onAddSecond,
   onDone,
+  onBackToGrid,
   phone,
   sheetOpen,
   onSheetOpen,
@@ -80,6 +81,17 @@ export default function ClueForm({
   useEffect(() => {
     if (holdsFocus.current && !area.current.contains(document.activeElement)) leaveArea()
   })
+  const hintId = useId()
+  const keys = readOnly ? {} : { 'aria-describedby': hintId, 'aria-keyshortcuts': 'F2' }
+  // F2 goes back to the clue's cell, and so does an Escape that nothing else used (an open suggestion list takes the
+  // first one). In the picker, its sheet or its search box, Escape means something else.
+  const backToGrid = (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.nativeEvent.isComposing || dialog.current?.contains(e.target)) return
+    const escape = e.key === 'Escape' && !e.defaultPrevented && e.target.type !== 'search'
+    if (e.key !== 'F2' && !escape) return
+    e.preventDefault()
+    onBackToGrid()
+  }
   const picking = Boolean(bank && onCommitClue && !readOnly)
   const suggesting = picking && !phone
   const textField = (field) => (
@@ -87,7 +99,8 @@ export default function ClueForm({
       {clues[field]}
       <input
         {...(suggesting && combobox.inputProps(field))}
-        ref={field === 'clue' ? inputRef : undefined}
+        ref={field === (onPicture ? 'answer' : 'clue') ? inputRef : undefined}
+        {...keys}
         value={selected.snapshot[field]}
         dir="rtl"
         lang="he"
@@ -154,7 +167,8 @@ export default function ClueForm({
     </>
   )
   return (
-    <fieldset disabled={readOnly} className="au-fieldset">
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- keys bubbling up from its fields
+    <fieldset disabled={readOnly} className="au-fieldset" onKeyDown={backToGrid}>
       <legend>
         {a.legend(index + 1)}
         {sharedCell.length > 1 && ` · ${a.inCell(sharedCell.indexOf(index) + 1, sharedCell.length)}`}
@@ -189,6 +203,7 @@ export default function ClueForm({
             onReplace={onChoosePicture}
             onDescribe={(text) => onEdit('clue', text)}
             onEnter={onCommit}
+            keys={keys}
           />
         ) : (
           textField('clue')
@@ -197,6 +212,11 @@ export default function ClueForm({
         <span className={cx('au-state', letterCount === selected.path.length ? 'au-state--ok' : 'au-state--bad')}>
           {a.letters(letterCount, selected.path.length)}
         </span>
+        {!readOnly && (
+          <span id={hintId} className="au-hint au-keys">
+            {a.backHint}
+          </span>
+        )}
         {bank && onCommitClue && (
           <>
             <span role="status" className={cx('au-state', linked && 'au-state--ok')}>
