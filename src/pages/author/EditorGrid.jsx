@@ -4,9 +4,9 @@
 // The grid is one tab stop: arrows move between cells as seen on screen, and
 // Enter or Space does what a click on the cell does; F2 goes to the clue fields and Shift+Enter adds a second clue.
 // On touch a second clue is added from the clue form, and tapping the selected half of a cell selects the other one.
-// Wide boards scroll sideways inside .au-gridscroll.
+// The zoom level (.au-gridframe[data-zoom]) sets its width; wide boards scroll sideways inside .au-gridscroll.
 
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Arrow } from '../../components/Arrow'
 import { answerLetters, cellKey, getCellInfo, layoutClues, normalizeLetter, pictureAt } from '../../boardRender'
 import { imageUrl } from '../../boardImages'
@@ -17,8 +17,7 @@ import { useAuthorCopy } from './authorCopy'
 import { cellsBetween } from './boardCells'
 import { useMediaQuery } from './useMediaQuery'
 
-// The "+ clue" slot is for a mouse, and only while cells are big enough for it at the grid's usual 560px width.
-const GRID_WIDTH = 560
+// The "+ clue" slot is for a mouse, and only while cells are big enough for it.
 const MIN_SLOT_CELL = 40
 // Below this an empty slot's candidate count is shown as a bare number.
 const MIN_WORDS_CELL = 56
@@ -112,7 +111,20 @@ function ClueHalf({ pi, n, count, placement: p, isSel, editable, onSelect, setDr
 
 // The class and contents of a cell holding one or two clues.
 function clueCell({ r, c, here, info, ctx }) {
-  const { draft, cols, readOnly, mode, sel, copy, counts, inWords, touch, onSelect, onAddSecondClue, setDragging } = ctx
+  const {
+    draft,
+    readOnly,
+    mode,
+    sel,
+    copy,
+    counts,
+    inWords,
+    roomForSlot,
+    touch,
+    onSelect,
+    onAddSecondClue,
+    setDragging,
+  } = ctx
   // Pathless (pending) clues aren't in `analysis`, so only some of the cell's
   // clues may have arrow info; the rest are drawn as tinted halves without one.
   const arrows = new Map((info.clues ?? []).map((cl) => [idToIndex(cl.placement.id), cl]))
@@ -126,8 +138,7 @@ function clueCell({ r, c, here, info, ctx }) {
   // The "+ clue" slot sits under the selected clue when its cell has room for a second one.
   const editable = !readOnly && mode === 'clues'
   // On touch two targets do not fit in a cell, so there is no slot.
-  const showSlot =
-    !touch && editable && halves.length === 1 && halves[0].i === sel && GRID_WIDTH / cols >= MIN_SLOT_CELL
+  const showSlot = !touch && editable && halves.length === 1 && halves[0].i === sel && roomForSlot
   if (showSlot) orientation = 'stacked'
 
   return {
@@ -306,10 +317,21 @@ export default function EditorGrid({
   flash,
   clashes,
   onEditClue,
+  zoom,
 }) {
   const copy = useAuthorCopy().grid
   const keysId = useId()
-  const inWords = GRID_WIDTH / cols >= MIN_WORDS_CELL
+  // What fits in a cell follows its real width, which the zoom level and the window set.
+  const frame = useRef(null)
+  const [width, setWidth] = useState(0)
+  useLayoutEffect(() => {
+    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width))
+    observer.observe(frame.current)
+    return () => observer.disconnect()
+  }, [])
+  const cellWidth = width / cols
+  const inWords = cellWidth >= MIN_WORDS_CELL
+  const roomForSlot = cellWidth >= MIN_SLOT_CELL
   const touch = useMediaQuery('(pointer: coarse)')
   // Drag a clue to another cell (the editor's onMoveClue decides whether it may go there).
   const [dragging, setDragging] = useState(null)
@@ -380,7 +402,6 @@ export default function EditorGrid({
 
   const ctx = {
     draft,
-    cols,
     readOnly,
     mode,
     sel,
@@ -392,6 +413,7 @@ export default function EditorGrid({
     copy,
     counts,
     inWords,
+    roomForSlot,
     touch,
     missingPictures,
     onSelect,
@@ -487,7 +509,7 @@ export default function EditorGrid({
   return (
     <div>
       <div className="au-gridscroll" dir="rtl">
-        <div className="au-gridframe" style={{ '--cols': cols, '--rows': rows }}>
+        <div ref={frame} className="au-gridframe" data-zoom={zoom} style={{ '--cols': cols, '--rows': rows }}>
           {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- the cells hold the focus (roving tabindex) */}
           <div
             ref={fitEditorClues}

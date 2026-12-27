@@ -101,6 +101,13 @@ const en = {
   editor: {
     loadError: "Couldn't load the board.",
     heading: 'Board editor',
+    zoomControls: {
+      zoom: 'Zoom',
+      zoomOut: 'Zoom out',
+      zoomIn: 'Zoom in',
+      zoomReset: 'Reset zoom',
+      zoomLevels: { fit: 'Fit', comfortable: 'Normal', large: 'Large' },
+    },
     modes: 'Edit mode',
     cellsMode: 'Cells (block / open)',
     cluesMode: 'Clues & paths',

@@ -541,9 +541,10 @@ test('the undo toast goes on typing or Dismiss, and an empty slot gets none', as
 const COUNT_LEGEND = 'A number in a clue cell is how many saved clues fit its path.'
 const boardOfWidth = (cols) => boardRow(pending, { cols, cells: [Array(cols).fill(open)] })
 
-for (const [name, viewport] of [
-  ['phone', { width: 393, height: 659 }],
-  ['desktop', { width: 1280, height: 720 }],
+// `roomy`: a width in columns whose cells have room for the words.
+for (const [name, viewport, roomy] of [
+  ['phone', { width: 393, height: 659 }, 5],
+  ['desktop', { width: 1280, height: 720 }, 10],
 ]) {
   test(`small cells show the number alone and a line says what it counts, ${name}`, async ({ page }) => {
     await page.setViewportSize(viewport)
@@ -558,7 +559,7 @@ for (const [name, viewport] of [
   test(`cells with room for the words get no count legend, ${name}`, async ({ page }) => {
     await page.setViewportSize(viewport)
     await fakeSignIn(page)
-    await stubSupabase(page, { ...draftStubs(pending), list: () => ({ body: boardOfWidth(10) }) })
+    await stubSupabase(page, { ...draftStubs(pending), list: () => ({ body: boardOfWidth(roomy) }) })
     await page.goto('/author/b1')
     await expect(slotClue(page)).toContainText('0 options')
     await expect(page.getByText(COUNT_LEGEND)).toHaveCount(0)

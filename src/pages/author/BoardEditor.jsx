@@ -59,6 +59,9 @@ import { useMediaQuery } from './useMediaQuery'
 import ValidationList from './ValidationList'
 import { withClueRequirement, withMissingPictures, withoutEditing } from './requireClue'
 import { DocumentTitle } from '../../useDocumentTitle'
+import { ZoomControls } from '../../components/ZoomControls'
+import { useZoomLevel } from '../../useZoomLevel'
+import { DEFAULT_ZOOM, EDITOR_ZOOM_STORAGE_KEY, stepZoom } from '../../zoomLevels'
 
 const samePos = (a, b) => a.r === b.r && a.c === b.c
 const NONE_MISSING = new Set()
@@ -344,6 +347,16 @@ export default function BoardEditor({
     const timer = setTimeout(() => setFlash(null), FLASH_MS)
     return () => clearTimeout(timer)
   }, [flash])
+
+  const [zoom, setZoom] = useZoomLevel(EDITOR_ZOOM_STORAGE_KEY)
+  // The grid changes size under the author: keep the selected clue's cell in view.
+  const lastZoom = useRef(zoom)
+  useLayoutEffect(() => {
+    if (lastZoom.current === zoom) return
+    lastZoom.current = zoom
+    if (selected) cellAt(selected.clueCellPos)?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a zoom change scrolls
+  }, [zoom])
 
   // A clue appended to the draft, and selected.
   const addClue = (clueCellPos) => {
@@ -642,9 +655,20 @@ export default function BoardEditor({
       </div>
 
       <div className="au-editor__main">
-        <div className="au-bar" role="group" aria-label={a.modes}>
-          {modeButton('cells', a.cellsMode)}
-          {modeButton('clues', a.cluesMode)}
+        <div className="au-bar">
+          <div className="au-bar" role="group" aria-label={a.modes}>
+            {modeButton('cells', a.cellsMode)}
+            {modeButton('clues', a.cluesMode)}
+          </div>
+          <ZoomControls
+            labels={a.zoomControls}
+            zoom={zoom}
+            onStep={(step) => setZoom((z) => stepZoom(z, step))}
+            onReset={() => setZoom(DEFAULT_ZOOM)}
+            className="au-zoom"
+            levelClassName="au-zoom__level"
+            buttonClassName={BTN_GHOST}
+          />
         </div>
         {/* Every hint takes the same place, so the tallest holds it and the grid stays still. */}
         <div className="au-modehint">
@@ -678,6 +702,7 @@ export default function BoardEditor({
           flash={flash}
           clashes={clashes}
           onEditClue={editClue}
+          zoom={zoom}
         />
         {/* Below the grid, so opening it never moves the grid. */}
         <details className="lp-details">

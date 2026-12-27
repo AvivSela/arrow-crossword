@@ -237,7 +237,8 @@ test.describe('keyboard', () => {
   test('the grid is one tab stop; arrows and Enter add a clue, draw its path and block a cell', async ({ page }) => {
     const patches = await edit(page, board(2, 3))
     await page.getByRole('button', { name: 'Clues & paths' }).focus()
-    await page.keyboard.press('Tab')
+    // Past the three zoom buttons.
+    for (let i = 0; i < 4; i++) await page.keyboard.press('Tab')
     await expect(cell(page, 0, 0)).toBeFocused()
 
     await page.keyboard.press('Enter') // a new clue in the rightmost cell
@@ -1738,5 +1739,71 @@ test.describe('size fields on a phone', () => {
     await field.tap()
     await page.keyboard.type('7')
     await expect(field).toHaveValue('7')
+  })
+})
+
+test.describe('zoom', () => {
+  test.beforeEach(({ page }) => setLang(page, 'en'))
+  const big = board(20, 20, [{ clueCellPos: { r: 10, c: 0 }, path: run(10, 1, 3), clueId: 'c9' }])
+  const frame = (page) => page.locator('.au-gridframe')
+  const button = (page, name) => page.getByRole('button', { name, exact: true })
+  const cellWidth = async (page) => (await cell(page, 0, 0).boundingBox()).width
+  // Nothing to scroll sideways in the grid's box, and the whole box is no taller than the screen.
+  async function expectWholeBoard(page, height) {
+    const scroll = page.locator('.au-gridscroll')
+    expect(await scroll.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0)
+    expect((await scroll.boundingBox()).height).toBeLessThanOrEqual(height)
+  }
+
+  test('on a phone: large is tappable, fit shows the whole board, and the level is kept', async ({ page }) => {
+    await page.setViewportSize({ width: 393, height: 659 })
+    await edit(page, big)
+    await expect(frame(page)).toHaveAttribute('data-zoom', 'comfortable')
+    expect(await cellWidth(page)).toBeLessThan(33)
+    await cell(page, 10, 0).click()
+
+    await button(page, 'Zoom in').click()
+    await expect(frame(page)).toHaveAttribute('data-zoom', 'large')
+    expect(await cellWidth(page)).toBeGreaterThanOrEqual(44)
+    // The selected clue's cell is still on screen.
+    await expect(cell(page, 10, 0)).toBeInViewport({ ratio: 1 })
+    await cell(page, 10, 3).click()
+    await expect(cell(page, 10, 3)).not.toHaveClass(/au-cell--path/)
+    await cell(page, 10, 3).click()
+    await expect(cell(page, 10, 3)).toHaveClass(/au-cell--path/)
+
+    await button(page, 'Zoom out').click()
+    await button(page, 'Zoom out').click()
+    await expect(frame(page)).toHaveAttribute('data-zoom', 'fit')
+    await expectWholeBoard(page, 659)
+    await cell(page, 19, 19).click()
+    await expect(page.locator('legend')).toHaveText('Clue 2')
+
+    await page.reload()
+    await expect(frame(page)).toHaveAttribute('data-zoom', 'fit')
+    expect(await page.evaluate(() => localStorage.getItem('author:zoom:v1'))).toBe('fit')
+  })
+
+  test('at 768px the grid takes the width', async ({ page }) => {
+    await page.setViewportSize({ width: 768, height: 1024 })
+    await edit(page, big)
+    expect((await frame(page).boundingBox()).width).toBeGreaterThan(650)
+  })
+
+  test('on a phone on its side, fit shows the whole board', async ({ page }) => {
+    await page.setViewportSize({ width: 852, height: 393 })
+    await edit(page, big)
+    await button(page, 'Zoom out').click()
+    await expectWholeBoard(page, 393)
+  })
+
+  test('on a desktop cells grow by default, and a published board zooms too', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await edit(page, { ...big, status: 'published' })
+    expect(await cellWidth(page)).toBeGreaterThanOrEqual(45)
+    await button(page, 'Zoom in').click()
+    expect(await cellWidth(page)).toBeGreaterThanOrEqual(64)
+    await button(page, 'Reset zoom').click()
+    await expect(frame(page)).toHaveAttribute('data-zoom', 'comfortable')
   })
 })

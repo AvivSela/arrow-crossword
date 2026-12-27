@@ -101,6 +101,13 @@ const he = {
   editor: {
     loadError: 'לא הצלחנו לטעון את הלוח.',
     heading: 'עריכת לוח',
+    zoomControls: {
+      zoom: 'זום',
+      zoomOut: 'הקטנה',
+      zoomIn: 'הגדלה',
+      zoomReset: 'איפוס הגודל',
+      zoomLevels: { fit: 'מצומצם', comfortable: 'רגיל', large: 'גדול' },
+    },
     modes: 'מצב עריכה',
     cellsMode: 'משבצות (חסומה / פתוחה)',
     cluesMode: 'הגדרות ומסלולים',

@@ -1,4 +1,5 @@
-// Solver zoom levels, smallest to largest. CSS owns the widths (`.sv-frame[data-zoom]` in solver.css).
+// Zoom levels of the solver and the editor, smallest to largest. CSS owns the widths (`.sv-frame[data-zoom]` in
+// solver.css, `.au-gridframe[data-zoom]` in author.css).
 export const ZOOM_LEVELS = ['fit', 'comfortable', 'large']
 export const DEFAULT_ZOOM = 'comfortable'
 
@@ -11,6 +12,9 @@ export function stepZoom(level, step) {
 
 // localStorage key for the per-device level (one value for all boards, never sent to the server).
 export const ZOOM_STORAGE_KEY = 'solver:zoom:v1'
+
+// The editor's level is kept apart from the solver's.
+export const EDITOR_ZOOM_STORAGE_KEY = 'author:zoom:v1'
 
 // A stored value is used only if it is one of the known levels; anything else gives the default.
 export function parseZoom(raw) {

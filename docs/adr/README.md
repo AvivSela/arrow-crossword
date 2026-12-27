@@ -32,7 +32,7 @@ A new ADR lists what it supersedes or adds to, and marks the older records in th
 | ADR | Decision | Status |
 | --- | --- | --- |
 | [0003](0003-immutable-clue-answers.md) | Clue answers are immutable; clues are archived, not deleted | accepted; superseded in part by 0011; added to by 0070 |
-| [0007](0007-author-area-frame-and-editor.md) | Author area in the site frame; 32px editor cells and keyboard grid | accepted; superseded in part by 0011 |
+| [0007](0007-author-area-frame-and-editor.md) | Author area in the site frame; 32px editor cells and keyboard grid | accepted; superseded in part by 0011, 0073 |
 | [0020](0020-clue-picker-combobox.md) | The clue picker is an always-visible combobox list | accepted; superseded in part by 0022, 0023; added to by 0021 |
 | [0021](0021-picker-fits-the-grid.md) | The clue picker follows the grid: crossings filter it and use ranks it | accepted; adds to 0020 |
 | [0022](0022-picker-slots-undo-sheet.md) | Empty slots show candidate counts, a pick can be undone, phones get a bottom sheet | accepted; superseded in part by 0069; supersedes in part 0020 |
@@ -43,6 +43,7 @@ A new ADR lists what it supersedes or adds to, and marks the older records in th
 | [0070](0070-save-clues-that-fit.md) | The bank takes a typed clue once it fits; a correction archives the attempt | accepted; supersedes in part 0023; adds to 0003 |
 | [0071](0071-refused-publish-names-clues.md) | A refused publish names the clues, not the server's text | accepted; supersedes in part 0039 |
 | [0072](0072-editor-clue-fields-within-reach.md) | The editor keeps the clue fields within reach on small screens | accepted |
+| [0073](0073-editor-zoom-levels.md) | The editor has the solver's zoom levels; `fit` goes below 32px | accepted; supersedes in part 0007 |
 
 ## Pictures
 

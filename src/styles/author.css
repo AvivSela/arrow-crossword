@@ -223,6 +223,19 @@
     flex-shrink: 0;
   }
 }
+.au-zoom {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.au-zoom__level {
+  min-width: 3.5em;
+  text-align: center;
+}
+.lp-page .au-editor .au-zoom .au-btn {
+  min-width: 44px;
+  min-height: 44px;
+}
 .au-hint {
   font-size: 14px;
   color: var(--ink-soft);
@@ -530,27 +543,42 @@ html:has(.au-sheet[open]) {
 }
 
 /* ---------- editor grid ---------- */
-/* Cells never shrink below --au-cell-min: wider boards scroll sideways in their own box, which opens on
-   column 0 because the box is right-to-left. */
+/* One width rule per zoom level (data-zoom, src/zoomLevels.js). Except in `fit`, cells never shrink below a floor:
+   wider boards scroll sideways in their own box, which opens on column 0 because the box is right-to-left. */
 .au-gridscroll {
   overflow-x: auto;
   padding: 4px 6px 8px;
 }
 .au-gridframe {
-  width: max(min(100%, var(--au-grid-max, 560px)), calc(var(--cols) * var(--au-cell-min) + 1px));
   margin-inline: auto;
   container-type: inline-size;
   user-select: none;
 }
+/* The whole board: no floor. 32px: .au-gridscroll's padding, the border and some air; --au-dock-h: room for a bar
+   docked at the bottom. svh, not dvh: the grid must not resize when a phone's URL bar hides. */
+.au-gridframe[data-zoom='fit'] {
+  width: min(100%, var(--cols) * 48px, (100svh - 32px - var(--au-dock-h, 0px)) * var(--cols) / var(--rows));
+}
+.au-gridframe[data-zoom='comfortable'] {
+  width: max(
+    min(100%, max(560px, var(--cols) * 48px), var(--au-grid-max, 100%)),
+    var(--cols) * var(--au-cell-min) + 1px
+  );
+}
+.au-gridframe[data-zoom='large'] {
+  width: max(min(100%, max(560px, var(--cols) * 104px)), var(--cols) * 64px + 1px);
+}
 /* A phone on its side: cap the width so the rows fit the height too (20px: .au-gridscroll's padding and the
-   border; --au-dock-h: room for a bar docked at the bottom). Boards too big for that stop at the floor. */
+   border). Boards too big for that stop at the floor. */
 @media (orientation: landscape) and (max-height: 500px) {
   .au-gridframe {
-    --au-grid-max: min(560px, (100svh - 20px - var(--au-dock-h, 0px)) * var(--cols) / var(--rows));
+    --au-grid-max: calc((100svh - 20px - var(--au-dock-h, 0px)) * var(--cols) / var(--rows));
   }
 }
 .au-grid {
   --cell: calc(100cqw / var(--cols));
+  /* Arrows reach into the answer cell, so they shrink with it to stay clear of its letter. */
+  --arrow: min(12px, var(--cell) * 0.2);
   direction: rtl;
   border-top: 1px solid var(--ink);
   border-right: 1px solid var(--ink);
