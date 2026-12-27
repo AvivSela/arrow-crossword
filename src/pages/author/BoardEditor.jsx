@@ -10,7 +10,8 @@
 // Optional clue bank props (the server-backed draft page passes them, /author/local does not):
 // `bank` (rows { id, clue, answer, archived_at }) enables the picker, `onCommitClue({ clue, answer })`
 // (async, resolves { data: row } or { error }) saves a typed pair to the bank, and `requireClueId`
-// makes an uncommitted placement a validation error. `lastUsed` (clue id -> timestamp) ranks the picker.
+// makes an uncommitted placement a validation error. `onDropClue(id)` hears of an entry that a commit or a pick replaced.
+// `lastUsed` (clue id -> timestamp) ranks the picker.
 // Without them it edits plain snapshots. `onUploadImage(file)` (async, resolves { data: src } or { error })
 // lets a definition be a picture, and `onUploading(busy)` reports an upload in progress. `missingPictures` is the
 // set of picture names that have no file.
@@ -31,7 +32,8 @@ import {
 import { allowedNext } from '../../pathRules'
 import { validateBoard } from '../../validateBoard'
 import { toBoardRow } from '../../boardSql'
-import { checkClueInput, isEmptySlot, pairKey, slotCounts } from '../../clueBankRules'
+import { checkClueInput, isEmptySlot, pairKey, readyToSave, slotCounts } from '../../clueBankRules'
+import { heldClueId, link, unlink } from '../../boardDrafts'
 import { blankCells } from './boardCells'
 import BoardTextFields from './BoardTextFields'
 import { useAuthorCopy } from './authorCopy'
@@ -69,6 +71,7 @@ export default function BoardEditor({
   bank,
   lastUsed,
   onCommitClue,
+  onDropClue,
   onUploadImage,
   onUploading,
   missingPictures = NONE_MISSING,
@@ -94,13 +97,12 @@ export default function BoardEditor({
   }
 
   // Typing in the clue form unlinks the placement (it becomes pending); pressing Enter or "Done", or focus leaving
-  // the fields and picker, with both fields valid commits the pair to the bank and links it. The old
-  // bank entry is never touched. The commit applies to the unlinked placements that still hold that text.
+  // the fields and picker, commits the pair to the bank and links it, once the answer fits (`readyToSave`). The
+  // commit applies to the unlinked placements that still hold that text.
   // Only the forms of clues with that text show its state.
   const [commitErrors, setCommitErrors] = useState({}) // pair key -> why its last commit failed
   const [committing, setCommitting] = useState([]) // pair keys with a commit in flight
   const inFlight = useRef(new Set())
-  const unlink = ({ clueId, ...rest }) => rest
   const clearError = (key) => setCommitErrors(({ [key]: _, ...others }) => others)
   const clearErrorAt = (i) => clearError(entryKey(draft.placements[i].snapshot))
   const editSnapshot = (i, field, text) => {
@@ -113,19 +115,21 @@ export default function BoardEditor({
   const pick = (i, entry) => {
     clearErrorAt(i)
     const { pictureAt: at, ...rest } = draft.placements[i]
+    const replaced = heldClueId(rest)
     const area = entry.image ? (at ?? pictureArea(draft, i)) : null
     if (entry.image && !area) return upload.noRoom()
     upload.setMessage(null)
     undo.rememberPick(i, entry)
-    const snapshot = { clue: entry.clue, answer: entry.answer, ...(entry.image && { image: entry.image }) }
-    patch(i, () => ({ ...rest, ...(area && { pictureAt: area }), snapshot, clueId: entry.id }))
+    patch(i, () => link({ ...rest, ...(area && { pictureAt: area }) }, entry))
+    if (replaced != null && replaced !== entry.id) onDropClue?.(replaced)
   }
   async function commit(i) {
     // Not `draft`: closing the picker's sheet can commit right after a pick, before the next render.
-    const p = lastEmitted.current.placements[i]
-    if (readOnly || !onCommitClue || !p || p.clueId != null) return
+    const { placements } = lastEmitted.current
+    const p = placements[i]
+    if (readOnly || !onCommitClue || !p || p.clueId != null || !readyToSave(placements, i)) return
     const key = entryKey(p.snapshot)
-    if (!key || inFlight.current.has(key)) return
+    if (inFlight.current.has(key)) return
     inFlight.current.add(key)
     setCommitting([...inFlight.current])
     clearError(key)
@@ -140,23 +144,11 @@ export default function BoardEditor({
     }
     const latest = lastEmitted.current
     const waiting = (q) => q.clueId == null && entryKey(q.snapshot) === key
-    if (!latest.placements.some(waiting)) return
-    emit({
-      ...latest,
-      placements: latest.placements.map((q) =>
-        waiting(q)
-          ? {
-              ...q,
-              snapshot: { clue: data.clue, answer: data.answer, ...(data.image && { image: data.image }) },
-              clueId: data.id,
-            }
-          : q
-      ),
-    })
-  }
-
-  function commitPending() {
-    lastEmitted.current.placements.forEach((_, i) => commit(i))
+    const linked = latest.placements.filter(waiting)
+    // Edited or deleted while the save was on its way: nothing wants this entry.
+    if (linked.length === 0) return onDropClue?.(data.id)
+    emit({ ...latest, placements: latest.placements.map((q) => (waiting(q) ? link(q, data) : q)) })
+    linked.forEach(({ replacesId }) => replacesId != null && replacesId !== data.id && onDropClue?.(replacesId))
   }
 
   // The selection indexes into this draft's placements, so drop it when the draft
@@ -167,10 +159,20 @@ export default function BoardEditor({
     if (!replaced) return
     setSel(null)
     forgetUndo()
-    // A restored copy may hold typed clues, and no field loses focus to save them.
-    commitPending()
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new draft can have been replaced
   }, [draft, forgetUndo])
+
+  // A clue may get its path after its fields were left, and a restored copy's fields never had focus: save every
+  // pending clue that fits, except the one being edited. A failed save waits for a new text, or for "Done". A clue
+  // untouched since opening is left alone: an import leaves the description of a missing picture pending, and it is
+  // not a clue until the author says so.
+  const opened = useRef(draft)
+  useEffect(() => {
+    lastEmitted.current.placements.forEach((p, i) => {
+      const skip = (mode === 'clues' && i === sel) || opened.current.placements.includes(p)
+      if (!skip && !commitErrors[entryKey(p.snapshot)]) commit(i)
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- not a retry whenever an error or the props change
+  }, [draft, sel, mode])
 
   // The answer may be typed already, and no field loses focus to save it.
   const upload = usePictureUpload({
@@ -375,7 +377,7 @@ export default function BoardEditor({
       forgetUndo()
       return upload.noRoom()
     }
-    patch(index, ({ pictureAt: _, ...p }) => ({ ...unlink(p), ...before }))
+    patch(index, ({ pictureAt: _, clueId: __, replacesId: ___, ...p }) => ({ ...p, ...before }))
     forgetUndo()
     setMode('clues')
     setSel(index)

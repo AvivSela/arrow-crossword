@@ -31,15 +31,16 @@ A new ADR lists what it supersedes or adds to, and marks the older records in th
 
 | ADR | Decision | Status |
 | --- | --- | --- |
-| [0003](0003-immutable-clue-answers.md) | Clue answers are immutable; clues are archived, not deleted | accepted; superseded in part by 0011 |
+| [0003](0003-immutable-clue-answers.md) | Clue answers are immutable; clues are archived, not deleted | accepted; superseded in part by 0011; added to by 0070 |
 | [0007](0007-author-area-frame-and-editor.md) | Author area in the site frame; 32px editor cells and keyboard grid | accepted; superseded in part by 0011 |
 | [0020](0020-clue-picker-combobox.md) | The clue picker is an always-visible combobox list | accepted; superseded in part by 0022, 0023; added to by 0021 |
 | [0021](0021-picker-fits-the-grid.md) | The clue picker follows the grid: crossings filter it and use ranks it | accepted; adds to 0020 |
 | [0022](0022-picker-slots-undo-sheet.md) | Empty slots show candidate counts, a pick can be undone, phones get a bottom sheet | accepted; superseded in part by 0069; supersedes in part 0020 |
-| [0023](0023-save-on-leaving-the-picker.md) | A typed clue is saved when focus leaves the fields and the picker | accepted; supersedes in part 0020 |
+| [0023](0023-save-on-leaving-the-picker.md) | A typed clue is saved when focus leaves the fields and the picker | accepted; superseded in part by 0070; supersedes in part 0020 |
 | [0034](0034-clear-drafts-on-sign-out.md) | Clear local draft copies on sign-out | accepted |
 | [0055](0055-picture-descriptions-warn.md) | A picture without a description is a warning, not an error | accepted |
 | [0069](0069-editor-undo.md) | The editor has one undo, for picks, deletes, taps that add a clue, and moves | accepted; supersedes in part 0022 |
+| [0070](0070-save-clues-that-fit.md) | The bank takes a typed clue once it fits; a correction archives the attempt | accepted; supersedes in part 0023; adds to 0003 |
 
 ## Pictures
 

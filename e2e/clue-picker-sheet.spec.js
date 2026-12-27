@@ -96,7 +96,7 @@ test('a pick does not save the text it replaces, even if focus then returns outs
   await cell(page).click()
   await page.keyboard.press('Escape')
   await field(page, 'clue').fill('חצי')
-  await field(page, 'answer').fill('שמ')
+  await field(page, 'answer').fill('שמח')
   await field(page, 'answer').press('Enter')
   await expect(page.getByRole('alert')).toBeVisible()
   await cell(page).focus()

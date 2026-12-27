@@ -12,7 +12,7 @@ import { isPermanentWrite } from '../../supabaseErrors.js'
 import { supabase } from '../../supabaseClient'
 import { useAuth } from '../../auth/useAuth'
 import { fromRow, toRow } from '../../boardDrafts'
-import { findOrCreateClue, listAllForResolution } from '../../clueBank'
+import { listAllForResolution } from '../../clueBank'
 import { imageUrl, uploadImage } from '../../boardImages'
 import { toIpuz } from '../../ipuz'
 import { hasVisibleText, lastUsedById } from '../../clueBankRules'
@@ -33,6 +33,7 @@ import Msg from './Msg'
 import { useNavigateWhileMounted } from './useNavigateWhileMounted'
 import { pendingUpload } from './usePictureUpload'
 import { useReturnFocus } from './useReturnFocus'
+import { useSessionClues } from './useSessionClues'
 import { BTN, BTN_GHOST } from './ui'
 
 const SAVE_DELAY = 1500
@@ -289,8 +290,6 @@ function Editor({ row, initialBank, onReload }) {
   const navigate = useNavigateWhileMounted()
   const [forking, setForking] = useState(false)
   const canFork = row.status === 'published' && row.owner_id === user.id
-  // The whole bank (archived too) resolves clueIds; `bank` grows as clues are committed here.
-  const [bank, setBank] = useState(initialBank)
   const serverDraft = useMemo(() => fromRow(row, new Map(initialBank.map((c) => [c.id, c]))), [row, initialBank])
 
   // What the import that led here left behind, read once: a refresh or a reload must not repeat it.
@@ -337,6 +336,9 @@ function Editor({ row, initialBank, onReload }) {
   const arrived = imported && found && found.base === row.updated_at
   const [restorable, setRestorable] = useState(arrived ? null : found)
   const [draft, setDraft] = useState(arrived ? { ...found.draft, id } : serverDraft)
+  const draftRef = useRef(draft)
+  const left = useRef(false) // the editor is closed: no more retries or debounce
+  const { bank, commitClue, dropClue, reviveClues } = useSessionClues(initialBank, draftRef, left)
   const [status, setStatus] = useState('saved') // saved | saving | retrying | error | conflict
   const [detail, setDetail] = useState(null) // a message descriptor (messages.js), shown after "Save rejected"
   const [message, setMessage] = useState(null)
@@ -362,14 +364,12 @@ function Editor({ row, initialBank, onReload }) {
     })
   }, [canFork, row.placements, bank])
 
-  const draftRef = useRef(draft)
   const loadedAt = useRef(row.updated_at)
   const timer = useRef(null)
   const inFlight = useRef(false)
   const failures = useRef(0)
   const halted = useRef(false) // conflict: no autosave until the author decides
   const dirty = useRef(false)
-  const left = useRef(false) // the editor is closed: no more retries or debounce
   const gone = useRef(false) // the board was deleted elsewhere: nothing can be saved or kept
 
   // Mirrors the draft to the browser copy; a tab in conflict writes to its own copy.
@@ -463,6 +463,7 @@ function Editor({ row, initialBank, onReload }) {
       // A clue can finish saving to the bank after this editor closed; a newer editor of the board wins.
       if (owner.get(id) !== left) return false
       draftRef.current = next
+      reviveClues(next.placements)
       dirty.current = true
       setDraft(next)
       keep(next, true, loadedAt.current)
@@ -472,7 +473,7 @@ function Editor({ row, initialBank, onReload }) {
       if (left.current) closing.set(id, sendRest())
       else timer.current = setTimeout(save, SAVE_DELAY)
     },
-    [id, keep, save, sendRest]
+    [id, keep, save, sendRest, reviveClues]
   )
 
   useEffect(() => {
@@ -578,12 +579,6 @@ function Editor({ row, initialBank, onReload }) {
     setRestorable(null)
   }
 
-  const commitClue = useCallback(async (pair) => {
-    const result = await findOrCreateClue(pair)
-    if (result.data) setBank((b) => [result.data, ...b.filter((c) => c.id !== result.data.id)])
-    return result
-  }, [])
-
   const board = useMemo(() => toBoardRow(draft), [draft])
   // Every placement must be in the bank before publishing.
   const { missing, checking } = useMissingPictures(draft.placements)
@@ -624,6 +619,7 @@ function Editor({ row, initialBank, onReload }) {
       bank={bank}
       lastUsed={lastUsed}
       onCommitClue={commitClue}
+      onDropClue={dropClue}
       onUploadImage={(file) => uploadImage(file, user.id)}
       onUploading={setUploading}
       missingPictures={missing}

@@ -15,7 +15,7 @@ export function useEditorUndo(draft) {
   const [undo, setUndo] = useState(null)
   // Remembers what placement `index` held, if picking `entry` replaces non-blank, different text.
   const rememberPick = (index, entry) => {
-    const { snapshot, clueId, pictureAt } = draft.placements[index]
+    const { snapshot, clueId, replacesId, pictureAt } = draft.placements[index]
     const blank = !snapshot.image && !snapshot.clue.trim() && !snapshot.answer.trim()
     const same =
       snapshot.clue === entry.clue &&
@@ -23,7 +23,7 @@ export function useEditorUndo(draft) {
       (snapshot.image ?? null) === (entry.image ?? null)
     // With nothing to take back, a deleted clue can still be brought back.
     if (blank || same) return setUndo((u) => (u?.kind === 'delete' ? u : null))
-    setUndo({ kind: 'pick', index, pickedId: entry.id, before: { snapshot, clueId, pictureAt } })
+    setUndo({ kind: 'pick', index, pickedId: entry.id, before: { snapshot, clueId, replacesId, pictureAt } })
   }
   const rememberDelete = (index) => {
     const placement = draft.placements[index]

@@ -11,6 +11,25 @@
 
 import { pairKey } from './clueBankRules.js'
 
+// A placement being edited is pending again. It remembers the entry it held, which the next link replaces.
+/** @param {import('./types.js').Placement} p @returns {import('./types.js').Placement} */
+export const unlink = ({ clueId, ...rest }) => (clueId == null ? rest : { ...rest, replacesId: clueId })
+
+/**
+ * @param {import('./types.js').Placement} placement
+ * @param {{ id: string, clue: string, answer: string, image?: string | null }} entry a bank row
+ * @returns {import('./types.js').Placement}
+ */
+export const link = ({ replacesId: _, ...rest }, { id, clue, answer, image }) => ({
+  ...rest,
+  snapshot: { clue, answer, ...(image && { image }) },
+  clueId: id,
+})
+
+// The bank entry a placement holds: the one it is linked to, or the one its edited text is about to replace.
+/** @param {import('./types.js').Placement} p */
+export const heldClueId = (p) => p.clueId ?? p.replacesId
+
 // `bank` is a Map of clue id -> { clue, answer }. A stored clueId that is not in it
 // (or no bank at all) loads blank, so the usual clue errors flag it, and keeps the id:
 // bank entries are never deleted, so a miss means an incomplete read and saving must not unlink.

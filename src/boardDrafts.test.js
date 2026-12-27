@@ -3,7 +3,7 @@
 
 import { strict as assert } from 'node:assert'
 import { describe, it } from 'vitest'
-import { forkRow, fromRow, toRow } from './boardDrafts.js'
+import { forkRow, fromRow, toRow, heldClueId, link, unlink } from './boardDrafts.js'
 import { pairKey } from './clueBankRules.js'
 
 const open = { role: 'open' }
@@ -216,5 +216,25 @@ describe('picture definitions', () => {
     const published = row({ ...placed, id: 'p1', snapshot })
     const copy = forkRow(published, new Map([[pairKey(snapshot), 'mine']]))
     assert.deepEqual(copy.placements[0], { ...placed, clueId: 'mine' })
+  })
+})
+
+describe('the entry a placement holds', () => {
+  const placement = { clueCellPos: { r: 0, c: 0 }, path: [], snapshot: { clue: 'רמז', answer: 'אב' }, clueId: 'c1' }
+
+  it('is remembered when the link is dropped, and forgotten at the next one', () => {
+    const edited = unlink(placement)
+    assert.equal(edited.clueId, undefined)
+    assert.equal(heldClueId(edited), 'c1')
+    assert.equal(heldClueId(unlink(edited)), 'c1')
+
+    const linked = link(edited, { id: 'c2', clue: 'אחר', answer: 'גד', image: null })
+    assert.deepEqual(linked, { ...placement, snapshot: { clue: 'אחר', answer: 'גד' }, clueId: 'c2' })
+  })
+
+  it('is none for a clue never linked', () => {
+    const { clueId: _, ...pending } = placement
+    assert.equal(heldClueId(unlink(pending)), undefined)
+    assert.equal(link(pending, { id: 'c2', clue: '', answer: 'אב', image: 'u/a.webp' }).snapshot.image, 'u/a.webp')
   })
 })

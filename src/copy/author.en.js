@@ -259,7 +259,8 @@ const en = {
       'length-match': (x) => `The answer has ${x.letters} letters, but the path has ${x.cells} cells.`,
       'crossing-agreement': () => 'In one cell, the letter differs from the one in an answer that crosses it.',
       'clue-in-path': () => 'The clue cell is also part of an answer path.',
-      'clue-uncommitted': () => 'The clue is not saved to your clue bank yet. Open it and tap "Done" to save it.',
+      'clue-uncommitted': () =>
+        'The clue is not saved to your clue bank yet. It is saved once its answer fits the path and the crossing letters: open it and tap "Done".',
       'clue-duplicate': () => 'The same clue is used more than once on the board.',
       'no-clues': () => 'The board needs at least one clue.',
       'image-bounds': () => 'The picture does not fit inside the grid.',

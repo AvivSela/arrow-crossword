@@ -71,6 +71,7 @@ export default function ClueForm({
   // inside it does not save half-typed text.
   const area = useRef(null)
   const holdsFocus = useRef(false)
+  const deleteButton = useRef(null)
   const leaveArea = () => {
     holdsFocus.current = false
     onCommit()
@@ -168,7 +169,12 @@ export default function ClueForm({
         className="au-contents"
         onMouseDown={(e) => e.target.tagName !== 'INPUT' && e.preventDefault()}
         onFocus={() => (holdsFocus.current = true)}
-        onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && leaveArea()}
+        onBlur={(e) => {
+          if (e.currentTarget.contains(e.relatedTarget)) return
+          // A clue about to be deleted is not saved on the way out.
+          if (e.relatedTarget && e.relatedTarget === deleteButton.current) holdsFocus.current = false
+          else leaveArea()
+        }}
       >
         {(onChoosePicture || onPicture) && (
           <div className="au-bar" role="group" aria-label={a.definition}>
@@ -210,7 +216,16 @@ export default function ClueForm({
       </div>
       <div className="au-bar">
         {action(a.clearPath, onClearPath)}
-        {action(a.deleteClue, onDelete)}
+        {/* Keeps focus where it is: Safari reports no target for the blur a tapped button causes. */}
+        <button
+          type="button"
+          ref={deleteButton}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={onDelete}
+          className={BTN_GHOST}
+        >
+          {a.deleteClue}
+        </button>
         {!onPicture && sharedCell.length < MAX_CLUES_PER_CELL && action(a.addSecond, onAddSecond)}
         {action(a.done, onDone)}
       </div>

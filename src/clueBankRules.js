@@ -55,6 +55,22 @@ export function checkClueInput({ clue, answer, image = undefined }) {
   return { clue: c.value, answer: a.value, ...(image && { image }) }
 }
 
+// Whether placement `i` holds a clue to save to the bank: a valid pair whose answer fills its path and agrees with
+// the crossing letters. As in validateBoard, only an answer that fills its own path gives letters: a half-typed one
+// would hold this clue back with no crossing error shown.
+/** @param {import('./types.js').Placement[]} placements @param {number} i */
+export function readyToSave(placements, i) {
+  const { path, snapshot } = placements[i]
+  const { answer, error } = checkClueInput(snapshot)
+  if (error !== undefined || path.length === 0) return false
+  const letters = answerLetters(answer)
+  if (letters.length !== path.length) return false
+  const filled = placements.map((p) =>
+    answerLetters(p.snapshot.answer).length === p.path.length ? p : { ...p, path: [] }
+  )
+  return fitsPattern(letters, gridPattern(filled, i))
+}
+
 // Niqqud and cantillation marks (the maqaf, U+05BE, is punctuation and is not among them).
 const HEBREW_MARKS = /[֑-ׇֽֿׁׂׅׄ]/g
 
