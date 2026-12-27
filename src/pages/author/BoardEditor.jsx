@@ -6,7 +6,7 @@
 // (the page's save state and way back). `readOnly` still draws the grid and the
 // validation list but disables every editing control and click handler. `textFields`
 // replaces the title and description fields (a published board's owner can still edit those).
-// `fixedId` makes the board id field read-only, for a page whose board already has its id.
+// `fixedId` leaves out the board id field, for a page whose board already has its id.
 // Optional clue bank props (the server-backed draft page passes them, /author/local does not):
 // `bank` (rows { id, clue, answer, archived_at }) enables the picker, `onCommitClue({ clue, answer })`
 // (async, resolves { data: row } or { error }) saves a typed pair to the bank, and `requireClueId`
@@ -530,19 +530,20 @@ export default function BoardEditor({
       </div>
 
       <div className="au-editor__side">
-        <div className="au-bar au-bar--end">
-          <label className="au-field">
-            {a.id}
-            <input
-              value={draft.id}
-              dir="ltr"
-              disabled={readOnly}
-              readOnly={fixedId}
-              onChange={(e) => emit({ ...draft, id: e.target.value.trim() })}
-              className="au-input au-input--short"
-            />
-          </label>
-        </div>
+        {!fixedId && (
+          <div className="au-bar au-bar--end">
+            <label className="au-field">
+              {a.id}
+              <input
+                value={draft.id}
+                dir="ltr"
+                disabled={readOnly}
+                onChange={(e) => emit({ ...draft, id: e.target.value.trim() })}
+                className="au-input au-input--short"
+              />
+            </label>
+          </div>
+        )}
         {textFields ?? (
           <BoardTextFields
             title={draft.title}

@@ -228,7 +228,7 @@ test.describe('keyboard', () => {
 
     // Leaving the grid takes one Tab, and coming back returns to the same cell.
     await page.keyboard.press('Tab')
-    await expect(page.getByLabel('id', { exact: true })).toBeFocused()
+    await expect(page.getByLabel('title', { exact: true })).toBeFocused() // a server draft has no id field
     await page.keyboard.press('Shift+Tab')
     await expect(cell(page, 1, 0)).toBeFocused()
 
@@ -255,9 +255,9 @@ test.describe('keyboard', () => {
     await cell(page, 2, 0).focus()
     const legend = page.locator('legend')
     await page.keyboard.press('Enter')
-    await expect(legend).toContainText('Clue p3')
+    await expect(legend).toHaveText('Clue 3 · 1 of 2 in cell') // no cell coordinates
     await page.keyboard.press('Enter')
-    await expect(legend).toContainText('Clue p4')
+    await expect(legend).toHaveText('Clue 4 · 2 of 2 in cell')
   })
 })
 
@@ -282,9 +282,9 @@ test.describe('focus', () => {
     await cell(page, 2, 0).focus()
     const live = page.locator('p[aria-live="polite"]')
     await page.keyboard.press('Enter')
-    await expect(live).toHaveText('Clue p3 selected, 1 of 2 in its cell')
+    await expect(live).toHaveText('Clue 3 selected, 1 of 2 in its cell')
     await page.keyboard.press('Enter')
-    await expect(live).toHaveText('Clue p4 selected, 2 of 2 in its cell')
+    await expect(live).toHaveText('Clue 4 selected, 2 of 2 in its cell')
   })
 
   test('"Done" hands focus back to the clue\'s cell', async ({ page }) => {
@@ -333,7 +333,7 @@ test.describe('undoing a delete, on a phone', () => {
     const patches = await deleteFirst(page)
     await toast(page).getByRole('button', { name: 'Undo' }).click()
     await expect.poll(() => patches().at(-1)?.body.placements).toEqual(placements)
-    await expect(page.locator('legend')).toContainText('Clue p1')
+    await expect(page.locator('legend')).toHaveText('Clue 1')
     await expect(cell(page, 0, 1)).toBeFocused()
     await expect(toast(page)).toHaveCount(0)
   })
@@ -349,6 +349,26 @@ test.describe('undoing a delete, on a phone', () => {
     await expect(toast(page)).toHaveCount(0)
   })
 })
+
+for (const [name, use, width] of [
+  ['a touch screen hides the keyboard help', { hasTouch: true, viewport: { width: 393, height: 659 } }, 1],
+  ['a mouse screen shows the keyboard help', { viewport: { width: 1440, height: 900 } }],
+]) {
+  test.describe(name, () => {
+    test.use(use)
+
+    test('under the grid, which it still describes', async ({ page }) => {
+      await setLang(page, 'en')
+      await edit(page, sample)
+      const note = page.getByText(/^Keyboard: arrows move/)
+      // toBeVisible passes for the hidden note too: it is 1px wide.
+      const { width: shown } = await note.boundingBox()
+      if (width) expect(shown).toBe(width)
+      else expect(shown).toBeGreaterThan(100)
+      await expect(page.getByRole('grid')).toHaveAccessibleDescription(/^Keyboard: arrows move/)
+    })
+  })
+}
 
 test.describe('large boards', () => {
   const big = board(21, 21)
@@ -627,11 +647,10 @@ test.describe('saving, restoring and publishing', () => {
     )
     await edit(page, row)
     const id = page.getByLabel('id', { exact: true })
-    await expect(id).not.toBeEditable()
+    await expect(id).toHaveCount(0)
     await restoreButton(page).click()
     await expect(title(page)).toHaveValue('ישן')
-    await expect(id).not.toBeEditable()
-    await expect(id).toHaveValue('b1')
+    await expect(id).toHaveCount(0)
   })
 
   test('a failed Overwrite is explained inside the conflict warning', async ({ page }) => {

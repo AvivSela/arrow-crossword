@@ -21,7 +21,7 @@ A new ADR lists what it supersedes or adds to, and marks the older records in th
 | [0005](0005-logical-coordinates-rtl.md) | Store logical coordinates; mirror for RTL at render time | accepted |
 | [0008](0008-answers-keep-spaces.md) | Answers keep their spaces; only letters fill cells | accepted |
 | [0016](0016-thin-server-authoring.md) | Open authoring on a thin server: unlisted by default, publish locks, change by copy | accepted; superseded in part by 0036, 0039; added to by 0010, 0012 |
-| [0039](0039-server-validates-board-structure.md) | The server checks board structure when a board is published | accepted; superseded in part by 0044; supersedes in part 0016 |
+| [0039](0039-server-validates-board-structure.md) | The server checks board structure when a board is published | accepted; superseded in part by 0044, 0071; supersedes in part 0016 |
 | [0044](0044-server-checks-picture-positions.md) | Publishing checks picture positions | accepted; supersedes in part 0039 |
 | [0052](0052-answer-path-bends-once-at-start.md) | An answer path turns at most once, right after its first cell | accepted |
 | [0059](0059-ipuz-export-import.md) | Boards are exported and imported as ipuz ArrowWord files | accepted |
@@ -41,6 +41,7 @@ A new ADR lists what it supersedes or adds to, and marks the older records in th
 | [0055](0055-picture-descriptions-warn.md) | A picture without a description is a warning, not an error | accepted |
 | [0069](0069-editor-undo.md) | The editor has one undo, for picks, deletes, taps that add a clue, and moves | accepted; supersedes in part 0022 |
 | [0070](0070-save-clues-that-fit.md) | The bank takes a typed clue once it fits; a correction archives the attempt | accepted; supersedes in part 0023; adds to 0003 |
+| [0071](0071-refused-publish-names-clues.md) | A refused publish names the clues, not the server's text | accepted; supersedes in part 0039 |
 
 ## Pictures
 

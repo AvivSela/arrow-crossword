@@ -157,10 +157,7 @@ export default function ClueForm({
     <fieldset disabled={readOnly} className="au-fieldset">
       <legend>
         {a.legend(index + 1)}
-        {sharedCell.length > 1 && ` · ${a.inCell(sharedCell.indexOf(index) + 1, sharedCell.length)}`} ·{' '}
-        <bdi dir="ltr">
-          ({selected.clueCellPos.r},{selected.clueCellPos.c})
-        </bdi>
+        {sharedCell.length > 1 && ` · ${a.inCell(sharedCell.indexOf(index) + 1, sharedCell.length)}`}
       </legend>
       {/* Pressing anything here but an input must not move focus out of the area. */}
       {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- it only keeps focus where it is */}

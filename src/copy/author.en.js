@@ -175,7 +175,7 @@ const en = {
   },
   grid: {
     label: 'Board grid',
-    note: 'Drawn right-to-left like the solver: column 0 is the right edge. Keyboard: arrows move between cells, Enter or Space acts as a click.',
+    note: 'Keyboard: arrows move between cells, Enter or Space acts as a click.',
     block: 'block',
     empty: 'empty',
     picture: 'picture',
@@ -186,7 +186,7 @@ const en = {
     pathStep: (n) => `step ${n} of the selected path`,
     clueOf: (n, count) => `Clue ${n} of ${count}:`,
     needsPath: '(needs path)',
-    selected: (p, n, count) => `Clue p${p} selected, ${n} of ${count} in its cell`,
+    selected: (p, n, count) => `Clue ${p} selected, ${n} of ${count} in its cell`,
     cluePlaceholder: 'clue…',
     options: (n) => (n === 1 ? '1 option' : `${n} options`),
     pathMissing: 'path?',
@@ -195,7 +195,7 @@ const en = {
     slotLabel: 'Add a second clue to this cell',
   },
   form: {
-    legend: (n) => `Clue p${n}`,
+    legend: (n) => `Clue ${n}`,
     inCell: (n, count) => `${n} of ${count} in cell`,
     clue: 'clue',
     answer: 'answer',
@@ -288,8 +288,10 @@ const en = {
     clueLimit: "You have reached the limit of 10,000 clues in your bank. New clues can't be added.",
     boardLimit: 'You have reached the limit of 50 boards. Delete a draft to make room.',
     rereadFailed: 'Could not re-read the board; try again',
-    publishInvalid:
-      'The server refused to publish this board because its grid is not valid. Fix it in the editor and try again:',
+    publishInvalid: (clues) =>
+      `The server refused to publish this board because its grid is not valid. Fix it in the editor and try again${
+        clues.length ? `: ${clues.length > 1 ? 'Clues' : 'Clue'} ${clues.join(', ')}` : '.'
+      }`,
     flushFailed: 'Could not save the latest edits; fix that before publishing',
     imageType: 'This file could not be read as a picture.',
     imageTooBig: 'The picture is too large even after resizing. Try another one.',

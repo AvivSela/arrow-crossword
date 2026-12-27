@@ -662,3 +662,15 @@
   outline: 3px solid var(--ink);
   outline-offset: 2px;
 }
+
+/* Keyboard help: nothing to read on touch screens. Kept in the DOM, as it describes what it is linked from. */
+@media (hover: none) and (pointer: coarse) {
+  .au-keys {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
