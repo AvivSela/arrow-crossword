@@ -28,6 +28,7 @@ import { sectionFor } from './sectionColor'
 import { DEFAULT_ZOOM, stepZoom } from './zoomLevels'
 import { usePinchZoom } from './usePinchZoom'
 import { useZoomLevel } from './useZoomLevel'
+import { useOpenOnClue } from './useOpenOnClue'
 import { DocumentTitle } from './useDocumentTitle'
 import './solver.css'
 
@@ -216,6 +217,7 @@ function Solver({ boardId, sessionId }) {
   const [zoom, setZoom] = useZoomLevel()
   const [scroller, setScroller] = useState(null)
   const [frame, setFrame] = useState(null)
+  useOpenOnClue(scroller)
   // From this game, so that friends who also play again arrive in the same one.
   const {
     start: playAgain,

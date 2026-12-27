@@ -2274,3 +2274,109 @@ for (const [lang, spoken] of [
     })
   }
 }
+
+test.describe('a game opens with a clue in view', () => {
+  // The page's scroll, the grid's, and whether some clue is wholly below the clue bar and inside the grid's box.
+  const view = (page) =>
+    page.evaluate(() => {
+      /* eslint-disable no-undef -- runs in the browser */
+      const scroller = document.querySelector('.sv-scroll')
+      const bar = document.querySelector('.sv-cluebar')?.getBoundingClientRect()
+      const box = scroller?.getBoundingClientRect()
+      const clue = [...document.querySelectorAll('.sv-cell--clue')].some((el) => {
+        const r = el.getBoundingClientRect()
+        return (
+          r.top >= bar.bottom - 1 &&
+          r.bottom <= window.innerHeight + 1 &&
+          r.left >= box.left - 1 &&
+          r.right <= box.right + 1
+        )
+      })
+      return { y: window.scrollY, x: scroller?.scrollLeft, clue }
+      /* eslint-enable no-undef */
+    })
+
+  // The hook runs two frames after the grid appears.
+  const settled = async (page) => {
+    await expect(page.locator('.sv-grid')).toBeVisible()
+    await page.evaluate('new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())))')
+  }
+
+  const open = async (page, size, viewport) => {
+    await stubSolver(page, { size })
+    await page.setViewportSize(viewport)
+    await page.goto(URL)
+    await settled(page)
+  }
+
+  for (const viewport of [
+    { width: 393, height: 659 },
+    { width: 360, height: 659 },
+    { width: 768, height: 659 },
+  ]) {
+    test(`unused top rows: the page scrolls to the first clue (${viewport.width}px)`, async ({ page }) => {
+      await open(page, { rows: 30, cols: 20, skipRows: 20 }, viewport)
+      await expect.poll(async () => (await view(page)).clue).toBe(true)
+      expect((await view(page)).y).toBeGreaterThan(0)
+      await expect(page.locator('.sv-cell.is-cursor')).toHaveCount(0)
+      await expect(page.locator('.sv-clue--active')).toHaveCount(0)
+    })
+
+    test(`unused right columns: only the grid scrolls (${viewport.width}px)`, async ({ page }) => {
+      await open(page, { rows: 20, cols: 40, skipCols: 30 }, viewport)
+      await expect.poll(async () => (await view(page)).clue).toBe(true)
+      const { x, y } = await view(page)
+      expect(x).toBeLessThan(0)
+      expect(y).toBe(0)
+    })
+
+    test(`a clue at the top right: nothing scrolls (${viewport.width}px)`, async ({ page }) => {
+      await open(page, { rows: 20, cols: 20 }, viewport)
+      expect(await view(page)).toEqual({ x: 0, y: 0, clue: true })
+    })
+  }
+
+  test('a page scrolled while the game is loading is left where it is', async ({ page }) => {
+    await stubSolver(page, { size: { rows: 30, cols: 20, skipRows: 20 } })
+    await page.setViewportSize({ width: 393, height: 300 })
+    let load
+    const loading = new Promise((done) => (load = done))
+    await page.route('**/rest/v1/rpc/get_session', async (route) => {
+      await loading
+      await route.fallback()
+    })
+    await page.goto(URL)
+    await expect(page.getByRole('contentinfo')).toBeAttached()
+    await page.evaluate('document.body.style.minHeight = "2000px"; window.scrollTo({ top: 40, behavior: "instant" })')
+    load()
+    await settled(page)
+    expect((await view(page)).y).toBe(40)
+  })
+
+  test('"Play again" from a scrolled page opens the new game with a clue in view', async ({ page }) => {
+    // Whichever game is asked for is there: the first one finished, the next one not.
+    await stubSolver(page, {
+      size: { rows: 30, cols: 20, skipRows: 20 },
+      readSession: () => [{ ...session, id: asked, completed_at: asked === SID ? new Date().toISOString() : null }],
+    })
+    let asked = SID
+    await page.route('**/rest/v1/rpc/get_session', async (route) => {
+      asked = route.request().postDataJSON()?.p_session_id ?? asked
+      await route.fallback()
+    })
+    await page.route('**/rest/v1/solver_sessions*', (route) => route.fulfill({ status: 201, headers: CORS }))
+    // Short, so that the loading page is taller than the screen too and the old scroll position would survive it.
+    await page.setViewportSize({ width: 393, height: 300 })
+    await page.goto(URL)
+    await settled(page)
+    // As far down as leaves the menu button on screen, so that the click does not scroll back up.
+    const menu = page.getByRole('button', { name: 'תפריט' })
+    await menu.evaluate((el) => el.scrollIntoView({ behavior: 'instant' }))
+    expect((await view(page)).y).toBeGreaterThan(0)
+    await menu.click()
+    await page.getByRole('button', { name: 'משחק חדש בתשבץ הזה' }).click()
+    await expect(page).not.toHaveURL(new RegExp(SID))
+    await settled(page)
+    await expect.poll(async () => (await view(page)).clue).toBe(true)
+  })
+})

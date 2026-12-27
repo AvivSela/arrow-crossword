@@ -88,17 +88,22 @@ export async function stubRealtime(page, { holdJoin = false, holdLeave = false }
 }
 
 // A board too big for a phone screen: a clue in the first cell of every row, its answer filling the rest.
-const bigBoard = ({ rows, cols }) => ({
+// The first `skipRows` rows and the rightmost `skipCols` columns are left unused.
+const bigBoard = ({ rows, cols, skipRows = 0, skipCols = 0 }) => ({
   ...board,
   rows,
   cols,
   cells: Array.from({ length: rows }, () => Array(cols).fill(open)),
-  placements: Array.from({ length: rows }, (_, r) => ({
-    id: `p${r}`,
-    clueCellPos: { r, c: 0 },
-    path: Array.from({ length: cols - 1 }, (_, i) => ({ r, c: i + 1 })),
-    snapshot: { clue: `שורה ${r + 1}`, answer: 'א'.repeat(cols - 1), length: cols - 1 },
-  })),
+  placements: Array.from({ length: rows - skipRows }, (_, i) => {
+    const r = i + skipRows
+    const length = cols - skipCols - 1
+    return {
+      id: `p${r}`,
+      clueCellPos: { r, c: skipCols },
+      path: Array.from({ length }, (_, j) => ({ r, c: skipCols + j + 1 })),
+      snapshot: { clue: `שורה ${r + 1}`, answer: 'א'.repeat(length), length },
+    }
+  }),
 })
 
 const preflight = (route) => route.fulfill({ status: 204, headers: CORS })
