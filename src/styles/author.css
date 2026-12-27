@@ -68,6 +68,12 @@
 .au-field--grow {
   flex: 1 1 200px;
 }
+/* a clue too long for its cell, shown whole under its one-line field */
+.au-fulltext {
+  margin: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
 .au-input {
   width: 100%;
   min-width: 0;
@@ -571,12 +577,22 @@
   overflow: hidden;
   direction: rtl;
   text-align: center;
-  font-size: max(7px, calc(var(--cell) * 0.22));
+  font-size: max(8px, calc(var(--cell) * 0.22));
+}
+.au-clue__text {
+  min-width: 0;
+}
+/* set by fitClues.js, with the number of lines, when the text doesn't fit even at the smallest size */
+.au-clue__text[data-clamped] {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 .au-cell--split .au-clue {
   padding: 1px;
   line-height: 1;
-  font-size: max(7px, calc(var(--cell) * 0.17));
+  font-size: max(8px, calc(var(--cell) * 0.17));
 }
 .au-cell--clue > .au-clue + .au-clue {
   border-top: 1px solid var(--ink);

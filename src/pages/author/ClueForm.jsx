@@ -7,6 +7,7 @@
 import { useEffect, useRef } from 'react'
 import { answerLetters, MAX_CLUES_PER_CELL } from '../../boardRender'
 import { cx } from '../../cx'
+import { FITTING_CLUE_LENGTH } from '../../validateBoard'
 import { useAuthorCopy } from './authorCopy'
 import BankPicker from './BankPicker'
 import { useBankCombobox } from './useBankCombobox'
@@ -191,7 +192,15 @@ export default function ClueForm({
             onEnter={onCommit}
           />
         ) : (
-          textField('clue')
+          <>
+            {textField('clue')}
+            {/* The field is one line and scrolls, and its cell may cut the text. Screen readers have the field. */}
+            {selected.snapshot.clue.trim().length > FITTING_CLUE_LENGTH && (
+              <p className="au-fulltext" dir="rtl" lang="he" aria-hidden="true">
+                {selected.snapshot.clue}
+              </p>
+            )}
+          </>
         )}
         {textField('answer')}
         <span className={cx('au-state', letterCount === selected.path.length ? 'au-state--ok' : 'au-state--bad')}>

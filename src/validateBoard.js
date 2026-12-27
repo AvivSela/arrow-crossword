@@ -59,7 +59,7 @@ export const MAX_DESCRIPTION_LENGTH = 300
 export const MAX_PLACEMENTS = 150
 const MAX_CLUE_LENGTH = 200
 // Longer than this, a clue is shrunk past reading or cut off in its cell. A rough limit: it depends on the screen.
-const FITTING_CLUE_LENGTH = 40
+export const FITTING_CLUE_LENGTH = 40
 const MAX_ANSWER_LENGTH = 30
 // A storage object name: no scheme, no leading slash, no "..".
 const IMAGE_SRC_RE = /^[\w-]+(\/[\w-]+)*\.(webp|jpg|png)$/

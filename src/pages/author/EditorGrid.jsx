@@ -82,7 +82,7 @@ function ClueHalf({ pi, n, count, placement: p, isSel, editable, onSelect, setDr
       )}
     >
       <Spoken>{a.clueOf(n + 1, count)} </Spoken>
-      {text || <NoText options={options} inWords={inWords} />}
+      {text ? <span className="au-clue__text">{text}</span> : <NoText options={options} inWords={inWords} />}
       {badShape && (
         <>
           <Spoken> {a.badShape}</Spoken>

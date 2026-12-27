@@ -820,8 +820,7 @@ test('long clues shrink to fit their cells, clear of the path label, and are war
   const fits = () =>
     clues.evaluateAll((els) =>
       els.every((el) => {
-        const text = el.ownerDocument.createRange()
-        text.selectNode([...el.childNodes].find((n) => n.nodeType === 3 && n.textContent.length > 8) ?? el)
+        const text = el.querySelector('.au-clue__text') ?? el
         const label = el.querySelector('.au-clue__nopath')
         const bottom = label ? label.getBoundingClientRect().top : el.getBoundingClientRect().bottom
         return el.scrollHeight <= el.clientHeight + 1 && text.getBoundingClientRect().bottom <= bottom + 1
@@ -829,4 +828,40 @@ test('long clues shrink to fit their cells, clear of the path label, and are war
     )
   await expect.poll(fits).toBe(true)
   await expect(page.getByText('may not fit in its cell').first()).toBeVisible()
+})
+
+test('a clue too long for a small cell is cut with an ellipsis and shown whole in the form', async ({ page }) => {
+  await setLang(page, 'en')
+  await page.setViewportSize({ width: 393, height: 659 })
+  const long = 'כוכב שמאיר את היום שלנו '.repeat(9).slice(0, 200).trim()
+  const word = 'א'.repeat(60)
+  const clues = [long, word].map((text, i) => ({ ...clue, id: `c${i}`, clue: text }))
+  const at = (r, clueId) => ({ clueCellPos: { r, c: 0 }, path: run(r, 1, 3), clueId })
+  // One clue alone, one very long word, and two sharing a cell.
+  const placements = [at(0, 'c0'), at(1, 'c1'), at(2, 'c0'), { ...at(2, 'c0'), path: [] }]
+  await edit(page, board(21, 21, placements), { clues })
+  const texts = page.locator('.au-clue__text')
+  await expect(texts).toHaveCount(4)
+  // Each is clamped to whole lines, no wider than its half, at the floor size.
+  const clamped = () =>
+    texts.evaluateAll((els) =>
+      els.every((el) => {
+        const box = el.parentElement
+        const style = el.ownerDocument.defaultView.getComputedStyle(box)
+        return (
+          el.hasAttribute('data-clamped') &&
+          style.fontSize === '8px' &&
+          el.getBoundingClientRect().width <= box.clientWidth &&
+          el.scrollWidth <= el.clientWidth + 1
+        )
+      })
+    )
+  await expect.poll(clamped).toBe(true)
+  await expect(page.getByText('may not fit in its cell').first()).toBeVisible()
+  await page
+    .getByRole('button', { name: /^Clue 1 of 1/ })
+    .first()
+    .click()
+  await expect(page.locator('.au-fulltext')).toHaveText(long)
+  await expect(page.getByRole('textbox', { name: 'Clue', exact: true })).toHaveValue(long)
 })
