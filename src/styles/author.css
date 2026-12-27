@@ -147,7 +147,8 @@
   max-width: 1240px;
   min-height: calc(100dvh - var(--lp-header-full));
   margin-inline: auto;
-  padding: 16px var(--lp-gutter) 0;
+  /* room to scroll the last control past the bar at the bottom (useClearOfBar.js) */
+  padding: 16px var(--lp-gutter) var(--au-clear-bottom, 0px);
   font-size: 15px;
   line-height: 1.4;
 }
@@ -441,6 +442,13 @@
 }
 .au-toast__box + .au-toast__box {
   margin-top: 0;
+}
+/* on phones the message takes a line and the buttons the next, so the box stays short */
+@media (max-width: 640px) {
+  .au-toast__box > span {
+    flex-basis: 100%;
+    text-align: center;
+  }
 }
 /* a refusal has nothing to press, so the cells under it stay tappable */
 .au-toast__box--note {

@@ -8,7 +8,8 @@ const RING = 8
 
 export function useClearOfBar(bar, edge, message) {
   useEffect(() => {
-    if (!bar) return
+    // The effect also runs as the bar goes, when `message` changes with it: the old element is out of the page by then.
+    if (!bar?.isConnected) return
     const page = document.documentElement
     const editor = bar.closest('.au-editor')
     const atTop = edge === 'top'
@@ -49,9 +50,11 @@ export function useClearOfBar(bar, edge, message) {
     document.addEventListener('pointerup', up, true)
     document.addEventListener('pointercancel', up, true)
     document.addEventListener('focusin', focus)
-    // On opening, only a field being typed in: the bar also opens as the author scrolls, and pulling the page
-    // back to a button that merely kept focus would fight the scroll.
-    if (document.activeElement?.matches('input, textarea, select')) clear(document.activeElement)
+    // The bottom bar opens on an edit, so whatever has focus is cleared. The top one also opens as the author
+    // scrolls: only a field being typed in, as pulling the page back to a button that merely kept focus would fight
+    // the scroll.
+    const active = document.activeElement
+    if (active && (!atTop || active.matches('input, textarea, select'))) clear(active)
 
     return () => {
       cancelAnimationFrame(frame)

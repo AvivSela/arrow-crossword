@@ -653,3 +653,50 @@ test('clues that fail together after a restore each keep their own reason', asyn
     await expect(page.getByRole('alert')).toHaveText(LIMIT_MESSAGE)
   }
 })
+
+// The box around the offer's Undo button (ui: UndoToast.jsx) and `control` do not share any of the screen.
+async function expectClearOfToast(page, control) {
+  const undo = toast(page).getByRole('button', { name: 'Undo' })
+  for (const button of [undo, toast(page).getByRole('button', { name: 'Dismiss' })])
+    expect((await button.boundingBox()).height).toBeGreaterThanOrEqual(44)
+  await expect
+    .poll(async () => {
+      const [box, over] = [await control.boundingBox(), await undo.locator('..').boundingBox()]
+      return box.y + box.height <= over.y
+    })
+    .toBe(true)
+}
+
+const toScreenBottom = (control) =>
+  control.evaluate((el) =>
+    globalThis.scrollBy({ top: el.getBoundingClientRect().bottom - globalThis.innerHeight, behavior: 'instant' })
+  )
+
+for (const viewport of [
+  { width: 412, height: 839 },
+  { width: 360, height: 740 },
+]) {
+  test(`the undo offer does not cover the focused control at ${viewport.width}px`, async ({ page }) => {
+    await page.setViewportSize(viewport)
+    await fakeSignIn(page)
+    await stubSupabase(page, draftStubs(pending, { bank: [sunClue] }))
+    await page.goto('/author/b1')
+    await slotClue(page).click() // an empty slot opens the sheet
+    await page.keyboard.press('Escape')
+    await page.getByPlaceholder('answer', { exact: true }).fill('שמ')
+    await page.getByPlaceholder('clue', { exact: true }).fill('כוכ')
+
+    const opener = page.getByRole('button', { name: 'Pick from my clues' })
+    await toScreenBottom(opener)
+    await opener.click()
+    await pickSun(page)
+    await expect(opener).toBeFocused()
+    await expectClearOfToast(page, opener)
+
+    // And a control focused while the offer is up.
+    const done = page.getByRole('button', { name: 'Done', exact: true })
+    await toScreenBottom(done)
+    await done.focus()
+    await expectClearOfToast(page, done)
+  })
+}
