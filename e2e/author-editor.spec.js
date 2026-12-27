@@ -435,6 +435,53 @@ test.describe('undoing an added clue, on a phone', () => {
   })
 })
 
+test.describe('a path as long as its answer', () => {
+  test.use({ viewport: { width: 1440, height: 900 } })
+  test.beforeEach(({ page }) => setLang(page, 'en'))
+  const finished = { clueCellPos: { r: 0, c: 0 }, path: run(0, 1, 3), clueId: 'c9' }
+  const extend = (page) => page.getByRole('button', { name: 'Extend path' })
+
+  test('a click beside it adds a clue, also straight ahead', async ({ page }) => {
+    const patches = await edit(page, board(4, 5, [finished]))
+    for (const [r, c] of [
+      [1, 3], // beside the last letter
+      [0, 4], // straight ahead of it
+    ]) {
+      await cell(page, 0, 0).click()
+      await cell(page, r, c).click()
+      await expect(page.locator('legend')).toContainText('Clue p2')
+      await expect(page.getByRole('combobox', { name: 'Clue', exact: true })).toHaveValue('')
+      await expect(page.getByRole('combobox', { name: 'Answer', exact: true })).toHaveValue('')
+      await expect.poll(() => patches().at(-1)?.body.placements).toHaveLength(2)
+      expect(patches().at(-1).body.placements[0]).toEqual(finished)
+      await page.getByRole('status').filter({ hasText: 'Clue added.' }).getByRole('button', { name: 'Undo' }).click()
+      await expect.poll(() => patches().at(-1)?.body.placements).toHaveLength(1)
+    }
+  })
+
+  test('"Extend path" adds a fourth cell, until another clue is selected', async ({ page }) => {
+    const other = { clueCellPos: { r: 2, c: 0 }, path: [] }
+    const patches = await edit(page, board(4, 5, [finished, other]))
+    await cell(page, 0, 0).click()
+    await extend(page).click()
+    await expect(extend(page)).toBeFocused()
+    await expect(extend(page)).toHaveAttribute('aria-pressed', 'true')
+    await cell(page, 0, 4).click()
+    await expect.poll(() => patches().at(-1)?.body.placements[0].path).toEqual(run(0, 1, 4))
+    await cell(page, 2, 0).click()
+    await expect(extend(page)).toHaveCount(0)
+    await cell(page, 0, 0).click()
+    await expect(extend(page)).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  test('on a phone "Extend path" is a full tap target', async ({ page }) => {
+    await page.setViewportSize({ width: 393, height: 659 })
+    await edit(page, board(4, 5, [finished]))
+    await cell(page, 0, 0).click()
+    expect((await extend(page).boundingBox()).height).toBeGreaterThanOrEqual(44)
+  })
+})
+
 test.describe('moving a clue', () => {
   test.use({ viewport: { width: 1440, height: 900 } })
   test.beforeEach(({ page }) => setLang(page, 'en'))

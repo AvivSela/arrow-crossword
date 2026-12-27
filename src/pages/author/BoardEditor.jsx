@@ -47,6 +47,7 @@ import { usePictureUpload } from './usePictureUpload'
 import SizeInput from './SizeInput'
 import UndoToast from './UndoToast'
 import { useEditorUndo } from './useEditorUndo'
+import { useExtendPath } from './useExtendPath'
 import { useMediaQuery } from './useMediaQuery'
 import ValidationList from './ValidationList'
 import { withClueRequirement, withMissingPictures } from './requireClue'
@@ -214,14 +215,16 @@ export default function BoardEditor({
   )
   const selected = sel != null ? draft.placements[sel] : null
   const selKey = selected && entryKey(selected.snapshot)
+  const extend = useExtendPath(selected, sel)
+  const { closed } = extend
   // Where the selected clue's path may go next (shown on the grid and enforced on click).
   const nextKeys = useMemo(() => {
-    if (!selected) return new Set()
+    if (!selected || closed) return new Set()
     // A picture's path may start beside any of its cells.
     const starts =
       selected.pictureAt && selected.path.length === 0 ? imageCells(selected.pictureAt) : [selected.clueCellPos]
     return new Set(starts.flatMap((from) => allowedNext(from, selected.path)).map((q) => cellKey(q.r, q.c)))
-  }, [selected])
+  }, [selected, closed])
   const [refused, setRefused] = useState(null) // { m, sel, length }: why, and the clue and path length it was said at
   // Shown until the path changes, another clue is selected or the mode changes, and then forgotten.
   const refusalStands = mode === 'clues' && refused?.sel === sel && refused.length === selected?.path.length
@@ -290,7 +293,7 @@ export default function BoardEditor({
         return
       }
       const from = last ?? selected.clueCellPos
-      if (isAdjacent(from, { r, c }) && !selected.path.some((q) => samePos(q, { r, c })) && free) {
+      if (!closed && isAdjacent(from, { r, c }) && !selected.path.some((q) => samePos(q, { r, c })) && free) {
         if (nextKeys.has(cellKey(r, c))) {
           patch(sel, (p) => ({ ...p, path: [...p.path, { r, c }] }))
         } else {
@@ -397,6 +400,7 @@ export default function BoardEditor({
     forgetUndo()
     setMode('clues')
     setSel(index)
+    extend.reset() // the same index may now name another clue
     focusCell(placement.clueCellPos)
     // Links a clue whose bank save finished while it was gone.
     commit(index)
@@ -587,6 +591,9 @@ export default function BoardEditor({
             onCommit={() => commit(sel)}
             onPick={(entry) => pick(sel, entry)}
             onClearPath={() => patch(sel, (p) => ({ ...p, path: [] }))}
+            finished={extend.finished}
+            extending={extend.extending}
+            onToggleExtend={extend.toggle}
             onDelete={removeSelected}
             onAddSecond={() => addSecondClue(selected.clueCellPos)}
             onDone={() => {

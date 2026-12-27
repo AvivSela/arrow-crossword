@@ -40,6 +40,9 @@ export default function ClueForm({
   onCommit,
   onPick,
   onClearPath,
+  finished,
+  extending,
+  onToggleExtend,
   onDelete,
   onAddSecond,
   onDone,
@@ -210,6 +213,16 @@ export default function ClueForm({
       </div>
       <div className="au-bar">
         {action(a.clearPath, onClearPath)}
+        {finished && (
+          <button
+            type="button"
+            aria-pressed={extending}
+            onClick={onToggleExtend}
+            className={cx(BTN_GHOST, 'au-toggle')}
+          >
+            {a.extendPath}
+          </button>
+        )}
         {action(a.deleteClue, onDelete)}
         {!onPicture && sharedCell.length < MAX_CLUES_PER_CELL && action(a.addSecond, onAddSecond)}
         {action(a.done, onDone)}
