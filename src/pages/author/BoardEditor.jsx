@@ -36,6 +36,7 @@ import { blankCells } from './boardCells'
 import BoardTextFields from './BoardTextFields'
 import { useAuthorCopy } from './authorCopy'
 import { toMessage } from './messages'
+import { planMove } from './moveClue'
 import { BTN_GHOST } from './ui'
 import { cx } from '../../cx'
 import ClueForm from './ClueForm'
@@ -53,6 +54,13 @@ import { DocumentTitle } from '../../useDocumentTitle'
 
 const samePos = (a, b) => a.r === b.r && a.c === b.c
 const NONE_MISSING = new Set()
+const MOVE_REFUSALS = {
+  blocked: 'moveBlocked',
+  onPath: 'moveLetters',
+  full: 'moveFull',
+  underPicture: 'movePicture',
+  noRoom: 'moveNoRoom',
+}
 
 // Names a bank save by its text: a clue's place in the list shifts on delete, resize and undo.
 const entryKey = (snapshot) => {
@@ -299,37 +307,28 @@ export default function BoardEditor({
     if (!pathKeys.has(cellKey(r, c))) addClue({ r, c })
   }
 
-  // Drag a clue to another cell. The target must be an open cell outside every
-  // path with room for one more clue. The path is kept only if it still starts
-  // next to the new clue cell, otherwise it is cleared so the author redraws it.
-  const canDrop = (pi, r, c) => {
-    const p = draft.placements[pi]
-    if (!p || draft.cells[r][c].role === 'block' || pathKeys.has(cellKey(r, c))) return false
-    // A picture's clue moves only with its picture.
-    if (pictureKeys.has(cellKey(r, c)) || pictureKeys.has(cellKey(p.clueCellPos.r, p.clueCellPos.c))) return false
-    if (samePos(p.clueCellPos, { r, c })) return false
-    return cluesAt(r, c).length < MAX_CLUES_PER_CELL
-  }
-  function moveClue(pi, r, c) {
-    if (readOnly || mode !== 'clues' || !canDrop(pi, r, c)) return
-    patch(pi, (p) => ({
-      ...p,
-      clueCellPos: { r, c },
-      path: p.path.length > 0 && isAdjacent({ r, c }, p.path[0]) ? p.path : [],
-    }))
-    setSel(pi)
-  }
-
-  // A picture moves with its clue. As for a text clue, a path that no longer starts beside it is cleared.
-  const canMovePicture = (i, anchor) => pictureFits(draft, anchor, i)
-  function movePicture(i, anchor) {
-    if (readOnly || !canMovePicture(i, anchor)) return
-    const { clueCellPos, pictureAt: from, path } = draft.placements[i]
-    const to = { r: clueCellPos.r + anchor.r - from.r, c: clueCellPos.c + anchor.c - from.c }
-    const under = (q) => imageCells(anchor).some((cell) => samePos(cell, q))
-    const keeps = path.length > 0 && isAdjacent(to, path[0]) && !path.some(under)
-    patch(i, (p) => ({ ...p, clueCellPos: to, pictureAt: anchor, path: keeps ? path : [] }))
+  // A clue moved by dragging, or a picture by dragging or its buttons (see planMove for what happens to the path).
+  function move(i, to) {
+    const p = draft.placements[i]
+    if (readOnly || samePos(p.clueCellPos, to)) return
+    const plan = planMove(draft, i, to)
+    if (plan.refused) {
+      setSel(i)
+      setRefused({ m: { key: MOVE_REFUSALS[plan.refused] }, sel: i, length: p.path.length })
+      return
+    }
+    // Ask first, as resize does: the path would have to be drawn again.
+    if (plan.clearsPath && !window.confirm(a.confirmClearPath)) return
+    undo.rememberMove(i, plan.placement)
+    setRefused(null)
+    patch(i, () => plan.placement)
     setSel(i)
+  }
+  const canMovePicture = (i, anchor) => pictureFits(draft, anchor, i)
+  // A picture is named by its top-left cell; its clue cell moves as far as that does.
+  function movePicture(i, anchor) {
+    const { clueCellPos, pictureAt: from } = draft.placements[i]
+    move(i, { r: clueCellPos.r + anchor.r - from.r, c: clueCellPos.c + anchor.c - from.c })
   }
 
   // Back to a text definition: the answer and the path stay.
@@ -371,6 +370,16 @@ export default function BoardEditor({
     focusClueInput.current = true
   }
 
+  // Only the cells and the path go back; the text may have changed since.
+  function takeBackMove({ index, before }) {
+    const { pictureAt: at, ...cells } = before
+    patch(index, (p) => ({ ...p, ...cells, ...(at && { pictureAt: at }) }))
+    forgetUndo()
+    setMode('clues')
+    setSel(index)
+    focusCell(before.clueCellPos)
+  }
+
   // A deleted clue comes back whole: path, picture, link and text not yet saved. Not `select`, which would open the
   // picker's sheet for an empty slot, and focus goes to its cell: a picture clue has no text field.
   function restoreDeleted({ index, placement }) {
@@ -387,6 +396,7 @@ export default function BoardEditor({
   const takeBack = () => {
     const { offered } = undo
     if (offered.kind === 'pick') takeBackPick(offered)
+    else if (offered.kind === 'move') takeBackMove(offered)
     else restoreDeleted(offered)
   }
 
@@ -503,11 +513,9 @@ export default function BoardEditor({
           counts={counts}
           missingPictures={missingPictures}
           cluesAt={cluesAt}
-          canDrop={canDrop}
           onCellClick={clickCell}
           onSelect={select}
-          onMoveClue={moveClue}
-          canMovePicture={canMovePicture}
+          onMoveClue={(i, r, c) => move(i, { r, c })}
           onMovePicture={movePicture}
           onAddSecondClue={addSecondClue}
         />

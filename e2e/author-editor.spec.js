@@ -391,6 +391,71 @@ test.describe('undoing a delete, on a phone', () => {
   })
 })
 
+test.describe('moving a clue', () => {
+  test.use({ viewport: { width: 1440, height: 900 } })
+  test.beforeEach(({ page }) => setLang(page, 'en'))
+  const placements = [
+    { clueCellPos: { r: 0, c: 0 }, path: run(0, 1, 2), clueId: 'c9' },
+    { clueCellPos: { r: 2, c: 0 }, path: run(2, 1, 2) },
+  ]
+  const drag = (page, from, to) =>
+    cell(page, ...from)
+      .getByRole('button')
+      .first()
+      .dragTo(cell(page, ...to))
+  const moved = [{ ...placements[0], clueCellPos: { r: 1, c: 0 }, path: run(1, 1, 2) }, placements[1]]
+
+  test('the path moves with the clue, and Undo puts both back', async ({ page }) => {
+    const patches = await edit(page, board(4, 4, placements))
+    await drag(page, [0, 0], [1, 0])
+    await expect.poll(() => patches().at(-1)?.body.placements).toEqual(moved)
+    const toast = page.getByRole('status').filter({ hasText: 'Clue moved.' })
+    await toast.getByRole('button', { name: 'Undo' }).click()
+    await expect.poll(() => patches().at(-1)?.body.placements).toEqual(placements)
+    await expect(cell(page, 0, 0)).toBeFocused()
+    await expect(toast).toHaveCount(0)
+  })
+
+  test('the offer goes once the moved path is edited', async ({ page }) => {
+    await edit(page, board(4, 4, placements))
+    await drag(page, [0, 0], [1, 0])
+    const toast = page.getByRole('status').filter({ hasText: 'Clue moved.' })
+    await expect(toast).toBeVisible()
+    await cell(page, 1, 2).click() // takes the last path cell back
+    await expect(toast).toHaveCount(0)
+    await cell(page, 1, 2).click() // drawing it again does not revive the offer
+    await expect(toast).toHaveCount(0)
+  })
+
+  test("a drop on another answer's letter says why", async ({ page }) => {
+    const patches = await edit(page, board(4, 4, placements))
+    await drag(page, [0, 0], [2, 1])
+    await expect(page.locator('.au-toast__box--note')).toContainText('a letter of another answer')
+    await expect(page.locator('legend')).toContainText('Clue p1')
+    expect(patches()).toHaveLength(0)
+  })
+
+  test('a path with no room is cleared only if confirmed', async ({ page }) => {
+    const patches = await edit(page, board(4, 4, placements))
+    let asked = ''
+    page.once('dialog', (dialog) => {
+      asked = dialog.message()
+      return dialog.dismiss()
+    })
+    await drag(page, [0, 0], [1, 3])
+    await expect.poll(() => asked).toContain('clear the path')
+    await expect(cell(page, 0, 0).getByRole('button')).toBeVisible()
+    await expect(page.getByRole('status').filter({ hasText: 'Clue moved.' })).toHaveCount(0)
+    expect(patches()).toHaveLength(0)
+
+    page.once('dialog', (dialog) => dialog.accept())
+    await drag(page, [0, 0], [1, 3])
+    await expect
+      .poll(() => patches().at(-1)?.body.placements[0])
+      .toEqual({ ...placements[0], clueCellPos: { r: 1, c: 3 }, path: [] })
+  })
+})
+
 test.describe('large boards', () => {
   const big = board(21, 21)
 

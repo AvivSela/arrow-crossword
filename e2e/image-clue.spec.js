@@ -320,16 +320,18 @@ test('a definition can be a picture: uploaded, saved to the bank, moved and turn
   const newFile = () => uploads[1].split('/board-images/')[1]
   await expect(page.locator('.au-picture')).toHaveAttribute('src', new RegExp(newFile()))
 
-  // Move it by button, then drag it back by another of its cells. A path left behind is cleared.
+  // Move it by button, then drag it back by another of its cells. The path moves along.
   // (It is already one column to the left, moved during the upload.)
-  await expect.poll(() => saved()?.[0]).toMatchObject({ pictureAt: { r: 0, c: 1 }, path: [] })
+  await expect.poll(() => saved()?.[0]).toMatchObject({ pictureAt: { r: 0, c: 1 }, path: [{ r: 2, c: 2 }] })
   await cell(1, 2).dragTo(cell(1, 1))
-  await expect.poll(() => saved()?.[0]).toMatchObject({ pictureAt: { r: 0, c: 0 }, clueCellPos: { r: 1, c: 1 } })
+  await expect
+    .poll(() => saved()?.[0])
+    .toMatchObject({ pictureAt: { r: 0, c: 0 }, clueCellPos: { r: 1, c: 1 }, path: [{ r: 2, c: 1 }] })
 
   await kind(page, 'טקסט').click()
   await expect(page.locator('.au-cell--picture')).toHaveCount(0)
   await expect(page.getByLabel('הגדרה', { exact: true })).toHaveValue('')
-  await expect.poll(saved).toEqual([{ clueCellPos: { r: 1, c: 1 }, path: [] }])
+  await expect.poll(saved).toEqual([{ clueCellPos: { r: 1, c: 1 }, path: [{ r: 2, c: 1 }] }])
 })
 
 test('a picture in the clue bank can be used again from the picker', async ({ page }) => {

@@ -287,17 +287,15 @@ export default function EditorGrid({
   counts,
   missingPictures,
   cluesAt,
-  canDrop,
   onCellClick,
   onSelect,
   onMoveClue,
-  canMovePicture,
   onMovePicture,
   onAddSecondClue,
 }) {
   const copy = useAuthorCopy().grid
   const keysId = useId()
-  // Drag a clue to another cell (see canDrop/onMoveClue in the editor for the rules).
+  // Drag a clue to another cell (the editor's onMoveClue decides whether it may go there).
   const [dragging, setDragging] = useState(null)
   // Drag a picture by any of its cells; `dr` and `dc` say which, so it lands where it is dropped.
   const [held, setHeld] = useState(null)
@@ -358,12 +356,14 @@ export default function EditorGrid({
     }
   }
 
+  // Every cell takes a dragged clue or picture, so that the editor can say why one cannot go there. Other drags,
+  // such as files, are not accepted.
   const dropProps = (r, c) =>
     readOnly || mode === 'cells'
       ? {}
       : {
           onDragOver: (e) => {
-            if (held ? canMovePicture(held.index, landing(r, c)) : dragging != null && canDrop(dragging, r, c)) {
+            if (held || dragging != null) {
               e.preventDefault()
               e.dataTransfer.dropEffect = 'move'
             }
