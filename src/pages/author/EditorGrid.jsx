@@ -1,10 +1,11 @@
 // The editor's grid: draws every cell (block, clue halves, answer, empty) right-to-left like the solver.
 // Presentational: all edits go out through the callbacks. Drag and keyboard-focus state live here since
-// only the grid uses them. The grid is one tab stop: arrows move between cells as seen on screen, and
+// only the grid uses them. In cells mode a mouse drag paints the cells it crosses.
+// The grid is one tab stop: arrows move between cells as seen on screen, and
 // Enter or Space does what a click on the cell does; F2 goes to the clue fields and Shift+Enter adds a second clue.
 // Wide boards scroll sideways inside .au-gridscroll.
 
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Arrow } from '../../components/Arrow'
 import { answerLetters, cellKey, getCellInfo, layoutClues, normalizeLetter, pictureAt } from '../../boardRender'
 import { imageUrl } from '../../boardImages'
@@ -12,6 +13,7 @@ import { cx } from '../../cx'
 import { fitEditorClues } from '../../fitClues'
 import { pathShapeOk } from '../../pathRules'
 import { useAuthorCopy } from './authorCopy'
+import { cellsBetween } from './boardCells'
 
 // The "+ clue" slot is offered only while cells are big enough to tap it at the grid's usual 560px width.
 const GRID_WIDTH = 560
@@ -83,7 +85,7 @@ function ClueHalf({ pi, n, count, placement: p, isSel, editable, onSelect, setDr
       )}
     >
       <Spoken>{a.clueOf(n + 1, count)} </Spoken>
-      {text || <NoText options={options} inWords={inWords} />}
+      {text ? <span className="au-clue__text">{text}</span> : <NoText options={options} inWords={inWords} />}
       {badShape && (
         <>
           <Spoken> {a.badShape}</Spoken>
@@ -106,7 +108,7 @@ function ClueHalf({ pi, n, count, placement: p, isSel, editable, onSelect, setDr
 
 // The class and contents of a cell holding one or two clues.
 function clueCell({ r, c, here, info, ctx }) {
-  const { draft, cols, readOnly, mode, sel, copy, counts, onSelect, onAddSecondClue, setDragging } = ctx
+  const { draft, cols, readOnly, mode, sel, copy, counts, inWords, onSelect, onAddSecondClue, setDragging } = ctx
   // Pathless (pending) clues aren't in `analysis`, so only some of the cell's
   // clues may have arrow info; the rest are drawn as tinted halves without one.
   const arrows = new Map((info.clues ?? []).map((cl) => [idToIndex(cl.placement.id), cl]))
@@ -142,7 +144,7 @@ function clueCell({ r, c, here, info, ctx }) {
             onSelect={onSelect}
             setDragging={setDragging}
             options={counts?.get(pi)}
-            inWords={GRID_WIDTH / cols >= MIN_WORDS_CELL}
+            inWords={inWords}
           />
         ))}
         {showSlot && (
@@ -289,6 +291,8 @@ export default function EditorGrid({
   missingPictures,
   cluesAt,
   onCellClick,
+  canPaint,
+  onPaint,
   onSelect,
   onMoveClue,
   onMovePicture,
@@ -299,6 +303,7 @@ export default function EditorGrid({
 }) {
   const copy = useAuthorCopy().grid
   const keysId = useId()
+  const inWords = GRID_WIDTH / cols >= MIN_WORDS_CELL
   // Drag a clue to another cell (the editor's onMoveClue decides whether it may go there).
   const [dragging, setDragging] = useState(null)
   // Drag a picture by any of its cells; `dr` and `dc` say which, so it lands where it is dropped.
@@ -316,6 +321,46 @@ export default function EditorGrid({
         setHeld({ index, dr: r - picture.r, dc: c - picture.c })
       },
       onDragEnd: () => setHeld(null),
+    }
+  }
+  // A paint stroke. It gives every cell the role its first one does not have, once the pointer reaches a
+  // second cell, so a plain click still toggles. Mouse only: a finger drag scrolls the grid.
+  const stroke = useRef(null) // { from, last, role, down, painted }
+  useEffect(() => {
+    const end = () => {
+      if (stroke.current) stroke.current.down = false
+    }
+    window.addEventListener('pointerup', end)
+    window.addEventListener('pointercancel', end)
+    return () => {
+      window.removeEventListener('pointerup', end)
+      window.removeEventListener('pointercancel', end)
+    }
+  }, [])
+  const paintProps = (r, c) => {
+    if (readOnly) return {}
+    return {
+      onPointerDown: (e) => {
+        stroke.current = null
+        if (mode !== 'cells' || e.pointerType !== 'mouse' || e.button !== 0 || !canPaint(r, c)) return
+        const role = draft.cells[r][c].role === 'block' ? 'open' : 'block'
+        stroke.current = { from: { r, c }, last: { r, c }, role, down: true, painted: false }
+      },
+      onPointerEnter: (e) => {
+        const s = stroke.current
+        if (mode !== 'cells' || !s?.down || !(e.buttons & 1)) return
+        const crossed = cellsBetween(s.last, { r, c })
+        onPaint(s.painted ? crossed : [s.from, ...crossed], s.role)
+        s.last = { r, c }
+        s.painted = true
+      },
+      // A drag back to its first cell ends in a click there, which would undo the paint.
+      onClick: () => {
+        const s = stroke.current
+        stroke.current = null
+        if (s?.painted && s.from.r === r && s.from.c === c) return
+        onCellClick(r, c)
+      },
     }
   }
   // The one cell in the tab order; it follows focus.
@@ -339,6 +384,7 @@ export default function EditorGrid({
     cluesAt,
     copy,
     counts,
+    inWords,
     missingPictures,
     onSelect,
     onAddSecondClue,
@@ -399,7 +445,7 @@ export default function EditorGrid({
     const { kind, content, style } = describeCell(r, c, ctx)
     const clash = clashAt.get(cellKey(r, c))
     const cellProps = {
-      onClick: readOnly ? undefined : () => onCellClick(r, c),
+      ...paintProps(r, c),
       ...dragProps(r, c),
       ...dropProps(r, c),
     }
@@ -456,6 +502,8 @@ export default function EditorGrid({
       <p className="lp-sr" aria-live="polite">
         {selected && copy.selected(sel + 1, inCell.indexOf(sel) + 1, inCell.length)}
       </p>
+      {/* A bare number doesn't say what it counts, and on touch there is nothing to hover. */}
+      {!inWords && counts?.size > 0 && <p className="au-hint">{copy.countLegend}</p>}
       <p id={keysId} className="au-hint au-keys">
         {copy.note}
       </p>

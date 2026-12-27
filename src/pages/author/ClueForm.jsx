@@ -8,6 +8,7 @@ import { useEffect, useId, useRef } from 'react'
 import { answerLetters, MAX_CLUES_PER_CELL } from '../../boardRender'
 import { cx } from '../../cx'
 import { checkAnswer } from '../../clueBankRules'
+import { FITTING_CLUE_LENGTH } from '../../validateBoard'
 import { useAuthorCopy } from './authorCopy'
 import BankPicker from './BankPicker'
 import { clashText } from './crossings'
@@ -236,7 +237,15 @@ export default function ClueForm({
             keys={keys}
           />
         ) : (
-          textField('clue')
+          <>
+            {textField('clue')}
+            {/* The field is one line and scrolls, and its cell may cut the text. Screen readers have the field. */}
+            {selected.snapshot.clue.trim().length > FITTING_CLUE_LENGTH && (
+              <p className="au-fulltext" dir="rtl" lang="he" aria-hidden="true">
+                {selected.snapshot.clue}
+              </p>
+            )}
+          </>
         )}
         {textField('answer')}
         {problems.length > 0 && (

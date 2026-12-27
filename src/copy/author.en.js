@@ -104,7 +104,7 @@ const en = {
     modes: 'Edit mode',
     cellsMode: 'Cells (block / open)',
     cluesMode: 'Clues & paths',
-    hintCells: 'Click a cell to toggle block / open.',
+    hintCells: 'Click a cell, or drag with the mouse, to toggle block / open.',
     hintSelected: 'Click cells in order to draw the answer path. When it is full, "Extend path" continues it.',
     hintIdle: 'Click an empty open cell to add a clue, or a clue to edit it.',
     howToDraw: 'How to draw a path',
@@ -194,6 +194,7 @@ const en = {
   },
   grid: {
     label: 'Board grid',
+    countLegend: 'A number in a clue cell is how many saved clues fit its path.',
     note: 'Keyboard: arrows move between cells, Enter or Space acts as a click. F2 moves to the clue fields, Shift+Enter adds a second clue to the cell.',
     block: 'block',
     empty: 'empty',

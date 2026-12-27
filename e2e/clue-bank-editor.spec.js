@@ -538,14 +538,32 @@ test('the undo toast goes on typing or Dismiss, and an empty slot gets none', as
   await expect(toast(page)).toHaveCount(0)
 })
 
-test('small cells show the number alone but still say what it counts', async ({ page }) => {
-  await fakeSignIn(page)
-  const wide = boardRow(pending, { cols: 12, cells: [Array(12).fill(open)] })
-  await stubSupabase(page, { ...draftStubs(pending), list: () => ({ body: wide }) })
-  await page.goto('/author/b1')
-  await expect(slotClue(page).locator('[aria-hidden="true"]').first()).toHaveText('0')
-  await expect(slotClue(page)).toHaveAccessibleName(/0 options/)
-})
+const COUNT_LEGEND = 'A number in a clue cell is how many saved clues fit its path.'
+const boardOfWidth = (cols) => boardRow(pending, { cols, cells: [Array(cols).fill(open)] })
+
+for (const [name, viewport] of [
+  ['phone', { width: 393, height: 659 }],
+  ['desktop', { width: 1280, height: 720 }],
+]) {
+  test(`small cells show the number alone and a line says what it counts, ${name}`, async ({ page }) => {
+    await page.setViewportSize(viewport)
+    await fakeSignIn(page)
+    await stubSupabase(page, { ...draftStubs(pending), list: () => ({ body: boardOfWidth(12) }) })
+    await page.goto('/author/b1')
+    await expect(slotClue(page).locator('[aria-hidden="true"]').first()).toHaveText('0')
+    await expect(slotClue(page)).toHaveAccessibleName(/0 options/)
+    await expect(page.getByText(COUNT_LEGEND)).toBeVisible()
+  })
+
+  test(`cells with room for the words get no count legend, ${name}`, async ({ page }) => {
+    await page.setViewportSize(viewport)
+    await fakeSignIn(page)
+    await stubSupabase(page, { ...draftStubs(pending), list: () => ({ body: boardOfWidth(10) }) })
+    await page.goto('/author/b1')
+    await expect(slotClue(page)).toContainText('0 options')
+    await expect(page.getByText(COUNT_LEGEND)).toHaveCount(0)
+  })
+}
 
 const atLimit = () => ({ status: 400, body: { code: '54000', message: 'clue limit reached (10000)' } })
 const LIMIT_MESSAGE = "You have reached the limit of 10,000 clues in your bank. New clues can't be added."

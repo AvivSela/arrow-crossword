@@ -333,6 +333,22 @@ export default function BoardEditor({
     setSel(draft.placements.length)
   }
 
+  // Painting by drag leaves alone what a block would break: clues, their paths and pictures.
+  const canPaint = (r, c) =>
+    !pathKeys.has(cellKey(r, c)) && !pictureKeys.has(cellKey(r, c)) && cluesAt(r, c).length === 0
+  function paintCells(cells, role) {
+    // Not `draft`: several pointer events can arrive before a render.
+    const latest = lastEmitted.current
+    const keys = new Set(
+      cells.filter((q) => canPaint(q.r, q.c) && latest.cells[q.r][q.c].role !== role).map((q) => cellKey(q.r, q.c))
+    )
+    if (keys.size === 0) return
+    emit({
+      ...latest,
+      cells: latest.cells.map((row, r) => row.map((cell, c) => (keys.has(cellKey(r, c)) ? { role } : cell))),
+    })
+  }
+
   function clickCell(r, c) {
     if (readOnly) return
     if (mode === 'cells') {
@@ -618,6 +634,8 @@ export default function BoardEditor({
           missingPictures={missingPictures}
           cluesAt={cluesAt}
           onCellClick={clickCell}
+          canPaint={canPaint}
+          onPaint={paintCells}
           onSelect={select}
           onMoveClue={(i, r, c) => move(i, { r, c })}
           onMovePicture={movePicture}

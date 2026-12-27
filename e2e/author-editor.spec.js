@@ -1325,8 +1325,7 @@ test('long clues shrink to fit their cells, clear of the path label, and are war
   const fits = () =>
     clues.evaluateAll((els) =>
       els.every((el) => {
-        const text = el.ownerDocument.createRange()
-        text.selectNode([...el.childNodes].find((n) => n.nodeType === 3 && n.textContent.length > 8) ?? el)
+        const text = el.querySelector('.au-clue__text') ?? el
         const label = el.querySelector('.au-clue__nopath')
         const bottom = label ? label.getBoundingClientRect().top : el.getBoundingClientRect().bottom
         return el.scrollHeight <= el.clientHeight + 1 && text.getBoundingClientRect().bottom <= bottom + 1
@@ -1412,5 +1411,79 @@ test.describe('a save problem scrolled off screen, on a phone', () => {
     expect(box.y + box.height).toBeGreaterThan(covered + 2)
     await page.mouse.click(box.x + box.width / 2, box.y + box.height - 2)
     await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+  })
+})
+
+test('a clue too long for a small cell is cut with an ellipsis and shown whole in the form', async ({ page }) => {
+  await setLang(page, 'en')
+  await page.setViewportSize({ width: 393, height: 659 })
+  const long = 'כוכב שמאיר את היום שלנו '.repeat(9).slice(0, 200).trim()
+  const word = 'א'.repeat(60)
+  const clues = [long, word].map((text, i) => ({ ...clue, id: `c${i}`, clue: text }))
+  const at = (r, clueId) => ({ clueCellPos: { r, c: 0 }, path: run(r, 1, 3), clueId })
+  // One clue alone, one very long word, and two sharing a cell.
+  const placements = [at(0, 'c0'), at(1, 'c1'), at(2, 'c0'), { ...at(2, 'c0'), path: [] }]
+  await edit(page, board(21, 21, placements), { clues })
+  const texts = page.locator('.au-clue__text')
+  await expect(texts).toHaveCount(4)
+  // Each is clamped to whole lines, no wider than its half, at the floor size.
+  const clamped = () =>
+    texts.evaluateAll((els) =>
+      els.every((el) => {
+        const box = el.parentElement
+        const style = el.ownerDocument.defaultView.getComputedStyle(box)
+        return (
+          el.hasAttribute('data-clamped') &&
+          style.fontSize === '8px' &&
+          el.getBoundingClientRect().width <= box.clientWidth &&
+          el.scrollWidth <= el.clientWidth + 1
+        )
+      })
+    )
+  await expect.poll(clamped).toBe(true)
+  await expect(page.getByText('may not fit in its cell').first()).toBeVisible()
+  await page
+    .getByRole('button', { name: /^Clue 1 of 1/ })
+    .first()
+    .click()
+  await expect(page.locator('.au-fulltext')).toHaveText(long)
+  await expect(page.getByRole('textbox', { name: 'Clue', exact: true })).toHaveValue(long)
+})
+
+test.describe('painting cells by drag', () => {
+  test.use({ viewport: { width: 1440, height: 900 } })
+
+  test('a mouse drag paints what it crosses but clues and paths; a click still toggles', async ({ page }) => {
+    await setLang(page, 'en')
+    const patches = await edit(page, board(2, 5, [{ clueCellPos: { r: 0, c: 1 }, path: run(0, 2, 1) }]))
+    await page.getByRole('button', { name: 'Cells (block / open)' }).click()
+    const roles = () =>
+      patches()
+        .at(-1)
+        ?.body.cells[0].map((q) => q.role)
+    const center = async (c) => {
+      const { x, y, width, height } = await cell(page, 0, c).boundingBox()
+      return [x + width / 2, y + height / 2]
+    }
+    // One move per cell given, so the cells between two of them are skipped as by a fast pointer.
+    const drag = async (from, ...to) => {
+      await page.mouse.move(...(await center(from)))
+      await page.mouse.down()
+      for (const c of to) await page.mouse.move(...(await center(c)))
+      await page.mouse.up()
+    }
+
+    await drag(0, 4)
+    await expect.poll(roles).toEqual(['block', 'open', 'open', 'block', 'block'])
+    await drag(4, 0)
+    await expect.poll(roles).toEqual(['open', 'open', 'open', 'open', 'open'])
+
+    await cell(page, 0, 3).click()
+    await expect.poll(roles).toEqual(['open', 'open', 'open', 'block', 'open'])
+    await cell(page, 0, 3).click()
+    await expect.poll(roles).toEqual(['open', 'open', 'open', 'open', 'open'])
+
+    await drag(3, 4, 3)
+    await expect.poll(roles).toEqual(['open', 'open', 'open', 'block', 'block'])
   })
 })
