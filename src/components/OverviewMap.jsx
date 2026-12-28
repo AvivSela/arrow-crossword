@@ -16,7 +16,8 @@ const Cells = memo(function Cells({ board, analysis, filled }) {
     const out = { block: '', clue: '', answer: '', image: '' }
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
-        const type = getCellInfo(board, analysis, r, c, { rtl: true }).type
+        let type = getCellInfo(board, analysis, r, c, { rtl: true }).type
+        if (type === 'empty') type = 'block' // drawn alike, as in the grid
         if (type in out) out[type] += cellPath(r, c, cols)
       }
     }
