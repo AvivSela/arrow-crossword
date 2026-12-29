@@ -212,8 +212,8 @@ const legalEn = {
         id: 'scope',
         h: 'What this statement covers',
         p: [
-          'The home page, this page, the contact page, and the privacy, terms and browser-storage pages, in Hebrew and English.',
-          'It does not yet cover the board list (/play), the board pages, the puzzle grid itself (the solver), the board editor (under /author) or the personal page (/me, including “My boards” at /me/boards and “My clues” at /me/clues). They have not been through the checks below. [VERIFY]',
+          'The home page (including its demo board), this page, the contact page, and the privacy, terms and browser-storage pages, in Hebrew and English.',
+          'It does not yet cover the board list (/play), the board pages, the game page (the solver), the board editor (under /author) or the personal page (/me, including “My boards” at /me/boards and “My clues” at /me/clues). They have not been through the checks below. [VERIFY]',
         ],
       },
       {
@@ -225,7 +225,7 @@ const legalEn = {
           'Zoom and reflow: an automated test confirms that these pages do not scroll horizontally at a viewport width of 320 and of 640 CSS pixels (what a 1280 pixel window shows at 400% and 200% zoom).',
           'Keyboard: an automated test confirms that the first Tab stop is the “skip to content” link and that it jumps to the main content. Everything else relies on native links, buttons and expandable `details` elements with a visible focus outline. [VERIFY: a manual keyboard pass over every page]',
           'Language and direction: each page declares its language and direction (Hebrew right-to-left, English left-to-right) and updates them when you switch language.',
-          'Motion: the tilt of headings, transitions and smooth scrolling are switched off when your system asks for reduced motion. [VERIFY: test with the system setting turned on]',
+          'Motion: the tilt of headings, transitions and smooth scrolling are switched off when your system asks for reduced motion. On the home page’s demo board a simulated “player” fills a word: a button pauses it, and with reduced motion the word is shown without movement. [VERIFY: test with the system setting turned on]',
         ],
       },
       {
@@ -234,7 +234,7 @@ const legalEn = {
         ul: [
           'No screen-reader testing (NVDA, VoiceOver, TalkBack) has been done. [VERIFY]',
           'No testing with people with disabilities has been done.',
-          'Some images on the home page are still placeholders. Their descriptions will be reviewed when the final images are added.',
+          'The logo in the header is still a placeholder.',
         ],
       },
       {

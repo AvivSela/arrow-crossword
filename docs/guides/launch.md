@@ -8,7 +8,9 @@
 | --- | --- |
 | Game name (Hebrew and English) and domain | Fill in `src/siteConfig.js` |
 | Operator legal name, address, contact email | Needed before the legal pages ship |
-| Audience 13+, free, no ads or payments | **[ASSUMPTION]**; confirm |
+| Audience 13+, free, no ads or payments | **[ASSUMPTION]**; confirm (the home page and FAQ say it: `TODO(owner)` in `he.js`) |
+| Featured board | `FEATURED_BOARD_ID` in `src/siteConfig.js`: a listed Hebrew board other than `board-4` |
+| Personal crosswords as a gift | Off (`SHOW_GIFT`). On needs `WHATSAPP_NUMBER`, which becomes public |
 | Retention period for sessions and logs | Sessions are deleted after 90 days without a write (`0027`); decide how long provider logs are kept |
 
 ## Checklist
@@ -38,9 +40,9 @@ Keep the file names: the page and manifest already link to them.
 | `public/icon-192.png`, `public/icon-512.png` | 192, 512; add a maskable 512 if wanted |
 | `public/og-image.png` | 1200x630, under 300 KB, text inside a centred 1000x500 |
 | `public/manifest.webmanifest` | Check `theme_color` and `background_color` against the final brand |
-| `src/landing/Placeholder.jsx` uses | Hero (4:3, 1600x1200 and 800x600), gameplay screenshots (phone 1080x1920, desktop 1440x900: solving, two players, pencil and check, solved), logo, explainer diagram, six feature icons (48x48) |
+| `src/landing/Placeholder.jsx` uses | The logo in the header (64x64) |
 
-Screenshots come from a real published board with Hebrew clues. Do not let image generators draw letters or UI. The explainer diagram is built by hand so its letters are right. Use colours from `src/styles/tokens.css`. No autoplaying sound.
+Do not let image generators draw letters or UI. The home page shows the real grid, not pictures of it. Use colours from `src/styles/tokens.css`. No autoplaying sound.
 
 ## Legal review
 
@@ -80,8 +82,8 @@ Texts changed with the personal area (PR #11) that still need a look, in `src/co
 | --- | --- |
 | LCP, mobile 4G | under 2.5 s |
 | CLS / INP | under 0.1 / under 200 ms; every image has `width` and `height` |
-| Landing JS (gzip) | under 100 KB beyond the shared chunk; no solver or author code on `/` |
-| First load | under 600 KB without below-the-fold images; hero AVIF under 120 KB, never lazy |
+| Landing JS (gzip) | under 100 KB beyond the shared chunk; no game page or author code on `/` (the demo board's grid loads lazily) |
+| First load | under 600 KB |
 | Lighthouse mobile | Performance 90+, Accessibility, Best practices and SEO 100 |
 | Accessibility | One `h1`; landmarks and skip link; keyboard operable with visible focus; targets 44px or more; contrast 4.5:1; meaningful Hebrew `alt`; reduced motion respected; no horizontal scroll from 320px or at 400% zoom; Hebrew screen-reader pass |
 

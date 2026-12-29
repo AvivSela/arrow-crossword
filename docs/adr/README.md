@@ -77,7 +77,7 @@ A new ADR lists what it supersedes or adds to, and marks the older records in th
 | [0064](0064-reveals-shared-in-the-session.md) | Reveals are shared in the session, and lock the letter for everyone | accepted; supersedes 0061 |
 | [0065](0065-cut-off-game-links.md) | A cut-off game link still leads to its board | accepted; superseded in part by 0067; supersedes in part 0048 |
 | [0067](0067-game-not-found-starts-a-game.md) | "Game not found" starts a new game itself | accepted; supersedes in part 0065 |
-| [0066](0066-phone-header-one-sticky-row.md) | Below 1024px only one header row stays on screen | accepted; supersedes in part 0009 |
+| [0066](0066-phone-header-one-sticky-row.md) | Below 1024px only one header row stays on screen | accepted; superseded in part by 0074; supersedes in part 0009 |
 | [0068](0068-clue-bar-states-word-lengths.md) | The clue bar states the word lengths of a multi-word answer | accepted; adds to 0008 |
 
 ## Accounts and moderation
@@ -97,10 +97,11 @@ A new ADR lists what it supersedes or adds to, and marks the older records in th
 
 | ADR | Decision | Status |
 | --- | --- | --- |
-| [0006](0006-homepage-route-and-fonts.md) | Marketing page at `/`, list at `/play`; self-hosted fonts | accepted; superseded in part by 0013 |
+| [0006](0006-homepage-route-and-fonts.md) | Marketing page at `/`, list at `/play`; self-hosted fonts | accepted; superseded in part by 0013, 0074 |
 | [0011](0011-one-personal-area.md) | One personal area at `/me`; the editor stays under `/author` | accepted; supersedes in part 0003, 0007 |
 | [0013](0013-fonts-woff2-hebrew-latin.md) | Self-hosted fonts ship as `woff2`, Hebrew and Latin only | accepted; supersedes in part 0006 |
 | [0024](0024-component-tests-for-screen-states.md) | Screen states are tested as components, starting with `/admin` | accepted |
+| [0074](0074-home-page-leads-with-a-board.md) | The home page leads with a board you can type in, and starts a game in one tap | accepted; supersedes in part 0006, 0066 |
 
 ## CI, hosting and operations
 

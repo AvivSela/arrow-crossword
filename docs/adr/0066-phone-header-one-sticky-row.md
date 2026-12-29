@@ -1,6 +1,6 @@
 # 0066: Below 1024px only one header row stays on screen
 
-> **Status:** accepted. Supersedes in part [0009](0009-auth-on-public-pages.md) (which row the account control is on, and up to what width).
+> **Status:** accepted. Supersedes in part [0009](0009-auth-on-public-pages.md) (which row the account control is on, and up to what width). Superseded in part by [0074](0074-home-page-leads-with-a-board.md) (what the header holds on `/`, and its height there).
 
 **Context.** Below 880px one line cannot hold the logo, language button, account control and "Play now", so the header has two rows. Both stayed on screen while scrolling, about 18% of a phone screen, and the row with the name had too little room for it.
 
