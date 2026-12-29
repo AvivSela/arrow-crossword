@@ -11,8 +11,11 @@ const shareLetters = () => {}
 // state, and nothing is read, saved or sent.
 export function useDemoSession() {
   const [filled, setFilled] = useState(NONE)
+  // Every square the visitor has written or erased: the simulated player leaves those alone for good.
+  const [touched, setTouched] = useState(NONE)
 
   const writeCell = useCallback((key, letter) => {
+    setTouched((last) => (last[key] ? last : { ...last, [key]: true }))
     setFilled((last) => {
       const next = { ...last }
       if (letter) next[key] = letter
@@ -26,6 +29,7 @@ export function useDemoSession() {
     analysis,
     byId,
     filled,
+    touched,
     pencil: NONE,
     checked: NONE,
     revealedCells: NONE,

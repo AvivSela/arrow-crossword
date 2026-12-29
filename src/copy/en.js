@@ -48,6 +48,8 @@ const en = {
     secondary: 'Start on your own',
     note: 'Free, no sign-up and no ads',
     all: 'All puzzles',
+    demoName: 'Demo',
+    demoPause: 'Pause demo',
     demoKeys: 'Tab leaves the board. The arrow keys move between squares.',
     noBoard: 'There is no puzzle to open right now.',
     offline: "You're offline. Reconnect and try again.",

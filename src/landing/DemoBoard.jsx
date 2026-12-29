@@ -1,7 +1,11 @@
 import { Grid } from '../components/Grid'
 import { keepFocus, useSolverCursor } from '../useSolverCursor'
+import { useDemoPartner } from './useDemoPartner'
 import { useDemoSession } from './useDemoSession'
 import '../solver.css'
+
+// The simulated second player: nobody is there, and the name says so.
+const PARTNER = { clientId: 'demo', slot: 'teal' }
 
 // The home page's board, typed in like a game's, with the game's grid and cursor. A lazy chunk, so the board's code
 // and styles don't hold up the page. `lang` is the page's.
@@ -9,11 +13,21 @@ export default function DemoBoard({ t, lang }) {
   const s = t.solver
   const session = useDemoSession()
   const { board, analysis, filled } = session
+  const partner = useDemoPartner()
   const cursor = useSolverCursor({ ...session, pencilMode: false })
   const { active, activePlacement, activeCell, activePathKeys, keyAt, inputProps } = cursor
 
+  // The other player's letters are shown only where the visitor has not been, so they can't replace or bring back one.
+  const theirs = Object.entries(partner.letters).filter(([key]) => !session.touched[key])
+  const shown = { ...filled, ...Object.fromEntries(theirs) }
+  const letterSlots = Object.fromEntries(theirs.map(([key]) => [key, PARTNER.slot]))
+  const name = t.hero.demoName
+  const peers = new Map(
+    partner.cell && !session.touched[partner.cell] ? [[partner.cell, [{ ...PARTNER, name, mark: [...name][0] }]]] : []
+  )
+
   const here = activePlacement && keyAt(activePlacement, active.i)
-  const squareText = here ? s.square(active.i + 1, activePlacement.path.length, filled[here], !filled[here]) : ''
+  const squareText = here ? s.square(active.i + 1, activePlacement.path.length, shown[here], !shown[here]) : ''
 
   // In a game Tab moves between words; here it leaves the board, so the page stays reachable by keyboard.
   const onKeyDown = (e) => {
@@ -31,7 +45,9 @@ export default function DemoBoard({ t, lang }) {
               active={active}
               activeCell={activeCell}
               activePathKeys={activePathKeys}
-              filled={filled}
+              filled={shown}
+              letterSlots={letterSlots}
+              peers={peers}
               pencil={session.pencil}
               checked={session.checked}
               pictureText={s.picture}
@@ -47,6 +63,16 @@ export default function DemoBoard({ t, lang }) {
             <input {...inputProps} onKeyDown={onKeyDown} lang={lang} aria-label={s.inputLabel} />
           </div>
         </div>
+      </div>
+      <div className="lp-demo__partner">
+        <span className={`sv-chip sv-chip--${PARTNER.slot}`}>
+          <bdi aria-hidden="true">{[...name][0]}</bdi>·<span>{name}</span>
+        </span>
+        {!partner.still && (
+          <button type="button" className="lp-demo__pause" aria-pressed={partner.paused} onClick={partner.toggle}>
+            {t.hero.demoPause}
+          </button>
+        )}
       </div>
       {/* The clue in full: in the grid it is small on a phone. */}
       <p className="lp-demo__clue" aria-live="polite">

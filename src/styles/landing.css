@@ -449,6 +449,28 @@
 .lp-demo .sv-scroll > .sv-frame {
   width: 100%;
 }
+.lp-demo__partner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 44px;
+  margin-bottom: 4px;
+}
+.lp-demo__pause {
+  min-width: 44px;
+  height: 44px;
+  padding: 0 12px;
+  font: 600 16px var(--font-ui);
+  color: var(--ink);
+  background: var(--paper-light);
+  border: var(--lp-border);
+  cursor: pointer;
+}
+.lp-demo__pause[aria-pressed='true'] {
+  color: var(--paper-light);
+  background: var(--navy);
+}
 .lp-page .lp-demo__clue {
   height: 3em;
   overflow: hidden;

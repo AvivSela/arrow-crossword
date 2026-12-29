@@ -445,6 +445,11 @@
   font-weight: 400;
 }
 
+/* Another player's letter, darkened enough to read on the square. */
+.sv-letter--theirs {
+  color: color-mix(in srgb, var(--slot) 55%, var(--ink));
+}
+
 .sv-input {
   position: absolute;
   width: var(--cell);

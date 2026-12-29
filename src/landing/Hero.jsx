@@ -11,6 +11,7 @@ const DemoBoard = lazy(() => import('./DemoBoard'))
 const demoRoom = (
   <div className="lp-demo">
     <div className="lp-demo__board" />
+    <div className="lp-demo__partner" />
     <p className="lp-demo__clue" />
   </div>
 )

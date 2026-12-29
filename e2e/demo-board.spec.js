@@ -13,7 +13,7 @@ test.beforeEach(async ({ page }) => {
 
 const board = (page) => page.locator('.lp-demo').getByRole('grid')
 const clue = (page, text) => board(page).getByRole('button', { name: text })
-const letters = (page) => board(page).locator('.sv-letter')
+const letters = (page) => board(page).locator('.sv-letter:not(.sv-letter--theirs)')
 
 for (const [lang, hint] of [
   ['he', 'לחצו על משבצת או על הגדרה כדי להתחיל'],
@@ -71,6 +71,8 @@ test('Tab leaves the board', async ({ page }) => {
   await clue(page, 'חנות שכונתית קטנה').click()
   await expect(page.locator('.lp-demo .sv-input')).toBeFocused()
   await page.keyboard.press('Tab')
+  await expect(page.getByRole('button', { name: 'השהיית ההדגמה' })).toBeFocused()
+  await page.keyboard.press('Tab')
   await expect(page.getByRole('button', { name: 'פותחים תשחץ ומזמינים' })).toBeFocused()
 })
 
@@ -110,4 +112,25 @@ test('the board arriving moves nothing on the page', async ({ page }) => {
   await expect(board(page)).toBeVisible()
   const after = await primary.boundingBox()
   expect(Math.abs(after.y - before.y)).toBeLessThanOrEqual(1)
+})
+
+test('the second player fills a word, and can be paused', async ({ page }) => {
+  await page.clock.install()
+  await page.goto('/')
+  const theirs = board(page).locator('.sv-letter--theirs')
+  await expect(board(page)).toBeVisible()
+  await page.clock.runFor(4000)
+  await expect(theirs).toHaveText(['נ', 'ח', 'ש'])
+  const pause = page.getByRole('button', { name: 'השהיית ההדגמה' })
+  await pause.click()
+  await expect(pause).toHaveAttribute('aria-pressed', 'true')
+  await page.clock.runFor(20000)
+  await expect(theirs).toHaveText(['נ', 'ח', 'ש'])
+})
+
+test('with reduced motion the word is simply there', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  await expect(board(page).locator('.sv-letter--theirs')).toHaveText(['נ', 'ח', 'ש'])
+  await expect(page.getByRole('button', { name: 'השהיית ההדגמה' })).toHaveCount(0)
 })
