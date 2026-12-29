@@ -162,6 +162,8 @@ const he = {
     leaveWarning: 'הקישור הנוכחי ימשיך לעבוד, אבל חברים שנמצאים בו לא יעברו למשחק החדש.',
     toList: 'חזרה לתשבצים',
     invite: 'הזמינו חברים',
+    inviteTitle: 'הזמינו חברים לפתור יחד',
+    whatsapp: 'שליחה בוואטסאפ',
     inviteCopied: "הקישור הועתק, הדביקו בצ'אט",
     inviteCopyFailed: 'לא הצלחנו להעתיק. העתיקו את הקישור מכאן:',
     inviteMessage: (title) => ['בואו לפתור איתי תשבץ', title?.trim()].filter(Boolean).join(': '),

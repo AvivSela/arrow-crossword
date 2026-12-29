@@ -65,19 +65,24 @@ export function useStartSession(boardId, title, previousId) {
   const [starting, setStarting] = useState(false)
   const [failed, setFailed] = useState(null)
 
-  const start = useCallback(async () => {
-    setStarting(true)
-    setFailed(null)
-    const { id, failure } = await (previousId ? createNextSession(boardId, previousId) : createSession(boardId))
-    if (failure) {
-      setStarting(false)
-      setFailed(failure)
-      return
-    }
-    const game = { boardId, sessionId: id, title }
-    // A game the visitor left before seeing does not replace the one they were playing.
-    if (navigate(gamePath(game))) setLastGame(game)
-  }, [boardId, title, previousId, navigate])
+  // { invite: true } opens the game on its invite step. `start` is also a click handler, so it may get an event.
+  const start = useCallback(
+    async (options) => {
+      setStarting(true)
+      setFailed(null)
+      const { id, failure } = await (previousId ? createNextSession(boardId, previousId) : createSession(boardId))
+      if (failure) {
+        setStarting(false)
+        setFailed(failure)
+        return
+      }
+      const game = { boardId, sessionId: id, title }
+      // A game the visitor left before seeing does not replace the one they were playing.
+      const state = options?.invite === true ? { state: { invite: true } } : undefined
+      if (navigate(gamePath(game), state)) setLastGame(game)
+    },
+    [boardId, title, previousId, navigate]
+  )
 
   return { start, starting, failed }
 }

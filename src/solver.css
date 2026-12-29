@@ -741,6 +741,18 @@
   background: var(--right-tint);
 }
 
+.sv-invite-title {
+  margin: 0;
+  font:
+    400 26px/1.25 'Suez One',
+    serif;
+}
+
+.sv-card a.sv-btn,
+.sv-card .sv-invite-link {
+  width: 100%;
+}
+
 .sv-invite-msg {
   flex-basis: 100%;
   text-align: center;

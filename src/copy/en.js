@@ -162,6 +162,8 @@ const en = {
     leaveWarning: 'The current link keeps working, but friends on it will not move to the new game.',
     toList: 'Back to puzzles',
     invite: 'Invite friends',
+    inviteTitle: 'Invite friends to solve together',
+    whatsapp: 'Send on WhatsApp',
     inviteCopied: 'Link copied, paste it in a chat',
     inviteCopyFailed: "We couldn't copy the link. Copy it from here:",
     inviteMessage: (title) => ['Solve a crossword with me', title?.trim()].filter(Boolean).join(': '),

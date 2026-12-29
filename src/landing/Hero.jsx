@@ -22,7 +22,12 @@ export default function Hero({ t }) {
         </h1>
         <p className="lp-lead">{h.sub}</p>
         <div className="lp-actions">
-          <button type="button" className="lp-cta lp-cta--wrap" onClick={start} disabled={unavailable}>
+          <button
+            type="button"
+            className="lp-cta lp-cta--wrap"
+            onClick={() => start({ invite: true })}
+            disabled={unavailable}
+          >
             {h.primary}
           </button>
           <button type="button" className="lp-cta lp-cta--ghost" onClick={start} disabled={unavailable}>
