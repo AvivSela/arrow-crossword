@@ -1,10 +1,8 @@
 // The board visitors can type in on the home page: board-4 (supabase/boards/add_board_4_6x6.sql), held here so that
 // the home page reads no board and writes nothing. demoPuzzle.test.js keeps the two the same.
 const open = { role: 'open' }
-const block = { role: 'block' }
-const cells = ['bobbbo', 'oooooo', 'bobobo', 'oooooo', 'bobobo', 'oooooo'].map((row) =>
-  [...row].map((c) => (c === 'o' ? open : block))
-)
+// No block cells: the ones no word uses are drawn with lines, as on a board made in the editor.
+const cells = Array.from({ length: 6 }, () => Array(6).fill(open))
 
 const at = (r, c) => ({ r, c })
 const word = (id, clueCellPos, path, clue, answer) => ({

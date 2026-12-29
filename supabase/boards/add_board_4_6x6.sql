@@ -2,7 +2,7 @@
 --
 -- The grid renders RTL (c = 0 is drawn at the RIGHT edge), so "left on
 -- screen" means logically increasing c. Layout as seen on screen
--- (clue cells show the placement id and arrow; ■ = block):
+-- (clue cells show the placement id and arrow; ■ = unused):
 --
 --         c=5     c=4   c=3     c=2   c=1     c=0
 --   r=0 [p5 ↓ ] [ ■ ] [ ■  ]  [ ■ ] [p4 ↓ ] [ ■  ]
@@ -33,12 +33,12 @@ values (
   true,
   6, 6,
   '[
-    [ {"role":"block"}, {"role":"open"},  {"role":"block"}, {"role":"block"}, {"role":"block"}, {"role":"open"}  ],
-    [ {"role":"open"},  {"role":"open"},  {"role":"open"},  {"role":"open"},  {"role":"open"},  {"role":"open"}  ],
-    [ {"role":"block"}, {"role":"open"},  {"role":"block"}, {"role":"open"},  {"role":"block"}, {"role":"open"}  ],
-    [ {"role":"open"},  {"role":"open"},  {"role":"open"},  {"role":"open"},  {"role":"open"},  {"role":"open"}  ],
-    [ {"role":"block"}, {"role":"open"},  {"role":"block"}, {"role":"open"},  {"role":"block"}, {"role":"open"}  ],
-    [ {"role":"open"},  {"role":"open"},  {"role":"open"},  {"role":"open"},  {"role":"open"},  {"role":"open"}  ]
+    [ {"role":"open"}, {"role":"open"}, {"role":"open"}, {"role":"open"}, {"role":"open"}, {"role":"open"}  ],
+    [ {"role":"open"}, {"role":"open"}, {"role":"open"}, {"role":"open"}, {"role":"open"}, {"role":"open"}  ],
+    [ {"role":"open"}, {"role":"open"}, {"role":"open"}, {"role":"open"}, {"role":"open"}, {"role":"open"}  ],
+    [ {"role":"open"}, {"role":"open"}, {"role":"open"}, {"role":"open"}, {"role":"open"}, {"role":"open"}  ],
+    [ {"role":"open"}, {"role":"open"}, {"role":"open"}, {"role":"open"}, {"role":"open"}, {"role":"open"}  ],
+    [ {"role":"open"}, {"role":"open"}, {"role":"open"}, {"role":"open"}, {"role":"open"}, {"role":"open"}  ]
   ]'::jsonb,
   '[
     {
