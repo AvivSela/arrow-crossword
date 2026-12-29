@@ -55,7 +55,7 @@ test('is Hebrew and right-to-left by default', async ({ page }) => {
   await expect(root(page)).toHaveAttribute('dir', 'rtl')
   await expect(html(page)).toHaveAttribute('lang', 'he')
   await expect(html(page)).toHaveAttribute('dir', 'rtl')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('פותרים תשבץ. ביחד.')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('התשחץ שפותרים ביחד')
 })
 
 test('language toggle switches to English (ltr) and back, and is remembered', async ({ page }) => {
@@ -65,7 +65,7 @@ test('language toggle switches to English (ltr) and back, and is remembered', as
   await expect(root(page)).toHaveAttribute('dir', 'ltr')
   await expect(html(page)).toHaveAttribute('lang', 'en')
   await expect(html(page)).toHaveAttribute('dir', 'ltr')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Solve a crossword. Together.')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('The crossword we solve together')
   await page.reload()
   await expect(root(page)).toHaveAttribute('lang', 'en')
   await expect(html(page)).toHaveAttribute('lang', 'en')
@@ -80,7 +80,7 @@ test('<html> follows the language through to the game and the author area', asyn
   await page.goto('/')
   await page.getByRole('button', { name: 'English' }).click()
   await expect(html(page)).toHaveAttribute('dir', 'ltr')
-  await page.getByRole('main').getByRole('link', { name: 'Play now' }).first().click()
+  await page.getByRole('main').getByRole('link', { name: 'Open a puzzle and invite' }).click()
   await expect(page).toHaveURL(/\/play$/)
   await expect(html(page)).toHaveAttribute('dir', 'ltr')
   await page.getByRole('link', { name: /לוח בדיקה/ }).click()
@@ -183,11 +183,22 @@ test('the skip link is the first tab stop and jumps to the main content', async 
   await expect(page).toHaveURL(/#main$/)
 })
 
-test('the primary CTA leads to the board list at /play', async ({ page }) => {
+for (const name of ['פותחים תשחץ ומזמינים', 'מתחילים לבד', 'לכל התשחצים']) {
+  test(`"${name}" leads to the board list at /play`, async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('main').getByRole('link', { name }).click()
+    await expect(page).toHaveURL(/\/play$/)
+    await expect(page.getByRole('link', { name: /לוח בדיקה/ })).toBeVisible()
+  })
+}
+
+test('the home page holds the hero, the FAQ and the footer, without a last game', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('main').getByRole('link', { name: 'שחקו עכשיו' }).first().click()
-  await expect(page).toHaveURL(/\/play$/)
-  await expect(page.getByRole('link', { name: /לוח בדיקה/ })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText(['שאלות נפוצות'])
+  await expect(page.getByRole('main').locator('section')).toHaveCount(2)
+  await expect(page.getByText('שולחים קישור בוואטסאפ ופותרים יחד, כל אחד מהטלפון שלו.')).toBeVisible()
+  await expect(page.getByText('חינם, בלי הרשמה ובלי פרסומות')).toBeVisible()
+  await expect(page.getByRole('link', { name: /המשחק האחרון שלי|המשיכו את המשחק/ })).toHaveCount(0)
 })
 
 test('/play uses the site frame, follows the language and drops its own CTA', async ({ page }) => {
@@ -197,15 +208,6 @@ test('/play uses the site frame, follows the language and drops its own CTA', as
   await expect(page.getByRole('banner').getByRole('link', { name: 'שחקו עכשיו' })).toHaveCount(0)
   await page.getByRole('button', { name: 'English' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Choose a board')
-})
-
-test('the board picker opens a board', async ({ page }) => {
-  await page.goto('/')
-  await page
-    .locator('#boards')
-    .getByRole('link', { name: /לוח בדיקה/ })
-    .click()
-  await expect(page).toHaveURL(/\/b\/b1$/)
 })
 
 test('a FAQ item expands', async ({ page }) => {
@@ -254,7 +256,8 @@ test('the landing page does not load the solver or author code', async ({ page }
   const urls = []
   page.on('request', (r) => urls.push(r.url()))
   await page.goto('/')
-  await expect(page.locator('#boards')).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await page.waitForLoadState('networkidle')
   expect(urls.filter((u) => /SessionPage|solver\.css|components\/Grid|AuthorRoutes|author/i.test(u))).toEqual([])
 })
 
@@ -322,7 +325,7 @@ test('static meta: real title, description and Open Graph tags are in index.html
 
 test('headings, paragraphs and lists keep the spacing and bullets of their classes', async ({ page }) => {
   await page.goto('/')
-  await expect(page.locator('#features-title')).toHaveCSS('margin-bottom', '24px')
+  await expect(page.locator('#faq-title')).toHaveCSS('margin-bottom', '24px')
   await page.goto('/privacy')
   const list = page.locator('.lp-legal__list').first()
   await expect(list).toHaveCSS('list-style-type', 'disc')

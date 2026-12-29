@@ -7,7 +7,7 @@ const en = {
   switchTo: 'עברית',
   skip: 'Skip to content',
   skipToBoard: 'Skip to the board',
-  nav: { label: 'Main navigation', how: 'How to play', faq: 'FAQ', cta: 'Play now' },
+  nav: { label: 'Main navigation', lastGame: 'My last game', cta: 'Play now' },
   logo: { alt: GAME_NAME_EN },
   account: {
     label: 'Account',
@@ -42,69 +42,15 @@ const en = {
   },
   hero: {
     eyebrow: 'Hebrew arrow crosswords',
-    title: 'Solve a crossword. Together.',
-    sub: 'The clues sit inside the grid, an arrow shows where the answer runs, and one link lets friends solve with you in real time. No sign-up.',
-    primary: 'Play now',
-    secondary: 'How does it work?',
-    note: 'Free, in your browser, phone included',
-    imgAlt: 'An arrow crossword board with two players filling it in together',
-  },
-  shots: {
-    title: 'What it looks like',
-    items: [
-      { key: 'solve', caption: 'The clue in the cell, an arrow toward the answer' },
-      { key: 'together', caption: 'More players, each with their own chip' },
-      { key: 'pencil-check', caption: 'Pencil for doubts, check for certainty' },
-      { key: 'solved', caption: 'Board complete!' },
-    ],
+    title: 'The crossword we solve together',
+    sub: 'Send a link on WhatsApp and solve together, each from your own phone.',
+    primary: 'Open a puzzle and invite',
+    secondary: 'Start on your own',
+    note: 'Free, no sign-up and no ads',
+    all: 'All puzzles',
   },
   explain: {
-    title: 'What is an arrow crossword?',
     body: 'An arrow crossword has no clue list on the side. The clue is written in a cell, and its arrow points to where the answer begins. The answer can run straight, or even bend along the way.',
-    steps: ['The clue', 'The arrow', 'The answer'],
-    alt: 'Diagram: a clue cell, an arrow, and an answer winding through adjacent cells',
-  },
-  features: {
-    title: "What's inside",
-    items: [
-      {
-        key: 'together',
-        title: 'Solve together, live',
-        text: 'Every letter anyone types shows up for everyone within seconds. You can see who else is in.',
-      },
-      {
-        key: 'link',
-        title: 'One link is all it takes',
-        text: 'Send the link by chat or anywhere else and friends land right on the board.',
-      },
-      {
-        key: 'no-signup',
-        title: 'No sign-up',
-        text: 'No account, no password. You get a random name for the session and start.',
-      },
-      { key: 'pencil', title: 'Pencil mode', text: 'Not sure? Write in gray, and switch to ink once you are.' },
-      {
-        key: 'check',
-        title: 'Check and reveal',
-        text: 'Check whether your letters are right, or reveal one when you are really stuck.',
-      },
-      {
-        key: 'phone',
-        title: 'Works on your phone',
-        text: 'The board and keyboard are made for touch, so you can solve from the couch.',
-      },
-    ],
-  },
-  how: {
-    title: 'Three steps and you are in',
-    steps: [
-      { title: 'Pick a puzzle', text: 'Browse the list and choose a board.' },
-      { title: 'Invite friends', text: 'Tap the invite button and share the link. You can also solve solo.' },
-      {
-        title: 'Solve it together',
-        text: 'Fill in letters, check, and wait for the celebration when the board is complete.',
-      },
-    ],
   },
   picker: {
     title: 'Choose a board',
@@ -272,7 +218,6 @@ const en = {
       { q: 'I found a mistake in a clue', a: 'We would love to know: {email}.' },
     ],
   },
-  cta: { title: 'A crossword is waiting', sub: 'One link, a few friends, and a pleasant hour.', button: 'Play now' },
   footer: {
     tagline: 'Hebrew arrow crosswords, solved together.',
     privacy: 'Privacy policy',

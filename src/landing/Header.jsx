@@ -1,10 +1,14 @@
+import { useState } from 'react'
 import { Link, useMatch } from 'react-router-dom'
+import { gamePath, getLastGame } from '../lastGame'
 import Placeholder from './Placeholder'
 import AccountControl from './AccountControl'
 
 export default function Header({ t, home, cta, account, onToggleLang }) {
-  // No "Play now" button during a game or while authoring (cta is false), or on the page it leads to.
+  // No "Play now" button on the home page (its hero has the buttons), during a game or while authoring (cta is false),
+  // or on the page it leads to.
   const onPlay = useMatch('/play')
+  const [lastGame] = useState(() => (home ? getLastGame() : null))
   return (
     <header className="lp-header">
       <div className="lp-header__inner">
@@ -13,17 +17,11 @@ export default function Header({ t, home, cta, account, onToggleLang }) {
           <Placeholder name="logo-mark.svg" width={64} height={64} className="lp-logo__mark" />
           <span className="lp-logo__name">{t.logo.alt}</span>
         </Link>
-        {/* The section anchors only exist on the landing page. */}
         <nav className="lp-nav" aria-label={t.nav.label}>
-          {home && (
-            <>
-              <a href="#how" className="lp-nav__link">
-                {t.nav.how}
-              </a>
-              <a href="#faq" className="lp-nav__link">
-                {t.nav.faq}
-              </a>
-            </>
+          {lastGame && (
+            <Link to={gamePath(lastGame)} className="lp-nav__link">
+              {t.nav.lastGame}
+            </Link>
           )}
         </nav>
         <button type="button" className="lp-lang" onClick={onToggleLang} lang={t.dir === 'rtl' ? 'en' : 'he'}>
@@ -32,6 +30,7 @@ export default function Header({ t, home, cta, account, onToggleLang }) {
         {account && <AccountControl t={t} />}
         {/* On /play the button's room stays empty, so the second click of a double-click finds no other control. */}
         {cta &&
+          !home &&
           (onPlay ? (
             <span className="lp-cta lp-cta--sm lp-cta--vacant">{t.nav.cta}</span>
           ) : (

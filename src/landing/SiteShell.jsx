@@ -31,7 +31,7 @@ export default function SiteShell({
   }
   return (
     <div
-      className={cx('lp-page', game && 'lp-page--game', account && 'lp-page--account', home && 'lp-page--home')}
+      className={cx('lp-page', game && 'lp-page--game', account && 'lp-page--account')}
       id="top"
       lang={lang}
       dir={t.dir}
