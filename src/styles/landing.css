@@ -517,6 +517,29 @@
   box-shadow: var(--shadow);
 }
 
+/* solving together, and the gift */
+.lp-together,
+.lp-gift {
+  max-width: 800px;
+  text-align: center;
+}
+.lp-together .lp-h2,
+.lp-gift .lp-h2 {
+  margin-bottom: 8px;
+}
+.lp-together .sv-grid {
+  --cell: 56px;
+  width: calc(4 * var(--cell) + 3px);
+  margin: 20px auto;
+  border: 4px solid var(--ink);
+}
+.lp-together .sv-cell--answer {
+  cursor: default;
+}
+.lp-gift .lp-cta {
+  margin-top: 16px;
+}
+
 /* text for screen readers only: out of the layout (no flex gap), but not hidden from them */
 .lp-sr {
   position: absolute;

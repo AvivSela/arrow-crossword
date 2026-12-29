@@ -1,5 +1,6 @@
 import SiteShell from '../landing/SiteShell'
 import Hero from '../landing/Hero'
+import Extras from '../landing/Extras'
 import Faq from '../landing/Faq'
 import { DocumentTitle } from '../useDocumentTitle'
 
@@ -11,6 +12,7 @@ export default function LandingPage() {
         <>
           <DocumentTitle name={t.hero.eyebrow} />
           <Hero t={t} lang={lang} />
+          <Extras t={t} />
           <Faq t={t} />
         </>
       )}

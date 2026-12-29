@@ -54,6 +54,17 @@ const en = {
     noBoard: 'There is no puzzle to open right now.',
     offline: "You're offline. Reconnect and try again.",
   },
+  together: {
+    title: 'Solving together',
+    text: 'Up to four players, each shown in a color of their own.',
+    boardAlt: 'Four squares of a crossword, each letter in the color of another player',
+  },
+  gift: {
+    title: 'A crossword as a gift',
+    text: 'A personal crossword for a birthday, a wedding or a farewell',
+    button: 'I want one',
+    message: 'Hi, I would love a personal crossword as a gift',
+  },
   explain: {
     body: 'An arrow crossword has no clue list on the side. The clue is written in a cell, and its arrow points to where the answer begins. The answer can run straight, or even bend along the way.',
   },

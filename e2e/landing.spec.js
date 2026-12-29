@@ -275,8 +275,10 @@ for (const [name, reply, message] of [
 
 test('the home page holds the hero, the FAQ and the footer, without a last game', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText(['שאלות נפוצות'])
-  await expect(page.getByRole('main').locator('section')).toHaveCount(2)
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText(['פותרים ביחד', 'שאלות נפוצות'])
+  await expect(page.getByRole('main').locator('section')).toHaveCount(3)
+  // Off until there is a number to write to.
+  await expect(page.getByText('תשחץ במתנה')).toHaveCount(0)
   await expect(page.getByText('שולחים קישור בוואטסאפ ופותרים יחד, כל אחד מהטלפון שלו.')).toBeVisible()
   await expect(page.getByText('חינם, בלי הרשמה ובלי פרסומות')).toBeVisible()
   await expect(page.getByRole('link', { name: /המשחק האחרון שלי|המשיכו את המשחק/ })).toHaveCount(0)
