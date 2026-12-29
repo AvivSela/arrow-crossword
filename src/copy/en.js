@@ -48,6 +48,8 @@ const en = {
     secondary: 'Start on your own',
     note: 'Free, no sign-up and no ads',
     all: 'All puzzles',
+    noBoard: 'There is no puzzle to open right now.',
+    offline: "You're offline. Reconnect and try again.",
   },
   explain: {
     body: 'An arrow crossword has no clue list on the side. The clue is written in a cell, and its arrow points to where the answer begins. The answer can run straight, or even bend along the way.',

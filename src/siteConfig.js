@@ -7,3 +7,7 @@ export const DOMAIN = '{{DOMAIN}}' // no scheme, e.g. example.com
 export const CONTACT_EMAIL = '{{CONTACT_EMAIL}}'
 export const OPERATOR_NAME = '{{OPERATOR_NAME}}' // legal name of whoever runs the service
 export const OPERATOR_ADDRESS = '{{OPERATOR_ADDRESS}}'
+
+// The board the home page's two buttons open: the id of a listed Hebrew board, other than the demo's board-4.
+// Empty, or not listed, means the first board /play lists.
+export const FEATURED_BOARD_ID = ''

@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { expectAccessible, setLang } from './helpers/a11y.js'
 import AxeBuilder from '@axe-core/playwright'
-import { stubSupabase } from './helpers/auth.js'
+import { gate, stubSupabase } from './helpers/auth.js'
 
 const BOARDS = [{ id: 'b1', title: 'לוח בדיקה', rows: 4, cols: 4 }]
 const LEGAL = [
@@ -80,7 +80,7 @@ test('<html> follows the language through to the game and the author area', asyn
   await page.goto('/')
   await page.getByRole('button', { name: 'English' }).click()
   await expect(html(page)).toHaveAttribute('dir', 'ltr')
-  await page.getByRole('main').getByRole('link', { name: 'Open a puzzle and invite' }).click()
+  await page.getByRole('main').getByRole('link', { name: 'All puzzles' }).click()
   await expect(page).toHaveURL(/\/play$/)
   await expect(html(page)).toHaveAttribute('dir', 'ltr')
   await page.getByRole('link', { name: /לוח בדיקה/ }).click()
@@ -183,12 +183,93 @@ test('the skip link is the first tab stop and jumps to the main content', async 
   await expect(page).toHaveURL(/#main$/)
 })
 
-for (const name of ['פותחים תשחץ ומזמינים', 'מתחילים לבד', 'לכל התשחצים']) {
-  test(`"${name}" leads to the board list at /play`, async ({ page }) => {
+test('"לכל התשחצים" leads to the board list at /play', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('main').getByRole('link', { name: 'לכל התשחצים' }).click()
+  await expect(page).toHaveURL(/\/play$/)
+  await expect(page.getByRole('link', { name: /לוח בדיקה/ })).toBeVisible()
+})
+
+const HERO_BUTTONS = ['פותחים תשחץ ומזמינים', 'מתחילים לבד']
+const heroButton = (page, name) => page.getByRole('main').getByRole('button', { name })
+const countInserts = (page) => {
+  const inserts = []
+  page.on('request', (r) => {
+    if (r.url().includes('/rest/v1/solver_sessions') && r.method() === 'POST') inserts.push(r.postDataJSON())
+  })
+  return inserts
+}
+
+for (const name of HERO_BUTTONS) {
+  test(`"${name}" creates one game on the first listed board and opens it, without an account`, async ({ page }) => {
+    await stubSupabase(page, { list: () => ({ body: [...BOARDS, { id: 'b2', title: 'אחר', rows: 4, cols: 4 }] }) })
+    await stubSessions(page, 201)
+    const inserts = countInserts(page)
     await page.goto('/')
-    await page.getByRole('main').getByRole('link', { name }).click()
-    await expect(page).toHaveURL(/\/play$/)
-    await expect(page.getByRole('link', { name: /לוח בדיקה/ })).toBeVisible()
+    await heroButton(page, name).dblclick()
+    await expect(page).toHaveURL(/\/b\/b1\/s#[0-9a-f-]{36}$/)
+    expect(inserts.map((body) => body.board_id)).toEqual(['b1'])
+  })
+}
+
+test('the hero buttons are disabled while the list loads and while a game starts', async ({ page }) => {
+  const list = gate(() => ({ body: BOARDS }))
+  await stubSupabase(page, { list: list.handler })
+  await stubSessions(page, 201)
+  const insert = gate((route) => route.fallback())
+  await page.route('**/rest/v1/solver_sessions*', (route) =>
+    route.request().method() === 'POST' ? insert.handler(route) : route.fallback()
+  )
+  await page.goto('/')
+  for (const name of HERO_BUTTONS) await expect(heroButton(page, name)).toBeDisabled()
+  list.release()
+  for (const name of HERO_BUTTONS) await expect(heroButton(page, name)).toBeEnabled()
+  await heroButton(page, HERO_BUTTONS[0]).click()
+  for (const name of HERO_BUTTONS) await expect(heroButton(page, name)).toBeDisabled()
+  insert.release()
+  await expect(page).toHaveURL(/\/b\/b1\/s#/)
+})
+
+for (const [status, lang, button, message] of [
+  [500, 'he', 'מתחילים לבד', 'לא הצלחנו להתחיל משחק. נסו שוב.'],
+  [429, 'he', 'פותחים תשחץ ומזמינים', 'נפתחו הרבה משחקים בזמן קצר. נסו שוב מאוחר יותר.'],
+  [500, 'en', 'Start on your own', "We couldn't start a game. Try again."],
+]) {
+  test(`a start from the hero refused with ${status} says so (${lang})`, async ({ page }) => {
+    await setLang(page, lang)
+    await stubSessions(page, status)
+    await page.goto('/')
+    await heroButton(page, button).click()
+    await expect(page.getByRole('main').getByRole('alert')).toHaveText(message)
+    await expect(heroButton(page, button)).toBeEnabled()
+    await expect(page).toHaveURL(/\/$/)
+  })
+}
+
+for (const [lang, button, message] of [
+  ['he', 'מתחילים לבד', 'אין חיבור לאינטרנט. התחברו ונסו שוב.'],
+  ['en', 'Start on your own', "You're offline. Reconnect and try again."],
+]) {
+  test(`a start from the hero while offline says so (${lang})`, async ({ page, context }) => {
+    await setLang(page, lang)
+    await page.goto('/')
+    await expect(heroButton(page, button)).toBeEnabled()
+    await context.setOffline(true)
+    await heroButton(page, button).click()
+    await expect(page.getByRole('main').getByRole('alert')).toHaveText(message)
+  })
+}
+
+for (const [name, reply, message] of [
+  ['is empty', { body: [] }, 'אין כרגע תשחץ לפתוח.'],
+  ['fails', { status: 400, body: { message: 'stubbed' } }, 'לא הצלחנו לטעון את התשבצים. נסו שוב'],
+]) {
+  test(`when the board list ${name} the hero says so and its buttons are off`, async ({ page }) => {
+    await stubSupabase(page, { list: () => reply })
+    await page.goto('/')
+    await expect(page.getByRole('main').getByRole('alert')).toHaveText(message)
+    for (const button of HERO_BUTTONS) await expect(heroButton(page, button)).toBeDisabled()
+    await expect(page.getByRole('link', { name: 'לכל התשחצים' })).toBeVisible()
   })
 }
 
