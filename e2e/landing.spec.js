@@ -260,6 +260,19 @@ for (const [lang, button, message] of [
   })
 }
 
+test('a board list that fails while offline can still be retried', async ({ page, context }) => {
+  await stubSupabase(page, {
+    list: async () => {
+      await context.setOffline(true)
+      return { status: 400, body: { message: 'stubbed' } }
+    },
+  })
+  await page.goto('/')
+  const alert = page.getByRole('main').getByRole('alert')
+  await expect(alert).toContainText('אין חיבור לאינטרנט. התחברו ונסו שוב.')
+  await expect(alert.getByRole('button')).toBeVisible()
+})
+
 for (const [name, reply, message] of [
   ['is empty', { body: [] }, 'אין כרגע תשחץ לפתוח.'],
   ['fails', { status: 400, body: { message: 'stubbed' } }, 'לא הצלחנו לטעון את התשבצים. נסו שוב'],

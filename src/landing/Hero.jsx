@@ -70,12 +70,13 @@ export default function Hero({ t, lang }) {
         <p role="status" className="lp-sr">
           {starting ? t.board.starting : ''}
         </p>
-        {offline ? (
+        {/* A list that did not load keeps its retry button, offline too: nothing fetches it again by itself. */}
+        {listFailed ? (
+          <LoadFailed message={offline ? h.offline : t.picker.error} retry={t.picker.retry} />
+        ) : offline ? (
           <p role="alert" className="lp-note">
             {h.offline}
           </p>
-        ) : listFailed ? (
-          <LoadFailed message={t.picker.error} retry={t.picker.retry} />
         ) : boards?.length === 0 ? (
           <p role="alert" className="lp-note">
             {h.noBoard}

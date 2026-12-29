@@ -14,20 +14,21 @@ export default function DemoBoard({ t, lang }) {
   const session = useDemoSession()
   const { board, analysis, filled } = session
   const partner = useDemoPartner()
-  const cursor = useSolverCursor({ ...session, pencilMode: false })
-  const { active, activePlacement, activeCell, activePathKeys, keyAt, inputProps } = cursor
-
   // The other player's letters are shown only where the visitor has not been, so they can't replace or bring back one.
   const theirs = Object.entries(partner.letters).filter(([key]) => !session.touched[key])
   const shown = { ...filled, ...Object.fromEntries(theirs) }
   const letterSlots = Object.fromEntries(theirs.map(([key]) => [key, PARTNER.slot]))
+  // The cursor works on what is on screen, as in a game, so the other player's letters can be erased too.
+  const cursor = useSolverCursor({ ...session, filled: shown, pencilMode: false })
+  const { active, activePlacement, activeCell, activePathKeys, keyAt, inputProps } = cursor
   const name = t.hero.demoName
   const peers = new Map(
     partner.cell && !session.touched[partner.cell] ? [[partner.cell, [{ ...PARTNER, name, mark: [...name][0] }]]] : []
   )
 
   const here = activePlacement && keyAt(activePlacement, active.i)
-  const squareText = here ? s.square(active.i + 1, activePlacement.path.length, shown[here], !shown[here]) : ''
+  // The visitor's own letter only: the other player's come and go by themselves, and each change would be read out.
+  const squareText = here ? s.square(active.i + 1, activePlacement.path.length, filled[here], !filled[here]) : ''
 
   // In a game Tab moves between words; here it leaves the board, so the page stays reachable by keyboard.
   const onKeyDown = (e) => {

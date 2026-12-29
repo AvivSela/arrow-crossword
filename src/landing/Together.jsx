@@ -27,7 +27,7 @@ export default function Together({ t }) {
       >
         {PLAYERS.map(([slot, name, letter]) => (
           <div key={slot} className="sv-cell sv-cell--answer">
-            <span className={`sv-letter sv-letter--theirs sv-peer--${slot}`}>{letter}</span>
+            <span className="sv-letter">{letter}</span>
             <span className={`sv-peer sv-peer--${slot}`}>
               <bdi className={`sv-peer-mark sv-peer--${slot}`}>{name}</bdi>
             </span>

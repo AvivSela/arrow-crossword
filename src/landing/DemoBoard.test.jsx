@@ -42,6 +42,16 @@ const type = (text) => {
 const renderBoard = () => render(<DemoBoard t={he} lang="he" />)
 
 describe('DemoBoard', () => {
+  for (const key of ['Backspace', 'Delete'])
+    it(`lets ${key} erase a letter of the second player`, () => {
+      renderBoard()
+      steps(3)
+      fireEvent.click(pause())
+      fireEvent.click(cell('5-3'))
+      fireEvent.keyDown(screen.getByRole('textbox'), { key })
+      expect(letter('5-3')).toBe('')
+    })
+
   it('has the second player fill a word, named and marked, then start again', () => {
     renderBoard()
     expect(word()).toBe('')

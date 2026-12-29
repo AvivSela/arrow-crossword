@@ -58,7 +58,7 @@ const en = {
   together: {
     title: 'Solving together',
     text: 'Up to four players, each shown in a color of their own.',
-    boardAlt: 'Four squares of a crossword, each letter in the color of another player',
+    boardAlt: 'Four squares of a crossword, each with another player’s cursor on it',
   },
   gift: {
     title: 'A crossword as a gift',
