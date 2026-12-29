@@ -130,6 +130,12 @@
   background: var(--ink);
 }
 
+/* Unused: a hatch on the paper tone, so the difference is a shape, not only a shade
+   (the lines are --ink-soft, about 6:1 against both tones). */
+.sv-cell--empty {
+  background: repeating-linear-gradient(135deg, var(--ink-soft) 0 1px, var(--paper) 1px 7px);
+}
+
 .sv-cell--clue {
   display: flex;
   flex-direction: column;
