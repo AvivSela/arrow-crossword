@@ -339,7 +339,7 @@ test('the landing page does not load the solver or author code', async ({ page }
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await page.waitForLoadState('networkidle')
-  expect(urls.filter((u) => /SessionPage|solver\.css|components\/Grid|AuthorRoutes|author/i.test(u))).toEqual([])
+  expect(urls.filter((u) => /SessionPage|AuthorRoutes|author/i.test(u))).toEqual([])
 })
 
 test('icons, manifest and share image exist (no 404s), and the manifest is filled from the config', async ({

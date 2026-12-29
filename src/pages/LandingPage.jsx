@@ -7,10 +7,10 @@ import { DocumentTitle } from '../useDocumentTitle'
 export default function LandingPage() {
   return (
     <SiteShell home account>
-      {({ t }) => (
+      {({ lang, t }) => (
         <>
           <DocumentTitle name={t.hero.eyebrow} />
-          <Hero t={t} />
+          <Hero t={t} lang={lang} />
           <Faq t={t} />
         </>
       )}

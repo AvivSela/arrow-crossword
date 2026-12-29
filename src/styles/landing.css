@@ -422,15 +422,56 @@
 
 /* hero */
 .lp-hero {
-  padding-top: clamp(32px, 6vw, 72px);
+  display: grid;
+  gap: 16px;
+  padding-top: clamp(16px, 6vw, 72px);
 }
 /* Spacing around the tilted title: more than the bare .lp-lead rule gives. The -1.5deg rotation lifts one corner and
    the 8px hard shadow hangs below the box, which together reach ~17px past the layout box at the widest title. */
-.lp-hero__text .lp-lead {
-  margin-block: 40px 24px;
+.lp-hero .lp-lead {
+  margin-block: 28px 0;
+  font-size: 18px;
 }
-.lp-hero__text .lp-note {
+.lp-hero .lp-note {
   margin-top: 16px;
+}
+/* The demo board (DemoBoard.jsx) and the clue under it. Both have a set size, kept while the board's code loads. */
+.lp-demo {
+  width: min(100%, 306px);
+  margin-inline: auto;
+  font-size: 16px;
+  line-height: normal;
+  fill: var(--section); /* the arrows, as on the game page */
+}
+.lp-demo__board {
+  aspect-ratio: 1;
+}
+.lp-demo .sv-scroll > .sv-frame {
+  width: 100%;
+}
+.lp-page .lp-demo__clue {
+  height: 3em;
+  overflow: hidden;
+  text-align: center;
+  font-weight: 700;
+}
+@media (min-width: 860px) {
+  .lp-hero {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto 1fr;
+    column-gap: 56px;
+  }
+  .lp-hero__demo {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+  .lp-hero .lp-lead {
+    font-size: 20px;
+  }
+  .lp-demo {
+    width: min(100%, 440px);
+  }
 }
 .lp-actions {
   display: flex;

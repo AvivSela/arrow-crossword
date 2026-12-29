@@ -1,11 +1,21 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { gamePath, getLastGame } from '../lastGame'
 import { useStartSession } from '../sessions'
+import ErrorBoundary from '../components/ErrorBoundary'
 import LoadFailed from './LoadFailed'
 import { useHeroBoard } from './useHeroBoard'
 
-export default function Hero({ t }) {
+// The board's code and styles load after the page, into room that is already kept for it.
+const DemoBoard = lazy(() => import('./DemoBoard'))
+const demoRoom = (
+  <div className="lp-demo">
+    <div className="lp-demo__board" />
+    <p className="lp-demo__clue" />
+  </div>
+)
+
+export default function Hero({ t, lang }) {
   const h = t.hero
   const [lastGame] = useState(getLastGame)
   const { board, boards, failed: listFailed } = useHeroBoard()
@@ -16,11 +26,21 @@ export default function Hero({ t }) {
   const offline = (listFailed || startFailed) && !navigator.onLine
   return (
     <section className="lp-hero lp-section" aria-labelledby="hero-title">
-      <div className="lp-hero__text">
+      <div className="lp-hero__intro">
         <h1 id="hero-title" className="lp-title lp-title--block">
           {h.title}
         </h1>
         <p className="lp-lead">{h.sub}</p>
+      </div>
+      <div className="lp-hero__demo">
+        {/* The page works without it, so a board whose code does not load leaves its room empty. */}
+        <ErrorBoundary fallback={demoRoom}>
+          <Suspense fallback={demoRoom}>
+            <DemoBoard t={t} lang={lang} />
+          </Suspense>
+        </ErrorBoundary>
+      </div>
+      <div className="lp-hero__do">
         <div className="lp-actions">
           <button
             type="button"
