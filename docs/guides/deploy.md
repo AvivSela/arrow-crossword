@@ -8,7 +8,7 @@ The app is a static Vite build (`npm run build` writes `dist/`), served by Worke
 
 1. A push to `main` (except docs, SQL and `.md` only) runs `deploy.yml`, which runs all of `ci.yml` on that commit.
 2. The `deploy` job waits for the owner's approval. It uses the GitHub environment `production`: only `main`, with the Cloudflare token and account id as secrets and `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` as variables. An empty variable stops the deploy.
-3. It builds, runs `wrangler deploy`, then `scripts/check-deploy.mjs <url>` checks the live site: real files are not HTML, app paths return the app, every response has the five security headers once, assets are cached for a day, `/` is revalidated, no cookie, and the served script contains the commit.
+3. It builds, runs `wrangler deploy`, then `scripts/check-deploy.mjs <url>` checks the live site: real files are not HTML, app paths return the app, every response has the five security headers once, every file is revalidated before reuse, `/` is revalidated, no cookie, and the served script contains the commit.
 4. If the check fails, `wrangler rollback` runs and the run still fails. The first deploy has nothing to roll back to.
 
 Every page shows the first 8 characters of the deployed commit in the bottom-left corner (full value on hover), or `dev` when `VITE_COMMIT_SHA` is unset.

@@ -29,7 +29,7 @@ const HEADERS = {
 }
 
 describe('security headers', () => {
-  it('_headers sends them once for every path, and the asset rule replaces the cache header', () => {
+  it('_headers sends them once for every path, and leaves caching to the Workers default', () => {
     const rules = {}
     let path
     for (const line of read('public/_headers').split('\n')) {
@@ -37,12 +37,11 @@ describe('security headers', () => {
       if (!line.startsWith(' ')) rules[(path = line.trim())] = []
       else rules[path].push(line.trim())
     }
-    expect(Object.keys(rules)).toEqual(['/*', '/assets/*'])
+    expect(Object.keys(rules)).toEqual(['/*'])
     expect(rules['/*']).toEqual([
       ...Object.entries(HEADERS).map(([name, value]) => `${name}: ${value}`),
       'Strict-Transport-Security: max-age=31536000',
     ])
-    expect(rules['/assets/*']).toEqual(['! Cache-Control', 'Cache-Control: public, max-age=86400'])
     expect(CSP).not.toMatch(/\*/)
   })
 

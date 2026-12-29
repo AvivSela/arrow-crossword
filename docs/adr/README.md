@@ -113,7 +113,8 @@ A new ADR lists what it supersedes or adds to, and marks the older records in th
 | [0032](0032-main-takes-only-checked-pull-requests.md) | `main` takes only pull requests with passing checks | accepted; superseded in part by 0049 |
 | [0038](0038-content-security-policy.md) | A strict Content-Security-Policy, HSTS at the proxy | accepted; superseded in part by 0049 |
 | [0042](0042-sql-only-changes-skip-e2e.md) | SQL-only changes skip E2E | accepted; superseded in part by 0049; adds to 0030 |
-| [0049](0049-cloudflare-workers-hosting.md) | Production is Cloudflare Workers, deployed after CI and approval | accepted; supersedes in part 0029, 0030, 0032, 0038, 0042, 0048 |
+| [0049](0049-cloudflare-workers-hosting.md) | Production is Cloudflare Workers, deployed after CI and approval | accepted; superseded in part by 0075; supersedes in part 0029, 0030, 0032, 0038, 0042, 0048 |
 | [0051](0051-public-reads-egress-watched.md) | Public reads have no request limit; egress is watched | accepted |
+| [0075](0075-assets-are-revalidated.md) | A browser asks again before it reuses a built file | accepted; supersedes in part 0049 |
 
 Retired (fully superseded, text in git history): 0025, 0026 → 0028; 0031, 0033 → 0049. Numbers are not reused.
