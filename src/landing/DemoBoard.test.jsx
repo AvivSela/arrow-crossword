@@ -7,6 +7,9 @@ import DemoBoard from './DemoBoard'
 import { STEP_MS } from './useDemoPartner'
 import he from '../copy/he'
 
+// The grid's picture cells reach Storage, whose client needs the Supabase variables that CI does not set.
+vi.mock('../boardImages', () => ({ imageUrl: (src) => src }))
+
 const reduced = (matches) =>
   vi.stubGlobal('matchMedia', (query) => ({ matches: matches && query.includes('reduced-motion') }))
 

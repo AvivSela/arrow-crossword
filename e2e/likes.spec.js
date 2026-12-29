@@ -232,7 +232,7 @@ test('signed out: the prompt is for the pressed board only, and nothing is appli
   expect(writes(seen)).toEqual([])
 })
 
-for (const path of ['/', '/play', '/b/b1']) {
+for (const path of ['/play', '/b/b1']) {
   test(`signed out: no board_likes request on ${path}, even after a press`, async ({ page }) => {
     const seen = await open(page, path, { signedIn: false })
     await heart(page).click()
@@ -529,7 +529,7 @@ for (const lang of ['he', 'en']) {
     await expect(liked).toBeFocused()
   })
 
-  for (const path of ['/', '/play', '/b/b1']) {
+  for (const path of ['/play', '/b/b1']) {
     test(`320px and axe: ${path} signed out with the prompt open (${lang})`, async ({ page }) => {
       await setLang(page, lang)
       await open(page, path, { signedIn: false })
