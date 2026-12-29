@@ -43,7 +43,8 @@ for (const path of ['/', asset, '/redteam-unknown-path', '/author'].filter(Boole
   const bad = []
   for (const [name, value] of Object.entries(expected)) if (res.headers.get(name) !== value) bad.push(`${name} differs`)
   if (res.headers.has('set-cookie')) bad.push('set-cookie present')
-  if (path === asset && res.headers.get('cache-control') !== 'public, max-age=86400') bad.push('cache-control differs')
+  if (path === asset && res.headers.get('cache-control') !== 'public, max-age=0, must-revalidate')
+    bad.push('cache-control differs')
   bad.length ? fail(`${path}: ${bad.join(', ')}`) : pass(`${path}: headers exact`)
 }
 

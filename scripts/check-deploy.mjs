@@ -25,6 +25,8 @@ const FILES = {
   '/favicon.ico': /^image\/(x-icon|vnd\.microsoft\.icon)/,
 }
 const APP_PATHS = ['/play', '/privacy', '/b/x', '/b/x/s']
+// The Workers default: a browser asks before it reuses a file (ADR 0075).
+const REVALIDATE = 'public, max-age=0, must-revalidate'
 const NEVER = ['set-cookie']
 // Cloudflare adds these on workers.dev and does not redirect http there: a warning, not a failure.
 // A custom domain with its own settings is the fix (docs/adr/0049).
@@ -78,16 +80,16 @@ async function check() {
   if (asset) {
     const res = await get(asset)
     const script = await res.text()
-    if (res.headers.get('cache-control') !== 'public, max-age=86400')
+    if (res.headers.get('cache-control') !== REVALIDATE)
       fail(`${asset}: cache-control ${res.headers.get('cache-control')}`)
     if (!script.includes(sha)) fail(`${asset} does not contain ${sha}`)
   }
   const missing = await get('/assets/missing.js')
-  if (/immutable|max-age=([0-9]{6,})/.test(missing.headers.get('cache-control') ?? ''))
-    fail('/assets/missing.js is cached for long')
+  // It is the app with 200, so a browser that kept it would serve a page where a script belongs.
+  if (missing.headers.get('cache-control') !== REVALIDATE)
+    fail(`/assets/missing.js: cache-control ${missing.headers.get('cache-control')}`)
   const index = await get('/')
-  if (index.headers.get('cache-control') !== 'public, max-age=0, must-revalidate')
-    fail(`/ cache-control ${index.headers.get('cache-control')}`)
+  if (index.headers.get('cache-control') !== REVALIDATE) fail(`/ cache-control ${index.headers.get('cache-control')}`)
 
   const plain = await fetch(`http://${base.host}/`, { redirect: 'manual' })
   const where = plain.headers.get('location') ?? ''
