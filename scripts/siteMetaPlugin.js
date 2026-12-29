@@ -38,7 +38,7 @@ function jsonLd(config = site) {
           '@id': `${base}#game`,
           name: config.GAME_NAME,
           alternateName: config.GAME_NAME_EN,
-          description: 'תשבצי חצים בעברית לפתרון משותף בזמן אמת בדפדפן.',
+          description: 'תשחץ בעברית לפתרון משותף בזמן אמת בדפדפן.',
           url: base,
           image: `${base}og-image.png`,
           inLanguage: 'he',

@@ -410,12 +410,30 @@ for (const width of [320, 768]) {
   })
 }
 
+for (const [lang, title] of [
+  ['he', 'התשחץ שפותרים ביחד – {{GAME_NAME}}'],
+  ['en', 'The crossword we solve together – {{GAME_NAME_EN}}'],
+]) {
+  test(`the home page names itself in the browser tab (${lang})`, async ({ page }) => {
+    await setLang(page, lang)
+    await page.goto('/')
+    await expect(page).toHaveTitle(title)
+  })
+}
+
 test('static meta: real title, description and Open Graph tags are in index.html', async ({ request }) => {
   const html = await (await request.get('/')).text()
   expect(html).not.toContain('Arrow Crossword MVP')
   for (const needle of ['name="description"', 'property="og:title"', 'name="twitter:card"', 'application/ld+json']) {
     expect(html).toContain(needle)
   }
+  // The words for the puzzle: "תשחץ" in every title and description, and no "תשבץ" left in the file.
+  for (const name of ['og:title', 'og:description', 'og:image:alt', 'twitter:title', 'twitter:description']) {
+    expect(html, name).toMatch(new RegExp(`(property|name)="${name}"\\s+content="[^"]*תשחץ`))
+  }
+  expect(html).toMatch(/<title>[^<]*תשחץ[^<]*<\/title>/)
+  expect(html).toMatch(/name="description"\s+content="[^"]*תשחץ/)
+  expect(html).not.toMatch(/תשבץ|תשבצ/)
   // Every route is served this one file, so it can't name the address of any page.
   expect(html).not.toContain('rel="canonical"')
   expect(html).not.toContain('property="og:url"')

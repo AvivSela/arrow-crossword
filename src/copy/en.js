@@ -43,6 +43,7 @@ const en = {
   hero: {
     eyebrow: 'Hebrew arrow crosswords',
     title: 'The crossword we solve together',
+    pageTitle: 'The crossword we solve together', // the browser tab
     sub: 'Send a link on WhatsApp and solve together, each from your own phone.',
     primary: 'Open a puzzle and invite',
     secondary: 'Start on your own',

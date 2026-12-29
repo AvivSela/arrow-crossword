@@ -10,7 +10,7 @@ export default function LandingPage() {
     <SiteShell home account>
       {({ lang, t }) => (
         <>
-          <DocumentTitle name={t.hero.eyebrow} />
+          <DocumentTitle name={t.hero.pageTitle} />
           <Hero t={t} lang={lang} />
           <Extras t={t} />
           <Faq t={t} />
