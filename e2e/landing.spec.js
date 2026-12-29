@@ -293,13 +293,34 @@ test('/play uses the site frame, follows the language and drops its own CTA', as
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Choose a board')
 })
 
+for (const [lang, questions] of [
+  ['he', ['מה זה תשחץ?', 'איך מזמינים חברים?', 'צריך להירשם כדי לשחק?', 'כמה אנשים יכולים לפתור יחד?']],
+  [
+    'en',
+    [
+      'What is an arrow crossword?',
+      'How do I invite friends?',
+      'Do I need to sign up?',
+      'How many people can solve together?',
+    ],
+  ],
+]) {
+  test(`the FAQ answers the four questions, what a תשחץ is first (${lang})`, async ({ page }) => {
+    await setLang(page, lang)
+    await page.goto('/')
+    const summaries = page.locator('#faq summary')
+    await expect(summaries.first()).toHaveText(questions[0])
+    for (const question of questions) await expect(summaries.filter({ hasText: question })).toHaveCount(1)
+  })
+}
+
 test('a FAQ item expands', async ({ page }) => {
   await page.goto('/')
   const item = page.locator('details', { hasText: 'צריך להירשם כדי לשחק?' })
   await expect(item).not.toHaveAttribute('open', '')
   await item.locator('summary').click()
   await expect(item).toHaveAttribute('open', '')
-  await expect(item.getByText('לא. נכנסים לתשבץ ומתחילים')).toBeVisible()
+  await expect(item.getByText('לא. נכנסים לתשחץ ומתחילים')).toBeVisible()
 })
 
 test('an open FAQ answer stays open when the language changes', async ({ page }) => {

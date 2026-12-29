@@ -65,9 +65,6 @@ const en = {
     button: 'I want one',
     message: 'Hi, I would love a personal crossword as a gift',
   },
-  explain: {
-    body: 'An arrow crossword has no clue list on the side. The clue is written in a cell, and its arrow points to where the answer begins. The answer can run straight, or even bend along the way.',
-  },
   picker: {
     title: 'Choose a board',
     loading: 'Loading puzzles…',
@@ -202,15 +199,19 @@ const en = {
   faq: {
     title: 'FAQ',
     items: [
+      {
+        q: 'What is an arrow crossword?',
+        a: 'An arrow crossword has no clue list on the side. The clue is written in a cell, and its arrow points to where the answer begins. The answer can run straight, or even bend along the way.',
+      },
       { q: 'Do I need to sign up?', a: 'No. Open a board and start. Every session gets a random name.' },
       { q: 'How much does it cost?', a: 'Nothing. No payments and no ads for now.' },
       {
         q: 'How do I invite friends?',
-        a: 'Inside the board, tap the invite button and share the link. Anyone who opens it joins the same session.',
+        a: 'Opening a puzzle with "Open a puzzle and invite" shows a window to send the link on WhatsApp or copy it. You can also tap "Invite friends" inside the board at any time. Anyone who opens the link joins the same game.',
       },
       {
         q: 'How many people can solve together?',
-        a: 'There is no limit at the moment.',
+        a: 'We set no limit per game. Up to four players each have a color of their own, and after that colors repeat.',
       },
       {
         q: 'How is it different from a regular crossword?',
