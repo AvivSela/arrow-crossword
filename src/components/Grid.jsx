@@ -39,6 +39,7 @@ export function Grid({
   wordLengthsText,
   flash,
   peers = new Map(),
+  letterSlots = {}, // cell key -> the colour slot of the player whose letter it is, where it is shown
   onSelectPlacement,
   onSelectCell,
   keepFocus,
@@ -169,7 +170,14 @@ export function Grid({
                   )}
                 >
                   {filled[cellId] ? (
-                    <span className="sv-letter">{filled[cellId]}</span>
+                    <span
+                      className={cx(
+                        'sv-letter',
+                        letterSlots[cellId] && `sv-letter--theirs sv-peer--${letterSlots[cellId]}`
+                      )}
+                    >
+                      {filled[cellId]}
+                    </span>
                   ) : (
                     pencil[cellId] && <span className="sv-pencil">{pencil[cellId]}</span>
                   )}

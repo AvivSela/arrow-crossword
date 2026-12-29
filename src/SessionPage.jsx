@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
 import SiteShell from './landing/SiteShell'
 import PageMessage from './landing/PageMessage'
 import InviteButton from './InviteButton'
+import InviteDialog from './InviteDialog'
 import PlayerBadge, { PlayerChips } from './PlayerBadge'
 import { usePlayers } from './usePlayers'
 import { pickSlots } from './playerIdentity'
@@ -29,6 +30,7 @@ import { DEFAULT_ZOOM, stepZoom } from './zoomLevels'
 import { usePinchZoom } from './usePinchZoom'
 import { useZoomLevel } from './useZoomLevel'
 import { useOpenOnClue } from './useOpenOnClue'
+import { useInviteStep } from './useInviteStep'
 import { DocumentTitle } from './useDocumentTitle'
 import './solver.css'
 
@@ -212,6 +214,7 @@ function Solver({ boardId, sessionId }) {
   // The last Check's counts, for screen readers; `n` makes a repeat of the same result a new announcement.
   const [checkResult, setCheckResult] = useState(null)
   const [expiredCheck, setExpiredCheck] = useState(0) // the `n` of the last result whose time on screen is over
+  const inviteStep = useInviteStep(solved)
   const [viewing, setViewing] = useState(null) // the snapshot whose picture is shown large
   const opener = useRef(null) // where focus goes when the large picture closes
   const [zoom, setZoom] = useZoomLevel()
@@ -350,7 +353,7 @@ function Solver({ boardId, sessionId }) {
             <>
               <PlayerBadge t={t} name={myName} slot={slots.get(clientId)} onRename={rename} />
               <PlayerChips t={t} others={others} slots={slots} />
-              <InviteButton t={t} title={board.title} />
+              <InviteButton ref={inviteStep.buttonRef} t={t} title={board.title} />
             </>
           }
           solved={solved}
@@ -524,6 +527,7 @@ function Solver({ boardId, sessionId }) {
             onClose={() => setViewing(null)}
           />
         )}
+        <InviteDialog t={t} title={board.title} open={inviteStep.open} onClose={inviteStep.close} />
         {celebrate && (
           <SolvedOverlay
             t={t}

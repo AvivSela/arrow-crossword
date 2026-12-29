@@ -1,13 +1,11 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useId } from 'react'
 import { cx } from './cx'
+import { useInvite } from './useInvite'
 
 // Native share sheet on touch devices (WhatsApp etc.); clipboard copy elsewhere, where the sheet gets in the way.
-export default function InviteButton({ t, title }) {
-  const [copied, setCopied] = useState(false)
-  const [failedLink, setFailedLink] = useState('') // the link, shown to copy by hand when the clipboard refuses
+export default function InviteButton({ ref, t, title }) {
+  const { copied, failedLink, copy } = useInvite()
   const messageId = useId()
-  const timer = useRef(null)
-  useEffect(() => () => clearTimeout(timer.current), [])
 
   const invite = async () => {
     const url = window.location.href
@@ -19,22 +17,12 @@ export default function InviteButton({ t, title }) {
         if (err.name === 'AbortError') return // user closed the sheet
       }
     }
-    try {
-      await navigator.clipboard.writeText(url)
-      setFailedLink('')
-      setCopied(true)
-      clearTimeout(timer.current)
-      timer.current = setTimeout(() => setCopied(false), 3000)
-    } catch {
-      clearTimeout(timer.current)
-      setCopied(false)
-      setFailedLink(url)
-    }
+    await copy(url)
   }
 
   return (
     <>
-      <button onClick={invite} className={cx('sv-btn sv-btn--primary', copied && 'sv-btn--copied')}>
+      <button ref={ref} onClick={invite} className={cx('sv-btn sv-btn--primary', copied && 'sv-btn--copied')}>
         {copied ? t.solver.inviteCopied : t.solver.invite}
       </button>
       {/* One live region for both outcomes, mounted before either; only the failure needs to be seen. */}

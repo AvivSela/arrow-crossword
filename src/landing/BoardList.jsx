@@ -5,7 +5,7 @@ import BoardCard from './BoardCard'
 import LoadFailed from './LoadFailed'
 
 // The listed boards as cards, with the loading, empty and error states. t is the site copy.
-// Shared by the landing page picker and the /play page.
+// The /play page's list.
 export default function BoardList({ t }) {
   const p = t.picker
   const { boards, failed } = useListedBoards()

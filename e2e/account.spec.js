@@ -29,9 +29,13 @@ const stubBoards = (page, count = 1) => {
 
 const fontsReady = (page) => page.evaluate(() => document.fonts.ready.then(() => {})) // eslint-disable-line no-undef
 
-// The board data is on screen too.
-const expectBoardShown = (page) =>
-  expect(page.getByRole('main').getByText('לוח', { exact: true }).first()).toBeVisible()
+// The board data is on screen too. The home page shows none: its heading stands for it.
+const expectContentShown = (page, path) =>
+  expect(
+    path === '/'
+      ? page.getByRole('main').getByRole('heading', { level: 1 })
+      : page.getByRole('main').getByText('לוח', { exact: true }).first()
+  ).toBeVisible()
 
 function controls(page, lang = 'en') {
   const banner = page.getByRole('banner')
@@ -234,7 +238,7 @@ for (const lang of ['he', 'en']) {
     for (const path of PAGES) {
       test(`320px and axe: ${path} (${lang}, signed ${signedIn ? 'in' : 'out'})`, async ({ page }) => {
         await openAs(page, path, lang, signedIn)
-        await expectBoardShown(page)
+        await expectContentShown(page, path)
         await expectAccessible(page)
       })
     }
@@ -312,7 +316,7 @@ for (const lang of ['he', 'en']) {
     test(`only one row of the header stays on screen below 1024px (${lang}, signed ${signedIn ? 'in' : 'out'})`, async ({
       page,
     }) => {
-      await openAs(page, '/', lang, signedIn)
+      await openAs(page, '/b/b1', lang, signedIn)
       const c = controls(page, lang)
       for (const width of [320, 360, 412, 768, 1023]) {
         await page.setViewportSize({ width, height: 700 })
@@ -354,28 +358,11 @@ test.describe('the sticky header does not cover what the page jumps to', () => {
         await stubBoards(page)
         await page.goto(path)
         await expectSignedOut(page, lang)
-        await expectBoardShown(page)
+        await expectContentShown(page, path)
         await page.keyboard.press('Tab')
         await page.keyboard.press('Enter')
         await expect(page).toHaveURL(/#main$/)
-        await expectBelowHeader(page, page.locator('main .lp-eyebrow').first())
-      })
-    }
-
-    for (const width of [320, 640, 1023, 1024]) {
-      test(`section anchors on / (${lang}, ${width}px)`, async ({ page }) => {
-        await setLang(page, lang)
-        await page.setViewportSize({ width, height: 700 })
-        await stubBoards(page)
-        await page.goto('/')
-        await expectSignedOut(page, lang)
-        await expectBoardShown(page)
-        await fontsReady(page)
-        for (const id of ['how', 'faq']) {
-          // eslint-disable-next-line no-undef -- the callback runs in the browser
-          await page.evaluate((hash) => (location.hash = hash), id)
-          await expectBelowHeader(page, page.locator(`#${id} h2`))
-        }
+        await expectBelowHeader(page, page.locator(path === '/' ? 'main h1' : 'main .lp-eyebrow').first())
       })
     }
   }
@@ -474,13 +461,13 @@ for (const [width, height] of [
   })
 }
 
-// The header's "play now" leads to /play, where it is not shown: nothing may slide under a second click (#298).
+// The header's "play now" (not on the home page) leads to /play, where it is not shown: nothing may slide under a second click (#298).
 for (const lang of ['he', 'en']) {
   for (const width of [320, 640, 1280]) {
     test(`double-clicking "play now" leaves the player signed in (${lang}, ${width}px)`, async ({ page }) => {
       let signOuts = 0
       await page.setViewportSize({ width, height: 800 })
-      await openAs(page, '/', lang, true)
+      await openAs(page, '/b/b1', lang, true)
       page.on('request', (request) => request.url().includes('/auth/v1/logout') && signOuts++)
       // A draft with unsaved edits, so that "Sign out" would warn rather than leave.
       await page.evaluate(() => localStorage.setItem('author:draft:x', JSON.stringify({ draft: {}, dirty: true })))
@@ -506,8 +493,7 @@ for (const lang of ['he', 'en']) {
       const after = await boxes()
       after.forEach((box, i) => {
         expect(Math.abs(box.x - before[i].x)).toBeLessThanOrEqual(1)
-        // On the home page a long name wraps beside the section links, which makes that header a few pixels taller.
-        expect(Math.abs(box.y - before[i].y)).toBeLessThanOrEqual(5)
+        expect(Math.abs(box.y - before[i].y)).toBeLessThanOrEqual(1)
       })
     })
   }
@@ -590,7 +576,7 @@ test('a sign-out that fails keeps the session and says so', async ({ page }) => 
   await expectSignedIn(page)
 })
 
-// The name and the section links read in full: the name is not cut with an ellipsis, and no link breaks over two lines.
+// The name and the header links read in full: the name is not cut with an ellipsis, and no link breaks over two lines.
 const headerTextProblems = (page) =>
   page.evaluate(async () => {
     /* eslint-disable no-undef -- the callback runs in the browser */
@@ -659,11 +645,11 @@ for (const lang of ['he', 'en']) {
       expect(message.y + message.height).toBeLessThanOrEqual(cta.y)
       await expect(page.locator('.lp-header')).toHaveCSS('position', 'static')
     }
-    await page.goto('/?error=access_denied')
+    await page.goto('/b/b1?error=access_denied')
     await clear()
 
     await fakeSignIn(page)
-    await page.goto('/')
+    await page.goto('/b/b1')
     await expectSignedIn(page, lang)
     await page.evaluate(() => localStorage.setItem('author:draft:x', JSON.stringify({ draft: {}, dirty: true })))
     await controls(page, lang).signOut.click()
@@ -671,3 +657,35 @@ for (const lang of ['he', 'en']) {
     await expectAccessible(page)
   })
 }
+
+// The home page's header: the name, the language switch, the account control and the last game, without "play now".
+for (const lang of ['he', 'en']) {
+  for (const signedIn of [false, true]) {
+    test(`the home header holds the last game and fits (${lang}, signed ${signedIn ? 'in' : 'out'})`, async ({
+      page,
+    }) => {
+      const game = { boardId: 'b1', sessionId: SID, title: 'לוח' }
+      await page.addInitScript((v) => localStorage.setItem('solver:last-game:v1', v), JSON.stringify(game))
+      await openAs(page, '/', lang, signedIn)
+      const { banner } = controls(page, lang)
+      const last = banner.getByRole('link', { name: lang === 'he' ? 'המשחק האחרון שלי' : 'My last game' })
+      await expect(last).toHaveAttribute('href', GAME)
+      await expect(banner.locator('a.lp-cta, a[href="#how"], a[href="#faq"]')).toHaveCount(0)
+      for (const width of [320, 360, 390, 640, 768, 1024, 1440]) {
+        await page.setViewportSize({ width, height: 800 })
+        await fontsReady(page)
+        await expect(last).toBeVisible()
+        expect((await last.boundingBox()).height, `${width}px`).toBeGreaterThanOrEqual(44)
+        expect(await headerProblems(page), `${width}px`).toEqual([])
+        expect(await headerTextProblems(page), `${width}px`).toEqual([])
+      }
+    })
+  }
+}
+
+test('without a last game the home header has no link to one', async ({ page }) => {
+  await stubBoards(page)
+  await page.goto('/')
+  await expectSignedOut(page)
+  await expect(page.getByRole('banner').getByRole('link')).toHaveCount(1) // the logo
+})

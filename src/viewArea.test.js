@@ -16,6 +16,14 @@ describe('visibleArea', () => {
     expect(visibleArea(scroller)).toEqual({ left: 40, right: 220, top: 100, bottom: 420 })
   })
 
+  it('stays below a sticky page header', () => {
+    const header = { getBoundingClientRect: () => ({ bottom: 62 }) }
+    vi.stubGlobal('document', { querySelector: (selector) => (selector === '.lp-header' ? header : null) })
+    vi.stubGlobal('getComputedStyle', () => ({ position: 'sticky' }))
+    vi.stubGlobal('window', { innerWidth: 320, innerHeight: 640 })
+    expect(visibleArea(scroller).top).toBe(62)
+  })
+
   it('falls back to the window without a visual viewport', () => {
     vi.stubGlobal('document', { querySelector: () => null })
     vi.stubGlobal('window', { innerWidth: 320, innerHeight: 640 })

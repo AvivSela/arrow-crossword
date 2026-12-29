@@ -7,7 +7,7 @@ const en = {
   switchTo: 'עברית',
   skip: 'Skip to content',
   skipToBoard: 'Skip to the board',
-  nav: { label: 'Main navigation', how: 'How to play', faq: 'FAQ', cta: 'Play now' },
+  nav: { label: 'Main navigation', lastGame: 'My last game', cta: 'Play now' },
   logo: { alt: GAME_NAME_EN },
   account: {
     label: 'Account',
@@ -42,69 +42,29 @@ const en = {
   },
   hero: {
     eyebrow: 'Hebrew arrow crosswords',
-    title: 'Solve a crossword. Together.',
-    sub: 'The clues sit inside the grid, an arrow shows where the answer runs, and one link lets friends solve with you in real time. No sign-up.',
-    primary: 'Play now',
-    secondary: 'How does it work?',
-    note: 'Free, in your browser, phone included',
-    imgAlt: 'An arrow crossword board with two players filling it in together',
+    title: 'The crossword we solve together',
+    pageTitle: 'The crossword we solve together', // the browser tab
+    sub: 'Send a link on WhatsApp and solve together, each from your own phone.',
+    primary: 'Open a puzzle and invite',
+    secondary: 'Start on your own',
+    note: 'Free, no sign-up and no ads',
+    all: 'All puzzles',
+    demoName: 'Demo',
+    demoPause: 'Pause demo',
+    demoKeys: 'Tab leaves the board. The arrow keys move between squares.',
+    noBoard: 'There is no puzzle to open right now.',
+    offline: "You're offline. Reconnect and try again.",
   },
-  shots: {
-    title: 'What it looks like',
-    items: [
-      { key: 'solve', caption: 'The clue in the cell, an arrow toward the answer' },
-      { key: 'together', caption: 'More players, each with their own chip' },
-      { key: 'pencil-check', caption: 'Pencil for doubts, check for certainty' },
-      { key: 'solved', caption: 'Board complete!' },
-    ],
+  together: {
+    title: 'Solving together',
+    text: 'Up to four players, each shown in a color of their own.',
+    boardAlt: 'Four squares of a crossword, each with another player’s cursor on it',
   },
-  explain: {
-    title: 'What is an arrow crossword?',
-    body: 'An arrow crossword has no clue list on the side. The clue is written in a cell, and its arrow points to where the answer begins. The answer can run straight, or even bend along the way.',
-    steps: ['The clue', 'The arrow', 'The answer'],
-    alt: 'Diagram: a clue cell, an arrow, and an answer winding through adjacent cells',
-  },
-  features: {
-    title: "What's inside",
-    items: [
-      {
-        key: 'together',
-        title: 'Solve together, live',
-        text: 'Every letter anyone types shows up for everyone within seconds. You can see who else is in.',
-      },
-      {
-        key: 'link',
-        title: 'One link is all it takes',
-        text: 'Send the link by chat or anywhere else and friends land right on the board.',
-      },
-      {
-        key: 'no-signup',
-        title: 'No sign-up',
-        text: 'No account, no password. You get a random name for the session and start.',
-      },
-      { key: 'pencil', title: 'Pencil mode', text: 'Not sure? Write in gray, and switch to ink once you are.' },
-      {
-        key: 'check',
-        title: 'Check and reveal',
-        text: 'Check whether your letters are right, or reveal one when you are really stuck.',
-      },
-      {
-        key: 'phone',
-        title: 'Works on your phone',
-        text: 'The board and keyboard are made for touch, so you can solve from the couch.',
-      },
-    ],
-  },
-  how: {
-    title: 'Three steps and you are in',
-    steps: [
-      { title: 'Pick a puzzle', text: 'Browse the list and choose a board.' },
-      { title: 'Invite friends', text: 'Tap the invite button and share the link. You can also solve solo.' },
-      {
-        title: 'Solve it together',
-        text: 'Fill in letters, check, and wait for the celebration when the board is complete.',
-      },
-    ],
+  gift: {
+    title: 'A crossword as a gift',
+    text: 'A personal crossword for a birthday, a wedding or a farewell',
+    button: 'I want one',
+    message: 'Hi, I would love a personal crossword as a gift',
   },
   picker: {
     title: 'Choose a board',
@@ -214,6 +174,8 @@ const en = {
     leaveWarning: 'The current link keeps working, but friends on it will not move to the new game.',
     toList: 'Back to puzzles',
     invite: 'Invite friends',
+    inviteTitle: 'Invite friends to solve together',
+    whatsapp: 'Send on WhatsApp',
     inviteCopied: 'Link copied, paste it in a chat',
     inviteCopyFailed: "We couldn't copy the link. Copy it from here:",
     inviteMessage: (title) => ['Solve a crossword with me', title?.trim()].filter(Boolean).join(': '),
@@ -238,15 +200,19 @@ const en = {
   faq: {
     title: 'FAQ',
     items: [
+      {
+        q: 'What is an arrow crossword?',
+        a: 'An arrow crossword has no clue list on the side. The clue is written in a cell, and its arrow points to where the answer begins. The answer can run straight, or even bend along the way.',
+      },
       { q: 'Do I need to sign up?', a: 'No. Open a board and start. Every session gets a random name.' },
       { q: 'How much does it cost?', a: 'Nothing. No payments and no ads for now.' },
       {
         q: 'How do I invite friends?',
-        a: 'Inside the board, tap the invite button and share the link. Anyone who opens it joins the same session.',
+        a: 'Opening a puzzle with "Open a puzzle and invite" shows a window to send the link on WhatsApp or copy it. You can also tap "Invite friends" inside the board at any time. Anyone who opens the link joins the same game.',
       },
       {
         q: 'How many people can solve together?',
-        a: 'There is no limit at the moment.',
+        a: 'We set no limit per game. Up to four players each have a color of their own, and after that colors repeat.',
       },
       {
         q: 'How is it different from a regular crossword?',
@@ -272,7 +238,6 @@ const en = {
       { q: 'I found a mistake in a clue', a: 'We would love to know: {email}.' },
     ],
   },
-  cta: { title: 'A crossword is waiting', sub: 'One link, a few friends, and a pleasant hour.', button: 'Play now' },
   footer: {
     tagline: 'Hebrew arrow crosswords, solved together.',
     privacy: 'Privacy policy',

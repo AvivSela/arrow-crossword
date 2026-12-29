@@ -1,6 +1,6 @@
 # 0006: Marketing page at `/`, board list at `/play`; self-hosted fonts
 
-> **Status:** accepted (implemented). Superseded in part by [0013](0013-fonts-woff2-hebrew-latin.md) (the font formats and subsets).
+> **Status:** accepted (implemented). Superseded in part by [0013](0013-fonts-woff2-hebrew-latin.md) (the font formats and subsets). Superseded in part by [0074](0074-home-page-leads-with-a-board.md) (what the page at `/` holds).
 
 **Context.** `/` was the board list. A public homepage needs that slot. Loading fonts from Google sends visitor IPs to Google and needs a privacy disclosure. `index.html` said `lang="en"` for a Hebrew app.
 

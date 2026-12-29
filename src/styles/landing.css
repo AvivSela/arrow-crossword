@@ -158,6 +158,10 @@
   display: none;
   gap: 20px;
 }
+/* The home page's link to the last game, on every width. */
+.lp-nav:not(:empty) {
+  display: flex;
+}
 .lp-nav__link {
   display: inline-flex;
   align-items: center;
@@ -228,8 +232,7 @@
   background: var(--paper);
   border: var(--lp-border);
 }
-/* Until 1024px one line does not fit the logo, the buttons and the account control (and, on the landing page, the
-   section links too), so the language button and the account control take a row of their own on top. That row
+/* Until 1024px one line does not fit the logo, the buttons and the account control, so the language button and the account control take a row of their own on top. That row
    scrolls away and only the one under it stays on screen. */
 @media (max-width: 1023.98px) {
   .lp-page--account .lp-header {
@@ -276,9 +279,6 @@
     flex-basis: 100%;
     height: 8px;
   }
-  .lp-page--account.lp-page--home .lp-nav {
-    gap: 12px;
-  }
 }
 @media (max-width: 639.98px) {
   /* The name gives way, so that "play now" never wraps under it. */
@@ -293,8 +293,7 @@
   }
 }
 /* The header's height: --lp-header-h is what stays on screen (jump margins below), --lp-header-full what it takes
-   at the top of the page (the editor's first screen, author.css, where it does not stick). Jumps (skip link,
-   section anchors) and keyboard focus must land below the sticky header: a scroll margin on what is under it, not
+   at the top of the page (the editor's first screen, author.css, where it does not stick). Jumps (skip link) and keyboard focus must land below the sticky header: a scroll margin on what is under it, not
    root scroll padding, which also scrolls the page when the header takes focus. */
 .lp-page--account {
   --lp-header-h: 62px;
@@ -309,10 +308,6 @@
 @media (min-width: 1024px) {
   .lp-page--account {
     --lp-header-full: 62px;
-  }
-  .lp-page--account.lp-page--home {
-    --lp-header-h: 76px;
-    --lp-header-full: 76px;
   }
 }
 
@@ -350,10 +345,6 @@
 .lp-page .lp-cta--ghost {
   color: var(--ink);
   background: var(--paper-light);
-}
-.lp-page .lp-cta--light {
-  color: var(--ink);
-  background: var(--sunshine);
 }
 .lp-page .lp-cta--sm {
   min-height: 44px;
@@ -432,120 +423,125 @@
 /* hero */
 .lp-hero {
   display: grid;
-  gap: 32px;
-  padding-top: clamp(32px, 6vw, 72px);
+  gap: 16px;
+  padding-top: clamp(16px, 6vw, 72px);
 }
-/* Spacing around the tilted title: more than the bare .lp-eyebrow/.lp-lead rules give. The -1.5deg rotation lifts one corner and the 8px hard shadow hangs below
-   the box, which together reach ~17px past the layout box at the widest title; 40px / 28px leave >= 16px of
-   visible clear space at every width (verified 320-1920px, he and en). */
-.lp-hero__text .lp-eyebrow {
-  margin-bottom: 28px;
+/* Spacing around the tilted title: more than the bare .lp-lead rule gives. The -1.5deg rotation lifts one corner and
+   the 8px hard shadow hangs below the box, which together reach ~17px past the layout box at the widest title. */
+.lp-hero .lp-lead {
+  margin-block: 28px 0;
+  font-size: 18px;
 }
-.lp-hero__text .lp-lead {
-  margin-block: 40px 24px;
-}
-.lp-hero__text .lp-note {
+.lp-hero .lp-note {
   margin-top: 16px;
 }
-.lp-hero__img {
-  transform: rotate(1.5deg);
-  box-shadow: var(--shadow-lg);
+/* The demo board (DemoBoard.jsx) and the clue under it. Both have a set size, kept while the board's code loads. */
+.lp-demo {
+  width: min(100%, 306px);
+  margin-inline: auto;
+  font-size: 16px;
+  line-height: normal;
+  fill: var(--section); /* the arrows, as on the game page */
+}
+.lp-demo__board {
+  aspect-ratio: 1;
+}
+.lp-demo .sv-scroll > .sv-frame {
+  width: 100%;
+}
+.lp-demo__partner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 44px;
+  margin-bottom: 4px;
+}
+.lp-demo__pause {
+  min-width: 44px;
+  height: 44px;
+  padding: 0 12px;
+  font: 600 16px var(--font-ui);
+  color: var(--ink);
+  background: var(--paper-light);
+  border: var(--lp-border);
+  cursor: pointer;
+}
+.lp-demo__pause[aria-pressed='true'] {
+  color: var(--paper-light);
+  background: var(--navy);
+}
+.lp-page .lp-hero .lp-note,
+.lp-page .lp-demo__clue {
+  font-size: 18px;
+}
+.lp-page .lp-demo__clue {
+  height: 3em;
+  overflow: hidden;
+  text-align: center;
+  font-weight: 700;
+}
+@media (min-width: 860px) {
+  .lp-hero {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto 1fr;
+    column-gap: 56px;
+  }
+  .lp-hero__demo {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+  .lp-hero .lp-lead {
+    font-size: 20px;
+  }
+  .lp-demo {
+    width: min(100%, 440px);
+  }
 }
 .lp-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 16px;
 }
-@media (min-width: 860px) {
-  .lp-hero {
-    grid-template-columns: 1fr 1fr;
-    align-items: center;
-    gap: 56px;
-  }
+.lp-hero__all {
+  margin-top: 8px;
+}
+.lp-hero__all a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 
-/* gameplay strip */
-.lp-shots {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 16px;
-}
-.lp-shot {
-  margin: 0;
-}
-.lp-shot .lp-ph {
-  box-shadow: var(--shadow);
-}
-.lp-shot figcaption {
-  margin-top: 12px;
-  font-size: 16px;
-}
-@media (min-width: 860px) {
-  .lp-shots {
-    grid-template-columns: repeat(4, 1fr);
-    gap: 24px;
-  }
-}
-
-/* explainer */
-.lp-explain {
-  display: grid;
-  gap: 32px;
-}
-.lp-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  counter-reset: step;
-}
-.lp-legend li {
-  counter-increment: step;
-  padding: 6px 14px;
-  font-weight: 700;
-  background: var(--sunshine);
-  border: var(--lp-border);
-}
-.lp-legend li::before {
-  content: counter(step) '. ';
-}
-.lp-explain__img {
-  max-width: 420px;
-  box-shadow: var(--shadow);
-}
-@media (min-width: 860px) {
-  .lp-explain {
-    grid-template-columns: 1.2fr 1fr;
-    align-items: center;
-  }
-}
-
-/* cards: features and steps */
-.lp-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
-  gap: 20px;
-}
+/* cards: the author's and moderator's rows and forms, and /me */
 .lp-card {
   padding: 20px;
   background: var(--paper-light);
   border: var(--lp-border);
   box-shadow: var(--shadow);
 }
-.lp-card__icon {
-  width: 48px;
-  margin-bottom: 12px;
-  font-size: 0;
+
+/* solving together, and the gift */
+.lp-together,
+.lp-gift {
+  max-width: 800px;
+  text-align: center;
 }
-.lp-step-no {
-  display: inline-grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  margin-bottom: 12px;
-  font: 400 24px var(--font-display);
-  color: var(--paper-light);
-  background: var(--navy);
-  border: var(--lp-border);
+.lp-together .lp-h2,
+.lp-gift .lp-h2 {
+  margin-bottom: 8px;
+}
+.lp-together .sv-grid {
+  --cell: 56px;
+  width: calc(4 * var(--cell) + 3px);
+  margin: 20px auto;
+  border: 4px solid var(--ink);
+}
+.lp-together .sv-cell--answer {
+  cursor: default;
+}
+.lp-gift .lp-cta {
+  margin-top: 16px;
 }
 
 /* text for screen readers only: out of the layout (no flex gap), but not hidden from them */
@@ -740,22 +736,6 @@
 }
 .lp-details p {
   padding: 0 16px 16px;
-}
-
-/* final cta */
-.lp-band {
-  padding: clamp(28px, 6vw, 56px);
-  text-align: center;
-  color: var(--paper-light);
-  background: var(--navy);
-  border: var(--lp-border);
-  box-shadow: var(--shadow-lg);
-}
-.lp-band .lp-h2 {
-  margin-bottom: 8px;
-}
-.lp-band p {
-  margin-bottom: 24px;
 }
 
 /* footer */

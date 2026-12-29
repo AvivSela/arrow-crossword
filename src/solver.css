@@ -439,6 +439,11 @@
   font-weight: 400;
 }
 
+/* Another player's letter, darkened enough to read on the square. */
+.sv-letter--theirs {
+  color: color-mix(in srgb, var(--slot) 55%, var(--ink));
+}
+
 .sv-input {
   position: absolute;
   width: var(--cell);
@@ -733,6 +738,18 @@
 
 .sv-btn--copied {
   background: var(--right-tint);
+}
+
+.sv-invite-title {
+  margin: 0;
+  font:
+    400 26px/1.25 'Suez One',
+    serif;
+}
+
+.sv-card a.sv-btn,
+.sv-card .sv-invite-link {
+  width: 100%;
 }
 
 .sv-invite-msg {

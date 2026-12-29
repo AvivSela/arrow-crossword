@@ -16,11 +16,13 @@ Code for these is merged; the checks were not recorded as done when this list wa
 - Privacy text (`legal.he.js`, `legal.en.js`): players can rename themselves, but it says the session name is a random number. Proposed start of the item, the rest unchanged; bump `updated`.
   - he: `שם בפגישה: מספר שנבחר אוטומטית לכל משתתף, ואפשר להחליף אותו בשם לבחירתכם, שמשתתפים אחרים רואים.`
   - en: `Session name: a number picked automatically for each participant, which you can change to a name of your choice that other participants see.`
-- Landing screenshot caption `together` (`he.js`): it promises a colour per player, which holds for the first four only. Then drop the `[ASSUMPTION]` comment too.
-  - he: `שחקנים נוספים, לכל אחד תג משלו`
+- Home page (#456), owner to do: set `FEATURED_BOARD_ID` to a listed Hebrew board other than `board-4` (empty means the first one `/play` lists, which may be the English `board-1`); confirm "free, no ads" and the Supabase plan's realtime connection cap (`TODO(owner)` in `he.js`); set `WHATSAPP_NUMBER` and `SHOW_GIFT` if personal crosswords are offered.
+- Home page: the app still says "תשבץ" outside the home page, its meta tags and FAQ (mostly `he.js`, also the legal and author texts). Decide whether to rename.
 
 **Live checks**
 
+- Home page (#456): on real phones, type in the demo board with the keyboard open and check the page does not jump; read it with a screen reader, in Hebrew; start a game with each button against the live project.
+- Home page (#454): once the domain and name are set, send the address in WhatsApp and check the preview.
 - Picture upload messages (#244; tests use assumed Storage replies): on the live site, upload with no connection and with a rejected session, and check that each shows its own message, the second with the sign-in button.
 - Session limits: check that the `expire-idle-sessions` job has succeeded ([operator queries](guides/database-changes.md#operator-queries)).
 - Admin: list a board and see it on `/play`; take it down and see its page not-found.

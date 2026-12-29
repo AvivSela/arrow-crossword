@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { expectAccessible, setLang } from './helpers/a11y.js'
 import AxeBuilder from '@axe-core/playwright'
-import { stubSupabase } from './helpers/auth.js'
+import { gate, stubSupabase } from './helpers/auth.js'
 
 const BOARDS = [{ id: 'b1', title: 'לוח בדיקה', rows: 4, cols: 4 }]
 const LEGAL = [
@@ -55,7 +55,7 @@ test('is Hebrew and right-to-left by default', async ({ page }) => {
   await expect(root(page)).toHaveAttribute('dir', 'rtl')
   await expect(html(page)).toHaveAttribute('lang', 'he')
   await expect(html(page)).toHaveAttribute('dir', 'rtl')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('פותרים תשבץ. ביחד.')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('התשחץ שפותרים ביחד')
 })
 
 test('language toggle switches to English (ltr) and back, and is remembered', async ({ page }) => {
@@ -65,7 +65,7 @@ test('language toggle switches to English (ltr) and back, and is remembered', as
   await expect(root(page)).toHaveAttribute('dir', 'ltr')
   await expect(html(page)).toHaveAttribute('lang', 'en')
   await expect(html(page)).toHaveAttribute('dir', 'ltr')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Solve a crossword. Together.')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('The crossword we solve together')
   await page.reload()
   await expect(root(page)).toHaveAttribute('lang', 'en')
   await expect(html(page)).toHaveAttribute('lang', 'en')
@@ -80,7 +80,7 @@ test('<html> follows the language through to the game and the author area', asyn
   await page.goto('/')
   await page.getByRole('button', { name: 'English' }).click()
   await expect(html(page)).toHaveAttribute('dir', 'ltr')
-  await page.getByRole('main').getByRole('link', { name: 'Play now' }).first().click()
+  await page.getByRole('main').getByRole('link', { name: 'All puzzles' }).click()
   await expect(page).toHaveURL(/\/play$/)
   await expect(html(page)).toHaveAttribute('dir', 'ltr')
   await page.getByRole('link', { name: /לוח בדיקה/ }).click()
@@ -183,11 +183,118 @@ test('the skip link is the first tab stop and jumps to the main content', async 
   await expect(page).toHaveURL(/#main$/)
 })
 
-test('the primary CTA leads to the board list at /play', async ({ page }) => {
+test('"לכל התשחצים" leads to the board list at /play', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('main').getByRole('link', { name: 'שחקו עכשיו' }).first().click()
+  await page.getByRole('main').getByRole('link', { name: 'לכל התשחצים' }).click()
   await expect(page).toHaveURL(/\/play$/)
   await expect(page.getByRole('link', { name: /לוח בדיקה/ })).toBeVisible()
+})
+
+const HERO_BUTTONS = ['פותחים תשחץ ומזמינים', 'מתחילים לבד']
+const heroButton = (page, name) => page.getByRole('main').getByRole('button', { name })
+const countInserts = (page) => {
+  const inserts = []
+  page.on('request', (r) => {
+    if (r.url().includes('/rest/v1/solver_sessions') && r.method() === 'POST') inserts.push(r.postDataJSON())
+  })
+  return inserts
+}
+
+for (const name of HERO_BUTTONS) {
+  test(`"${name}" creates one game on the first listed board and opens it, without an account`, async ({ page }) => {
+    await stubSupabase(page, { list: () => ({ body: [...BOARDS, { id: 'b2', title: 'אחר', rows: 4, cols: 4 }] }) })
+    await stubSessions(page, 201)
+    const inserts = countInserts(page)
+    await page.goto('/')
+    await heroButton(page, name).dblclick()
+    await expect(page).toHaveURL(/\/b\/b1\/s#[0-9a-f-]{36}$/)
+    expect(inserts.map((body) => body.board_id)).toEqual(['b1'])
+  })
+}
+
+test('the hero buttons are disabled while the list loads and while a game starts', async ({ page }) => {
+  const list = gate(() => ({ body: BOARDS }))
+  await stubSupabase(page, { list: list.handler })
+  await stubSessions(page, 201)
+  const insert = gate((route) => route.fallback())
+  await page.route('**/rest/v1/solver_sessions*', (route) =>
+    route.request().method() === 'POST' ? insert.handler(route) : route.fallback()
+  )
+  await page.goto('/')
+  for (const name of HERO_BUTTONS) await expect(heroButton(page, name)).toBeDisabled()
+  list.release()
+  for (const name of HERO_BUTTONS) await expect(heroButton(page, name)).toBeEnabled()
+  await heroButton(page, HERO_BUTTONS[0]).click()
+  for (const name of HERO_BUTTONS) await expect(heroButton(page, name)).toBeDisabled()
+  insert.release()
+  await expect(page).toHaveURL(/\/b\/b1\/s#/)
+})
+
+for (const [status, lang, button, message] of [
+  [500, 'he', 'מתחילים לבד', 'לא הצלחנו להתחיל משחק. נסו שוב.'],
+  [429, 'he', 'פותחים תשחץ ומזמינים', 'נפתחו הרבה משחקים בזמן קצר. נסו שוב מאוחר יותר.'],
+  [500, 'en', 'Start on your own', "We couldn't start a game. Try again."],
+]) {
+  test(`a start from the hero refused with ${status} says so (${lang})`, async ({ page }) => {
+    await setLang(page, lang)
+    await stubSessions(page, status)
+    await page.goto('/')
+    await heroButton(page, button).click()
+    await expect(page.getByRole('main').getByRole('alert')).toHaveText(message)
+    await expect(heroButton(page, button)).toBeEnabled()
+    await expect(page).toHaveURL(/\/$/)
+  })
+}
+
+for (const [lang, button, message] of [
+  ['he', 'מתחילים לבד', 'אין חיבור לאינטרנט. התחברו ונסו שוב.'],
+  ['en', 'Start on your own', "You're offline. Reconnect and try again."],
+]) {
+  test(`a start from the hero while offline says so (${lang})`, async ({ page, context }) => {
+    await setLang(page, lang)
+    await page.goto('/')
+    await expect(heroButton(page, button)).toBeEnabled()
+    await context.setOffline(true)
+    await heroButton(page, button).click()
+    await expect(page.getByRole('main').getByRole('alert')).toHaveText(message)
+  })
+}
+
+test('a board list that fails while offline can still be retried', async ({ page, context }) => {
+  await stubSupabase(page, {
+    list: async () => {
+      await context.setOffline(true)
+      return { status: 400, body: { message: 'stubbed' } }
+    },
+  })
+  await page.goto('/')
+  const alert = page.getByRole('main').getByRole('alert')
+  await expect(alert).toContainText('אין חיבור לאינטרנט. התחברו ונסו שוב.')
+  await expect(alert.getByRole('button')).toBeVisible()
+})
+
+for (const [name, reply, message] of [
+  ['is empty', { body: [] }, 'אין כרגע תשחץ לפתוח.'],
+  ['fails', { status: 400, body: { message: 'stubbed' } }, 'לא הצלחנו לטעון את התשבצים. נסו שוב'],
+]) {
+  test(`when the board list ${name} the hero says so and its buttons are off`, async ({ page }) => {
+    await stubSupabase(page, { list: () => reply })
+    await page.goto('/')
+    await expect(page.getByRole('main').getByRole('alert')).toHaveText(message)
+    for (const button of HERO_BUTTONS) await expect(heroButton(page, button)).toBeDisabled()
+    await expect(page.getByRole('link', { name: 'לכל התשחצים' })).toBeVisible()
+  })
+}
+
+test('the home page holds the hero, the FAQ and the footer, without a last game', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText(['פותרים ביחד', 'שאלות נפוצות'])
+  await expect(page.getByRole('main').locator('section')).toHaveCount(3)
+  // Off until there is a number to write to.
+  await expect(page.getByText('תשחץ במתנה')).toHaveCount(0)
+  await expect(page.getByText('שולחים קישור בוואטסאפ ופותרים יחד, כל אחד מהטלפון שלו.')).toBeVisible()
+  await expect(page.getByText('חינם, בלי הרשמה ובלי פרסומות')).toBeVisible()
+  await expect(page.getByRole('link', { name: /המשחק האחרון שלי|המשיכו את המשחק/ })).toHaveCount(0)
 })
 
 test('/play uses the site frame, follows the language and drops its own CTA', async ({ page }) => {
@@ -199,14 +306,26 @@ test('/play uses the site frame, follows the language and drops its own CTA', as
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Choose a board')
 })
 
-test('the board picker opens a board', async ({ page }) => {
-  await page.goto('/')
-  await page
-    .locator('#boards')
-    .getByRole('link', { name: /לוח בדיקה/ })
-    .click()
-  await expect(page).toHaveURL(/\/b\/b1$/)
-})
+for (const [lang, questions] of [
+  ['he', ['מה זה תשחץ?', 'איך מזמינים חברים?', 'צריך להירשם כדי לשחק?', 'כמה אנשים יכולים לפתור יחד?']],
+  [
+    'en',
+    [
+      'What is an arrow crossword?',
+      'How do I invite friends?',
+      'Do I need to sign up?',
+      'How many people can solve together?',
+    ],
+  ],
+]) {
+  test(`the FAQ answers the four questions, what a תשחץ is first (${lang})`, async ({ page }) => {
+    await setLang(page, lang)
+    await page.goto('/')
+    const summaries = page.locator('#faq summary')
+    await expect(summaries.first()).toHaveText(questions[0])
+    for (const question of questions) await expect(summaries.filter({ hasText: question })).toHaveCount(1)
+  })
+}
 
 test('a FAQ item expands', async ({ page }) => {
   await page.goto('/')
@@ -214,7 +333,7 @@ test('a FAQ item expands', async ({ page }) => {
   await expect(item).not.toHaveAttribute('open', '')
   await item.locator('summary').click()
   await expect(item).toHaveAttribute('open', '')
-  await expect(item.getByText('לא. נכנסים לתשבץ ומתחילים')).toBeVisible()
+  await expect(item.getByText('לא. נכנסים לתשחץ ומתחילים')).toBeVisible()
 })
 
 test('an open FAQ answer stays open when the language changes', async ({ page }) => {
@@ -254,8 +373,9 @@ test('the landing page does not load the solver or author code', async ({ page }
   const urls = []
   page.on('request', (r) => urls.push(r.url()))
   await page.goto('/')
-  await expect(page.locator('#boards')).toBeVisible()
-  expect(urls.filter((u) => /SessionPage|solver\.css|components\/Grid|AuthorRoutes|author/i.test(u))).toEqual([])
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await page.waitForLoadState('networkidle')
+  expect(urls.filter((u) => /SessionPage|AuthorRoutes|author/i.test(u))).toEqual([])
 })
 
 test('icons, manifest and share image exist (no 404s), and the manifest is filled from the config', async ({
@@ -303,12 +423,30 @@ for (const width of [320, 768]) {
   })
 }
 
+for (const [lang, title] of [
+  ['he', 'התשחץ שפותרים ביחד – {{GAME_NAME}}'],
+  ['en', 'The crossword we solve together – {{GAME_NAME_EN}}'],
+]) {
+  test(`the home page names itself in the browser tab (${lang})`, async ({ page }) => {
+    await setLang(page, lang)
+    await page.goto('/')
+    await expect(page).toHaveTitle(title)
+  })
+}
+
 test('static meta: real title, description and Open Graph tags are in index.html', async ({ request }) => {
   const html = await (await request.get('/')).text()
   expect(html).not.toContain('Arrow Crossword MVP')
   for (const needle of ['name="description"', 'property="og:title"', 'name="twitter:card"', 'application/ld+json']) {
     expect(html).toContain(needle)
   }
+  // The words for the puzzle: "תשחץ" in every title and description, and no "תשבץ" left in the file.
+  for (const name of ['og:title', 'og:description', 'og:image:alt', 'twitter:title', 'twitter:description']) {
+    expect(html, name).toMatch(new RegExp(`(property|name)="${name}"\\s+content="[^"]*תשחץ`))
+  }
+  expect(html).toMatch(/<title>[^<]*תשחץ[^<]*<\/title>/)
+  expect(html).toMatch(/name="description"\s+content="[^"]*תשחץ/)
+  expect(html).not.toMatch(/תשבץ|תשבצ/)
   // Every route is served this one file, so it can't name the address of any page.
   expect(html).not.toContain('rel="canonical"')
   expect(html).not.toContain('property="og:url"')
@@ -322,7 +460,7 @@ test('static meta: real title, description and Open Graph tags are in index.html
 
 test('headings, paragraphs and lists keep the spacing and bullets of their classes', async ({ page }) => {
   await page.goto('/')
-  await expect(page.locator('#features-title')).toHaveCSS('margin-bottom', '24px')
+  await expect(page.locator('#faq-title')).toHaveCSS('margin-bottom', '24px')
   await page.goto('/privacy')
   const list = page.locator('.lp-legal__list').first()
   await expect(list).toHaveCSS('list-style-type', 'disc')

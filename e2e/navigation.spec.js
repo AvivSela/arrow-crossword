@@ -22,7 +22,7 @@ test('a page whose code cannot be loaded says so, and the other pages still work
   await page.goBack()
   await expect(page.getByRole('heading', { name: FAILED })).toBeVisible()
   await page.goBack()
-  await expect(heading(page)).toHaveText('פותרים תשבץ. ביחד.')
+  await expect(heading(page)).toHaveText('התשחץ שפותרים ביחד')
 })
 
 for (const [path, code] of [
