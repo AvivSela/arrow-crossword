@@ -36,7 +36,7 @@ const steps = (n) => {
 }
 const cell = (key) => document.getElementById(`sv-cell-${key}`)
 const letter = (key) => cell(key).querySelector('.sv-letter')?.textContent ?? ''
-const word = () => ['3-3', '4-3', '5-3'].map(letter).join('')
+const word = () => ['2-2', '3-2', '4-2', '5-2'].map(letter).join('')
 const pause = () => screen.getByRole('button', { name: he.hero.demoPause })
 const type = (text) => {
   const input = screen.getByRole('textbox')
@@ -50,26 +50,26 @@ describe('DemoBoard', () => {
       renderBoard()
       steps(3)
       fireEvent.click(pause())
-      fireEvent.click(cell('5-3'))
+      fireEvent.click(cell('4-2'))
       fireEvent.keyDown(screen.getByRole('textbox'), { key })
-      expect(letter('5-3')).toBe('')
+      expect(letter('4-2')).toBe('')
     })
 
   it('has the second player fill a word, named and marked, then start again', () => {
     renderBoard()
     expect(word()).toBe('')
     steps(1)
-    expect(word()).toBe('נ')
-    steps(2)
-    expect(word()).toBe('נחש')
-    expect(cell('5-3').querySelector('.sv-peer-mark').textContent).toBe('ה')
-    expect(cell('5-3').getAttribute('aria-label')).toContain(he.hero.demoName)
-    expect(cell('3-3').querySelector('.sv-letter').className).toContain('sv-letter--theirs')
+    expect(word()).toBe('ד')
+    steps(3)
+    expect(word()).toBe('דרומ')
+    expect(cell('5-2').querySelector('.sv-peer-mark').textContent).toBe('ה')
+    expect(cell('5-2').getAttribute('aria-label')).toContain(he.hero.demoName)
+    expect(cell('2-2').querySelector('.sv-letter').className).toContain('sv-letter--theirs')
     expect(screen.getByText(he.hero.demoName)).toBeTruthy()
     steps(5)
     expect(word()).toBe('')
-    steps(3)
-    expect(word()).toBe('נחש')
+    steps(4)
+    expect(word()).toBe('דרומ')
   })
 
   it('pauses and resumes', () => {
@@ -78,24 +78,24 @@ describe('DemoBoard', () => {
     fireEvent.click(pause())
     expect(pause().getAttribute('aria-pressed')).toBe('true')
     steps(5)
-    expect(word()).toBe('נ')
+    expect(word()).toBe('ד')
     fireEvent.click(pause())
-    steps(2)
-    expect(word()).toBe('נחש')
+    steps(3)
+    expect(word()).toBe('דרומ')
   })
 
   it("never replaces or erases the visitor's letters, or moves their cursor or focus", () => {
     renderBoard()
     // The visitor's own word crosses the second player's on its first square.
-    fireEvent.click(cell('3-3'))
+    fireEvent.click(cell('2-2'))
     type('ס')
     const cursor = () => document.querySelector('[aria-selected="true"]').id
     const [at, focused] = [cursor(), document.activeElement]
     for (let i = 0; i < 20; i++) {
       steps(1)
-      expect(letter('3-3')).toBe('ס')
+      expect(letter('2-2')).toBe('ס')
     }
-    expect(cell('3-3').querySelector('.sv-letter').className).toBe('sv-letter')
+    expect(cell('2-2').querySelector('.sv-letter').className).toBe('sv-letter')
     expect(cursor()).toBe(at)
     expect(document.activeElement).toBe(focused)
   })
@@ -109,7 +109,7 @@ describe('DemoBoard', () => {
   it('shows the word still, with nothing to pause, under reduced motion', () => {
     reduced(true)
     renderBoard()
-    expect(word()).toBe('נחש')
+    expect(word()).toBe('דרומ')
     expect(vi.getTimerCount()).toBe(0)
     expect(screen.queryByRole('button', { name: he.hero.demoPause })).toBeNull()
   })
