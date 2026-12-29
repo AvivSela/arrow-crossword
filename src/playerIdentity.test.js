@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
   MAX_CLASH_RENAMES,
@@ -9,6 +10,7 @@ import {
   parseIdentity,
   pickFree,
   pickSlots,
+  SLOTS,
   resolveClash,
   roster,
 } from './playerIdentity'
@@ -181,16 +183,25 @@ describe('roster', () => {
 })
 
 describe('pickSlots', () => {
-  it('gives the first four players different colours, whatever order they are listed in', () => {
-    const slots = pickSlots(['d', 'a', 'c', 'b'])
-    expect(new Set(slots.values()).size).toBe(4)
-    expect([...slots]).toEqual([...pickSlots(['b', 'c', 'a', 'd'])])
+  const ids = (n) => Array.from({ length: n }, (_, i) => `player-${String(i).padStart(2, '0')}`)
+
+  it('gives ten players different colours, whatever order they are listed in', () => {
+    const slots = pickSlots(ids(10))
+    expect(new Set(slots.values()).size).toBe(10)
+    expect([...slots]).toEqual([...pickSlots(ids(10).reverse())])
   })
 
-  it('repeats colours after four and counts a client once', () => {
-    const slots = pickSlots(['a', 'a', 'b', 'c', 'd', 'e'])
-    expect(slots.size).toBe(5)
-    expect(slots.get('e')).toBe(slots.get('a'))
+  it('repeats colours after ten and counts a client once', () => {
+    const slots = pickSlots([...ids(11), 'player-00'])
+    expect(slots.size).toBe(11)
+    expect(slots.get('player-10')).toBe(slots.get('player-00'))
+  })
+
+  it('has a style for every colour', () => {
+    const css = readFileSync(new URL('./solver.css', import.meta.url), 'utf8')
+    for (const slot of SLOTS) {
+      expect(css).toContain(`.sv-chip--${slot},\n.sv-peer--${slot} {\n  --slot: var(--${slot});`)
+    }
   })
 })
 

@@ -6,8 +6,8 @@ export const MAX_PLAYERS = 100
 // join and the first pick.
 export const MAX_CLASH_RENAMES = 2
 
-// Chip and cursor colours, as class suffixes.
-const SLOTS = ['sky', 'pink', 'sunshine', 'teal']
+// Chip and cursor colours, as class suffixes. Names are written on them in --ink, so each is light enough for it.
+export const SLOTS = ['sky', 'pink', 'sunshine', 'teal', 'orange', 'green', 'violet', 'orchid', 'tan', 'silver']
 
 // The colour of everyone in the game, by clientId: ranked by id, so every browser computes the same ones and they
 // differ while there are colours left. A player's colour may change when another joins or leaves.

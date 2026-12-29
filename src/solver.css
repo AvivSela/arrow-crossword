@@ -956,6 +956,30 @@
 .sv-peer--teal {
   --slot: var(--teal);
 }
+.sv-chip--orange,
+.sv-peer--orange {
+  --slot: var(--orange);
+}
+.sv-chip--green,
+.sv-peer--green {
+  --slot: var(--green);
+}
+.sv-chip--violet,
+.sv-peer--violet {
+  --slot: var(--violet);
+}
+.sv-chip--orchid,
+.sv-peer--orchid {
+  --slot: var(--orchid);
+}
+.sv-chip--tan,
+.sv-peer--tan {
+  --slot: var(--tan);
+}
+.sv-chip--silver,
+.sv-peer--silver {
+  --slot: var(--silver);
+}
 
 .sv-chip--me {
   min-height: 44px;

@@ -1,7 +1,7 @@
 import '../solver.css'
 
 // Board pieces as a game draws other players: a colour each, with their mark, and their chips. Four is how many
-// colours there are (playerIdentity.js). The names are numbers, as the app gives a new player.
+// colours this shows (there are more, in playerIdentity.js). The names are numbers, as the app gives a new player.
 const PLAYERS = [
   ['sky', '7', 'ב'],
   ['pink', '24', 'י'],
