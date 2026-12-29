@@ -57,7 +57,7 @@ const en = {
   },
   together: {
     title: 'Solving together',
-    text: 'Up to four players, each shown in a color of their own.',
+    text: 'Each player’s cursor has a color, from a set of ten.',
     boardAlt: 'Four squares of a crossword, each with another player’s cursor on it',
   },
   gift: {
@@ -212,7 +212,7 @@ const en = {
       },
       {
         q: 'How many people can solve together?',
-        a: 'We set no limit per game. Up to four players each have a color of their own, and after that colors repeat.',
+        a: 'We set no limit per game. There are ten player colors, and beyond that colors repeat.',
       },
       {
         q: 'How is it different from a regular crossword?',
