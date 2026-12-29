@@ -57,6 +57,12 @@ for (const [lang, hint] of [
   })
 }
 
+test('the squares no word uses have lines, as in a game', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('.lp-demo .sv-cell--empty')).toHaveCount(10)
+  await expect(page.locator('.lp-demo .sv-cell--block')).toHaveCount(0)
+})
+
 test('cells are labelled as in a game', async ({ page }) => {
   await page.goto('/')
   await expect(board(page)).toHaveAccessibleName('רשת התשבץ')
