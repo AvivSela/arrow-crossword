@@ -65,9 +65,6 @@ export function Grid({
             const key = `${r}-${c}`
             const col = c + 1
 
-            if (info.type === 'block')
-              return <div key={key} role="gridcell" aria-colindex={col} className="sv-cell sv-cell--block" />
-
             if (info.type === 'image') {
               // One element spans the whole picture, so the cells under it render nothing.
               if (!info.anchor) return null
@@ -182,7 +179,8 @@ export function Grid({
               )
             }
 
-            return <div key={key} role="gridcell" aria-colindex={col} className="sv-cell sv-cell--empty" />
+            // A block, or a cell no word uses: the solver draws them alike.
+            return <div key={key} role="gridcell" aria-colindex={col} className="sv-cell sv-cell--block" />
           })}
         </div>
       ))}
