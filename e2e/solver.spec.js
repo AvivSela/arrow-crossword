@@ -288,8 +288,8 @@ test('on a 5x5 board each zoom step changes the grid, the smallest fits a laptop
   await expect(frame).toHaveAttribute('data-zoom', 'large')
 })
 
-test('a block cell and a cell no word uses look the same', async ({ page }) => {
-  // A clue and two answer cells, then a cell no word uses and a block.
+test('unused cells are told apart by a pattern, not only a shade', async ({ page }) => {
+  // A clue and two answer cells, then a cell no word uses.
   await page.route('**/rest/v1/boards*', (route) =>
     route.request().method() === 'OPTIONS'
       ? route.fallback()
@@ -301,8 +301,8 @@ test('a block cell and a cell no word uses look the same', async ({ page }) => {
             title: 'לוח',
             status: 'published',
             rows: 1,
-            cols: 5,
-            cells: [[...Array(4).fill({ role: 'open' }), { role: 'block' }]],
+            cols: 4,
+            cells: [Array(4).fill({ role: 'open' })],
             placements: [
               {
                 id: 'p1',
@@ -318,8 +318,8 @@ test('a block cell and a cell no word uses look the same', async ({ page }) => {
         })
   )
   await page.goto(URL)
-  // The unused cell and the block share one class, so one look.
-  await expect(page.locator('.sv-cell--block')).toHaveCount(2)
+  const empty = page.locator('.sv-cell--empty').first()
+  await expect(empty).toHaveCSS('background-image', /repeating-linear-gradient/)
 })
 
 for (const lang of ['he', 'en']) {
