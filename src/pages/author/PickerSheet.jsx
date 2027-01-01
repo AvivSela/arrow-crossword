@@ -17,8 +17,8 @@ export default function PickerSheet({ dialogRef, onClose, children }) {
   const a = useAuthorCopy().form
   // The close button comes first, so showModal focuses it and no on-screen keyboard covers the list.
   useEffect(() => {
-    const dialog = /** @type {HTMLDialogElement} */ (dialogRef.current)
-    if (!dialog.open) dialog.showModal()
+    if (!(/** @type {HTMLDialogElement} */ (dialogRef.current).open))
+      /** @type {HTMLDialogElement} */ (dialogRef.current).showModal()
   }, [dialogRef])
   const close = () => /** @type {HTMLDialogElement} */ (dialogRef.current).close()
   return (
