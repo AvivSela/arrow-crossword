@@ -58,7 +58,13 @@ export default [
   },
   // Files already split to the target.
   {
-    files: ['src/validateBoard.js'],
+    files: [
+      'src/validateBoard.js',
+      'src/cursorMoves.js',
+      'src/wordEntry.js',
+      'src/useLetterSharing.js',
+      'src/useWrongKeyboardHint.js',
+    ],
     rules: {
       complexity: ['warn', 15],
       'max-lines-per-function': ['warn', { max: 150, skipBlankLines: true, skipComments: true }],
