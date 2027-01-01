@@ -107,6 +107,8 @@ export default [
       'src/pages/author/{ClueForm,ClueField,AnswerNotes,BankSection,ClueActions,DefinitionFields}.jsx',
       'src/pages/author/{clueFormState,useLeaveArea}.js',
       'src/pages/author/{usePublish,usePublishChecks,usePublishedActions}.js',
+      'src/pages/author/{EditorGrid,EditorCellParts,describeCell}.jsx',
+      'src/pages/author/{editorKeys,useGridDrag,useGridWidth,usePaintStroke}.js',
       'src/localDrafts.js',
     ],
     rules: {

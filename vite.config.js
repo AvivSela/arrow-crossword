@@ -49,6 +49,7 @@ export default defineConfig({
         'src/pages/author/cellClick.js',
         'src/pages/author/clueCommit.js',
         'src/pages/author/clueFormState.js',
+        'src/pages/author/editorKeys.js',
       ],
       reporter: ['text'],
       thresholds: { statements: 100, branches: 96, functions: 100, lines: 100 },
