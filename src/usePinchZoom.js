@@ -1,3 +1,4 @@
+// @ts-check
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { pinchSteps } from './zoomLevels'
 import { scrollViewBy } from './viewArea'
@@ -6,22 +7,30 @@ const THRESHOLD = 12 // px of finger-distance change before a two-finger touch c
 const MIN_SCALE = 0.5
 const MAX_SCALE = 2.2
 
-const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
+/** @typedef {{ x: number, y: number }} Point */
+
+const dist = (/** @type {Point} */ a, /** @type {Point} */ b) => Math.hypot(a.x - b.x, a.y - b.y)
 
 // Pinch on the grid frame: a temporary transform while the fingers are down, then the nearest zoom level
 // (`onSteps(n)`), so CSS lays text out crisply. One finger is never handled: native scroll and taps stay.
 // `scroller` is `.sv-scroll`; `zoom` is only watched, to restore the pinch centre after the new layout.
+/**
+ * @param {HTMLElement | null} frame
+ * @param {Element | null} scroller
+ * @param {{ enabled: boolean, zoom: string, onSteps: (steps: number) => void }} options
+ */
 export function usePinchZoom(frame, scroller, { enabled, zoom, onSteps }) {
   const latest = useRef({ enabled, onSteps })
-  const anchor = useRef(null)
+  const anchor = useRef(/** @type {(Point & { fx: number, fy: number }) | null} */ (null))
   useLayoutEffect(() => {
     latest.current = { enabled, onSteps }
   })
 
   useEffect(() => {
     if (!frame) return
-    const pointers = new Map()
-    let start = null // { d, ratio, centre } once two fingers are down
+    const pointers = /** @type {Map<number, Point>} */ (new Map())
+    /** @type {{ d: number, ratio: number, centre: Point } | null} */
+    let start = null // set once two fingers are down
     let pinching = false
 
     const reset = () => {
@@ -32,7 +41,7 @@ export function usePinchZoom(frame, scroller, { enabled, zoom, onSteps }) {
       const [a, b] = [...pointers.values()]
       return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
     }
-    const finish = (cancelled) => {
+    const finish = (/** @type {boolean} */ cancelled) => {
       if (!start) return
       const ratio = start.ratio
       const c = start.centre
@@ -53,7 +62,7 @@ export function usePinchZoom(frame, scroller, { enabled, zoom, onSteps }) {
         anchor.current = null
       })
     }
-    const onMove = (e) => {
+    const onMove = (/** @type {PointerEvent} */ e) => {
       const p = pointers.get(e.pointerId)
       if (!p) return
       // Tracked even for a lone finger, so a pinch never starts from where a finger used to be.
@@ -68,9 +77,9 @@ export function usePinchZoom(frame, scroller, { enabled, zoom, onSteps }) {
       start.centre = centre()
       frame.style.transform = `scale(${Math.min(MAX_SCALE, Math.max(MIN_SCALE, ratio))})`
     }
-    const onDown = (e) => {
+    const onDown = (/** @type {PointerEvent} */ e) => {
       if (e.pointerType === 'mouse' || !latest.current.enabled) return
-      if (e.target.closest?.('input')) return // never start from the hidden input
+      if (/** @type {Element} */ (e.target).closest?.('input')) return // never start from the hidden input
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
       if (pointers.size === 2) {
         const [a, b] = [...pointers.values()]
@@ -80,7 +89,7 @@ export function usePinchZoom(frame, scroller, { enabled, zoom, onSteps }) {
         frame.style.transformOrigin = `${start.centre.x - box.left}px ${start.centre.y - box.top}px`
       }
     }
-    const onEnd = (e) => {
+    const onEnd = (/** @type {PointerEvent} */ e) => {
       if (!pointers.has(e.pointerId)) return
       finish(e.type === 'pointercancel')
       pointers.delete(e.pointerId)

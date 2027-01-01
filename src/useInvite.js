@@ -1,3 +1,4 @@
+// @ts-check
 import { useEffect, useRef, useState } from 'react'
 
 // Copying the game's link, and what to do when the clipboard refuses. `copied` holds for 3 seconds;
@@ -5,18 +6,19 @@ import { useEffect, useRef, useState } from 'react'
 export function useInvite() {
   const [copied, setCopied] = useState(false)
   const [failedLink, setFailedLink] = useState('')
-  const timer = useRef(null)
-  useEffect(() => () => clearTimeout(timer.current), [])
+  const timer = useRef(/** @type {number | null} */ (null))
+  // The casts: clearTimeout ignores null.
+  useEffect(() => () => clearTimeout(/** @type {number} */ (timer.current)), [])
 
-  const copy = async (url) => {
+  const copy = async (/** @type {string} */ url) => {
     try {
       await navigator.clipboard.writeText(url)
       setFailedLink('')
       setCopied(true)
-      clearTimeout(timer.current)
+      clearTimeout(/** @type {number} */ (timer.current))
       timer.current = setTimeout(() => setCopied(false), 3000)
     } catch {
-      clearTimeout(timer.current)
+      clearTimeout(/** @type {number} */ (timer.current))
       setCopied(false)
       setFailedLink(url)
     }

@@ -1,9 +1,23 @@
+// @ts-check
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTypingLayout } from './useTypingLayout'
 import { scrollViewBy, visibleArea } from './viewArea'
 
+/** @import { Edges } from './overviewMath.js' */
+/** @import { InputRef } from './useTypingLayout.js' */
+
+/** @typedef {Edges & { width: number, height: number }} Rect */
+
+/** @typedef {{ x: boolean, y: boolean }} AxesShown */
+
+/** @typedef {{ ifHidden?: boolean, smooth?: boolean, vertical?: boolean, lead?: boolean }} RevealOptions */
+
 // Rect differences, not scrollLeft values: scrollBy deltas are physical, so this is the same in RTL.
 // Returns how far (in px) the view must scroll so [start, end] sits inside [min, max] with `margin` to spare.
+/**
+ * @param {number} start @param {number} end @param {number} min
+ * @param {number} max @param {number} margin
+ */
 export function scrollDelta(start, end, min, max, margin) {
   const m = Math.min(margin, Math.max(0, (max - min - (end - start)) / 2)) // never ask for the impossible
   if (start < min + m) return start - (min + m)
@@ -25,12 +39,17 @@ function barLead() {
 }
 
 // Like scrollDelta, but with `ifHidden` a span that is already wholly visible stays put, margin or not.
+/**
+ * @param {number} start @param {number} end @param {number} min
+ * @param {number} max @param {number} margin @param {boolean} ifHidden
+ */
 function axisDelta(start, end, min, max, margin, ifHidden) {
   if (ifHidden && !scrollDelta(start, end, min, max, 0)) return 0
   return scrollDelta(start, end, min, max, margin)
 }
 
 // Which axes show the rect wholly, give or take a pixel of rounding.
+/** @param {Edges} rect @param {Edges} area @returns {AxesShown} */
 export function axesShown(rect, area) {
   return {
     x: !scrollDelta(rect.left, rect.right, area.left - 1, area.right + 1, 0),
@@ -40,6 +59,12 @@ export function axesShown(rect, area) {
 
 // Moves the view if `rect`, inside `scroller`, is outside the visible `area`, with about its own size to spare.
 // With `lead`, the page first scrolls the clue bar to the top, and further only if the rect is still hidden.
+/**
+ * @param {Element} scroller
+ * @param {Rect} rect
+ * @param {Edges} area
+ * @param {RevealOptions} [options]
+ */
 export function revealRect(
   scroller,
   rect,
@@ -57,8 +82,13 @@ export function revealRect(
 // (scrolled past, or board mostly below the screen) is kept sideways, with no page scroll. Returns
 // `keepThroughZoom`, to call before the level changes. Pinch has its own anchor (usePinchZoom); pinch zoom, URL bar
 // and keyboard leave the layout width alone, so none of them move the view.
+/**
+ * @param {() => AxesShown | null} measureSeen
+ * @param {(options?: RevealOptions) => void} reveal
+ */
 function useKeepThroughLayout(measureSeen, reveal) {
-  const seen = useRef(null) // { x, y } visible at the last look; a resize arrives after the layout has changed
+  // Visible at the last look; a resize arrives after the layout has changed.
+  const seen = useRef(/** @type {AxesShown | null} */ (null))
   const width = useRef(document.documentElement.clientWidth)
   const frame = useRef(0) // the pending reveal
 
@@ -69,7 +99,7 @@ function useKeepThroughLayout(measureSeen, reveal) {
   // Two frames: the overview map comes or goes a frame after the layout, and changes the clue bar's height.
   // Instant, so a second tap finds the cell already there.
   const revealSettled = useCallback(
-    ({ x, y }) => {
+    (/** @type {AxesShown} */ { x, y }) => {
       cancelAnimationFrame(frame.current)
       frame.current = requestAnimationFrame(() => {
         frame.current = requestAnimationFrame(() => {
@@ -118,6 +148,11 @@ function useKeepThroughLayout(measureSeen, reveal) {
 // Scrolls the cursor cell (under the hidden input) into view after the player's own moves: call `follow()` with
 // each; `follow({ ifHidden: true })` (a clue tap) moves only if the cell is out of view. Answer-cell taps, remote
 // updates and solved boards never call it. Zoom and rotation only keep a visible cell visible (above).
+/**
+ * @param {InputRef} inputRef
+ * @param {{ pid?: string } | null | undefined} active
+ * @param {boolean} solved
+ */
 export function useKeepCursorInView(inputRef, active, solved) {
   // Each follow() is a new request, so it is used up by its own render even when the position stays put.
   const [request, setRequest] = useState({ n: 0, ifHidden: false })
@@ -129,11 +164,17 @@ export function useKeepCursorInView(inputRef, active, solved) {
     const input = inputRef.current
     const scroller = input?.closest('.sv-scroll')
     if (solved || !scroller) return null
-    return { cell: input.getBoundingClientRect(), area: visibleArea(scroller), scroller }
+    // A scroller was found, so there is an input.
+    return {
+      cell: /** @type {HTMLInputElement} */ (input).getBoundingClientRect(),
+      area: visibleArea(scroller),
+      scroller,
+    }
   }, [inputRef, solved])
 
   // Moves the view if the cursor cell is outside the visible area (`revealRect`). Safe to call any time.
   const reveal = useCallback(
+    /** @type {(options?: RevealOptions) => void} */
     (options) => {
       const view = measure()
       if (view) revealRect(view.scroller, view.cell, view.area, options)
