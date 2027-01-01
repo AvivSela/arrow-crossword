@@ -1,8 +1,6 @@
 // @ts-check
-// A board as an ipuz v2 ArrowWord (http://ipuz.org/v2), written and read. Pure (no Supabase import), so it runs under
-// plain Node. A file to read is untrusted: every value is type-checked.
-// ipuz positions are [column, row] from 0, and its first column is the left edge as seen on screen, so columns are
-// flipped here. Stored coordinates are never changed.
+// Boards to and from ipuz v2 ArrowWord (http://ipuz.org/v2). Runs under plain Node. A file being read is untrusted.
+// ipuz counts columns from the left of the screen, so they are flipped here. Stored coordinates never change.
 
 import { answerLetters, cellKey, imageCells, MAX_SIZE, normalizeLetter } from './boardRender.js'
 import { checkClueInput, hasVisibleText, MAX_ANSWER_LENGTH, pairKey } from './clueBankRules.js'
@@ -521,8 +519,7 @@ function readFile(text, imageSrc) {
 }
 
 /**
- * Never throws: every value is type-checked, and a last try/catch answers `ipuzInvalid`.
- * Text fields of the draft are always strings. `title` is missing when the file has none; placements carry no clueId.
+ * Never throws. `title` is missing when the file has none, and placements carry no clueId.
  * `leftOut.pictures` and `error.clue.n` are clue numbers from 1, in the file's order, as in the validation list.
  * @param {string} text @param {{ imageSrc: (url: string) => string | null }} io
  * @returns {{ draft: Omit<import('./types.js').Draft, 'id' | 'title'> & { title?: string },
