@@ -1,30 +1,43 @@
+// @ts-check
 import { useState, useSyncExternalStore } from 'react'
 import { supabase } from './supabaseClient'
 import { createSessionWriter } from './sessionWriter'
 import { unsavedLetters } from './unsavedLetters'
 
+/** @import { Database } from './dbTypes.js' */
+/** @import { Transport } from './writerTransport.js' */
+
+/** @typedef {ReturnType<typeof createSessionWriter>} SessionWriter */
+
 // The session row, readable only by its id (`get_session`); the table itself is closed to the API.
-const sessionQuery = (sessionId) => supabase.rpc('get_session', { p_session_id: sessionId })
-export const readSession = (sessionId) => sessionQuery(sessionId).maybeSingle()
+const sessionQuery = (/** @type {string} */ sessionId) => supabase.rpc('get_session', { p_session_id: sessionId })
+export const readSession = (/** @type {string} */ sessionId) => sessionQuery(sessionId).maybeSingle()
 
 // How the session writer reaches Supabase.
-const transport = (sessionId) => ({
+/** @returns {Transport} */
+const transport = (/** @type {string} */ sessionId) => ({
   read: (signal) => sessionQuery(sessionId).abortSignal(signal).maybeSingle(),
-  write: ({ rpc, args }, signal) => supabase.rpc(rpc, { p_session_id: sessionId, ...args }).abortSignal(signal),
+  write: ({ rpc, args }, signal) =>
+    supabase
+      // A Request names one of the solver's write functions.
+      .rpc(/** @type {keyof Database['public']['Functions']} */ (rpc), { p_session_id: sessionId, ...args })
+      .abortSignal(signal),
 })
 
 // One writer per session id, outliving the page: unsaved writes keep retrying, and a return reattaches it, as a
 // second writer could write a stale letter back. It leaves the map when disposed, so none disposed is handed out.
-/** @type {Map<string, ReturnType<typeof createSessionWriter>>} */
+/** @type {Map<string, SessionWriter>} */
 const writers = new Map()
 
 // Asks for confirmation before the tab closes or reloads, while a letter or the completion stamp is unsaved.
 // One listener serves every writer: it stays while any of them is unsaved.
-const warnBeforeUnload = (event) => {
+const warnBeforeUnload = (/** @type {BeforeUnloadEvent} */ event) => {
   event.preventDefault()
   event.returnValue = ''
 }
+/** @type {Set<SessionWriter>} */
 const unsavedWriters = new Set()
+/** @param {SessionWriter} writer @param {boolean} unsaved */
 function setUnsaved(writer, unsaved) {
   if (unsaved) unsavedWriters.add(writer)
   else unsavedWriters.delete(writer)
@@ -34,7 +47,7 @@ function setUnsaved(writer, unsaved) {
 
 // Made on first use. Listeners attach on first subscribe (a render may be thrown away) and live as long as the
 // writer: the network or tab coming back means retry now rather than wait out the backoff.
-function writerFor(sessionId) {
+function writerFor(/** @type {string} */ sessionId) {
   const known = writers.get(sessionId)
   if (known) return known
   const kickIfVisible = () => {
@@ -54,6 +67,7 @@ function writerFor(sessionId) {
   })
   const writer = {
     ...inner,
+    /** @param {() => void} listener */
     subscribe(listener) {
       if (!listening) {
         listening = true
@@ -69,7 +83,7 @@ function writerFor(sessionId) {
 
 // The session's writer (src/sessionWriter.js), which owns its letters and completion stamp, and what it shows
 // now. `sessionId` must not change while mounted: SessionPage keys the page by board and session.
-export function useSessionWriter(sessionId) {
+export function useSessionWriter(/** @type {string} */ sessionId) {
   const [writer] = useState(() => writerFor(sessionId))
   const snapshot = useSyncExternalStore(writer.subscribe, writer.getSnapshot)
   return { writer, snapshot }
