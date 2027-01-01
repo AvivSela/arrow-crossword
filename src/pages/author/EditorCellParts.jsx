@@ -1,14 +1,22 @@
+// @ts-check
 // The parts of an editor grid cell: words for screen readers, one clue's half of a clue cell, and the marks on top.
 
 import { cx } from '../../cx'
 import { pathShapeOk } from '../../pathRules'
 import { useAuthorCopy } from './authorCopy'
 
+/** @import { Placement } from '../../types.js' */
+/** @import { Side } from './crossings.js' */
+/** @import { Flash } from './useEditorFocus.js' */
+
 // Words for screen readers only. Cells and clues are named by their contents, so the visible text stays
 // part of each name; the grid itself announces the row and column.
-export const Spoken = ({ children }) => <span className="lp-sr">{children}</span>
+export const Spoken = (/** @type {{ children: import('react').ReactNode }} */ { children }) => (
+  <span className="lp-sr">{children}</span>
+)
 
 // What a clue half without text shows: the number of bank clues that fit an empty slot, else a placeholder.
+/** @param {{ options?: number, inWords: boolean }} props */
 function NoText({ options, inWords }) {
   const a = useAuthorCopy().grid
   const known = options !== undefined
@@ -30,6 +38,22 @@ function NoText({ options, inWords }) {
   )
 }
 
+/**
+ * @typedef {{
+ *   pi: number,
+ *   n: number,
+ *   count: number,
+ *   placement: Placement,
+ *   isSel: boolean,
+ *   editable: boolean,
+ *   onSelect: (i: number) => void,
+ *   setDragging: (i: number | null) => void,
+ *   options?: number,
+ *   inWords: boolean,
+ * }} ClueHalfProps
+ */
+
+/** @param {ClueHalfProps} props */
 export function ClueHalf({ pi, n, count, placement: p, isSel, editable, onSelect, setDragging, options, inWords }) {
   const a = useAuthorCopy().grid
   const needsPath = p.path.length === 0
@@ -85,6 +109,7 @@ export function ClueHalf({ pi, n, count, placement: p, isSel, editable, onSelect
 }
 
 // Drawn over whatever the cell holds: a crossing conflict, and the flash that points at the cell.
+/** @param {{ clash?: Side[], flash: Flash | null }} props */
 export function CellMarks({ clash, flash }) {
   const copy = useAuthorCopy().grid
   return (
