@@ -18,22 +18,13 @@
 // set of picture names that have no file.
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import {
-  analyzeBoard,
-  cellKey,
-  getCellInfo,
-  gridPattern,
-  imageCells,
-  isAdjacent,
-  pictureAt,
-  pictures,
-} from '../../boardRender'
-import { allowedNext } from '../../pathRules'
+import { analyzeBoard, cellKey, getCellInfo, gridPattern } from '../../boardRender'
 import { validateBoard } from '../../validateBoard'
 import { toBoardRow } from '../../boardSql'
 import { checkClueInput, isEmptySlot, pairKey, readyToSave, slotCounts } from '../../clueBankRules'
 import { link, unlink } from '../../boardDrafts'
 import * as edits from './boardEdits'
+import { clickDecision, editTarget, nextCells } from './cellClick'
 import { samePos } from './boardEdits'
 import { clashOf } from './crossings'
 import BoardTextFields from './BoardTextFields'
@@ -254,14 +245,6 @@ export default function BoardEditor({
     }
   }, [board, rows, cols])
 
-  const pathKeys = useMemo(
-    () => new Set(board.placements.flatMap((p) => p.path.map((q) => cellKey(q.r, q.c)))),
-    [board]
-  )
-  const pictureKeys = useMemo(
-    () => new Set(pictures(draft.placements).flatMap((image) => imageCells(image).map((q) => cellKey(q.r, q.c)))),
-    [draft.placements]
-  )
   const counts = useMemo(
     () => (bank && !readOnly ? slotCounts(bank, draft.placements) : undefined),
     [bank, readOnly, draft.placements]
@@ -271,13 +254,7 @@ export default function BoardEditor({
   const extend = useExtendPath(selected, sel)
   const { closed } = extend
   // Where the selected clue's path may go next (shown on the grid and enforced on click).
-  const nextKeys = useMemo(() => {
-    if (!selected || closed) return new Set()
-    // A picture's path may start beside any of its cells.
-    const starts =
-      selected.pictureAt && selected.path.length === 0 ? imageCells(selected.pictureAt) : [selected.clueCellPos]
-    return new Set(starts.flatMap((from) => allowedNext(from, selected.path)).map((q) => cellKey(q.r, q.c)))
-  }, [selected, closed])
+  const nextKeys = useMemo(() => nextCells(selected, closed), [selected, closed])
   const [refused, setRefused] = useState(null) // { m, sel, length }: why, and the clue and path length it was said at
   // Shown until the path changes, another clue is selected or the mode changes, and then forgotten.
   const refusalStands = mode === 'clues' && refused?.sel === sel && refused.length === selected?.path.length
@@ -372,57 +349,19 @@ export default function BoardEditor({
 
   function clickCell(r, c) {
     if (readOnly) return
-    if (mode === 'cells') {
-      // A picture needs its four cells open; blocking one would only break it.
-      if (pictureKeys.has(cellKey(r, c)) && draft.cells[r][c].role !== 'block') return
-      emit(edits.toggleBlock(draft, r, c))
-      return
-    }
-    if (draft.cells[r][c].role === 'block') return
-
-    const image = pictureAt(draft.placements, r, c)
-    if (image) return pickInGrid(draft.placements.indexOf(image.placement))
-
-    const here = cluesAt(r, c)
-    if (selected) {
-      const free = here.length === 0 && !pictureKeys.has(cellKey(r, c))
-      // A picture's path may start beside any of its cells.
-      if (selected.pictureAt && selected.path.length === 0 && free) {
-        const start = imageCells(selected.pictureAt).find((q) => isAdjacent(q, { r, c }))
-        if (start) {
-          patch(sel, (p) => ({ ...p, clueCellPos: start, path: [{ r, c }] }))
-          return
-        }
-      }
-      const last = selected.path[selected.path.length - 1]
-      if (last && samePos(last, { r, c })) {
-        patch(sel, (p) => ({ ...p, path: p.path.slice(0, -1) }))
-        return
-      }
-      const from = last ?? selected.clueCellPos
-      if (!closed && isAdjacent(from, { r, c }) && !selected.path.some((q) => samePos(q, { r, c })) && free) {
-        if (nextKeys.has(cellKey(r, c))) {
-          patch(sel, (p) => ({ ...p, path: [...p.path, { r, c }] }))
-        } else {
-          setRefused({ m: { key: 'pathTurn' }, sel, length: selected.path.length })
-        }
-        return
-      }
-    }
-    if (here.length > 0) {
-      pickInGrid(here.length > 1 && here[0] === sel ? here[1] : here[0])
-      return
-    }
-    if (!pathKeys.has(cellKey(r, c))) addClue({ r, c })
+    const decision = clickDecision(draft, { mode, sel, closed }, { r, c })
+    if (decision.type === 'toggle') emit(edits.toggleBlock(draft, r, c))
+    else if (decision.type === 'select') pickInGrid(decision.index)
+    else if (decision.type === 'patch') patch(sel, () => decision.placement)
+    else if (decision.type === 'refuse') setRefused({ m: { key: decision.key }, sel, length: selected.path.length })
+    else if (decision.type === 'add') addClue({ r, c })
   }
 
   // F2 in the grid: to the fields of the clue in this cell, or of the selected one. Not `select`, which would open
   // the picker's sheet for an empty slot.
   function editClue(r, c) {
     if (readOnly || mode !== 'clues') return
-    const image = pictureAt(draft.placements, r, c)
-    const here = image ? [draft.placements.indexOf(image.placement)] : cluesAt(r, c)
-    const i = here.length === 0 || here.includes(sel) ? sel : here[0]
+    const i = editTarget(draft, sel, { r, c })
     if (i == null) return
     showForm()
     if (i === sel) return clueInput.current.focus()
