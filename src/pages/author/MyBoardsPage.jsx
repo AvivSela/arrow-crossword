@@ -297,7 +297,7 @@ function BoardRow({ board, hidden, onDeleted }) {
 
 export default function MyBoardsPage() {
   // RequireAuth renders this page only for a signed-in user.
-  const user = /** @type {User} */ (useAuth().user)
+  const { user } = /** @type {{ user: User }} */ (useAuth())
   const a = useAuthorCopy()
   const [boards, setBoards] = useState(/** @type {ListedBoard[] | null} */ (null))
   const [error, setError] = useState(/** @type {{ detail: string } | null} */ (null))
