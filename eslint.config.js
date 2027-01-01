@@ -71,6 +71,9 @@ export default [
       'src/wordEntry.js',
       'src/useLetterSharing.js',
       'src/useWrongKeyboardHint.js',
+      'src/useSolverCursor.js',
+      'src/useWordTyping.js',
+      'src/useHiddenInput.js',
     ],
     rules: {
       complexity: ['warn', 15],
