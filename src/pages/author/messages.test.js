@@ -14,6 +14,11 @@ describe('publishMessage', () => {
     expect(publishMessage({ message })).toEqual({ key: 'publishInvalid', clues: [] })
   })
 
+  it('tells a missing picture file apart', () => {
+    const message = 'invalid board: picture-missing: p1 p3'
+    expect(publishMessage({ message })).toEqual({ key: 'publishPictureGone', clues: [1, 3] })
+  })
+
   it('leaves other errors as they were', () => {
     expect(publishMessage({ message: 'a board needs at least one clue' })).toEqual({
       raw: 'a board needs at least one clue',

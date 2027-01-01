@@ -87,7 +87,7 @@ select o.name from storage.objects o
 
 Delete the listed files in the dashboard, under **Storage**, `board-images` ([pictures](pictures.md)). Deleting rows with SQL does not delete the files.
 
-Each deleted file leaves a `moderation_log` row whose `picture` is the file name, which starts with `<uid>`. Once the files are gone, remove those rows too: `delete from moderation_log where picture like '<uid>/%';`
+Each deleted file leaves a `moderation_log` row whose `picture` is the file name, which starts with `<uid>`. Those rows go after the user is deleted (step 4).
 
 ## 4. Delete the user, then verify
 
@@ -99,6 +99,8 @@ update storage.objects set owner = null, owner_id = null
 ```
 
 Their `board_likes` and `clue_bank` rows are deleted with them (cascade); their remaining boards get `owner_id` null.
+
+Then remove the log rows of the files deleted in step 3: `delete from moderation_log where picture like '<uid>/%';`
 
 ```sql
 select (select count(*) from auth.users  where id = '<uid>')       as users,

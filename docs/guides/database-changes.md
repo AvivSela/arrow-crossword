@@ -78,6 +78,7 @@ Then, as needed:
 | `0034_admin_pictures_drafts` | A picture that a draft board holds counts as in use | No frontend change. Re-running `0032` or `0033` restores the old `admin_pictures`: re-run `0034` and `0035` after |
 | `0035_admin_picture_audit` | `admin_pictures` returns a `drafts` count; `admin_log_picture_removals` names the moderator on logged file deletions | Run before deploying the frontend that uses it. Re-running `0032`, `0033` or `0034` restores the old `admin_pictures`: re-run `0035` after |
 | `0036_shared_reveals` | `revealed_cells` on sessions and `reveal_cell`; `set_cell` refuses to change a revealed letter | Run **before** deploying. Re-running `0000` or `0023` restores a `set_cell` without the lock: re-run it after |
+| `0037_picture_files` | Publishing checks picture files, and removed picture names are not reused | No frontend deploy needed. Ends with a report: published boards and bank clues whose picture has no file, and removed names that have a file |
 
 ## Operator queries
 

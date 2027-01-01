@@ -15,7 +15,8 @@
 -- the clue quota block needs 0019; the picture block needs 0020, 0021 and 0024; the search_path block needs 0022;
 -- the session write limit blocks (letter and key limits) need 0023; the unlist-on-change checks need 0025; the board structure block needs 0026;
 -- the rate limit block needs 0027; the reveal block needs 0036;
--- the stale unlist and take down, per-user lock and picture rules need 0030; the picture limit needs 0031; picture management needs 0032.
+-- the stale unlist and take down, per-user lock and picture rules need 0030; the picture limit needs 0031; picture management needs 0032;
+-- the picture file checks at the end need 0037.
 -- publish_board is created by 0003 (bank-only since 0008): before it exists the anon call fails with
 -- "function does not exist", afterwards with "permission denied"; both pass.
 
@@ -2256,5 +2257,61 @@ begin;
     if n <> 1 then raise exception 'the log row should name the moderator, found %', n; end if;
   end $$;
   -- DO (a delete through the Storage API gets its moderator)
+
+  ---------------------------------------------------------------- picture files (0037)
+  -- f4/a1 was deleted above, so its name is a removed one
+  set local role authenticated;
+  select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000f4","role":"authenticated"}', true);
+  do $$ begin
+    insert into storage.objects (bucket_id, name)
+      values ('board-images', '00000000-0000-0000-0000-0000000000f4/00000000-0000-0000-0000-0000000000a1.webp');
+    raise exception 'UNEXPECTED SUCCESS: a removed name was used again';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'removed names are not reused' then raise; end if;
+  end $$;
+  reset role;
+  select set_config('request.jwt.claims', '', true);
+  do $$ begin
+    insert into storage.objects (bucket_id, name)
+      values ('board-images', '00000000-0000-0000-0000-0000000000f4/00000000-0000-0000-0000-0000000000a1.webp');
+    raise exception 'UNEXPECTED SUCCESS: a removed name was used again without RLS';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'removed names are not reused' then raise; end if;
+  end $$;
+  -- DO, DO
+
+  set local role authenticated;
+  select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000f4","role":"authenticated"}', true);
+  insert into clue_bank (clue, answer, image)
+    values ('', 'אריה', '00000000-0000-0000-0000-0000000000f4/00000000-0000-0000-0000-0000000000a3.webp');
+  insert into boards (title, rows, cols, cells, placements)
+    select 'pic-file', 3, 3,
+           '[[{"role":"open"},{"role":"open"},{"role":"open"}],[{"role":"open"},{"role":"open"},{"role":"open"}],[{"role":"open"},{"role":"open"},{"role":"open"}]]',
+           jsonb_build_array(jsonb_build_object(
+             'clueCellPos', '{"r":1,"c":1}'::jsonb, 'path', '[{"r":1,"c":2},{"r":2,"c":2},{"r":2,"c":1},{"r":2,"c":0}]'::jsonb,
+             'pictureAt', '{"r":0,"c":0}'::jsonb, 'clueId', id))
+      from clue_bank where image like '%0000000000a3.webp';
+  do $$ begin
+    perform publish_board((select id from boards where title = 'pic-file'));
+    raise exception 'UNEXPECTED SUCCESS: published a picture with no file';
+  exception when raise_exception then
+    if sqlerrm <> 'invalid board: picture-missing: p1' then raise; end if;
+  end $$;
+  do $$ begin
+    if (select status from boards where title = 'pic-file') <> 'draft' then
+      raise exception 'the refused board should still be a draft';
+    end if;
+  end $$;
+  -- INSERT 0 1, INSERT 0 1, DO, DO
+
+  insert into storage.objects (bucket_id, name)
+    values ('board-images', '00000000-0000-0000-0000-0000000000f4/00000000-0000-0000-0000-0000000000a3.webp');
+  do $$ begin
+    perform publish_board((select id from boards where title = 'pic-file'));
+    if (select status from boards where title = 'pic-file') <> 'published' then
+      raise exception 'a board whose picture has a file was not published';
+    end if;
+  end $$;
+  -- INSERT 0 1 (a new name), DO
 
 rollback;
