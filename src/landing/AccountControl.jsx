@@ -1,14 +1,18 @@
+// @ts-check
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import { hasUnsavedDrafts } from '../localDrafts'
 import { watchWrite } from '../supabaseErrors'
 
+/** @import { SiteCopy } from '../types.js' */
+
 // Optional sign-in in the header (ADR 0009). It never shows the user's name, email or photo.
+/** @param {{ t: SiteCopy }} props */
 export default function AccountControl({ t }) {
   const { user, loading, signInFailedAt, signIn, signOut } = useAuth()
   const { pathname } = useLocation()
-  const signInButton = useRef(null)
+  const signInButton = useRef(/** @type {HTMLButtonElement | null} */ (null))
   // Set only by pressing "Sign out" here: a session that ends elsewhere must not move focus.
   const signingOut = useRef(false)
 

@@ -1,3 +1,4 @@
+// @ts-check
 import { lazy, Suspense, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { gamePath, getLastGame } from '../lastGame'
@@ -5,6 +6,8 @@ import { useStartSession } from '../sessions'
 import ErrorBoundary from '../components/ErrorBoundary'
 import LoadFailed from './LoadFailed'
 import { useHeroBoard } from './useHeroBoard'
+
+/** @import { SiteCopy } from '../types.js' */
 
 // The board's code and styles load after the page, into room that is already kept for it.
 const DemoBoard = lazy(() => import('./DemoBoard'))
@@ -16,6 +19,7 @@ const demoRoom = (
   </div>
 )
 
+/** @param {{ t: SiteCopy, lang: 'he' | 'en' }} props */
 export default function Hero({ t, lang }) {
   const h = t.hero
   const [lastGame] = useState(getLastGame)

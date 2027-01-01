@@ -1,9 +1,13 @@
+// @ts-check
 import { useState } from 'react'
 import { Link, useMatch } from 'react-router-dom'
 import { gamePath, getLastGame } from '../lastGame'
 import Placeholder from './Placeholder'
 import AccountControl from './AccountControl'
 
+/** @import { SiteCopy } from '../types.js' */
+
+/** @param {{ t: SiteCopy, home: boolean, cta: boolean, account: boolean, onToggleLang: () => void }} props */
 export default function Header({ t, home, cta, account, onToggleLang }) {
   // No "Play now" button on the home page (its hero has the buttons), during a game or while authoring (cta is false),
   // or on the page it leads to.
