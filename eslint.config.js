@@ -44,15 +44,16 @@ export default [
       'no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_', ignoreRestSiblings: true }],
     },
   },
-  // Size and complexity caps for src/. Set just above today's worst case (2026-10-31: complexity 33 in
-  // validateBoard.js, 624-line function and 702-line file in BoardEditor.jsx), so they only stop things
-  // getting worse. Lower them as the Q12-Q16 splits land (target: complexity 15, function 150, file 300).
+  // Size and complexity caps for src/. Set just above today's worst case (2027-01-01: complexity 35,
+  // 625-line function and 684-line file, all in BoardEditor.jsx), so they only stop things getting worse.
+  // After each of the Q12-Q16 splits, lower them to just above the new worst case in the same PR
+  // (target: complexity 15, function 150, file 300).
   {
     files: ['src/**/*.{js,jsx}'],
     rules: {
       complexity: ['warn', 35],
-      'max-lines-per-function': ['warn', { max: 650, skipBlankLines: true, skipComments: true }],
-      'max-lines': ['warn', { max: 750, skipBlankLines: true, skipComments: true }],
+      'max-lines-per-function': ['warn', { max: 630, skipBlankLines: true, skipComments: true }],
+      'max-lines': ['warn', { max: 700, skipBlankLines: true, skipComments: true }],
     },
   },
   {
