@@ -2,7 +2,7 @@
 // Publishing from the draft page. Written before the page was split, to pin what it does.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
 import {
   advance,
   button,
@@ -97,5 +97,85 @@ describe('publish', () => {
     expect(server.loads).toBe(2)
     expect(screen.getByText(e.publishedReadOnly(false))).toBeTruthy()
     expect(player()).toBeNull()
+  })
+})
+
+describe('while publishing', () => {
+  const field = (name) => screen.getByLabelText(name, { exact: true })
+  const fields = () => [e.title, e.description, e.rows, e.cols].map(field)
+  const modes = () => [e.cellsMode, e.cluesMode].map(button)
+  const cell = (r, c) => document.querySelector(`[data-cell="${r}-${c}"]`)
+  const clues = () => document.querySelectorAll('.au-clue')
+  const locked = () => [...fields(), ...modes()].map((el) => el.disabled)
+  const every = (disabled) => Array(6).fill(disabled)
+
+  // Publish pressed and confirmed, with the RPC's reply held back.
+  async function publishing() {
+    const rpc = held()
+    server.rpc = () => rpc.reply
+    await press(e.publish)
+    await press(e.publish)
+    expect(server.rpcs).toHaveLength(1)
+    return rpc
+  }
+
+  it('disables the board fields, the sizes and the modes', async () => {
+    await open()
+    expect(locked()).toEqual(every(false))
+    await publishing()
+    expect(locked()).toEqual(every(true))
+  })
+
+  it('adds no clue on a click or Enter in the grid, and saves nothing', async () => {
+    await open()
+    await publishing()
+    fireEvent.click(cell(2, 2))
+    fireEvent.keyDown(cell(3, 3), { key: 'Enter' })
+    await advance(3000)
+    expect(clues()).toHaveLength(1)
+    expect(server.patches).toHaveLength(0)
+  })
+
+  it('disables the open clue form', async () => {
+    await open()
+    fireEvent.click(clues()[0])
+    const form = () => document.querySelector('.au-fieldset')
+    expect(form().disabled).toBe(false)
+    await publishing()
+    expect(form().disabled).toBe(true)
+  })
+
+  // Disabling a focused field may blur it, and a size is applied on blur.
+  it('does not apply a size that was still being typed', async () => {
+    await open()
+    fireEvent.change(field(e.rows), { target: { value: '5' } })
+    await publishing()
+    fireEvent.blur(field(e.rows))
+    await advance(3000)
+    expect(field(e.rows).value).toBe('4')
+    expect(server.patches).toHaveLength(0)
+  })
+
+  it('is already locked while the latest edits are being saved', async () => {
+    const save = held()
+    server.patch = () => save.reply
+    await confirming()
+    typeTitle('חדש')
+    await advance(1500)
+    await press(e.publish)
+    expect(button(e.publishing).disabled).toBe(true)
+    expect(server.rpcs).toHaveLength(0)
+    expect(locked()).toEqual(every(true))
+  })
+
+  it('unlocks after a refusal, and a new edit saves', async () => {
+    await open()
+    const rpc = await publishing()
+    expect(locked()).toEqual(every(true))
+    await rpc.send({ data: null, error: { message: 'invalid board: length-match: p1 r0c1' } })
+    expect(locked()).toEqual(every(false))
+    typeTitle('חדש')
+    await advance(1500)
+    expect(server.patches.map(({ patch }) => patch.title)).toEqual(['חדש'])
   })
 })

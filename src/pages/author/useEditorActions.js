@@ -178,6 +178,8 @@ function gridActions(editor) {
       focus.focusInputNext()
     },
     resize(rows, cols) {
+      // A size is applied on blur, which disabling a focused field may fire.
+      if (readOnly) return false
       const resized = edits.resize(draft, rows, cols)
       // Autosave follows and restoring the size does not bring the clues back, so ask first.
       if (resized.dropped > 0 && !window.confirm(a.confirmShrink(resized.dropped))) return false

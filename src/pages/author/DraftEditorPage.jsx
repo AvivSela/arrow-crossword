@@ -186,7 +186,7 @@ function Editor({ row, initialBank, onReload }) {
     <BoardEditor
       value={draft}
       onChange={onChange}
-      readOnly={readOnly || restorable != null}
+      readOnly={readOnly || restorable != null || publishing}
       fixedId
       textFields={canFork ? <PublishedTextForm row={row} onSaved={onReload} /> : undefined}
       bank={bank}
