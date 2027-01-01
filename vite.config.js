@@ -10,7 +10,7 @@ export default defineConfig({
     include: ['src/**/*.test.{js,jsx}'],
     coverage: {
       provider: 'v8',
-      // The pure modules only; UI is covered by component and e2e tests. Floors are the reached numbers rounded down (see docs/guides/testing.md).
+      // The pure modules and the session, likes, players and pinch-zoom hooks; other UI is covered by component and e2e tests. Floors are the reached numbers rounded down (see docs/guides/testing.md).
       include: [
         'src/validateBoard.js',
         'src/boardRender.js',
@@ -35,6 +35,10 @@ export default defineConfig({
         'src/writerStamp.js',
         'src/writerTransport.js',
         'src/writerState.js',
+        'src/useSessionState.js',
+        'src/useLikes.js',
+        'src/usePlayers.js',
+        'src/usePinchZoom.js',
       ],
       reporter: ['text'],
       thresholds: { statements: 100, branches: 96, functions: 100, lines: 100 },
