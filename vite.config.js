@@ -41,6 +41,7 @@ export default defineConfig({
         'src/useLikes.js',
         'src/usePlayers.js',
         'src/usePinchZoom.js',
+        'src/components/gridText.js',
       ],
       reporter: ['text'],
       thresholds: { statements: 100, branches: 96, functions: 100, lines: 100 },

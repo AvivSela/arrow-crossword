@@ -59,6 +59,10 @@ export default [
   // Files finished by a split are held to the target caps (later entries win over the caps above).
   {
     files: [
+      'src/components/Grid.jsx',
+      'src/components/AnswerCell.jsx',
+      'src/components/ClueCell.jsx',
+      'src/components/gridText.js',
       'src/validateBoard.js',
       'src/SessionStatus.jsx',
       'src/CutOffLink.jsx',
