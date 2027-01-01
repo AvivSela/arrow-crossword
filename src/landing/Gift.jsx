@@ -1,6 +1,10 @@
+// @ts-check
 import { WHATSAPP_NUMBER } from '../siteConfig'
 
+/** @import { SiteCopy } from '../types.js' */
+
 // A personal crossword, asked for over WhatsApp. Nothing is sent until the link is tapped.
+/** @param {{ t: SiteCopy }} props */
 export default function Gift({ t }) {
   const g = t.gift
   return (

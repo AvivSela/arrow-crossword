@@ -1,5 +1,9 @@
+// @ts-check
 import { Link } from 'react-router-dom'
 
+/** @import { SiteCopy } from '../types.js' */
+
+/** @param {{ t: SiteCopy }} props */
 export default function SiteFooter({ t }) {
   const f = t.footer
   return (

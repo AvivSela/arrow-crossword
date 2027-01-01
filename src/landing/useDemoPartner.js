@@ -1,11 +1,14 @@
+// @ts-check
 import { useEffect, useState } from 'react'
 import { cellKey } from '../boardRender'
 import { DEMO_BOARD } from './demoPuzzle'
 
+/** @import { Placement } from '../types.js' */
+
 export const STEP_MS = 900
 
 // The word it fills: דרום, which crosses three of the others.
-const WORD = DEMO_BOARD.placements.find((p) => p.id === 'p9')
+const WORD = /** @type {Placement} */ (DEMO_BOARD.placements.find((p) => p.id === 'p9'))
 const KEYS = WORD.path.map(({ r, c }) => cellKey(r, c))
 const LETTERS = [...WORD.snapshot.answer]
 // Nothing, then a letter a step, then the word held for a few steps before it starts again.

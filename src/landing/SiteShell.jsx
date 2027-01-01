@@ -1,3 +1,4 @@
+// @ts-check
 import Header from './Header'
 import SiteFooter from './SiteFooter'
 import { useLang } from './useLang'
@@ -5,7 +6,10 @@ import { cx } from '../cx'
 import { SiteNameContext } from '../useDocumentTitle'
 import '../styles/landing.css'
 
+/** @import { SiteCopy } from '../types.js' */
+
 // On a game's address the fragment is the session id, so the skip link moves focus and leaves the address alone.
+/** @param {import('react').MouseEvent} event */
 function focusMain(event) {
   event.preventDefault()
   document.getElementById('main')?.focus()
@@ -14,6 +18,16 @@ function focusMain(event) {
 // Frame of every page. The wrapper carries lang/dir, so <html lang="he"> stays right for the rest of the app.
 // children is a render function of { lang, t }. onSkipToBoard, on a game being solved, makes the skip link lead
 // into the grid. account adds sign-in; only pages inside AuthProvider (see App.jsx) may pass it.
+/**
+ * @param {{
+ *   home?: boolean,
+ *   game?: boolean,
+ *   cta?: boolean,
+ *   account?: boolean,
+ *   onSkipToBoard?: () => void,
+ *   children: (page: { lang: 'he' | 'en', t: SiteCopy }) => import('react').ReactNode,
+ * }} props
+ */
 export default function SiteShell({
   home = false,
   game = false,
@@ -23,9 +37,10 @@ export default function SiteShell({
   children,
 }) {
   const { lang, t, toggle } = useLang()
-  const skipToBoard = (event) => {
+  const skipToBoard = (/** @type {import('react').MouseEvent} */ event) => {
     event.preventDefault()
-    onSkipToBoard()
+    // Only the link of a page that passed it calls this.
+    ;/** @type {() => void} */ (onSkipToBoard)()
   }
   return (
     <div
