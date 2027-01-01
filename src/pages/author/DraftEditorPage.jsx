@@ -1,6 +1,6 @@
-// Route /author/:boardId: loads a board the signed-in author owns, edits it in
-// <BoardEditor> and autosaves it (draftAutosave.js). A non-draft row opens read-only. Arriving from an import (router state
-// `imported`), the browser copy is applied without asking and a notice says what was left out.
+// Route /author/:boardId: edits a board the signed-in author owns and autosaves it (draftAutosave.js). A non-draft row
+// opens read-only. After an import (router state `imported`), the browser copy is applied without asking and a notice
+// says what was left out.
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'

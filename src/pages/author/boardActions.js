@@ -30,8 +30,8 @@ export async function forkBoard(boardId) {
   return { id: data.id }
 }
 
-// Saves a parsed file (ipuz.js) as a new draft: its clues go to the bank first, then the board is inserted. Not
-// atomic, like forkBoard. Clues that can't go to the bank stay unlinked, and only the browser copy keeps their text.
+// Saves a parsed file (ipuz.js) as a new draft, clues first. Not atomic, like forkBoard. Clues that can't go to the
+// bank stay unlinked, and only the browser copy keeps their text.
 // Returns { id, textKept } (false when that copy could not be written) or { error: message descriptor }.
 export async function importBoard(draft, title, leftOutPictures) {
   const pairs = bankPairs(draft.placements, leftOutPictures)
