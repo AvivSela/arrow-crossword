@@ -1,3 +1,4 @@
+// @ts-check
 // The draft page's autosave: one controller (draftAutosave.js) over Supabase and the browser copy, its state as React
 // state, and the window events it listens to.
 
@@ -7,10 +8,20 @@ import { supabase } from '../../supabaseClient'
 import { createDraftAutosave, initialView } from './draftAutosave'
 import { useSaveProblem } from './useSaveProblem'
 
+/** @import { BoardsInsert, BoardsRow } from '../../dbTypes.js' */
+/** @import { Draft } from '../../types.js' */
+/** @import { Storage as CopyStorage, Transport } from './draftAutosave.js' */
+
+/** @param {string} id @returns {Transport} */
 function transportFor(id) {
   const boards = () => supabase.from('boards')
   return {
-    save: (patch, base) => boards().update(patch).eq('id', id).eq('updated_at', base).select('updated_at'),
+    save: (patch, base) =>
+      boards()
+        .update(/** @type {Partial<BoardsInsert>} */ (patch)) // the controller sends toRow's columns
+        .eq('id', id)
+        .eq('updated_at', base)
+        .select('updated_at'),
     async reread() {
       try {
         return await boards().select('*').eq('id', id).maybeSingle()
@@ -22,12 +33,17 @@ function transportFor(id) {
   }
 }
 
+/** @type {(id: string) => CopyStorage} */
 const storageFor = (id) => ({
   keep: (draft, dirty, base, conflict) => writeLocal(id, draft, dirty, base, conflict),
   removeConflict: () => removeConflictCopy(id),
 })
 
 // `row` and `initialDraft` are read once: the editor is remounted for another board or a reload.
+/**
+ * @param {Pick<BoardsRow, 'id' | 'updated_at' | 'status'>} row
+ * @param {Draft} initialDraft
+ */
 export function useDraftAutosave(row, initialDraft) {
   const [view, setView] = useState(() => initialView(initialDraft))
   const [problem, saveAccepted] = useSaveProblem(view.status, view.sessionRejected)
@@ -63,7 +79,7 @@ export function useDraftAutosave(row, initialDraft) {
   const unsaved = row.status === 'draft' && (view.status !== 'saved' || hasPendingText(view.draft))
   useEffect(() => {
     if (!unsaved) return
-    const warn = (ev) => ev.preventDefault()
+    const warn = (/** @type {Event} */ ev) => ev.preventDefault()
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
   }, [unsaved])

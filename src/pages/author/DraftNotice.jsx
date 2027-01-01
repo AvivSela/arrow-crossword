@@ -1,3 +1,4 @@
+// @ts-check
 // Above the grid of a draft page: the way back, what an import left out, edits found in this browser, and the
 // save state or the conflict warning.
 
@@ -10,11 +11,39 @@ import Msg from './Msg'
 import SaveProblemBar from './SaveProblemBar'
 import { BTN, BTN_GHOST } from './ui'
 
+/** @import { ReactNode } from 'react' */
+/** @import { Status } from './draftAutosave.js' */
+/** @import { Message } from './Msg' */
+/** @import { Imported } from './useDraftRestore' */
+/** @import { SaveProblem } from './useSaveProblem' */
+
+/**
+ * @typedef {{
+ *   status: Status,
+ *   noCopy: boolean,
+ *   detail: object | null,
+ *   onReload: () => void,
+ *   onOverwrite: () => void,
+ *   overwriteFailed: boolean,
+ * }} SaveStateProps
+ * @typedef {SaveStateProps & {
+ *   readOnly: boolean,
+ *   restorable: object | null,
+ *   onRestore: () => void,
+ *   onDiscard: () => void,
+ *   sessionRejected: boolean,
+ *   imported: Imported | null,
+ *   onDismissImported: () => void,
+ *   problem: SaveProblem | null,
+ * }} DraftNoticeProps
+ */
+
 // A banner that takes focus when it appears, so that it is read out and in view; role="alert" would announce it twice.
+/** @param {{ className: string, text: ReactNode, children: ReactNode }} props */
 function FocusedNotice({ className, text, children }) {
-  const group = useRef(null)
+  const group = useRef(/** @type {HTMLDivElement | null} */ (null))
   const textId = useId()
-  useEffect(() => group.current.focus(), [])
+  useEffect(() => /** @type {HTMLDivElement} */ (group.current).focus(), [])
   return (
     <div ref={group} role="group" aria-labelledby={textId} tabIndex={-1} className={className}>
       <span id={textId}>{text}</span>
@@ -23,6 +52,7 @@ function FocusedNotice({ className, text, children }) {
   )
 }
 
+/** @param {Imported & { onDismiss: () => void }} props */
 function ImportNotice({ pictures, textKept, onDismiss }) {
   const e = useAuthorCopy().editor
   return (
@@ -42,6 +72,7 @@ function ImportNotice({ pictures, textKept, onDismiss }) {
 }
 
 // A reload keeps the scroll position, which can leave this notice above the screen.
+/** @param {{ onRestore: () => void, onDiscard: () => void }} props */
 function RestoreNotice({ onRestore, onDiscard }) {
   const e = useAuthorCopy().editor
   return (
@@ -57,6 +88,12 @@ function RestoreNotice({ onRestore, onDiscard }) {
 }
 
 // The save state, or the warning that takes its place.
+/**
+ * @param {SaveStateProps & {
+ *   kind: NonNullable<ReturnType<typeof noticeKind>>,
+ *   warningRef: (element: HTMLElement | null) => void,
+ * }} props
+ */
 function SaveState({ kind, warningRef, status, noCopy, detail, onReload, onOverwrite, overwriteFailed }) {
   const { signIn } = useAuth()
   const a = useAuthorCopy()
@@ -99,10 +136,11 @@ function SaveState({ kind, warningRef, status, noCopy, detail, onReload, onOverw
   }
   return (
     <p ref={warningRef} tabIndex={-1} role="status" className="au-savestate">
-      {e.status[status]}
+      {/* 'conflict' and 'deleted' have their own kind above */}
+      {e.status[/** @type {keyof typeof e.status} */ (status)]}
       {status === 'error' && detail && (
         <>
-          : <Msg m={detail} />
+          {/* the autosave only sets message descriptors */}: <Msg m={/** @type {Message} */ (detail)} />
         </>
       )}
       {noCopy && status !== 'saved' && <> {e.noLocalCopy}</>}
@@ -110,15 +148,17 @@ function SaveState({ kind, warningRef, status, noCopy, detail, onReload, onOverw
   )
 }
 
+/** @param {DraftNoticeProps} props */
 export default function DraftNotice(props) {
   const { readOnly, restorable, onRestore, onDiscard, imported, onDismissImported, problem } = props
-  const [warning, setWarning] = useState(null) // the save state or the warning, whichever is shown
+  // The element of the save state or the warning, whichever is shown.
+  const [warning, setWarning] = useState(/** @type {HTMLElement | null} */ (null))
   const a = useAuthorCopy()
-  const back = useRef(null)
+  const back = useRef(/** @type {HTMLAnchorElement | null} */ (null))
   const kind = noticeKind(props)
 
   function dismissImported() {
-    back.current.focus() // the button goes with the notice
+    ;/** @type {HTMLAnchorElement} */ (back.current).focus() // the button goes with the notice
     onDismissImported()
   }
   return (

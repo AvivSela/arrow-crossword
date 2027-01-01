@@ -1,3 +1,4 @@
+// @ts-check
 // What stands between the draft and publishing: the board's errors and the pictures with no file.
 
 import { useMemo } from 'react'
@@ -7,6 +8,7 @@ import { withClueRequirement, withMissingPictures, withoutEditing } from './requ
 import { useMissingPictures } from './useMissingPictures'
 
 // `pending` are the clues still being edited or saved. `checking` is true while a picture's file is being asked about.
+/** @param {{ draft: import('../../types.js').Draft, readOnly: boolean, pending: string[] }} options */
 export function usePublishChecks({ draft, readOnly, pending }) {
   const board = useMemo(() => toBoardRow(draft), [draft])
   const { missing, checking } = useMissingPictures(draft.placements)
