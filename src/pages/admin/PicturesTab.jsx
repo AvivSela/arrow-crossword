@@ -1,3 +1,4 @@
+// @ts-check
 // The Pictures tab of /admin: storage use overall and per author, and a paged list of the files with the boards and
 // clues that use them. Only the page of the list on screen is read; each preview loads its own file.
 
@@ -7,11 +8,17 @@ import { BTN, BTN_GHOST } from '../author/ui'
 import Author from './Author'
 import PictureRow from './PictureRow'
 
+/** @import { AdminPictureRow, PictureStatsRow } from '../../dbTypes.js' */
+/** @import { AdminCopy } from '../../types.js' */
+/** @typedef {{ phase: 'loading' | 'error' } | { phase: 'ready', authors: PictureStatsRow[] }} Stats */
+/** @typedef {{ phase: 'loading' | 'ready' | 'error', rows: AdminPictureRow[], more: boolean }} List */
+/** @typedef {{ owner: string, name: string, rows: AdminPictureRow[], busy: boolean, error?: Error | null }} Batch */
+
 const PAGE = 50 // the page size of admin_pictures
 
 // Every unused file of one author, page after page (an author has at most 200 files).
-async function allUnusedOf(owner) {
-  const rows = []
+async function allUnusedOf(/** @type {string} */ owner) {
+  const rows = /** @type {AdminPictureRow[]} */ ([])
   for (;;) {
     const { data, error } = await listPictures({ unused: true, owner, after: rows[rows.length - 1] })
     if (error) return { error }
@@ -20,12 +27,13 @@ async function allUnusedOf(owner) {
   }
 }
 
+/** @param {{ a: AdminCopy }} props */
 export default function PicturesTab({ a }) {
-  const [stats, setStats] = useState({ phase: 'loading' })
+  const [stats, setStats] = useState(/** @type {Stats} */ ({ phase: 'loading' }))
   const [unused, setUnused] = useState(false)
-  const [list, setList] = useState({ phase: 'loading', rows: [], more: false })
+  const [list, setList] = useState(/** @type {List} */ ({ phase: 'loading', rows: [], more: false }))
   const [removed, setRemoved] = useState(false) // something was removed in this visit: show the cache note
-  const [batch, setBatch] = useState(null) // { owner, rows, error, busy }
+  const [batch, setBatch] = useState(/** @type {Batch | null} */ (null))
   const latest = useRef(0)
   const preparing = useRef(0) // the newest prepare; an older answer is dropped
 
@@ -39,7 +47,7 @@ export default function PicturesTab({ a }) {
   )
 
   // Replaces the list, or adds the next page after the last row. Only the newest request is applied.
-  const load = useCallback((onlyUnused, after) => {
+  const load = useCallback((/** @type {boolean} */ onlyUnused, /** @type {AdminPictureRow | null} */ after) => {
     const mine = ++latest.current
     return listPictures({ unused: onlyUnused, after }).then(({ data, error }) => {
       if (mine !== latest.current) return
@@ -58,18 +66,19 @@ export default function PicturesTab({ a }) {
   }, [loadStats, load])
 
   // The list is shown again from the first page, while the rows stay on screen until it arrives.
-  function reload(onlyUnused) {
+  function reload(/** @type {boolean} */ onlyUnused) {
     setList((was) => ({ ...was, phase: 'loading' }))
     load(onlyUnused, null)
   }
 
   // A removed file leaves the list without reloading it, so the moderator keeps the place.
-  function changed(names) {
+  function changed(/** @type {string[]} */ names) {
     setRemoved(true)
     loadStats()
     setList((was) => ({ ...was, rows: was.rows.filter((r) => !names.includes(r.name)) }))
   }
 
+  /** @param {PictureStatsRow} author */
   async function prepare(author) {
     if (batch?.busy) return
     const mine = ++preparing.current
@@ -85,11 +94,12 @@ export default function PicturesTab({ a }) {
   // Only confirmed files are deleted. The list is read again first: one used or deleted since is left alone, and so
   // is one that only became unused since. Clues still carrying a file go with it, as in a take-down.
   async function removeBatch() {
-    const confirmed = new Set(batch.rows.map((r) => r.name))
-    setBatch((was) => ({ ...was, busy: true, error: null }))
-    const fresh = await allUnusedOf(batch.owner)
+    // Called only from the button shown while there is a batch.
+    const confirmed = new Set(/** @type {Batch} */ (batch).rows.map((r) => r.name))
+    setBatch((was) => ({ .../** @type {Batch} */ (was), busy: true, error: null }))
+    const fresh = await allUnusedOf(/** @type {Batch} */ (batch).owner)
     const rows = (fresh.rows ?? []).filter((r) => confirmed.has(r.name))
-    let error = fresh.error
+    let error = /** @type {Error | null | undefined} */ (fresh.error)
     for (const r of rows) {
       if (error) break
       if (r.clues > 0) error = (await takeDownPicture(r.name)).error
@@ -97,7 +107,7 @@ export default function PicturesTab({ a }) {
     if (!error) error = (await deletePictures(rows.map((r) => r.name))).error
     if (error) {
       console.error('batch delete failed', error)
-      setBatch((was) => ({ ...was, busy: false, error }))
+      setBatch((was) => ({ .../** @type {Batch} */ (was), busy: false, error }))
       return
     }
     setBatch(null)

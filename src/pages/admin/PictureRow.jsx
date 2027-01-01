@@ -1,3 +1,4 @@
+// @ts-check
 // Taking down a used picture removes the boards and clues that use it first, then the file; an unused one only
 // has its file deleted. Both steps can be repeated if the second fails.
 
@@ -9,10 +10,14 @@ import { useReturnFocus } from '../author/useReturnFocus'
 import Author from './Author'
 import Picture from './Picture'
 
+/** @import { AdminPictureRow } from '../../dbTypes.js' */
+/** @import { AdminCopy } from '../../types.js' */
+
+/** @param {{ a: AdminCopy, row: AdminPictureRow, onChanged: (name: string) => void }} props */
 export default function PictureRow({ a, row, onChanged }) {
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [failed, setFailed] = useState(null)
+  const [failed, setFailed] = useState(/** @type {Error | null} */ (null))
   const [tookDown, setTookDown] = useState(false) // the boards and clues are gone; only the file is left
   const openButton = useReturnFocus(confirming)
   const live = row.boards.filter((b) => b.status !== 'removed')
@@ -45,7 +50,7 @@ export default function PictureRow({ a, row, onChanged }) {
 
   return (
     <li className="lp-card ad-row">
-      <Picture a={a} src={row.name} alt={a.pictureOf(authorOf(row).label)} />
+      <Picture a={a} src={row.name} alt={a.pictureOf(/** @type {string} */ (authorOf(row).label))} />
       <p className="au-meta">
         <bdi>{kilobytes(row.size)}</bdi> · <bdi>{new Date(row.created_at).toLocaleDateString()}</bdi> · {a.owner}{' '}
         <Author row={row} />
