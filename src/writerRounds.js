@@ -1,5 +1,5 @@
 // @ts-check
-// When the session writer's retry rounds run: one read at a time, at once or after the backoff.
+// When the session writer's retry rounds run: at once or after the backoff.
 
 import { retryTimer } from './writerTimers.js'
 

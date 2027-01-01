@@ -1,8 +1,7 @@
 // @ts-check
-// The session read that follows a `state` broadcast or a channel join. One read at a time, started at least
-// `GAP` ms apart; whatever asks meanwhile is served by one more read. A failed read is retried, since the
-// message that asked for it does not come again; not before the session has loaded, when there may be no such row
-// and the page's own load reports it.
+// The session read after a `state` broadcast or channel join: one at a time, at least `GAP` ms apart.
+// A failed read is retried, as that message does not come again. Not before the session has loaded:
+// there may be no such row, and the page's own load reports it.
 
 import { retryTimer } from './writerTimers.js'
 
@@ -21,7 +20,7 @@ const GAP = 250
 export function refresher(timers, writer) {
   let wanted = false
   let reading = false
-  // The last read failed and none has started since.
+  // Cleared when the next read starts.
   let failed = false
   /** @type {any} */
   let gap = null

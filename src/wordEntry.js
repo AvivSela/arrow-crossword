@@ -1,6 +1,6 @@
 // @ts-check
-// What typing into a word writes. Pure: `filled` is the render's snapshot, on purpose, for a whole keystroke;
-// `run` is the word being typed from past its first squares, or around revealed ones: { start, typed }.
+// Pure. `filled` is the render's snapshot, on purpose, for a whole keystroke.
+// A `run` is a word being typed from past its first squares, or around revealed ones.
 import { keyAt } from './cursorMoves'
 
 /** @typedef {import('./types.js').Placement} Placement */
@@ -26,8 +26,7 @@ export function squaresFrom(p, from, revealed) {
 }
 
 /**
- * Whether the run starts with this keystroke: a word with a revealed square may be typed whole however the cursor
- * got to its start, and every square before `from` is locked.
+ * A word with a revealed square starts a run when every square before `from` is locked, so it may be typed whole.
  * @param {Placement} p @param {number} from @param {Revealed} revealed
  */
 export const startsLockedRun = (p, from, revealed) =>
@@ -38,8 +37,8 @@ export const startsLockedRun = (p, from, revealed) =>
 const isKept = (run, p, n, revealed) => n < run.start || isLocked(p, n, revealed)
 
 /**
- * Whether `word` could still be the whole word typed again, with letters now sitting further along than
- * `realignment` would put them. Those are not sent to the others meanwhile.
+ * Whether `word` may still be the whole word retyped, its letters sitting further along than `realignment`
+ * would put them. Such letters are not sent to the others meanwhile.
  * @param {Run | null} run @param {string[] | undefined} word
  * @param {Placement} p @param {Filled} filled @param {Revealed} revealed
  */
@@ -53,8 +52,8 @@ export function retyping(run, word, p, filled, revealed) {
 }
 
 /**
- * When what was typed since the word was picked is the whole word, filled and locked squares included, it went in
- * out of place: the [key, letter] writes that move it back. Null when it did not.
+ * If the typed letters are the whole word, kept squares included, it went in out of place: returns the writes
+ * that move it back, else null.
  * @param {Run} run @param {string[]} word
  * @param {Placement} p @param {Filled} filled @param {Revealed} revealed
  * @returns {[string, string][] | null}

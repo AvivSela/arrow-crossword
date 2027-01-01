@@ -1,5 +1,5 @@
 // @ts-check
-// The session writer's pure side: server states, notices, and the snapshot it shows.
+// The session writer's pure side.
 
 import * as q from './writeQueue.js'
 
@@ -52,8 +52,7 @@ export const snapshotOf = (queue, confirmed, test, warning, throttled, notices, 
 /** @param {State} state @param {State | null} shown */
 export const isNewer = (state, shown) => !shown || Number(state.revision) > Number(shown.revision)
 
-// A server state with every field present. The server never reopens a finished game, so a state without the
-// completion `shown` was taken before it.
+// The server never reopens a finished game, so a state lacking the completion `shown` has was taken before it.
 /** @param {State} state @param {State | null} shown @returns {State} */
 export const complete = (state, shown) => ({
   ...state,
@@ -63,8 +62,8 @@ export const complete = (state, shown) => ({
   revealed_cells: state.revealed_cells ?? {},
 })
 
-// Takes a retry round's read, under the writes saved while it was out, and judges the failed writes by what is
-// then shown. `overtaken`: a write of ours succeeded meanwhile.
+// Saved writes go back on top of the read before failed ones are judged.
+// `overtaken`: a write of ours succeeded while the read was out.
 /** @param {q.Queue} queue @param {State} shown @param {State} read @param {boolean} overtaken @returns {{ queue: q.Queue, confirmed: State, notices: Notice[], lost: Lost[] }} */
 export function takeRead(queue, shown, read, overtaken) {
   let taken = queue

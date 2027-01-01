@@ -17,10 +17,9 @@ export function completionStamp() {
   let failed = false
   let rejected = false
 
-  // Not stamped yet, whether or not it can be tried now: a due read changes nothing about that.
+  // Not stamped yet, even while a due read keeps it from being tried.
   /** @param {Queue} queue @param {State | null} confirmed */
   const owed = (queue, confirmed) => confirmed !== null && !rejected && owesStamp(queue, confirmed, test)
-  // Owed, with no read due that has to come first.
   const pending = (/** @type {Queue} */ queue, /** @type {State | null} */ confirmed) =>
     !needsRead(queue) && owed(queue, confirmed)
 
@@ -36,7 +35,6 @@ export function completionStamp() {
     // Ready for its first attempt, which starts with a read at once.
     due: (/** @type {Queue} */ queue, /** @type {State | null} */ confirmed) =>
       !busy && !failed && pending(queue, confirmed),
-    // Forgets a failure once there is nothing left to stamp.
     refresh(/** @type {Queue} */ queue, /** @type {State | null} */ confirmed) {
       failed &&= owed(queue, confirmed)
     },
