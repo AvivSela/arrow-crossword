@@ -10,7 +10,7 @@ import { cx } from '../cx'
 // arrow sits in the quarter the answer leaves from, and the question shows in the clue bar.
 /**
  * @param {{
- *   board: Board,
+ *   board: Pick<Board, 'cells'>,
  *   analysis: Analysis,
  *   image: BoardImage,
  *   col: number,

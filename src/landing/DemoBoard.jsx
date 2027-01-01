@@ -1,14 +1,19 @@
+// @ts-check
 import { Grid } from '../components/Grid'
 import { keepFocus, useSolverCursor } from '../useSolverCursor'
 import { useDemoPartner } from './useDemoPartner'
 import { useDemoSession } from './useDemoSession'
 import '../solver.css'
 
+/** @import { SiteCopy } from '../types.js' */
+/** @import { Cursor } from '../cursorMoves.js' */
+
 // The simulated second player: nobody is there, and the name says so.
 const PARTNER = { clientId: 'demo', slot: 'teal' }
 
 // The home page's board, typed in like a game's, with the game's grid and cursor. A lazy chunk, so the board's code
 // and styles don't hold up the page. `lang` is the page's.
+/** @param {{ t: SiteCopy, lang: string }} props */
 export default function DemoBoard({ t, lang }) {
   const s = t.solver
   const session = useDemoSession()
@@ -26,12 +31,14 @@ export default function DemoBoard({ t, lang }) {
     partner.cell && !session.touched[partner.cell] ? [[partner.cell, [{ ...PARTNER, name, mark: [...name][0] }]]] : []
   )
 
-  const here = activePlacement && keyAt(activePlacement, active.i)
+  const here = activePlacement && keyAt(activePlacement, /** @type {Cursor} */ (active).i)
   // The visitor's own letter only: the other player's come and go by themselves, and each change would be read out.
-  const squareText = here ? s.square(active.i + 1, activePlacement.path.length, filled[here], !filled[here]) : ''
+  const squareText = here
+    ? s.square(/** @type {Cursor} */ (active).i + 1, activePlacement.path.length, filled[here], !filled[here])
+    : ''
 
   // In a game Tab moves between words; here it leaves the board, so the page stays reachable by keyboard.
-  const onKeyDown = (e) => {
+  const onKeyDown = (/** @type {import('react').KeyboardEvent<HTMLInputElement>} */ e) => {
     if (e.key !== 'Tab') inputProps.onKeyDown(e)
   }
 
@@ -39,7 +46,7 @@ export default function DemoBoard({ t, lang }) {
     <div className="lp-demo">
       <div className="lp-demo__board">
         <div className="sv-scroll" dir="rtl" lang="he">
-          <div className="sv-frame" style={{ '--cols': board.cols }}>
+          <div className="sv-frame" style={/** @type {import('react').CSSProperties} */ ({ '--cols': board.cols })}>
             <Grid
               board={board}
               analysis={analysis}
@@ -89,7 +96,9 @@ export default function DemoBoard({ t, lang }) {
         {t.hero.demoKeys}
       </p>
       <p className="lp-sr" aria-live="polite" aria-atomic="true">
-        {squareText && <span key={`${active.pid}:${active.i}`}>{squareText}</span>}
+        {squareText && (
+          <span key={`${/** @type {Cursor} */ (active).pid}:${/** @type {Cursor} */ (active).i}`}>{squareText}</span>
+        )}
       </p>
     </div>
   )
