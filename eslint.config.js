@@ -66,6 +66,8 @@ export default [
       'src/pages/author/cellClick.js',
       'src/pages/author/clueCommit.js',
       'src/pages/author/useClueCommit.js',
+      'src/pages/author/{useBoardChecks,useEditorActions,useEditorFocus,useEditorSelection,useUploadReports}.js',
+      'src/pages/author/{BoardEditor,BoardFields,EditorOverlays,EditorToolbar}.jsx',
       'src/pages/author/useDraftAutosave.js',
       'src/pages/author/useDraftRestore.js',
       'src/pages/author/{usePublish,usePublishChecks,usePublishedActions}.js',
@@ -75,6 +77,13 @@ export default [
       complexity: ['warn', 15],
       'max-lines-per-function': ['warn', { max: 150, skipBlankLines: true, skipComments: true }],
       'max-lines': ['warn', { max: 300, skipBlankLines: true, skipComments: true }],
+    },
+  },
+  // BoardEditor passes ClueForm its 40 props, so its function gets more room.
+  {
+    files: ['src/pages/author/BoardEditor.jsx'],
+    rules: {
+      'max-lines-per-function': ['warn', { max: 200, skipBlankLines: true, skipComments: true }],
     },
   },
   {
