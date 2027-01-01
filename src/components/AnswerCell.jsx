@@ -21,7 +21,6 @@ function CellLetter({ letter, pencilLetter, theirSlot }) {
   return <span className={cx('sv-letter', theirSlot && `sv-letter--theirs sv-peer--${theirSlot}`)}>{letter}</span>
 }
 
-// An answer cell of the solver grid.
 export function AnswerCell({
   info,
   r,

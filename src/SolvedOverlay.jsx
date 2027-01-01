@@ -7,8 +7,7 @@ export default function SolvedOverlay({ t, usedReveal, onViewGrid, onPlayAgain, 
   const firstRef = useRef(null)
 
   // On opening only: the page re-renders while it is open, and the player may have moved on.
-  // showModal makes the rest of the page inert (focus is held). Older browsers (Safari before 15.4) have no
-  // showModal: the fixed-position card still overlays the page, just without the inert background.
+  // showModal makes the page inert. Without it (Safari before 15.4) the fixed card still overlays the page.
   useEffect(() => {
     const dialog = dialogRef.current
     if (typeof dialog.showModal === 'function') {

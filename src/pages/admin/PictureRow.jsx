@@ -1,4 +1,3 @@
-// One uploaded picture on /admin: its preview and warning, what uses it, and the confirmed way to remove it.
 // Taking down a used picture removes the boards and clues that use it first, then the file; an unused one only
 // has its file deleted. Both steps can be repeated if the second fails.
 

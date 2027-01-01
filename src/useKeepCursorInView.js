@@ -53,10 +53,10 @@ export function revealRect(
   if (dx || dy) scrollViewBy(scroller, dx, dy, smooth)
 }
 
-// A zoom level or a turned phone lays the board out again: a cell that was wholly visible stays visible.
-// One that was only visible sideways (scrolled past, or the board mostly below the screen) is kept sideways, with no page scroll.
-// Returns `keepThroughZoom`, to call before the level changes. Pinch has its own anchor (usePinchZoom),
-// and pinch zoom, the URL bar and the keyboard leave the layout width alone, so none of them move the view.
+// A zoom level or a turned phone re-lays the board: a wholly visible cell stays visible. One visible only sideways
+// (scrolled past, or board mostly below the screen) is kept sideways, with no page scroll. Returns
+// `keepThroughZoom`, to call before the level changes. Pinch has its own anchor (usePinchZoom); pinch zoom, URL bar
+// and keyboard leave the layout width alone, so none of them move the view.
 function useKeepThroughLayout(measureSeen, reveal) {
   const seen = useRef(null) // { x, y } visible at the last look; a resize arrives after the layout has changed
   const width = useRef(document.documentElement.clientWidth)
@@ -115,10 +115,9 @@ function useKeepThroughLayout(measureSeen, reveal) {
   }
 }
 
-// Scrolls the cursor cell (the hidden input sits exactly on it) into a comfortable part of the view after
-// the player's own moves. `follow()` must be called with such a move; `follow({ ifHidden: true })` (a clue
-// tap) moves only when the cell is out of view. Answer-cell taps, remote updates and solved boards never
-// call it, so they never move the view. Zoom and rotation only keep a visible cell visible (above).
+// Scrolls the cursor cell (under the hidden input) into view after the player's own moves: call `follow()` with
+// each; `follow({ ifHidden: true })` (a clue tap) moves only if the cell is out of view. Answer-cell taps, remote
+// updates and solved boards never call it. Zoom and rotation only keep a visible cell visible (above).
 export function useKeepCursorInView(inputRef, active, solved) {
   // Each follow() is a new request, so it is used up by its own render even when the position stays put.
   const [request, setRequest] = useState({ n: 0, ifHidden: false })

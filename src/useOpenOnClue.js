@@ -2,9 +2,8 @@ import { useEffect, useRef } from 'react'
 import { axesShown, revealRect } from './useKeepCursorInView'
 import { visibleArea } from './viewArea'
 
-// Unused rows or columns can leave the first view of a board with nothing but empty squares. Once per visit,
-// when the grid (`scroller`) appears: unless a clue is wholly in view, or the page is already scrolled, the
-// first clue (top row, then rightmost) is brought into view. It is not selected.
+// Unused rows or columns can leave the first view all empty squares. Once per visit, unless a clue is wholly in
+// view or the page is already scrolled, brings the first clue (top row, rightmost) into view, without selecting it.
 export function useOpenOnClue(scroller) {
   const done = useRef(false)
 

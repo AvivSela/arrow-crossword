@@ -1,7 +1,6 @@
 // @ts-check
-// Callback refs for a grid: shrink each clue from its CSS size (in the solver, the print's
-// ~0.25 x cell) just enough to fit its box, never below the grid's floor, and refit on resize.
-// An editor clue (its text in .au-clue__text) that still doesn't fit is cut at a line with an ellipsis.
+// Callback refs: shrink each clue from its CSS size (solver: the print's ~0.25 x cell) to fit its box, down to the
+// grid's floor. An editor clue (.au-clue__text) that still doesn't fit is cut at a line with an ellipsis.
 const SOLVER_MIN_PX = 6
 const EDITOR_MIN_PX = 8 // also the CSS minimum of .au-clue
 const STEP = 0.25

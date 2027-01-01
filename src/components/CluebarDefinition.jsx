@@ -17,9 +17,8 @@ function WordLengths({ id, lengths, text, lang }) {
   )
 }
 
-// The selected answer's definition in the clue bar: its text, or its picture, which is the button that shows it
-// large, with the description (cut at two lines; the large view has all of it). `onEnlarge` gets the click, to
-// tell a pointer from a keyboard.
+// Text, or a picture button that shows it large, with the description (cut at two lines; the large view has all).
+// `onEnlarge` gets the click, to tell a pointer from a keyboard.
 export function CluebarDefinition({ placement, t, lang, onEnlarge }) {
   const { snapshot } = placement
   const lengths = wordLengths(snapshot.answer)

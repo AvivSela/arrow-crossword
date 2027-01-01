@@ -1,9 +1,8 @@
 // @ts-check
 // The one hidden input that receives all typing: its events, and the props it is rendered with.
 
-// The hidden input always holds this zero-width sentinel so a soft-keyboard
-// Backspace (which Android reports as keydown 229 and never fires on an empty
-// input) still shows up as a change to ''.
+// Zero-width sentinel the input always holds, so a soft-keyboard Backspace shows up as a change to '' (Android
+// reports it as keydown 229 and fires nothing on an empty field).
 const SENTINEL = '​'
 
 // Screen direction -> logical (dr, dc). The grid is RTL, so screen-right is c - 1.

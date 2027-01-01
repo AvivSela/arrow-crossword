@@ -8,9 +8,8 @@ const MAX_SCALE = 2.2
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
 
-// Two-finger pinch on the grid frame changes the zoom level. While the fingers are down the frame gets a
-// temporary transform for feedback; on release it is removed, the nearest level is set (`onSteps(n)`) and
-// CSS lays the text out crisply. One finger is never handled here, so native scrolling and taps are intact.
+// Pinch on the grid frame: a temporary transform while the fingers are down, then the nearest zoom level
+// (`onSteps(n)`), so CSS lays text out crisply. One finger is never handled: native scroll and taps stay.
 // `scroller` is `.sv-scroll`; `zoom` is only watched, to restore the pinch centre after the new layout.
 export function usePinchZoom(frame, scroller, { enabled, zoom, onSteps }) {
   const latest = useRef({ enabled, onSteps })
