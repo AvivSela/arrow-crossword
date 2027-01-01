@@ -104,6 +104,8 @@ export default [
       'src/pages/author/{BoardEditor,BoardFields,EditorOverlays,EditorToolbar}.jsx',
       'src/pages/author/useDraftAutosave.js',
       'src/pages/author/useDraftRestore.js',
+      'src/pages/author/{ClueForm,ClueField,AnswerNotes,BankSection,ClueActions,DefinitionFields}.jsx',
+      'src/pages/author/{clueFormState,useLeaveArea}.js',
       'src/pages/author/{usePublish,usePublishChecks,usePublishedActions}.js',
       'src/localDrafts.js',
     ],
