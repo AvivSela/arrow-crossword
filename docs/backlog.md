@@ -116,6 +116,7 @@ Code for these is merged; the checks were not recorded as done when this list wa
 
 - A custom domain: redirects `http` to `https`, and allows turning Network Error Logging off.
 - Preview deploys: a staging Worker on the development Supabase project.
+- Remove the `ws` override in `package.json` once the pinned Wrangler brings `ws` 8.23.4 or later by itself.
 
 ## Tests
 
