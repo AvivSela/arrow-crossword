@@ -355,7 +355,7 @@ export default function MyBoardsPage() {
     // Cleaned like a title from a file: the database refuses direction marks, and only after the clues are saved.
     const t = cleanTitle(title.replace(/[\r\n\t]/g, ' ')).trim()
     if (!hasVisibleText(t)) return setImportError({ key: 'titleRequired' })
-    // This and `card` are set wherever the preview, which calls this, is shown.
+    // `boards` and `card` are set wherever the preview, which calls this, is shown.
     if (/** @type {ListedBoard[]} */ (boards).length >= MAX_BOARDS) return setImportError({ key: 'boardLimit' })
     const { draft, leftOut } = /** @type {PreviewCard} */ (card).preview
     setBusy(true)
