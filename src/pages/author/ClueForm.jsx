@@ -1,8 +1,7 @@
-// The form for the selected placement: its definition (text or picture) and answer, bank status and picker,
-// and path actions.
-// The editor owns the draft, the selection and the bank-commit state; only the picker's combobox state
-// lives here (the editor keys this form by selection, which resets it). On phones the picker moves into a
-// sheet and the two fields are plain inputs.
+// The selected placement's form: its definition (text or picture) and answer, bank status, picker and path actions.
+// The editor owns the draft, the selection and the bank-commit state. It keys this form by selection, which resets the
+// picker's combobox state, the only state kept here.
+// On phones the picker moves into a sheet and the two fields are plain inputs.
 
 import { useId, useRef } from 'react'
 import { checkAnswer } from '../../clueBankRules'

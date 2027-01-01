@@ -103,7 +103,6 @@ export function useEditorFocus({ draft, sel, selected, uploading, message }) {
     flashAt,
     showForm,
     focusCell: (pos) => cellAt(pos)?.focus(),
-    // Scrolls the cell into view without focusing it.
     revealCell: (pos) => cellAt(pos)?.scrollIntoView({ block: 'nearest', behavior: 'instant' }),
     focusInput: () => clueInput.current.focus(),
     // The next three focus once the change that is being made has rendered.

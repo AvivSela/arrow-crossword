@@ -1,7 +1,7 @@
-// Keeps the focused control from under a bar fixed to the top or bottom of the screen: scrolls by the browser's
-// own scroll padding, and by the overlap when the bar opens, its message changes or focus moves. `--au-clear-top`
-// (or `-bottom`) on `.au-editor` holds the space kept clear. A bar with no `message` (null) opens without
-// scrolling. `under` is what the bar sits on: a change of it re-measures, again without scrolling.
+// Keeps the focused control from under a bar fixed to the top or bottom of the screen: by scroll padding, and by
+// scrolling the overlap away when the bar opens, its message changes or focus moves. `--au-clear-top` (or `-bottom`)
+// on `.au-editor` holds the space kept clear. A bar with a null `message` opens without scrolling, and a change of
+// `under` (what the bar sits on) only re-measures.
 
 import { useEffect, useRef } from 'react'
 

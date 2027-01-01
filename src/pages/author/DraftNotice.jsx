@@ -23,7 +23,6 @@ function FocusedNotice({ className, text, children }) {
   )
 }
 
-// What an import left out.
 function ImportNotice({ pictures, textKept, onDismiss }) {
   const e = useAuthorCopy().editor
   return (
@@ -42,7 +41,7 @@ function ImportNotice({ pictures, textKept, onDismiss }) {
   )
 }
 
-// Offers the edits found in this browser. A reload keeps the scroll position, which can leave it above the screen.
+// A reload keeps the scroll position, which can leave this notice above the screen.
 function RestoreNotice({ onRestore, onDiscard }) {
   const e = useAuthorCopy().editor
   return (

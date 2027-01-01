@@ -32,6 +32,6 @@ export function bankStatus({ linked, committing, commitError, readOnly, ready })
   return ready ? 'willSave' : 'willSaveWhenFits'
 }
 
-// Why the answer is wrong, then the key that leads back to the grid: the ids for `aria-describedby`.
+// The ids for `aria-describedby`.
 /** @param {string | false} clashesId @param {string | false} notHebrewId @param {{ 'aria-describedby'?: string }} keys */
 export const answerDescribedBy = (clashesId, notHebrewId, keys) => cx(clashesId, notHebrewId, keys['aria-describedby'])

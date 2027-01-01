@@ -13,7 +13,6 @@ export default function DefinitionFields(props) {
   const { form: a } = useAuthorCopy()
   const { keys, onEdit, onCommit } = textField
   const onPicture = Boolean(selected.pictureAt)
-  // One of the two kinds of definition; pressing the other one changes it.
   const kind = (label, pressed, onClick) => (
     <button
       type="button"
