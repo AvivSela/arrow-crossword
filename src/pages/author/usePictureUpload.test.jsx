@@ -28,7 +28,7 @@ const row = {
 }
 
 // Chooses another file for the draft's only clue, as the editor's picture button does.
-async function replacePicture(bank) {
+async function replacePicture(bank, duringUpload = (draft) => draft) {
   const latest = { current: fromRow(row, bank) }
   const emit = vi.fn((next) => {
     latest.current = next
@@ -38,7 +38,10 @@ async function replacePicture(bank) {
       boardId: 'b1',
       latest,
       emit,
-      onUploadImage: async () => ({ data: NEW }),
+      onUploadImage: async () => {
+        latest.current = duringUpload(latest.current)
+        return { data: NEW }
+      },
       onPlaced: () => undefined,
     })
   )
@@ -61,5 +64,15 @@ describe('usePictureUpload: choosing another picture for a clue', () => {
     const { message, placement } = await replacePicture(new Map())
     expect(message).toBeNull()
     expect(placement.snapshot.image).toBe(NEW)
+  })
+
+  it('follows a removed clue that was moved during the upload', async () => {
+    const moved = { pictureAt: { r: 0, c: 1 }, clueCellPos: { r: 1, c: 2 } }
+    const { message, placement } = await replacePicture(new Map(), (draft) => ({
+      ...draft,
+      placements: [{ ...draft.placements[0], ...moved }],
+    }))
+    expect(message).toBeNull()
+    expect(placement).toMatchObject({ ...moved, snapshot: { image: NEW } })
   })
 })

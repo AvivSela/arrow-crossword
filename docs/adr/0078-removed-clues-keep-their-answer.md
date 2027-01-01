@@ -10,7 +10,7 @@ A take-down deletes every clue bank entry that carries the picture. A draft stor
 
 - Migration `0038` adds `removed_clues (id, owner_id, answer, created_at)`, filled by `admin_take_down_picture` as it deletes. Only the owner reads it; no API role writes it. The rows go with the account.
 - The description is not kept: it may describe what was taken down.
-- The editor reads the table only when a draft holds a `clueId` that the bank lacks. It shows the answer and one error (`clue-removed`) until the author uploads another picture or switches the clue to text. If there is no row or the read fails, the message asks for the answer again.
+- The editor reads the table only when a draft's picture clue holds a `clueId` that the bank lacks. It shows the answer and one error (`clue-removed`) until the author uploads another picture or switches the clue to text. If there is no row or the read fails, the message asks for the answer again.
 - The answer is not written into drafts: that would change authors' rows and cause save conflicts in open tabs.
 
 ## Consequences

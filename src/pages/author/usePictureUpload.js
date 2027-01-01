@@ -4,7 +4,7 @@
 // and a reason it could not is shown on the way back.
 
 import { useEffect, useRef, useState } from 'react'
-import { unlink } from '../../boardDrafts'
+import { heldClueId, unlink } from '../../boardDrafts'
 import { holdUpload } from '../../localDrafts'
 import { toMessage } from './messages'
 import { pictureArea } from './pictureArea'
@@ -15,24 +15,28 @@ import { pictureArea } from './pictureArea'
  * @typedef {{ data: string, error?: undefined }
  *   | { data?: undefined, error: { reason: string, message?: string } }} UploadResult
  * @typedef {ReturnType<typeof toMessage>} UploadMessage
- * @typedef {{ pos: Pos, image?: string }} Target
+ * @typedef {{ pos: Pos, image?: string, id?: string }} Target
  */
 
 /** @type {(a: Pos, b: Pos) => boolean} */
 const same = (a, b) => a.r === b.r && a.c === b.c
 
 // The clue a file was chosen for, as the board is now, or -1. A picture being replaced is known by its old
-// file, since it may have moved. One with no file (a text clue, or one whose picture was taken down) is known by its
-// cell, where a new picture needs it to be the only one.
+// file, since it may have moved. One with no file (a text clue, or one whose picture was taken down) is known by the
+// bank entry it held, else by its cell, where a new picture needs it to be the only one.
 /**
  * @param {{ placements: Placement[] }} draft
  * @param {Target} target
  */
-function targetIndex({ placements }, { image, pos }) {
-  if (!image) return placements.findIndex((p) => !p.snapshot.image && same(p.clueCellPos, pos))
-  const holds = (/** @type {Placement} */ p) => p.pictureAt && p.snapshot.image === image
+function targetIndex({ placements }, { image, pos, id }) {
+  /** @type {(p: Placement) => unknown} */
+  const holds = image
+    ? (p) => p.pictureAt && p.snapshot.image === image
+    : (p) => id != null && !p.snapshot.image && heldClueId(p) === id
   const there = placements.findIndex((p) => holds(p) && same(p.clueCellPos, pos))
-  return there < 0 ? placements.findIndex(holds) : there
+  const index = there < 0 ? placements.findIndex(holds) : there
+  if (index >= 0 || image) return index
+  return placements.findIndex((p) => !p.snapshot.image && same(p.clueCellPos, pos))
 }
 
 // Per board id, outliving the editor: the uploads under way, and why one that ended after it closed failed.
@@ -79,8 +83,9 @@ export function usePictureUpload({ boardId, latest, emit, onUploadImage, onPlace
     setMessage(null)
     const draft = latest.current
     if (!draft.placements[index].pictureAt && !pictureArea(draft, index)) return noRoom()
-    const { clueCellPos, pictureAt, snapshot } = draft.placements[index]
-    target.current = { pos: clueCellPos, ...(pictureAt && { image: snapshot.image }) }
+    const placement = draft.placements[index]
+    const { clueCellPos, pictureAt, snapshot } = placement
+    target.current = { pos: clueCellPos, id: heldClueId(placement), ...(pictureAt && { image: snapshot.image }) }
     ;/** @type {HTMLInputElement} */ (input.current).click()
   }
 

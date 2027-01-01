@@ -48,7 +48,7 @@ import { BTN_GHOST } from './ui'
  *       removed: Removed }} LoadState
  */
 
-// The draft's links that the bank lacks, which a moderator's take-down leaves, each with the answer it kept (null if
+// The draft's picture links that the bank lacks, which a moderator's take-down leaves, each with the answer it kept (null if
 // there is none or it could not be read). Asked only when there is such a link.
 /**
  * @param {BoardsRow} row
@@ -58,12 +58,13 @@ import { BTN_GHOST } from './ui'
 async function removedFrom(row, bank) {
   const known = new Set(bank.map((c) => c.id))
   const ids = (row.placements ?? []).flatMap((p) =>
-    !p.snapshot && p.clueId != null && !known.has(p.clueId) ? [p.clueId] : []
+    !p.snapshot && p.pictureAt && p.clueId != null && !known.has(p.clueId) ? [p.clueId] : []
   )
   const removed = /** @type {Removed} */ (new Map(ids.map((id) => [id, null])))
   if (!ids.length) return removed
   try {
-    const { data } = await listRemovedClues(ids)
+    const { data, error } = await listRemovedClues(ids)
+    if (error) console.error('reading the removed clues failed', error)
     for (const { id, answer } of data ?? []) removed.set(id, answer)
   } catch (error) {
     console.error('reading the removed clues failed', error)

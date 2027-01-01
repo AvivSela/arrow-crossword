@@ -75,6 +75,22 @@ describe('a removed picture clue', () => {
     expect(screen.getByText(wording(false), { selector: '.au-error' })).toBeTruthy()
   })
 
+  it('logs the error a read returns', async () => {
+    const error = { message: 'permission denied' }
+    server.removed = () => ({ data: null, error })
+    await open()
+    expect(console.error).toHaveBeenCalledWith('reading the removed clues failed', error)
+  })
+
+  it('leaves a text clue with a missing link to the ordinary errors', async () => {
+    const { pictureAt: _, ...text } = picture
+    resetServer(makeRow({ placements: [text] }))
+    await open()
+    expect(server.removedReads).toEqual([])
+    expect(screen.queryByText(/was removed/)).toBeNull()
+    expect(screen.getByText(/clue text is missing/)).toBeTruthy()
+  })
+
   it('asks for nothing when the bank has every clue', async () => {
     resetServer(makeRow())
     await open()

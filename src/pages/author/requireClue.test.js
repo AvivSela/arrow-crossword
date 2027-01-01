@@ -71,7 +71,9 @@ describe('withRemovedClues', () => {
   it('keeps the result once there is a picture, a text definition, or nothing was removed', () => {
     const result = errors('clue-text')
     const pictured = clue({ replacesId: 'gone', snapshot: { clue: '', answer: 'אב', image: 'a.webp' } })
-    for (const p of [pictured, clue({ replacesId: 'gone', pictureAt: undefined }), clue({ clueId: 'here' })]) {
+    for (const p of [pictured, clue({ replacesId: 'gone', pictureAt: undefined }), clue({ clueId: 'here' })].concat(
+      clue({ clueId: 'gone', pictureAt: undefined })
+    )) {
       expect(withRemovedClues(result, board, [p], removed)).toBe(result)
     }
     expect(withRemovedClues(result, board, [clue({ clueId: 'gone' })])).toBe(result)

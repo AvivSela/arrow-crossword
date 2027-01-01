@@ -212,8 +212,7 @@ async function openEditor(page, draft, bank = [], removed) {
   await page.route('**/storage/v1/object/public/board-images/**', (route) =>
     route.fulfill({ contentType: 'image/png', body: PIXEL })
   )
-  // Without a stub the read fails, as it would before migration 0038.
-  if (removed) await page.route('**/rest/v1/removed_clues*', (route) => route.fulfill({ headers: CORS, json: removed }))
+  if (removed) await page.route('**/rest/v1/removed_clues*', (route) => route.fulfill({ headers: CORS, ...removed }))
   await page.goto('/author/b1')
   return {
     seen,
@@ -290,7 +289,7 @@ const takenDown = () =>
   ])
 
 test('a removed picture clue keeps its answer, and another picture publishes', async ({ page }) => {
-  const { seen, saved } = await openEditor(page, takenDown(), [], [{ id: 'gone', answer: 'אב' }])
+  const { seen, saved } = await openEditor(page, takenDown(), [], { json: [{ id: 'gone', answer: 'אב' }] })
   await page.route('**/storage/v1/object/board-images/**', (route) =>
     route.fulfill({ json: { Key: 'k' }, headers: CORS })
   )
@@ -323,7 +322,8 @@ test('a removed picture clue keeps its answer, and another picture publishes', a
 })
 
 test('a removed clue whose answer cannot be read asks for it again', async ({ page }) => {
-  await openEditor(page, takenDown())
+  // As before migration 0038: there is no such table.
+  await openEditor(page, takenDown(), [], { status: 404, json: { message: 'relation does not exist' } })
   const issue = page.getByRole('button', { name: /ההגדרה הוסרה ממאגר ההגדרות/ })
   await expect(issue).toBeVisible()
   await expect(page.locator('.au-issues--error li')).toHaveCount(1)

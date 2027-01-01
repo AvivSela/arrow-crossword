@@ -32,7 +32,8 @@ export const NONE_REMOVED = new Map()
 /** @param {import('../../types.js').Placement} p @param {Map<string, string | null>} removed */
 function removedClue(p, removed) {
   const id = heldClueId(p)
-  if (id == null || !removed.has(id) || p.snapshot.image || (p.clueId == null && !p.pictureAt)) return null
+  // A take-down deletes picture clues only.
+  if (id == null || !removed.has(id) || !p.pictureAt || p.snapshot.image) return null
   return { kept: removed.get(id) != null }
 }
 
