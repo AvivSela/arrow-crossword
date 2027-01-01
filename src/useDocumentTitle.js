@@ -1,6 +1,5 @@
-// The page's title: "<page> – <site>", or the site alone while the page has no name yet. SiteShell provides the
-// site name in the page language, so every caller sits inside it. A page's title stays until the next one sets
-// its own, so every page sets one.
+// SiteShell provides the site name in the page language, so every caller sits inside it. A title stays until the
+// next page sets its own, so every page sets one.
 import { createContext, useContext, useEffect } from 'react'
 
 export const SiteNameContext = createContext('')

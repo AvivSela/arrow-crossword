@@ -78,11 +78,8 @@ export function renamedElsewhere(raw, clientId, mine) {
   return stored.clientId === clientId && stored.name != null && norm(stored.name) !== norm(mine) ? stored.name : null
 }
 
-// Live roster via Supabase Presence. Returns my name, the other members, a
-// rename(name) that returns an error code (or null), and a notice { from, to }
-// set when my name was taken away by a clash. The page turns both into text.
-// A name given by a clash lasts for this visit only; the stored one is kept.
-// A solved game keeps nothing in storage.
+// Live roster via Supabase Presence. `rename` returns an error code or null; `notice` { from, to } is set when a
+// clash took my name. A clash name lasts this visit only (the stored one is kept); a solved game stores nothing.
 // `sendCursor(key)` tells the others which cell I am on (null: none); `cursors` maps their clientIds to theirs.
 export function usePlayers(sessionId, solved) {
   const [identity] = useState(() => loadIdentity(sessionId))

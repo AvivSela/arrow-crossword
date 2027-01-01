@@ -15,8 +15,8 @@ const EXISTS_TIMEOUT = 10_000
 /** @param {HTMLCanvasElement} canvas @param {string} type @param {number} quality @returns {Promise<Blob | null>} */
 const toBlob = (canvas, type, quality) => new Promise((resolve) => canvas.toBlob(resolve, type, quality))
 
-// The middle square of the file, at most MAX_SIDE wide. Drawing it again also drops the photo's metadata
-// (location included). Returns null for a file the browser cannot decode.
+// The middle square, at most MAX_SIDE wide; redrawing drops the photo's metadata (location included).
+// Returns null for a file the browser cannot decode.
 /** @param {Blob} file */
 async function squarePicture(file) {
   const bitmap = await createImageBitmap(file).catch(() => null)

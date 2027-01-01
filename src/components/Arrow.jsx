@@ -3,9 +3,8 @@
 // Unit screen vectors (x right, y down) for mapping the arrow glyphs.
 const VEC = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }
 
-// Where each arrow starts: the midpoint of the border between the clue cell
-// and the first answer cell, relative to the clue cell's padding box. `inset`
-// is half the border width, so the point lands between the two cells' borders.
+// Each arrow starts at the midpoint of the clue/answer cell border, relative to the clue cell's padding box.
+// `inset` is half the border width, so the point lands between the two cells' borders.
 const borderPoints = (inset) => ({
   up: ['50%', `-${inset}px`],
   down: ['50%', `100% + ${inset}px`],
@@ -13,11 +12,9 @@ const borderPoints = (inset) => ({
   right: [`100% + ${inset}px`, '50%'],
 })
 
-// In a split clue cell the tail slides along the border to line up with its
-// own half (see layoutClues in boardRender.js; slot 0 = top / left half).
-// Stacked halves only move side-pointing arrows (y = 25%/75%); up/down arrows
-// stay centred since layoutClues puts them in the half next to their edge.
-// Side-by-side halves (two arrows on the same top/bottom edge) move x instead.
+// In a split clue cell the tail slides to its own half (layoutClues in boardRender.js; slot 0 = top / left).
+// Stacked: only side-pointing arrows move (y = 25%/75%); layoutClues puts up/down ones in the half by their edge.
+// Side by side (two arrows on one top/bottom edge): x moves.
 function borderPoint(entry, slot, orientation, inset) {
   const [x, y] = borderPoints(inset)[entry]
   const along = slot === 0 ? '25%' : '75%'
@@ -26,14 +23,9 @@ function borderPoint(entry, slot, orientation, inset) {
   return [x, y]
 }
 
-// Clue arrows are drawn once in canonical form and mapped onto the real
-// direction with a linear transform, so straight and bent arrows share one
-// look (2px shaft, 7x10 head). Straight: drawn pointing down; the y axis
-// maps to entry. Bent (path turns after its first cell): drawn entering
-// downward then turning left; the x axis maps to -turn and y to entry.
-// Both shapes start at their tail point (ORIGIN), which is pinned to the
-// border and used as the transform origin, so the arrow starts on the
-// border and runs into the first answer cell rather than sitting in the clue.
+// Drawn once and mapped by a linear transform, so both shapes share one look. Straight: points down, y maps to entry.
+// Bent (path turns after its first cell): down then left, x maps to -turn and y to entry. The tail point is the
+// transform origin, pinned to the border, so the arrow runs into the answer cell.
 export function Arrow({ entry, turn, slot, orientation, inset = 1 }) {
   const [ex, ey] = VEC[entry]
   const matrix = turn ? [-VEC[turn][0], -VEC[turn][1], ex, ey] : [ey, -ex, ex, ey]

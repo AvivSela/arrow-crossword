@@ -1,7 +1,6 @@
 // @ts-check
-// The author's local draft copies (`author:draft:<id>`, written by DraftEditorPage and by importing a file;
-// `author:draft` is the dev-only editor's). They are removed on sign-out (ADR 0034) so the next person on a shared computer
-// cannot read them. Language and zoom keys are never touched.
+// Local draft copies: `author:draft:<id>` (DraftEditorPage, file import) and `author:draft` (dev-only editor).
+// Removed on sign-out (ADR 0034), so the next person on a shared computer cannot read them; other keys stay.
 
 const DRAFT_PREFIX = 'author:draft:'
 const LEGACY_KEY = 'author:draft'
@@ -49,8 +48,7 @@ export function removeConflictCopy(id) {
   }
 }
 
-// `base` is the `updated_at` of the saved row the draft was edited from. Returns false when no copy could be
-// written (storage full or blocked).
+// `base`: the `updated_at` of the saved row the draft was edited from. False: storage is full or blocked.
 /** @param {string} id @param {unknown} draft @param {boolean} dirty @param {string | null | undefined} base */
 export function writeLocal(id, draft, dirty, base, conflict = false) {
   // Signed out, or the board was deleted here: the copies were removed on purpose.

@@ -77,10 +77,8 @@
   touch-action: manipulation;
 }
 
-/* One width rule per zoom level (data-zoom, src/zoomLevels.js); --cell derives from it.
-   Each level caps the cell size (48, 72, 104px), so a small board changes with every step instead
-   of filling the same width at all three; the floors keep wide boards at 44px and 64px cells,
-   scrolling sideways. */
+/* One width rule per zoom level (data-zoom, src/zoomLevels.js); --cell derives from it. The caps (48, 72, 104px)
+   make a small board change at every step; the floors keep wide boards at 44px and 64px cells, scrolling. */
 .sv-frame[data-zoom='fit'] {
   width: min(100%, 960px, calc(var(--cols) * 48px));
 }

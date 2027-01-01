@@ -1,6 +1,6 @@
 // @ts-check
-// The only module that queries clue_bank. Entries are private to their owner (RLS), the
-// answer never changes after insert, and nothing is deleted: retire a clue with archive.
+// The only module that queries clue_bank. Entries are private to their owner (RLS).
+// The answer never changes after insert, and nothing is deleted: retire a clue with archive.
 
 import { supabase } from './supabaseClient'
 import { checkClue, checkClueInput, pairKey } from './clueBankRules'
@@ -24,12 +24,10 @@ async function readAll(query) {
   }
 }
 
-// Active clues, newest first.
 export async function listClues() {
   return readAll(() => supabase.from('clue_bank').select('*').is('archived_at', null))
 }
 
-// Archived clues, newest first.
 export async function listArchivedClues() {
   return readAll(() => supabase.from('clue_bank').select('*').not('archived_at', 'is', null))
 }
@@ -39,9 +37,8 @@ export async function listAllForResolution() {
   return readAll(() => supabase.from('clue_bank').select('*'))
 }
 
-// Find-or-create for a list of { clue, answer, image? } entries; un-archives a reused entry.
-// Returns { data: rows in input order, inserted: ids of the new ones } or { error }. A plain upsert is not used: PostgREST
-// lists every payload column in DO UPDATE SET, and `answer` has no column UPDATE grant (0005).
+// Find-or-create; un-archives a reused entry. `data` is in input order, `inserted` holds the new ids. Not a plain
+// upsert: PostgREST lists every payload column in DO UPDATE SET, and `answer` has no UPDATE grant (0005).
 /**
  * @param {{ clue: string, answer: string, image?: string }[]} pairs
  * @returns {Promise<{ data?: any[], inserted?: string[], error?: { message: string, code?: string, reason?: string } }>}

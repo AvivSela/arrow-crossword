@@ -1,11 +1,9 @@
 // @ts-check
-// The part of the screen the player can actually see around the solver grid, and how to scroll it.
-// Shared by cursor-follow and the overview map so the clue bar and keyboard rules live in one place.
-// Rects and scrollBy deltas only, so it is the same in RTL.
+// The visible part of the screen around the solver grid, shared by cursor-follow and the overview map so the clue
+// bar and keyboard rules live in one place. Rects and scrollBy deltas only, so it is the same in RTL.
 
-// { left, right, top, bottom } in viewport coordinates: `scroller` clipped to the window, below the sticky
-// clue bar and the site's sticky header, above an overlaid on-screen keyboard (the visual viewport is shorter than the window on iOS),
-// and inside the visual viewport sideways (it is narrower than the window under page zoom).
+// Viewport rect of `scroller` clipped to the window, below the sticky clue bar and site header, above an overlaid
+// keyboard (iOS: visual viewport shorter than window), inside the visual viewport sideways (narrower under zoom).
 /** @param {Element} scroller */
 export function visibleArea(scroller) {
   const box = scroller.getBoundingClientRect()

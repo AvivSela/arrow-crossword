@@ -2,7 +2,6 @@ import { layoutClues } from '../boardRender'
 import { Arrow } from './Arrow'
 import { cx } from '../cx'
 
-// A clue cell of the solver grid: one button for each clue, then their arrows.
 export function ClueCell({ info, col, activePid, onSelectPlacement, keepFocus }) {
   const { orientation, clues } = layoutClues(info.clues)
   return (

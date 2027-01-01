@@ -82,9 +82,8 @@ export default function PicturesTab({ a }) {
     setBatch({ owner, name, rows: rows ?? [], error, busy: false })
   }
 
-  // Only the files shown in the confirmation are deleted. The list is read again first, and a file that has been
-  // used or deleted since is left alone; a file that has become unused since was never confirmed, so it is left
-  // too. The clues that still carry a file go with it, as in a take-down.
+  // Only confirmed files are deleted. The list is read again first: one used or deleted since is left alone, and so
+  // is one that only became unused since. Clues still carrying a file go with it, as in a take-down.
   async function removeBatch() {
     const confirmed = new Set(batch.rows.map((r) => r.name))
     setBatch((was) => ({ ...was, busy: true, error: null }))

@@ -1,7 +1,6 @@
 // @ts-check
-// A solver session's cells as data: the RPC requests that write them, and what the database does with them.
-// `confirmed` is a server state shaped like the session row, and a request is `{ rpc, args, keys }` (the
-// session id is the sender's to add).
+// A session's cells as data: the RPC requests that write them and what the database does with them. `confirmed`
+// is a server state shaped like the session row; a request is `{ rpc, args, keys }` (the sender adds the id).
 
 /** @typedef {{ filled_cells: Record<string, string>, pencil_cells?: Record<string, string>, checked_cells?: Record<string, boolean>, revealed_cells?: Record<string, boolean>, completed_at: string | null, revision?: number }} State */
 /** @typedef {{ rpc: string, args: any, keys: string[], sent?: Record<string, import('./writeSettle.js').Check> }} Request */
@@ -44,7 +43,7 @@ const SQL = {
   mark_completed: (state, _args, now = '') => ({ ...state, completed_at: now }),
 }
 
-// What the database does with a solver RPC (supabase/migrations/0000_base_schema.sql; reveals and their lock, 0036). A completed session
+// Mirrors the solver RPCs (migrations 0000_base_schema.sql; reveals and their lock, 0036): a completed session
 // ignores every write. The revision stays: only the server numbers states.
 /** @param {State} state @param {{ rpc: string, args: any }} write @param {string} [now] */
 export const applyWrite = (state, { rpc, args }, now) => (state.completed_at ? state : SQL[rpc](state, args, now))

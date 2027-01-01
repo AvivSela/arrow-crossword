@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabaseClient'
 
-// The listed, published boards for the board list (/play) and the landing page picker.
-// Returns { boards, failed }; boards is null while loading.
+// Listed, published boards for /play and the landing page picker; `boards` is null while loading.
 // The status filter is needed too: RLS lets a signed-in owner read their own unpublished rows, listed or not.
 export function useListedBoards() {
   const [boards, setBoards] = useState(null)
