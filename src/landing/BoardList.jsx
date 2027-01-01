@@ -1,11 +1,15 @@
+// @ts-check
 import { Link } from 'react-router-dom'
 import { useListedBoards } from '../useListedBoards'
 import { useLikes } from '../useLikes'
 import BoardCard from './BoardCard'
 import LoadFailed from './LoadFailed'
 
+/** @import { SiteCopy } from '../types.js' */
+
 // The listed boards as cards, with the loading, empty and error states. t is the site copy.
 // The /play page's list.
+/** @param {{ t: SiteCopy }} props */
 export default function BoardList({ t }) {
   const p = t.picker
   const { boards, failed } = useListedBoards()

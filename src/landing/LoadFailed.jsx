@@ -1,4 +1,6 @@
+// @ts-check
 // A list that failed to load, in place of the list. Retry reloads the page.
+/** @param {{ message: string, retry: string }} props */
 export default function LoadFailed({ message, retry }) {
   return (
     <p role="alert">

@@ -1,4 +1,7 @@
+// @ts-check
 import '../solver.css'
+
+/** @import { SiteCopy } from '../types.js' */
 
 // Board pieces as a game draws other players: a colour each, with their mark, and their chips. Four is how many
 // colours this shows (there are more, in playerIdentity.js). The names are numbers, as the app gives a new player.
@@ -9,6 +12,7 @@ const PLAYERS = [
   ['teal', '86', 'ד'],
 ]
 
+/** @param {{ t: SiteCopy }} props */
 export default function Together({ t }) {
   const h = t.together
   return (

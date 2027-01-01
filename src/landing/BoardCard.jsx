@@ -1,8 +1,14 @@
+// @ts-check
 // A board as a card: the link to its page and, beside it (not inside), the heart.
 
 import { Link } from 'react-router-dom'
 import LikeButton from '../components/LikeButton'
 
+/** @import { SiteCopy } from '../types.js' */
+/** @import { Likes } from '../useLikes.js' */
+/** @import { ListedBoard } from '../useListedBoards.js' */
+
+/** @param {{ t: SiteCopy, likes: Likes, board: ListedBoard }} props */
 export default function BoardCard({ t, likes, board }) {
   return (
     <li className="lp-boardcard" data-board={board.id}>

@@ -1,7 +1,11 @@
+// @ts-check
 import { Link } from 'react-router-dom'
 import { CONTACT_EMAIL } from '../siteConfig'
 
+/** @import { SiteCopy } from '../types.js' */
+
 // Replaces the {email} and {privacy} tokens of an answer with real links.
+/** @param {{ item: SiteCopy['faq']['items'][number] }} props */
 function Answer({ item }) {
   return item.a.split(/(\{email\}|\{privacy\})/).map((part, i) => {
     if (part === '{email}')
@@ -20,6 +24,7 @@ function Answer({ item }) {
   })
 }
 
+/** @param {{ t: SiteCopy }} props */
 export default function Faq({ t }) {
   return (
     <section id="faq" className="lp-section lp-faq" aria-labelledby="faq-title">
