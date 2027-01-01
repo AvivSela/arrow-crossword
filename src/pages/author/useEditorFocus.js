@@ -53,8 +53,10 @@ export function useEditorFocus({ draft, sel, selected, uploading, message }) {
 
   const revealPath = useFieldAbovePath(() => {
     // A field has focus only in the open form, which has a selected clue.
-    const { path, clueCellPos } = /** @type {Placement} */ (selected)
-    const cells = path.length > 0 ? path : [clueCellPos]
+    const cells =
+      /** @type {Placement} */ (selected).path.length > 0
+        ? /** @type {Placement} */ (selected).path
+        : [/** @type {Placement} */ (selected).clueCellPos]
     // A clue cell outside the grid has no element.
     return /** @type {HTMLElement[]} */ (cells.map(cellAt).filter(Boolean))
   })

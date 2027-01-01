@@ -97,8 +97,8 @@ function selectionActions(editor) {
 /** @param {FullEditor} editor */
 function formActions(editor) {
   // Only the clue form calls these, and it shows for a selected clue.
-  const withSelection = /** @type {FullEditor & { sel: number, selected: Placement }} */ (editor)
-  const { draft, sel, selected, sharedCell, emit, undo, upload, focus, select } = withSelection
+  const { draft, sel, selected, sharedCell, emit, undo, upload, focus, select } =
+    /** @type {FullEditor & { sel: number, selected: Placement }} */ (editor)
   const { commit, clearErrorAt, onDropClue, setSel } = editor
   const focusSelectedCell = () => focus.focusCell(selected.clueCellPos)
   return {
@@ -331,16 +331,14 @@ const takeBackers = {
 function undoActions(editor) {
   const { draft, undo, focus } = editor
   // Both are called from the toast, which shows only while there is an offer.
-  const shown = /** @type {{ offered: UndoOffer }} */ (undo)
   return {
     // The entry for a kind takes that kind's offer.
     takeBack: () =>
-      /** @type {(editor: FullEditor, offer: UndoOffer) => void} */ (takeBackers[shown.offered.kind])(
-        editor,
-        shown.offered
-      ),
+      /** @type {(editor: FullEditor, offer: UndoOffer) => void} */ (
+        takeBackers[/** @type {UndoOffer} */ (undo.offered).kind]
+      )(editor, /** @type {UndoOffer} */ (undo.offered)),
     dismissUndo() {
-      const { offered } = shown
+      const { offered } = /** @type {{ offered: UndoOffer }} */ (undo)
       // After a delete, the clue at that index is another one, or none.
       focus.focusCell((offered.kind === 'delete' ? offered.placement : draft.placements[offered.index]).clueCellPos)
       undo.forget()
