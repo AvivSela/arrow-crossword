@@ -7,7 +7,7 @@
 // `imported`), the browser copy is applied without asking and a notice says what was left out.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useLocation, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { isPermanentWrite } from '../../supabaseErrors.js'
 import { supabase } from '../../supabaseClient'
 import { useAuth } from '../../auth/useAuth'
@@ -19,7 +19,7 @@ import { validateBoard } from '../../validateBoard'
 import { withClueRequirement, withMissingPictures, withoutEditing } from './requireClue'
 import { useMissingPictures } from './useMissingPictures'
 import { toBoardRow } from '../../boardSql'
-import { conflictKey, hasPendingText, localKey, writeLocal } from '../../localDrafts'
+import { hasPendingText, localKey, removeConflictCopy, writeLocal } from '../../localDrafts'
 import { LoadError, Loading, NotFound } from '../Message'
 import { useAuthorCopy } from './authorCopy'
 import { DocumentTitle } from '../../useDocumentTitle'
@@ -32,6 +32,7 @@ import PublishBar from './PublishBar'
 import PublishedBanner from './PublishedBanner'
 import { publishMessage, saveRejectedDetail, toMessage } from './messages'
 import Msg from './Msg'
+import { useDraftRestore } from './useDraftRestore'
 import { useNavigateWhileMounted } from './useNavigateWhileMounted'
 import { pendingUpload } from './usePictureUpload'
 import { useReturnFocus } from './useReturnFocus'
@@ -50,33 +51,6 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 // while a board is loading).
 const closing = new Map()
 const owner = new Map()
-
-// toRow omits a pending placement's text, so compare the working snapshots as well.
-const sameContent = (a, b) =>
-  sameValue([toRow(a), a.placements.map((p) => p.snapshot)], [toRow(b), b.placements.map((p) => p.snapshot)])
-
-function readKey(key) {
-  try {
-    const v = JSON.parse(localStorage.getItem(key))
-    return v?.draft && typeof v.dirty === 'boolean' ? v : null
-  } catch {
-    return null
-  }
-}
-
-// A conflicted tab's copy comes first: it holds edits the shared copy never saw.
-function readLocal(id) {
-  const held = readKey(conflictKey(id))
-  return held?.dirty ? held : readKey(localKey(id))
-}
-
-function removeConflictCopy(id) {
-  try {
-    localStorage.removeItem(conflictKey(id))
-  } catch {
-    // nothing to clear
-  }
-}
 
 // Zero rows from a guarded save: the row as it is now. `data` is null without an `error` when the board is gone.
 async function reread(id) {
@@ -167,17 +141,6 @@ function Editor({ row, initialBank, onReload }) {
   const canFork = row.status === 'published' && row.owner_id === user.id
   const serverDraft = useMemo(() => fromRow(row, new Map(initialBank.map((c) => [c.id, c]))), [row, initialBank])
 
-  // What the import that led here left behind, read once: a refresh or a reload must not repeat it.
-  const location = useLocation()
-  const [imported] = useState(() => location.state?.imported)
-  useEffect(() => {
-    if (imported) navigate(location.pathname, { replace: true, state: null })
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only: clear the router state once
-  }, [])
-  const [notice, setNotice] = useState(() =>
-    imported && (imported.pictures.length > 0 || imported.textKept === false) ? imported : null
-  )
-
   // For ranking the picker only, so the editor doesn't wait for it and a failure is ignored. The owner
   // filter matters: row-level security also lets this user read other people's published boards.
   const [lastUsed, setLastUsed] = useState()
@@ -197,20 +160,15 @@ function Editor({ row, initialBank, onReload }) {
     }
   }, [readOnly, user.id, id])
 
-  // A local copy with unsaved edits that differs from the server's is offered, not applied. Until the author
-  // answers, the editor is read-only: an edit would overwrite the copy.
-  const [found] = useState(() => {
-    if (readOnly) return null
-    const local = readLocal(id)
-    if (!local?.dirty) return null
-    // A copy saved before boards had a description takes the server's.
-    const copy = { ...local, draft: { description: serverDraft.description, ...local.draft } }
-    return sameContent(copy.draft, serverDraft) ? null : copy
-  })
-  // The exception: the copy an import just wrote, holding the text the row cannot, is applied. Nothing needs saving.
-  const arrived = imported && found && found.base === row.updated_at
-  const [restorable, setRestorable] = useState(arrived ? null : found)
-  const [draft, setDraft] = useState(arrived ? { ...found.draft, id } : serverDraft)
+  const {
+    notice,
+    dismissNotice,
+    restorable,
+    initialDraft,
+    discard,
+    restore: restoreCopy,
+  } = useDraftRestore({ row, serverDraft, readOnly })
+  const [draft, setDraft] = useState(initialDraft)
   const draftRef = useRef(draft)
   const left = useRef(false) // the editor is closed: no more retries or debounce
   const { bank, commitClue, dropClue, reviveClues } = useSessionClues(initialBank, draftRef, left)
@@ -443,11 +401,6 @@ function Editor({ row, initialBank, onReload }) {
     onReload()
   }
 
-  function discard() {
-    removeConflictCopy(id)
-    setRestorable(null)
-  }
-
   // Leaving now would leave edits out of the row: not saved yet, or text it cannot hold.
   const unsaved = !readOnly && (status !== 'saved' || hasPendingText(draft))
   useEffect(() => {
@@ -457,19 +410,13 @@ function Editor({ row, initialBank, onReload }) {
     return () => window.removeEventListener('beforeunload', warn)
   }, [unsaved])
 
-  function restore() {
-    // Edits made on top of an older save would replace what was saved since: stop and let the author choose.
-    // Not when the row already holds them: the reply to a save can be lost with the page.
-    const olderBase = restorable.base && restorable.base !== row.updated_at
-    if (olderBase && !sameValue(toRow(restorable.draft), toRow(serverDraft))) {
-      halted.current = true
-      loadedAt.current = restorable.base
-      setStatus('conflict')
-    }
-    if (!halted.current) removeConflictCopy(id)
-    onChange({ ...restorable.draft, id }) // a copy may carry an id typed before the field was fixed
-    setRestorable(null)
+  // The row moved on since the restored copy was made: no autosave until the author decides.
+  function holdAt(base) {
+    halted.current = true
+    loadedAt.current = base
+    setStatus('conflict')
   }
+  const restore = () => restoreCopy({ halted, holdAt, change: onChange })
 
   const board = useMemo(() => toBoardRow(draft), [draft])
   // Every placement must be in the bank before publishing.
@@ -532,7 +479,7 @@ function Editor({ row, initialBank, onReload }) {
           overwriteFailed={overwriteFailed}
           sessionRejected={sessionRejected}
           imported={notice}
-          onDismissImported={() => setNotice(null)}
+          onDismissImported={dismissNotice}
         />
       }
     >

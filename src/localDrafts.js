@@ -19,6 +19,29 @@ export const conflictKey = (id) => `${DRAFT_PREFIX}${id}:conflict`
 export const hasPendingText = (d) =>
   d.placements.some((p) => p.clueId == null && (p.snapshot.clue || p.snapshot.answer))
 
+function readKey(key) {
+  try {
+    const v = JSON.parse(localStorage.getItem(key))
+    return v?.draft && typeof v.dirty === 'boolean' ? v : null
+  } catch {
+    return null
+  }
+}
+
+// A conflicted tab's copy comes first: it holds edits the shared copy never saw.
+export function readLocal(id) {
+  const held = readKey(conflictKey(id))
+  return held?.dirty ? held : readKey(localKey(id))
+}
+
+export function removeConflictCopy(id) {
+  try {
+    localStorage.removeItem(conflictKey(id))
+  } catch {
+    // nothing to clear
+  }
+}
+
 // `base` is the `updated_at` of the saved row the draft was edited from. Returns false when no copy could be
 // written (storage full or blocked).
 export function writeLocal(id, draft, dirty, base, conflict = false) {

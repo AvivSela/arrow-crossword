@@ -61,6 +61,8 @@ export default [
     files: [
       'src/pages/author/{DraftNotice,ExportFile,PublishBar,PublishedBanner}.jsx',
       'src/pages/author/draftState.js',
+      'src/pages/author/useDraftRestore.js',
+      'src/localDrafts.js',
     ],
     rules: {
       complexity: ['warn', 15],

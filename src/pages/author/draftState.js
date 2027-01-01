@@ -1,6 +1,50 @@
 // @ts-check
 // Decisions about the draft page's state, as plain values.
 
+import { sameValue, toRow } from '../../boardDrafts'
+
+/** @param {{ snapshot: object }} placement */
+const snapshotOf = (placement) => placement.snapshot
+
+// toRow omits a pending placement's text, so compare the working snapshots as well.
+/** @type {(a: any, b: any) => boolean} */
+const sameContent = (a, b) =>
+  sameValue([toRow(a), a.placements.map(snapshotOf)], [toRow(b), b.placements.map(snapshotOf)])
+
+/**
+ * The browser copy to offer for restore: one with unsaved edits that differs from the server's, else null.
+ * @param {{ draft: object, dirty: boolean, base?: string } | null} local
+ * @param {any} serverDraft
+ */
+export function restorableCopy(local, serverDraft) {
+  if (!local?.dirty) return null
+  // A copy saved before boards had a description takes the server's.
+  const copy = { ...local, draft: /** @type {any} */ ({ description: serverDraft.description, ...local.draft }) }
+  return sameContent(copy.draft, serverDraft) ? null : copy
+}
+
+/**
+ * True for the copy an import just wrote, holding the text the row cannot: it is applied, not offered.
+ * @param {object | null | undefined} imported
+ * @param {{ base?: string } | null} found
+ * @param {{ updated_at: string }} row
+ */
+export function importArrived(imported, found, row) {
+  return Boolean(imported && found && found.base === row.updated_at)
+}
+
+/**
+ * True when restoring must stop at a conflict: the copy's edits were made on top of an older save and would
+ * replace what was saved since. Not when the row already holds them: the reply to a save can be lost with the page.
+ * @param {{ draft: any, base?: string }} copy
+ * @param {{ updated_at: string }} row
+ * @param {any} serverDraft
+ */
+export function restoreIsConflict(copy, row, serverDraft) {
+  const olderBase = Boolean(copy.base && copy.base !== row.updated_at)
+  return olderBase && !sameValue(toRow(copy.draft), toRow(serverDraft))
+}
+
 /**
  * Which save state or warning the draft page shows above the grid. None on a read-only board, nor while restoring
  * is offered: it would describe the row, not the edits that were found.
