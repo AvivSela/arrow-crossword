@@ -1,5 +1,5 @@
-// The "My clues" section of /me/clues: the signed-in author's clue bank. Add a clue, fix the wording of one,
-// or archive it; archived ones can be listed and restored. The answer is read-only after creation (a different answer is a new clue).
+// The "My clues" section of /me/clues: the author's clue bank. The answer is read-only after creation (a different
+// answer is a new clue).
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { imageUrl } from '../../boardImages'

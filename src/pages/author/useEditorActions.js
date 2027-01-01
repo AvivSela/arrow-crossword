@@ -122,7 +122,6 @@ function moveActions(editor) {
   }
 }
 
-// A clue appended to the draft, and selected.
 function addClue({ draft, sel, emit, undo, focus, setSel }, clueCellPos) {
   const next = edits.addClue(draft, clueCellPos)
   focus.showForm()

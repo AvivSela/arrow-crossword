@@ -1,21 +1,15 @@
-// The board editing UI: grid, mode toggle, size/id/title/description fields, clue form and
-// the live validation list. Controlled: `value` is the draft object and
-// `onChange(nextDraft)` replaces it. It knows nothing about storage, routing or
-// files; the page around it owns those. `children` render under the validation
-// list (the page puts its action buttons there) and `notice` renders above the grid
-// (the page's save state and way back). `readOnly` still draws the grid and the
-// validation list but disables every editing control and click handler. `textFields`
-// replaces the title and description fields (a published board's owner can still edit those).
-// `fixedId` leaves out the board id field, for a page whose board already has its id.
-// Optional clue bank props (the server-backed draft page passes them, /author/local does not):
-// `bank` (rows { id, clue, answer, archived_at }) enables the picker, `onCommitClue({ clue, answer })`
-// (async, resolves { data: row } or { error }) saves a typed pair to the bank, and `requireClueId`
-// makes an uncommitted placement a validation error. `onDropClue(id)` hears of an entry that a commit or a pick replaced.
-// `lastUsed` (clue id -> timestamp) ranks the picker.
-// Without them it edits plain snapshots. `onUploadImage(file)` (async, resolves { data: src } or { error })
-// lets a definition be a picture, and `onUploading(busy)` reports an upload in progress. `onPending(ids)` reports the clues that are still being edited or
-// saved, which are not errors yet. `missingPictures` is the
-// set of picture names that have no file.
+// The board editing UI. Controlled: `value` is the draft, `onChange(nextDraft)` replaces it. It knows nothing about
+// storage, routing or files. `children` render under the validation list and `notice` above the grid. `readOnly` still
+// draws the grid and the list but disables every editing control and click handler. `textFields` replaces the title and
+// description fields, and `fixedId` leaves out the board id field.
+// The server-backed draft page passes the clue bank props (/author/local does not; without them the editor edits
+// plain snapshots): `bank` (rows { id, clue, answer, archived_at }) enables the picker, `onCommitClue({ clue, answer })`
+// (async, resolves { data: row } or { error }) saves a typed pair, `requireClueId` makes an uncommitted placement a
+// validation error, `onDropClue(id)` hears of an entry that a commit or a pick replaced, and `lastUsed`
+// (clue id -> timestamp) ranks the picker.
+// `onUploadImage(file)` (async, resolves { data: src } or { error }) lets a definition be a picture, and
+// `onUploading(busy)` reports an upload in progress. `onPending(ids)` reports the clues still being edited or saved,
+// which are not errors yet. `missingPictures` is the set of picture names that have no file.
 
 import { useMemo } from 'react'
 import { toBoardRow } from '../../boardSql'
@@ -65,7 +59,7 @@ export default function BoardEditor({
   const { mode, setMode, sel, setSel, selected, formOpen, phone, sheetOpen, setSheetOpen, lastEmitted, emit, undo } =
     selection
 
-  // After the selection's effect: this one's sweep reads the draft that one has just taken in.
+  // After useEditorSelection: useClueCommit's sweep reads the draft that hook's effect has just taken in.
   const board = useMemo(() => toBoardRow(draft), [draft])
   const { commit, clearErrorAt, commitErrors, committing, pending } = useClueCommit({
     draft,

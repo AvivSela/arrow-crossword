@@ -12,8 +12,9 @@ const nothingNew = (draft, placement, already) =>
   restoreProblems(draft, placement).every((problem) => already.includes(problem))
 
 // A pick stays undoable while the placement holds the picked entry. An added clue can be removed while untouched (an
-// edit replaces the placement, so identity tells). A deleted clue can come back, and a moved one go back, while nothing new is in its way; what was already wrong then does not count. A move offer also needs
-// the cells and path the move left (an edit replaces them, so identity tells).
+// edit replaces the placement, so identity tells). A deleted clue can come back, and a moved one go back, while nothing
+// new is in its way; what was already wrong then does not count. A move offer also needs the cells and path the move
+// left (an edit replaces them, so identity tells).
 const applies = (undo, draft) => {
   if (undo.kind === 'add') return draft.placements[undo.index] === undo.placement
   if (undo.kind === 'delete') return nothingNew(draft, undo.placement, undo.already)

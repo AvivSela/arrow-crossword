@@ -1,9 +1,6 @@
-// The editor's grid: draws every cell (block, clue halves, answer, empty) right-to-left like the solver.
-// Presentational: all edits go out through the callbacks. Drag, keyboard-focus and full-text popup state live
-// here since only the grid uses them. In cells mode a mouse drag paints the cells it crosses.
-// The grid is one tab stop: arrows move between cells as seen on screen, and
-// Enter or Space does what a click on the cell does; F2 goes to the clue fields and Shift+Enter adds a second clue.
-// On touch a second clue is added from the clue form, and tapping the selected half of a cell selects the other one.
+// The editor's grid, right-to-left like the solver. Presentational: all edits go out through the callbacks.
+// It is one tab stop, and arrows move between cells as seen on screen. On touch a second clue is added from the
+// clue form, and tapping the selected half of a cell selects the other one.
 // The zoom level (.au-gridframe[data-zoom]) sets its width; wide boards scroll sideways inside .au-gridscroll.
 
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
@@ -110,7 +107,6 @@ function ClueHalf({ pi, n, count, placement: p, isSel, editable, onSelect, setDr
   )
 }
 
-// The class and contents of a cell holding one or two clues.
 function clueCell({ r, c, here, info, ctx }) {
   const {
     draft,
@@ -136,7 +132,6 @@ function clueCell({ r, c, here, info, ctx }) {
     orientation = laid.orientation
     halves = laid.clues.map((cl) => ({ i: idToIndex(cl.placement.id), arrow: cl }))
   }
-  // The "+ clue" slot sits under the selected clue when its cell has room for a second one.
   const editable = !readOnly && mode === 'clues'
   // On touch two targets do not fit in a cell, so there is no slot.
   const showSlot = !touch && editable && halves.length === 1 && halves[0].i === sel && roomForSlot
@@ -205,7 +200,7 @@ const pictureStyle = (image, r, c) => ({
   backgroundPosition: `${c === image.c ? '100%' : '0%'} ${r === image.r ? '0%' : '100%'}`,
 })
 
-// A quarter of a picture clue. The picture is the clue, so no text is drawn over it, only its answer's arrow.
+// The picture is the clue, so no text is drawn over it, only its answer's arrow.
 function pictureCell({ r, c, picture, here, info, ctx }) {
   const { draft, sel, copy, missingPictures } = ctx
   const missing = missingPictures.has(picture.src)
@@ -246,7 +241,6 @@ function pictureCell({ r, c, picture, here, info, ctx }) {
   }
 }
 
-// What one cell is: its class and what is in it.
 function describeCell(r, c, ctx) {
   const { draft, analysis, renderBoard, selPathOrder, nextKeys, cluesAt, copy } = ctx
   if (draft.cells[r][c].role === 'block') return { kind: 'au-cell--block', content: <Spoken>{copy.block}</Spoken> }
