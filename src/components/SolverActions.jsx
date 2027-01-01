@@ -125,8 +125,8 @@ export function SolverActions({ t, solved, hasActive, onCheck, onReveal, othersP
         /** @type {const} */ (['check', 'reveal']).map((name) => (
           <button
             key={name}
-            // The cast: React ignores what a ref callback returns unless it is a function.
-            ref={/** @type {(el: HTMLButtonElement | null) => void} */ ((el) => (triggers.current[name] = el))}
+            // any: React ignores a returned element, but its type allows none, and a cast changes the built output.
+            ref={/** @returns {any} */ (el) => (triggers.current[name] = el)}
             type="button"
             onMouseDown={keepFocus}
             onClick={() => setMenu((m) => (m === name ? null : name))}
