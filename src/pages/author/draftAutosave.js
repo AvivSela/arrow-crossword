@@ -1,8 +1,9 @@
 // @ts-check
-// Saves one draft: debounced and guarded by `updated_at` (optimistic concurrency, design §4.5). Zero rows updated
-// means the row changed elsewhere, so autosave stops until the author reloads or overwrites. Every change is also
-// mirrored to the browser copy, a safety net for failed saves and closed tabs. No React and no Supabase here: the
-// transport and the copy's storage are injected. Each editor of a board has its own controller (useDraftAutosave.js).
+// Saves one draft, debounced and guarded by `updated_at`. A save that updates zero rows, when the row does not already
+// hold what was sent, stops autosave: the row was deleted, or changed elsewhere and the author must reload or overwrite.
+// Every change is also mirrored to the browser copy, a safety net for failed saves and closed tabs. The transport and
+// the copy's storage are injected: no React or Supabase here. Each editor of a board has its own controller
+// (useDraftAutosave.js).
 
 import { sameValue, toRow } from '../../boardDrafts'
 import { hasVisibleText } from '../../clueBankRules'
@@ -82,7 +83,6 @@ function controller({ id, updatedAt, draft, transport, storage, onState, onAccep
 
 /** @typedef {ReturnType<typeof controller>} Controller */
 
-// Told only when something changed.
 /** @type {(c: Controller, patch: Partial<View>) => void} */
 function show(c, patch) {
   const keys = /** @type {(keyof View)[]} */ (Object.keys(patch))

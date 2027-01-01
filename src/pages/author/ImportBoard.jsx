@@ -77,7 +77,7 @@ function LeftOutFields({ names }) {
   )
 }
 
-// What will be imported and left out. `preview` is what readImportFile resolved; `busy` while it is being saved.
+// `preview` is what readImportFile resolved; `busy` while it is being saved.
 export function ImportPreview({ preview, busy, error, onImport, onCancel }) {
   const a = useAuthorCopy()
   const copy = a.boards.import

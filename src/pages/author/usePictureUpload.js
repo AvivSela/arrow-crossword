@@ -69,7 +69,6 @@ export function usePictureUpload({ boardId, latest, emit, onUploadImage, onPlace
     }
   }
 
-  // Why the chosen picture is not on the board.
   function fail(why) {
     if (mounted.current) setMessage(why)
     else missed.set(boardId, why)

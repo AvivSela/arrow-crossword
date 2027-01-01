@@ -5,7 +5,6 @@
 import { supabase } from './supabaseClient'
 import { QUOTA_EXCEEDED, UNIQUE_VIOLATION } from './supabaseErrors'
 
-// The caller's liked board ids.
 export async function listLikedIds() {
   const { data, error } = await supabase.from('board_likes').select('board_id')
   return { data: data?.map((r) => r.board_id), error }

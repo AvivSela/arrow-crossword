@@ -10,8 +10,8 @@ export const MAX_CLASH_RENAMES = 2
 // Chip and cursor colours, as class suffixes. Names are written on them in --ink, so each is light enough for it.
 export const SLOTS = ['sky', 'pink', 'sunshine', 'teal', 'orange', 'green', 'violet', 'orchid', 'tan', 'silver']
 
-// The colour of everyone in the game, by clientId: ranked by id, so every browser computes the same ones and they
-// differ while there are colours left. A player's colour may change when another joins or leaves.
+// Colours by rank of clientId: every browser computes the same ones, distinct while colours last. A player's
+// colour may change when another joins or leaves.
 /** @param {Iterable<string>} clientIds */
 export function pickSlots(clientIds) {
   return new Map([...new Set(clientIds)].sort().map((id, rank) => [id, SLOTS[rank % SLOTS.length]]))
@@ -32,9 +32,8 @@ export const norm = (s) => clean(s).toLowerCase()
 /** @param {unknown} s @returns {s is string} */
 const validName = (s) => typeof s === 'string' && s.length >= 1 && s.length <= MAX_NAME && /^[\p{L}\p{N} ]+$/u.test(s)
 
-// Reads a stored identity. Stored as JSON { name, clientId }. Older formats: { n, clientId } and a bare number;
-// both keep their number as the name. Returns { name, clientId } with null for what is missing or invalid
-// (name is null until one has been picked on first join).
+// Stored as { name, clientId }; older { n, clientId } and bare-number formats keep the number as the name.
+// Missing or invalid parts come back null (name is null until picked on first join).
 /** @param {string | null | undefined} raw */
 export function parseIdentity(raw) {
   let name = null
@@ -78,14 +77,13 @@ export function roster(presenceState, myClientId) {
     .slice(0, MAX_PLAYERS)
 }
 
-// Whether I must give up my name: another client holds it and has the smaller clientId. Exactly one of two clients
-// with the same name sees this as true, so exactly one renames.
+// Whether I must give up my name to a smaller clientId. Only one of two namesakes sees true, so only one renames.
 /** @param {string | null | undefined} mine @param {string} clientId @param {Player[]} others */
 export const loses = (mine, clientId, others) =>
   mine != null && others.some((o) => norm(o.name) === norm(mine) && clientId > o.clientId)
 
-// The name to switch to after a clash, or null to keep mine: there is no clash for me to resolve, the renames are
-// used up, or no number is free. A duplicate name is harmless, since players are told apart by clientId.
+// The name to switch to after a clash, or null to keep mine (no clash, renames used up, or no free number).
+// A duplicate name is harmless: players are told apart by clientId.
 /** @param {string | null | undefined} mine @param {string} clientId @param {Player[]} others @param {number} renamesUsed */
 export function resolveClash(mine, clientId, others, renamesUsed) {
   if (renamesUsed >= MAX_CLASH_RENAMES || !loses(mine, clientId, others)) return null

@@ -1,8 +1,6 @@
-/* Landing page (docs/guides/launch.md) and the frame every page shares. Everything is scoped under
-   .lp-page; the solver and author areas add their own CSS (solver.css, author.css) on top. Palette/shadows come from tokens.css; fonts are self-hosted via
-   fonts.css (ADR 0013), so there are no @font-face blocks here.
-   Contrast pairs: ink on paper ~15:1; paper-light on tomato-deep ~5.6:1 (button text); ink on
-   sunshine ~11:1. Verify with a contrast checker before launch. */
+/* Landing page (docs/guides/launch.md) and the shared page frame, scoped under .lp-page; solver.css and author.css
+   add on top. Palette: tokens.css. Fonts: fonts.css (ADR 0013), so no @font-face here. Contrast: ink on paper ~15:1,
+   paper-light on tomato-deep ~5.6:1 (button text), ink on sunshine ~11:1. Verify with a checker before launch. */
 
 .lp-page {
   --font-ui: 'Heebo', system-ui, sans-serif;

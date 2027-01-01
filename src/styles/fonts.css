@@ -1,6 +1,5 @@
-/* Self-hosted fonts (ADR 0013): woff2 only, Hebrew and Latin subsets. The files come from
-   @fontsource; each unicode-range is copied from that package's weight CSS (e.g. heebo/400.css).
-   The per-subset files there (hebrew-400.css) have no unicode-range, so they can't be combined. */
+/* Self-hosted (ADR 0013): @fontsource woff2, Hebrew and Latin. Each unicode-range is copied from the weight CSS
+   (e.g. heebo/400.css): the per-subset files (hebrew-400.css) have none, so they can't be combined. */
 
 @font-face {
   font-family: 'Heebo';

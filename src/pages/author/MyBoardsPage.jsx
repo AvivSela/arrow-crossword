@@ -1,6 +1,4 @@
-// The "My boards" section of /me/boards: the signed-in author's boards, most recently updated first, with a filter by
-// status, New, Import from file, Delete (drafts), and View in editor and Fork (published). RLS also returns public rows, so the query
-// filters by owner.
+// The "My boards" section of /me/boards. RLS also returns public rows, so the query filters by owner.
 
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -329,7 +327,7 @@ export default function MyBoardsPage() {
       setImportError(result.error)
       setBusy(false)
     } else {
-      // The editor's notice reads this state (#258).
+      // useDraftRestore reads this state for the editor's notice.
       navigate(`/author/${result.id}`, {
         state: { imported: { pictures: leftOut.pictures, textKept: result.textKept } },
       })

@@ -1,3 +1,4 @@
+// @ts-check
 import { GAME_NAME } from '../siteConfig'
 
 // Hebrew copy, the source for the other languages.
@@ -33,6 +34,7 @@ const he = {
     },
   },
   likes: {
+    /** @param {string} title */
     label: (title) => `לב לתשבץ: ${title}`,
     prompt: 'כדי לשמור תשבצים שאהבתם צריך להתחבר.',
     close: 'לא עכשיו',
@@ -104,8 +106,10 @@ const he = {
     syncRejected: 'לא הצלחנו לשמור שינוי, והוא בוטל.',
     syncOverwritten: 'שינוי שלא נשמר בוטל, כי המשבצת השתנתה בינתיים.',
     syncOverwrittenMany: 'שינויים שלא נשמרו בוטלו, כי המשבצות השתנו בינתיים.',
+    /** @param {string} letter @param {boolean} pencil @param {number} row @param {number} col */
     lostLetter: (letter, pencil, row, col) =>
       `${letter ? `האות ${letter}${pencil ? ' בעיפרון' : ''}` : 'מחיקה'}, שורה ${row}, עמודה ${col}`,
+    /** @param {number} n */
     lostMore: (n) => (n === 1 ? 'ועוד משבצת אחת' : `ועוד ${n} משבצות`),
     goToCell: 'מעבר למשבצת',
     syncFinished: 'המשחק כבר הסתיים, ושינוי שלא נשמר בוטל.',
@@ -122,10 +126,22 @@ const he = {
     inputLabel: 'הקלידו אות לתשובה',
     keysHint: 'Tab עובר למילה הבאה, Esc יוצא מהרשת, ואז Shift+Tab חוזר לסרגל הכלים.',
     wrongKeyboard: 'המקלדת לא בעברית: עברו למקלדת עברית כדי להקליד.',
+    /** @param {number} n @param {number} of @param {string | undefined} letter @param {boolean} pencil */
     square: (n, of, letter, pencil) =>
       `משבצת ${n} מתוך ${of}, ${letter ? `${letter}${pencil ? ' בעיפרון' : ''}` : 'ריקה'}`,
     grid: 'רשת התשבץ',
+    /** @param {number[]} lengths */
     wordLengths: (lengths) => `אורכי המילים: ${lengths.join(', ')}`,
+    /**
+     * @param {number} row
+     * @param {number} col
+     * @param {string | undefined} letter
+     * @param {boolean} pencil
+     * @param {string | undefined} pending
+     * @param {string[]} clues
+     * @param {string[]} [players]
+     * @param {boolean} [revealed]
+     */
     cellLabel: (row, col, letter, pencil, pending, clues, players = [], revealed = false) =>
       [
         `שורה ${row}, עמודה ${col}`,
@@ -146,6 +162,7 @@ const he = {
     zoomLevels: { fit: 'מצומצם', comfortable: 'רגיל', large: 'גדול' },
     check: 'בדיקה',
     reveal: 'חשיפה',
+    /** @param {{ right: number, wrong: number, skipped: number, penciled: string[] }} result */
     checkResult: ({ right, wrong, skipped, penciled }) =>
       [
         right + wrong > 0 && `נכונות: ${right}, שגויות: ${wrong}`,
@@ -178,19 +195,25 @@ const he = {
     whatsapp: 'שליחה בוואטסאפ',
     inviteCopied: "הקישור הועתק, הדביקו בצ'אט",
     inviteCopyFailed: 'לא הצלחנו להעתיק. העתיקו את הקישור מכאן:',
+    /** @param {string | null} [title] */
     inviteMessage: (title) => ['בואו לפתור איתי תשבץ', title?.trim()].filter(Boolean).join(': '),
     you: 'השם שלי:',
+    /** @param {string} name */
     youLabel: (name) => `השם שלי: ${name}, לחיצה לשינוי שם`,
+    /** @param {string} name */
     playerLabel: (name) => `שחקן ${name}`,
     nameLabel: 'השם שלך',
     save: 'שמירה',
     nameErrors: {
       empty: 'צריך להקליד שם',
+      /** @param {number} max */
       long: (max) => `עד ${max} תווים`,
       invalid: 'אותיות, ספרות ורווחים בלבד',
       taken: 'השם תפוס',
     },
+    /** @param {number} max */
     nameHint: (max) => `עד ${max} תווים: אותיות, ספרות ורווחים`,
+    /** @param {string} from @param {string} to */
     nameClash: (from, to) => `השם "${from}" נתפס על ידי מישהו אחר, קיבלת את השם ${to}`,
     solved: 'פתרתם!',
     completed: 'התשבץ הושלם!',
@@ -246,6 +269,7 @@ const he = {
     navLabel: 'קישורים משפטיים ויצירת קשר',
     accessibility: 'הצהרת נגישות',
     contact: 'יצירת קשר',
+    /** @param {number} year */
     copy: (year) => `© ${year} ${GAME_NAME}. כל הזכויות שמורות.`,
   },
 }

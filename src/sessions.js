@@ -3,9 +3,7 @@ import { supabase } from './supabaseClient'
 import { gamePath, setLastGame } from './lastGame'
 import { useNavigateWhileMounted } from './useNavigateWhileMounted'
 
-// crypto.randomUUID only exists in secure contexts (HTTPS/localhost), so it's
-// undefined when the dev server is opened over http by LAN IP. getRandomValues
-// works everywhere.
+// crypto.randomUUID needs a secure context, so it is missing on a dev server opened over http by LAN IP.
 function uuid() {
   if (crypto.randomUUID) return crypto.randomUUID()
   return formatUuid(crypto.getRandomValues(new Uint8Array(16)))
@@ -38,9 +36,8 @@ async function createSession(boardId, id = uuid()) {
 // How many already finished games "Play again" passes over before it gives up and starts a game of its own.
 const MAX_ROUNDS = 20
 
-// The game after `previousId`: whoever asks first creates it, and the others are refused by the primary key and
-// join it, also when both ask at once. One that is already finished, or that someone made on another board, is
-// passed over for the one after it.
+// Whoever asks first creates the next game; the primary key refuses the others, also when simultaneous, and they
+// join it. A finished one, or one made on another board, is passed over for the one after it.
 async function createNextSession(boardId, previousId) {
   let id = previousId
   for (let round = 0; round < MAX_ROUNDS; round++) {
@@ -56,10 +53,8 @@ async function createNextSession(boardId, previousId) {
   return createSession(boardId)
 }
 
-// Create a session on the board, then go to its URL, unless the visitor has left meanwhile. `starting` stays true
-// after success so the button can't double-fire while the route changes. `failed` is null or the message's copy key.
-// The new game is remembered in this browser under `title` (ADR 0057).
-// With `previousId`, a finished game, everyone who starts from it lands in the same new one.
+// `starting` stays true after success, so the button can't double-fire while the route changes. `failed` is a copy
+// key or null. `title`: for the remembered game (ADR 0057). `previousId`, a finished game: all share its next one.
 export function useStartSession(boardId, title, previousId) {
   const navigate = useNavigateWhileMounted()
   const [starting, setStarting] = useState(false)

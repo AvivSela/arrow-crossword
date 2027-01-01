@@ -26,8 +26,7 @@ export function setLastGame(game) {
   }
 }
 
-// Forgets the entry only if it is this game's. A link with this session's id under another board is "not found" too,
-// while the game still exists.
+// Forgets the entry only for this game: this session id under another board is "not found" while the game exists.
 /** @param {Game} game */
 export function clearLastGame({ boardId, sessionId }) {
   const last = getLastGame()

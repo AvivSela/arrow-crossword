@@ -44,9 +44,8 @@ function LostList({ s, lost, onGoTo, keepFocus }) {
 
 const GAP = 4
 
-// Puts the strip where it leaves the cursor's square in sight: under the clue bar, else below the square, and
-// where that has no room on screen, cut short on the side of the square that has more. With `overBar`, a note too
-// tall for either side covers the clue bar instead: a few pixels of it would say nothing.
+// Puts the strip clear of the cursor's square: under the clue bar, else below the square, else cut short on the
+// side with more room. With `overBar`, a note too tall for either side covers the bar: a few pixels say nothing.
 function placeClear(box, overBar) {
   const at = box.scrollTop
   box.style.marginTop = box.style.maxHeight = ''
@@ -102,9 +101,8 @@ function useClearOfCursor(overBar = false) {
   return ref
 }
 
-// Short notes on what just happened: another player revealed letters, or the keyboard is not set to Hebrew. Placed
-// like the strip below, so it moves off the cursor's square. Always mounted, so screen readers announce the text
-// when it appears.
+// Placed like the strip below, so it moves off the cursor's square. Always mounted, so screen readers announce
+// the text when it appears.
 export function HangingNotice({ t, revealed, wrongKeyboard }) {
   const box = useClearOfCursor(true)
   return (

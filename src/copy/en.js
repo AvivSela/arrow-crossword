@@ -1,6 +1,9 @@
+// @ts-check
 import { GAME_NAME_EN } from '../siteConfig'
+/** @import { SiteCopy } from '../types.js' */
 
 // English copy deck; same shape as he.js.
+/** @satisfies {SiteCopy} */
 const en = {
   dir: 'ltr',
   langName: 'English',

@@ -1,6 +1,5 @@
 // @ts-check
-// Letters the server has not confirmed yet, kept per session in this browser so a reload does not lose them
-// (ADR 0062). Blocked storage means a reload forgets.
+// Unconfirmed letters, kept per session so a reload does not lose them (ADR 0062), unless storage is blocked.
 
 /** @typedef {import('./writeSettle.js').Letter} Letter */
 /** @typedef {Pick<Letter, 'pen' | 'pencil' | 'base' | 'seen' | 'reveal'>} Kept */

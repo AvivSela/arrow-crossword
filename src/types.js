@@ -1,3 +1,4 @@
+// @ts-check
 // Shared JSDoc typedefs (no runtime code). Shapes are taken from the real code:
 // boardDrafts.js (fromRow/toRow), boardRender.js (analyzeBoard/getCellInfo),
 // validateBoard.js, and publish_board (supabase/migrations/0008).
@@ -130,5 +131,14 @@
  * A failed call, as Supabase or the clue rules report it. `reason` is a clueBankRules.js code.
  * @typedef {{ message: string, code?: string, reason?: string }} AppError
  */
+
+/** The site frame's copy in one language. The Hebrew deck is the source.
+ * @typedef {typeof import('./copy/he.js').default} SiteCopy */
+
+/** @typedef {typeof import('./copy/author.he.js').default} AuthorCopy */
+
+/** @typedef {typeof import('./copy/admin.he.js').default} AdminCopy */
+
+/** @typedef {typeof import('./copy/legal.he.js').default} LegalCopy */
 
 export {}

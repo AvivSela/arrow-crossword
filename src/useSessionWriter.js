@@ -13,9 +13,8 @@ const transport = (sessionId) => ({
   write: ({ rpc, args }, signal) => supabase.rpc(rpc, { p_session_id: sessionId, ...args }).abortSignal(signal),
 })
 
-// One writer per session id, outside the components: it outlives the page, so unsaved writes keep retrying after
-// the player leaves, and coming back reattaches the same writer instead of making a second one that could write
-// a stale letter back. A writer leaves the registry as it is disposed, so a disposed one is never handed out.
+// One writer per session id, outliving the page: unsaved writes keep retrying, and a return reattaches it, as a
+// second writer could write a stale letter back. It leaves the map when disposed, so none disposed is handed out.
 /** @type {Map<string, ReturnType<typeof createSessionWriter>>} */
 const writers = new Map()
 
@@ -33,9 +32,8 @@ function setUnsaved(writer, unsaved) {
   else window.removeEventListener('beforeunload', warnBeforeUnload)
 }
 
-// The writer for this session, made on first use. Rendering only makes it (a render may be thrown away): its
-// window listeners are attached by the first subscribe and live as long as it does, since the network or the
-// tab coming back is a reason to retry now instead of waiting out the backoff.
+// Made on first use. Listeners attach on first subscribe (a render may be thrown away) and live as long as the
+// writer: the network or tab coming back means retry now rather than wait out the backoff.
 function writerFor(sessionId) {
   const known = writers.get(sessionId)
   if (known) return known

@@ -1,7 +1,6 @@
 // @ts-check
-// Section colour per board. There is no column yet; a future `board.section`
-// is read here, otherwise the board id picks one. Sunshine and tomato stay out
-// of the hash pool because the grid uses them for the active word and the cursor.
+// `board.section` (no column yet), else picked by board id. Sunshine and tomato stay out of the hash pool:
+// the grid uses them for the active word and the cursor.
 const DARK = { ink: 'var(--paper-light)', shadow: '3px 3px 0 var(--navy)' }
 const LIGHT = { ink: 'var(--ink)', shadow: 'none' }
 

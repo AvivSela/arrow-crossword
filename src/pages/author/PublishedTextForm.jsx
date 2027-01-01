@@ -1,5 +1,5 @@
-// The owner's title and description fields on a published board. Everything else there is frozen,
-// so these save through set_board_text (0016) on a button instead of the draft autosave.
+// The owner's title and description fields on a published board. Everything else there is frozen, so these save
+// through set_board_text (migration 0016) on a button instead of the draft autosave.
 
 import { useState } from 'react'
 import { supabase } from '../../supabaseClient'

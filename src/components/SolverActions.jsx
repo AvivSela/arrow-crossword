@@ -1,8 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
-// A menu item closes or changes the popover under the pointer, so the second press of a double-click would land on
-// whatever is there now: the grid, or a button the player hasn't read. Swallow a quick press on the same spot.
-// Not mousedown, which the grid cancels to keep the keyboard open.
+// A menu item closes or changes the popover, so a double-click's second press would hit the grid or an unread
+// button: swallow a quick press on the same spot. Not mousedown, which the grid cancels to keep the keyboard open.
 function swallowSecondPress({ detail, clientX, clientY }) {
   if (detail === 0) return // from the keyboard
   const types = ['pointerdown', 'click', 'keydown']
@@ -60,9 +59,8 @@ export function SolverActions({ t, solved, hasActive, onCheck, onReveal, othersP
     }
   })
 
-  // On a short screen the menu can open below the bottom edge, where its tap seems to do nothing: the page scrolls
-  // by what is cut off, but no further than the bar travels before it sticks, past which only the board would move.
-  // Only as the menu opens or changes, so a later render never moves the page.
+  // On a short screen the menu can open below the edge, so its tap seems to do nothing: scroll by what is cut off,
+  // at most until the bar sticks (past that only the board moves). Only as the menu opens or changes.
   useLayoutEffect(() => {
     if (!isOpen) return
     const vv = window.visualViewport
