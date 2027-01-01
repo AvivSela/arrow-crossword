@@ -1,9 +1,11 @@
+// @ts-check
 // The owner's Publish button on a draft, and its confirmation.
 
 import { useAuthorCopy } from './authorCopy'
 import { BTN, BTN_GHOST } from './ui'
 
 // Why Publish is disabled, the first reason that applies.
+/** @param {{ errors: number, unsaved?: boolean, pending: number }} props */
 function PublishHint({ errors, unsaved = false, pending }) {
   const e = useAuthorCopy().editor
   if (errors > 0) return <span>{e.fixErrors(errors)}</span>
@@ -11,6 +13,20 @@ function PublishHint({ errors, unsaved = false, pending }) {
   return pending > 0 && <span>{e.savedOnLeave}</span>
 }
 
+/**
+ * @param {{
+ *   confirming: boolean,
+ *   onConfirming: (confirming: boolean) => void,
+ *   onPublish: () => void,
+ *   publishing: boolean,
+ *   confirmDisabled: boolean,
+ *   blocked: boolean,
+ *   buttonRef: import('react').Ref<HTMLButtonElement>,
+ *   errors: number,
+ *   unsaved: boolean,
+ *   pending: number,
+ * }} props
+ */
 export default function PublishBar(props) {
   const { confirming, onConfirming, onPublish, publishing, confirmDisabled, blocked, buttonRef } = props
   const { errors, unsaved, pending } = props

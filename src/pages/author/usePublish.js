@@ -1,3 +1,4 @@
+// @ts-check
 // Publishing a draft: the inline confirmation, then save what is unsaved, then the publish RPC.
 
 import { useState } from 'react'
@@ -7,6 +8,14 @@ import { useNavigateWhileMounted } from './useNavigateWhileMounted'
 import { useReturnFocus } from './useReturnFocus'
 
 // `flush` saves until the row is current, and resolves false when it can't. `setMessage` is the page's message line.
+/**
+ * @param {{
+ *   id: string,
+ *   flush: () => Promise<boolean>,
+ *   onReload: () => void,
+ *   setMessage: (message: import('./Msg').Message | null) => void,
+ * }} options
+ */
 export function usePublish({ id, flush, onReload, setMessage }) {
   const navigate = useNavigateWhileMounted()
   const [confirming, setConfirming] = useState(false)

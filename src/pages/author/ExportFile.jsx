@@ -1,3 +1,4 @@
+// @ts-check
 import { imageUrl } from '../../boardImages'
 import { toIpuz } from '../../ipuz'
 import { useAuthorCopy } from './authorCopy'
@@ -6,6 +7,7 @@ import { BTN_GHOST } from './ui'
 
 // Saves what is on screen as a file, saved or not. `restoring`: a restore is offered, so the screen does not show
 // the edits that were found. `uploading`: the file would lack the picture.
+/** @param {{ draft: import('../../types.js').Draft, restoring: boolean, uploading: boolean }} props */
 export default function ExportFile({ draft, restoring, uploading }) {
   const e = useAuthorCopy().editor
   const blocked = restoring || uploading
