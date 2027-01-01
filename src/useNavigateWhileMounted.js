@@ -15,7 +15,8 @@ export function useNavigateWhileMounted() {
       mounted.current = false
     }
   }, [])
-  return (/** @type {To} */ to, /** @type {NavigateOptions=} */ options) => {
+  /** @param {To} to @param {NavigateOptions} [options] */
+  return (to, options) => {
     if (!mounted.current) return false
     navigate(to, options)
     return true
