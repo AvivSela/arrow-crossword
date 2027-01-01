@@ -22,9 +22,7 @@ export function direction(from, to) {
   const dr = to.r - from.r
   const dc = to.c - from.c
 
-  // Adjacency isn't validated on write yet (see CLAUDE.md), so a bad
-  // clueCellPos/path entry must fail loudly here rather than silently
-  // picking a row-based direction that ignores a simultaneous column shift.
+  // Drafts aren't validated, so fail loudly: picking by row alone would hide a simultaneous column shift.
   if (!isAdjacent(from, to)) {
     throw new Error(
       `direction(): expected orthogonally adjacent cells, got ${JSON.stringify(from)} -> ${JSON.stringify(to)}`
@@ -40,14 +38,11 @@ export function direction(from, to) {
 // A clue cell splits into stacked halves when it holds two clues.
 export const MAX_CLUES_PER_CELL = 2
 
-// Largest supported grid, per side.
 export const MAX_SIZE = 21
 
-// A picture clue covers IMAGE_SIZE x IMAGE_SIZE cells.
 const IMAGE_SIZE = 2
 export const MAX_IMAGES = 6
 
-// The cells under a picture whose top-left cell is (r, c).
 /** @param {import('./types.js').Pos} pos @returns {import('./types.js').Pos[]} */
 export function imageCells({ r, c }) {
   return Array.from({ length: IMAGE_SIZE * IMAGE_SIZE }, (_, i) => ({
@@ -57,7 +52,6 @@ export function imageCells({ r, c }) {
 }
 
 /**
- * The picture definitions of these placements, as they lie on the board.
  * @param {import('./types.js').Placement[]} placements
  * @returns {import('./types.js').BoardImage[]}
  */
@@ -70,14 +64,11 @@ export function pictures(placements) {
   })
 }
 
-// The picture covering (r, c), if any.
 /** @type {(placements: import('./types.js').Placement[], r: number, c: number) => import('./types.js').BoardImage | undefined} */
 export const pictureAt = (placements, r, c) =>
   pictures(placements).find((image) => imageCells(image).some((q) => q.r === r && q.c === c))
 
-// direction() is pure path geometry (independent of how the board is drawn).
-// The board itself renders RTL (CSS `direction: rtl` mirrors the grid), so
-// the arrow shown to the solver needs its left/right flipped to match.
+// The grid is mirrored by CSS `direction: rtl`, so the shown arrow flips left/right; direction() stays logical.
 /**
  * @param {import('./types.js').Direction} dir
  * @param {boolean} [rtl]
@@ -89,23 +80,22 @@ export function displayArrow(dir, rtl) {
   return dir
 }
 
-// One pass over all placements, building lookup maps keyed by "r,c" so
-// getCellInfo doesn't rescan every placement for every cell.
+// Built in one pass so getCellInfo doesn't rescan every placement for every cell.
 /**
  * @param {{ placements: import('./types.js').Placement[] }} board
  * @returns {import('./types.js').Analysis}
  */
 export function analyzeBoard(board) {
   /** @type {Map<string, import('./types.js').Placement[]>} */
-  const clueCells = new Map() // key -> [placement] (2 entries = split clue cell)
+  const clueCells = new Map()
   /** @type {Map<string, { placement: import('./types.js').Placement, index: number }[]>} */
-  const pathCells = new Map() // key -> [{ placement, index }] (>1 entry = crossing)
+  const pathCells = new Map()
 
   for (const placement of board.placements) {
     const { r, c } = placement.clueCellPos
     const key = cellKey(r, c)
     const clues = clueCells.get(key) || []
-    // Not validated on write yet (see CLAUDE.md), so fail loudly here.
+    // Drafts aren't validated, so fail loudly here.
     if (clues.length >= MAX_CLUES_PER_CELL) {
       throw new Error(`analyzeBoard(): more than ${MAX_CLUES_PER_CELL} clues in cell ${key}`)
     }
@@ -121,7 +111,7 @@ export function analyzeBoard(board) {
   }
 
   /** @type {Map<string, import('./types.js').BoardImage>} */
-  const images = new Map() // key -> the picture covering the cell
+  const images = new Map()
   for (const image of pictures(board.placements)) {
     for (const cell of imageCells(image)) {
       const key = cellKey(cell.r, cell.c)
@@ -133,14 +123,8 @@ export function analyzeBoard(board) {
   return { clueCells, pathCells, imageCells: images }
 }
 
-// How a two-clue cell is divided, chosen so each clue's half sits next to its
-// own arrow (otherwise a solver can't tell which clue points where):
-// - both arrows leave the same top/bottom edge -> halves side by side, arrows
-//   under/over their own half. The arrow bending left goes on the right, so
-//   bends never cross the neighbouring arrow.
-// - otherwise -> stacked; up-pointing clue on top, down-pointing at the
-//   bottom, side-pointing ones keep array order in between.
-// Returned clues are in physical order (top-to-bottom / left-to-right).
+// Keeps each half by its own arrow: two off the same top/bottom edge go side by side (left-bending on the right, so
+// bends don't cross), else stacked, up on top and down at the bottom. Returns top-to-bottom / left-to-right order.
 /**
  * @param {import('./types.js').ClueInfo[]} clues
  * @returns {{ orientation: 'single' | 'side' | 'stacked', clues: import('./types.js').ClueInfo[] }}
@@ -171,9 +155,7 @@ function clueInfo(placement, rtl) {
   const entry = direction(placement.clueCellPos, placement.path[0])
   const arrowDirection = displayArrow(entry, rtl)
 
-  // A path that changes direction right after its first cell gets a bent
-  // arrow (e.g. down-then-left). Like the entry direction, the turn is
-  // derived from path geometry rather than stored.
+  // Only a turn right after the first cell is drawn, as a bent arrow (ADR 0052).
   const next = placement.path.length > 1 ? direction(placement.path[0], placement.path[1]) : entry
   const turnDirection = next !== entry ? displayArrow(next, rtl) : null
 
@@ -206,13 +188,11 @@ export function getCellInfo(board, analysis, r, c, { rtl = false } = {}) {
   return { type: 'empty' }
 }
 
-// Hebrew final forms are stored as their regular letters so a cell's value
-// doesn't depend on where in the word it falls (or which word crosses it).
+// Final letters are stored as regular ones, so a cell's value doesn't depend on which word crosses it.
 /** @type {Record<string, string>} */
 export const FINALS = { ך: 'כ', ם: 'מ', ן: 'נ', ף: 'פ', ץ: 'צ' }
 
-// An answer may keep the spaces between its words (single spaces, none at the ends).
-// Only its letters fill cells, so read an answer through answerLetters.
+// Answers may keep single spaces between words; only letters fill cells, so read them through answerLetters.
 /** @param {string} answer */
 export function normalizeAnswer(answer) {
   return answer.trim().replace(/\s+/g, ' ')
@@ -223,7 +203,6 @@ export function answerLetters(answer) {
   return [...answer.replace(/\s/g, '')]
 }
 
-// The letter count of each word, for a clue to state where the breaks are.
 /** @param {string} answer @returns {number[]} */
 export function wordLengths(answer) {
   return normalizeAnswer(answer)
@@ -231,16 +210,14 @@ export function wordLengths(answer) {
     .map((word) => answerLetters(word).length)
 }
 
-// Returns the regular Hebrew letter for a typed character, or null if it isn't one.
 /** @param {string} ch @returns {string | null} */
 export function normalizeLetter(ch) {
   const l = FINALS[ch] || ch
   return l >= 'א' && l <= 'ת' ? l : null
 }
 
-// Records in `claims` (cell key -> first letter put there, and by whom) the letters an answer puts on its
-// cells, and returns the cells where it disagrees with an earlier claim. A null cell is skipped, and so is one
-// the answer has no Hebrew letter for.
+// Records in `claims` the first letter put on each cell and returns the cells where this answer disagrees.
+// Skips null cells and cells the answer has no Hebrew letter for.
 /**
  * @param {Map<string, { letter: string, owner?: string }>} claims
  * @param {(import('./types.js').Pos | null)[]} cells
@@ -261,7 +238,7 @@ export function claimLetters(claims, cells, letters, owner) {
   return clashes
 }
 
-// One slot per cell of placements[index]'s path: the letter another answer puts there, else null.
+// Per cell of placements[index]'s path: the letter another answer puts there, else null.
 // Walks the placements directly, so it also works on a board analyzeBoard rejects.
 /** @param {import('./types.js').Placement[]} placements @param {number} index @returns {(string | null)[]} */
 export function gridPattern(placements, index) {
@@ -273,14 +250,12 @@ export function gridPattern(placements, index) {
   return placements[index].path.map((cell) => claims.get(cellKey(cell.r, cell.c))?.letter ?? null)
 }
 
-// Whether an answer's letters agree with every filled slot of a grid pattern.
 /** @param {string[]} letters @param {(string | null)[]} pattern */
 export function fitsPattern(letters, pattern) {
   return pattern.every((slot, i) => slot == null || normalizeLetter(letters[i] ?? '') === slot)
 }
 
-// The letter a cell should hold, or null for a cell on no path. Crossing words
-// agree (see validateBoard), so the first one is enough.
+// Crossing words agree (see validateBoard), so the first one is enough.
 /** @param {import('./types.js').Analysis} analysis @param {string} key @returns {string | null} */
 export function expectedLetter(analysis, key) {
   const entry = analysis.pathCells.get(key)?.[0]
@@ -307,8 +282,7 @@ export function isSolved(board, filled) {
 }
 
 /**
- * How far the answer cells are filled: 'partial' while one is empty, then 'pencil' while one holds only a pencil
- * letter, then 'full'. Whether a full board is right is for isSolved.
+ * 'partial' while a cell is empty, then 'pencil' while one holds only pencil, then 'full'; isSolved judges correctness.
  * @param {import('./types.js').Analysis} analysis
  * @param {Record<string, string>} filled
  * @param {Record<string, string>} pencil
