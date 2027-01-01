@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
+import { Navigate, useLocation, useParams } from 'react-router-dom'
 import SiteShell from './landing/SiteShell'
-import PageMessage from './landing/PageMessage'
 import InviteButton from './InviteButton'
 import InviteDialog from './InviteDialog'
 import PlayerBadge, { PlayerChips } from './PlayerBadge'
@@ -12,10 +11,9 @@ import SolvedOverlay from './SolvedOverlay'
 import PictureViewer from './PictureViewer'
 import SessionMenu from './SessionMenu'
 import { useStartSession } from './sessions'
-import { supabase } from './supabaseClient'
 import { clearLastGame } from './lastGame'
 import { useSessionState } from './useSessionState'
-import { boardFill, cellKey, isSolved, wordLengths } from './boardRender'
+import { boardFill, cellKey, isSolved } from './boardRender'
 import { keepFocus, useSolverCursor } from './useSolverCursor'
 import { FillNotice } from './components/FillNotice'
 import { Grid } from './components/Grid'
@@ -24,7 +22,6 @@ import { SolverActions } from './components/SolverActions'
 import { SolverToolbar } from './components/SolverToolbar'
 import { HangingNotice, SyncNotice } from './components/SyncNotice'
 import { cx } from './cx'
-import { imageUrl } from './boardImages'
 import { sectionFor } from './sectionColor'
 import { DEFAULT_ZOOM, stepZoom } from './zoomLevels'
 import { usePinchZoom } from './usePinchZoom'
@@ -32,63 +29,10 @@ import { useZoomLevel } from './useZoomLevel'
 import { useOpenOnClue } from './useOpenOnClue'
 import { useInviteStep } from './useInviteStep'
 import { DocumentTitle } from './useDocumentTitle'
+import SessionStatus from './SessionStatus'
+import CutOffLink from './CutOffLink'
+import { CluebarDefinition } from './components/CluebarDefinition'
 import './solver.css'
-
-// The word lengths of an answer of several words, as `(4, 2)`. Right to left, with the space after the comma, or
-// `4,2` would read backwards. Screen readers get `text` instead, as a new node for each clue.
-function WordLengths({ id, lengths, text, lang }) {
-  return (
-    <>
-      <span className="sv-enum" dir="rtl" aria-hidden="true">
-        {`(${lengths.join(', ')})`}
-      </span>
-      <span key={id} className="lp-sr" lang={lang}>
-        {text(lengths)}
-      </span>
-    </>
-  )
-}
-
-// The selected answer's definition in the clue bar: its text, or its picture, which is the button that shows it
-// large, with the description (cut at two lines; the large view has all of it). `onEnlarge` gets the click, to
-// tell a pointer from a keyboard.
-function CluebarDefinition({ placement, t, lang, onEnlarge }) {
-  const { snapshot } = placement
-  const lengths = wordLengths(snapshot.answer)
-  const note = lengths.length > 1 && (
-    <WordLengths id={placement.id} lengths={lengths} text={t.solver.wordLengths} lang={lang} />
-  )
-  // Inside a text clue, so it follows the last line; the no-break space keeps it with the last word.
-  if (!snapshot.image)
-    return (
-      <span lang="he">
-        {snapshot.clue}
-        {note && '\u00a0'}
-        {note}
-      </span>
-    )
-  return (
-    <>
-      <button
-        type="button"
-        onMouseDown={keepFocus}
-        onClick={onEnlarge}
-        className="sv-btn sv-cluebar-enlarge"
-        aria-label={t.solver.enlarge}
-      >
-        <img className="sv-cluebar-picture" src={imageUrl(snapshot.image)} alt="" />
-        <span className="sv-cluebar-badge" aria-hidden="true">
-          ⤢
-        </span>
-      </button>
-      <span className="sv-cluebar-desc" lang={snapshot.clue ? 'he' : undefined}>
-        {snapshot.clue || t.solver.picture}
-      </span>
-      {/* Outside the description, whose two-line cut would hide it. */}
-      {note}
-    </>
-  )
-}
 
 // Keeps its room while hidden: the page is centred, so a new line would move the board. Not read aloud, as each
 // revealed cell's label already says so.
@@ -97,58 +41,6 @@ function RevealLegend({ t, shown }) {
     <p className={cx('sv-keys-hint sv-legend', !shown && 'sv-legend--none')} dir={t.dir} aria-hidden="true">
       {t.solver.revealedLegend}
     </p>
-  )
-}
-
-// Starts a game on the board and opens it, as the board page's button does.
-function NewGame({ t, boardId, title }) {
-  const { start, starting, failed } = useStartSession(boardId, title)
-  return (
-    <>
-      <button type="button" className="lp-cta" onClick={start} disabled={starting}>
-        {starting ? t.board.starting : t.solver.newSession}
-      </button>
-      {failed && (
-        <p role="alert" className="lp-note">
-          {t.board[failed]}
-        </p>
-      )}
-    </>
-  )
-}
-
-// The page while there is no board to solve: loading, no such game, a failed load or a missing board.
-function SessionStatus({ t, status, boardId, title, onRetry }) {
-  if (status === 'loading') {
-    return (
-      <section className="sv-page">
-        <DocumentTitle />
-        <p role="status">{t.board.loading}</p>
-      </section>
-    )
-  }
-  const back = (
-    <Link to="/play" className="lp-cta lp-cta--ghost">
-      {t.board.back}
-    </Link>
-  )
-  if (status === 'no-session') {
-    return (
-      <PageMessage title={t.solver.noSession}>
-        <NewGame t={t} boardId={boardId} title={title} />
-        {back}
-      </PageMessage>
-    )
-  }
-  return (
-    <PageMessage title={status === 'error' ? t.board.error : t.board.missing}>
-      {status === 'error' && (
-        <button type="button" className="lp-cta" onClick={onRetry}>
-          {t.board.retry}
-        </button>
-      )}
-      {back}
-    </PageMessage>
   )
 }
 
@@ -165,43 +57,6 @@ export default function SessionPage() {
   // The invite button copies the address, so whatever followed the id is dropped from it (ADR 0065).
   if (hash !== `#${sessionId}`) return <Navigate to={{ pathname, search, hash: sessionId }} replace />
   return <Solver key={`${boardId}:${sessionId}`} boardId={boardId} sessionId={sessionId} />
-}
-
-// An address with no whole session id. On a board that exists it offers a new game, like an unknown id (ADR 0065).
-function CutOffLink({ boardId }) {
-  const [status, setStatus] = useState('loading')
-  const [attempt, setAttempt] = useState(0)
-  const [title, setTitle] = useState()
-
-  useEffect(() => {
-    let cancelled = false
-    supabase
-      .from('boards')
-      .select('id, title')
-      .eq('id', boardId)
-      .eq('status', 'published')
-      .maybeSingle()
-      .then(({ data, error }) => {
-        if (cancelled) return
-        setTitle(data?.title)
-        setStatus(error ? 'error' : data ? 'no-session' : 'no-board')
-      })
-      .catch(() => !cancelled && setStatus('error'))
-    return () => {
-      cancelled = true
-    }
-  }, [boardId, attempt])
-
-  const retry = () => {
-    setStatus('loading')
-    setAttempt((n) => n + 1)
-  }
-
-  return (
-    <SiteShell game>
-      {({ t }) => <SessionStatus t={t} status={status} boardId={boardId} title={title} onRetry={retry} />}
-    </SiteShell>
-  )
 }
 
 function Solver({ boardId, sessionId }) {
