@@ -105,8 +105,9 @@
 
 /**
  * A row of admin_boards().
- * @typedef {Pick<BoardsRow, 'id' | 'title' | 'description' | 'rows' | 'cols' | 'status' | 'listed' | 'published_at'
+ * @typedef {Pick<BoardsRow, 'id' | 'title' | 'description' | 'rows' | 'cols' | 'listed' | 'published_at'
  *   | 'reviewed_at' | 'updated_at' | 'placements'> & {
+ *   status: Exclude<BoardStatus, 'draft'>,
  *   owner_short: string | null,
  *   owner_name: string | null,
  *   owner_email: string | null,

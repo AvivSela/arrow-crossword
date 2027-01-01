@@ -1,5 +1,5 @@
 // @ts-check
-// Needed until jsconfig.json lists "vite/client" in `types`.
+// Delete this reference once jsconfig.json lists "vite/client" in `types`.
 /// <reference types="vite/client" />
 import { createClient } from '@supabase/supabase-js'
 
