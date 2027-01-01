@@ -1,3 +1,4 @@
+// @ts-check
 // On a phone, a focused clue field is scrolled so that the selected path's cells stay just above it, where they
 // fit; where they do not, the field sits at the bottom with as much of them as there is room for. Scrolls after
 // the browser's own scroll to the field, and again when the on-screen keyboard resizes the viewport.
@@ -8,11 +9,17 @@ import { useEffect, useRef } from 'react'
 const PHONE = '(max-width: 640px), (orientation: landscape) and (max-height: 500px)'
 const GAP = 8
 
+/**
+ * @param {HTMLElement} field
+ * @param {Element[]} cells
+ */
 function reveal(field, cells) {
-  const view = window.visualViewport
-  const page = field.closest('.au-editor')
+  // Null only in a document that is not shown, where no field takes focus.
+  const view = /** @type {VisualViewport} */ (window.visualViewport)
+  const page = /** @type {HTMLElement} */ (field.closest('.au-editor'))
   // What the bars fixed to the screen cover (useClearOfBar.js).
-  const covered = (edge) => parseFloat(page.style.getPropertyValue(`--au-clear-${edge}`)) || 0
+  const covered = (/** @type {'top' | 'bottom'} */ edge) =>
+    parseFloat(page.style.getPropertyValue(`--au-clear-${edge}`)) || 0
   const top = Math.max(view.offsetTop, covered('top'))
   const bottom = Math.min(view.offsetTop + view.height, window.innerHeight - covered('bottom'))
   const box = field.getBoundingClientRect()
@@ -26,24 +33,27 @@ function reveal(field, cells) {
   if (by) window.scrollBy({ top: by, behavior: 'instant' })
 }
 
+/** @param {() => Element[]} pathCells */
 export function useFieldAbovePath(pathCells) {
-  const stop = useRef(null)
+  const stop = useRef(/** @type {(() => void) | null} */ (null))
   useEffect(() => () => stop.current?.(), [])
 
-  return (field) => {
+  return (/** @type {HTMLElement} */ field) => {
     stop.current?.()
     if (!window.matchMedia(PHONE).matches) return
     const run = () => {
       if (document.activeElement === field) reveal(field, pathCells())
     }
     const frame = requestAnimationFrame(run)
-    window.visualViewport.addEventListener('resize', run)
+    ;/** @type {VisualViewport} */ (window.visualViewport).addEventListener('resize', run)
     const end = () => {
       cancelAnimationFrame(frame)
-      window.visualViewport.removeEventListener('resize', run)
+      ;/** @type {VisualViewport} */ (window.visualViewport).removeEventListener('resize', run)
       field.removeEventListener('blur', end)
     }
     field.addEventListener('blur', end)
     stop.current = end
   }
 }
+
+/** @typedef {ReturnType<typeof useFieldAbovePath>} FieldFocusHandler */
