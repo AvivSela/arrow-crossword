@@ -12,7 +12,8 @@ import { pictureArea } from './pictureArea'
 /** @import { AppError, Draft, Placement, Pos } from '../../types.js' */
 
 /**
- * @typedef {{ data?: string, error?: { reason: string, message?: string } }} UploadResult
+ * @typedef {{ data: string, error?: undefined }
+ *   | { data?: undefined, error: { reason: string, message?: string } }} UploadResult
  * @typedef {ReturnType<typeof toMessage>} UploadMessage
  * @typedef {{ pos: Pos, image?: string }} Target
  */
@@ -106,7 +107,7 @@ export function usePictureUpload({ boardId, latest, emit, onUploadImage, onPlace
   }
 
   // The picture replaces the definition, text or picture, on the board as it is by now.
-  /** @param {string | undefined} src */
+  /** @param {string} src */
   function place(src) {
     const draft = latest.current
     // choose() set it before it asked for the file.
