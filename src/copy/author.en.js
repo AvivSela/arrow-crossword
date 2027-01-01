@@ -335,6 +335,10 @@ const en = {
       `The server refused to publish this board because its grid is not valid. Fix it in the editor and try again${
         clues.length ? `: ${clues.length > 1 ? 'Clues' : 'Clue'} ${clues.join(', ')}` : '.'
       }`,
+    publishPictureGone: (clues) =>
+      `The board was not published: a picture file is missing. Replace the picture, or switch the clue to text${
+        clues.length ? `: ${clues.length > 1 ? 'Clues' : 'Clue'} ${clues.join(', ')}` : '.'
+      }`,
     flushFailed: 'Could not save the latest edits; fix that before publishing',
     imageType: 'This file could not be read as a picture.',
     imageTooBig: 'The picture is too large even after resizing. Try another one.',

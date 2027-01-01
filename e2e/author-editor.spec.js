@@ -1634,6 +1634,27 @@ test.describe('saving, restoring and publishing', () => {
     expect(patches()).toHaveLength(1)
   })
 
+  test('a publish refused for a missing picture file says so and names the clue', async ({ page }) => {
+    await edit(page, board(1, 4, linked))
+    await page.route('**/rest/v1/rpc/publish_board', (route) =>
+      route.request().method() === 'OPTIONS'
+        ? route.fulfill({ status: 204, headers: CORS })
+        : route.fulfill({
+            status: 400,
+            headers: CORS,
+            contentType: 'application/json',
+            body: JSON.stringify({ code: 'P0001', message: 'invalid board: picture-missing: p1' }),
+          })
+    )
+    await page.getByRole('button', { name: 'Publish', exact: true }).click()
+    await page.getByRole('button', { name: 'Publish', exact: true }).click()
+    await expect(
+      page.getByText(
+        'The board was not published: a picture file is missing. Replace the picture, or switch the clue to text: Clue 1'
+      )
+    ).toBeVisible()
+  })
+
   test('a draft broken while the publish confirmation is open cannot be published', async ({ page }) => {
     await edit(page, board(1, 4, linked))
     await page.getByRole('button', { name: 'Publish', exact: true }).click()

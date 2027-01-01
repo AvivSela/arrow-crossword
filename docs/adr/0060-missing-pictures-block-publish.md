@@ -1,6 +1,6 @@
 # 0060: A picture without a file blocks Publish in the editor
 
-> **Status:** accepted. Written 2026-12-25.
+> **Status:** accepted. Superseded in part by [0077](0077-publishing-checks-picture-files.md) (publishing checks picture files in the database). Written 2026-12-25.
 
 ## Context
 

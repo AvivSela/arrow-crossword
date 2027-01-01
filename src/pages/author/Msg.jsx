@@ -9,7 +9,7 @@ import { useAuthorCopy } from './authorCopy'
 /** @param {{ m: Message }} props */
 export default function Msg({ m }) {
   const a = useAuthorCopy()
-  // Keys are set as plain strings; only publishInvalid, a function, comes with `clues`.
+  // Keys are set as plain strings; only the publish refusals, functions, come with `clues`.
   if (m.clues) return /** @type {(clues: number[]) => string} */ (a.messages[/** @type {Key} */ (m.key)])(m.clues)
   if (m.key) return /** @type {string} */ (a.messages[/** @type {Key} */ (m.key)])
   return (

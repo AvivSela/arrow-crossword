@@ -21,11 +21,14 @@ export const toMessage = (error) =>
 export const saveRejectedDetail = (error) => (error.code === CHECK_VIOLATION ? null : { raw: error.message })
 
 // The server refused to publish ("invalid board: <rule>: p1 ...; ..."). Its text is English, with ids and
-// zero-based cells, so only the clue numbers are kept: the server's p<n> is the editor's clue n.
+// zero-based cells, so only the rule's kind and the clue numbers are kept: the server's p<n> is the editor's clue n.
 /** @param {AppError} error */
 export const publishMessage = (error) =>
   error.message?.startsWith('invalid board: ')
-    ? { key: 'publishInvalid', clues: clueNumbers(error.message) }
+    ? {
+        key: error.message.startsWith('invalid board: picture-missing: ') ? 'publishPictureGone' : 'publishInvalid',
+        clues: clueNumbers(error.message),
+      }
     : toMessage(error)
 
 /** @param {string} text */

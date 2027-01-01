@@ -25,7 +25,8 @@ A new ADR lists what it supersedes or adds to, and marks the older records in th
 | [0044](0044-server-checks-picture-positions.md) | Publishing checks picture positions | accepted; supersedes in part 0039 |
 | [0052](0052-answer-path-bends-once-at-start.md) | An answer path turns at most once, right after its first cell | accepted |
 | [0059](0059-ipuz-export-import.md) | Boards are exported and imported as ipuz ArrowWord files | accepted |
-| [0060](0060-missing-pictures-block-publish.md) | A picture without a file blocks Publish in the editor | accepted |
+| [0060](0060-missing-pictures-block-publish.md) | A picture without a file blocks Publish in the editor | accepted; superseded in part by 0077 |
+| [0077](0077-publishing-checks-picture-files.md) | Publishing checks picture files, and removed names are not reused | accepted; supersedes in part 0060; adds to 0053 |
 
 ## Authoring and clue picker
 
@@ -53,7 +54,7 @@ A new ADR lists what it supersedes or adds to, and marks the older records in th
 | [0035](0035-picture-source-not-owner-bound.md) | A picture's file is not bound to its owner's folder | accepted |
 | [0045](0045-picture-limit-on-insert.md) | The picture limit is held by a trigger | accepted |
 | [0046](0046-pictures-are-checked-at-review.md) | Pictures are checked at review, not at upload | accepted; superseded in part by 0053 |
-| [0053](0053-moderators-manage-pictures.md) | Moderators manage pictures on /admin | accepted; supersedes in part 0046; adds to 0010, 0028 |
+| [0053](0053-moderators-manage-pictures.md) | Moderators manage pictures on /admin | accepted; added to by 0077; supersedes in part 0046; adds to 0010, 0028 |
 
 ## Solver and sessions
 

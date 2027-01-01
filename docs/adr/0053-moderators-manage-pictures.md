@@ -1,6 +1,6 @@
 # 0053: Moderators manage pictures on /admin
 
-> **Status:** accepted. Supersedes in part [0046](0046-pictures-are-checked-at-review.md) (the operator removes bad files by hand). Adds to [0010](0010-admin-moderation-page.md) (a pictures tab on `/admin`). Adds to [0028](0028-picture-definitions.md) (moderators can delete pictures). Written 2026-12-20. Also ends the "no delete policy" rule of migration `0020`.
+> **Status:** accepted. Supersedes in part [0046](0046-pictures-are-checked-at-review.md) (the operator removes bad files by hand). Adds to [0010](0010-admin-moderation-page.md) (a pictures tab on `/admin`). Adds to [0028](0028-picture-definitions.md) (moderators can delete pictures). Added to by [0077](0077-publishing-checks-picture-files.md) (removed names are not reused). Written 2026-12-20. Also ends the "no delete policy" rule of migration `0020`.
 
 ## Context
 
