@@ -1,5 +1,9 @@
+// @ts-check
 // English copy for the moderation page (/admin); same shape as admin.he.js.
 
+/** @import { AdminCopy } from '../types.js' */
+
+/** @satisfies {AdminCopy} */
 const en = {
   loading: 'Loading…',
   cancel: 'Cancel',

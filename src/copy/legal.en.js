@@ -1,7 +1,10 @@
+// @ts-check
 import { CONTACT_EMAIL, GAME_NAME_EN, OPERATOR_ADDRESS, OPERATOR_NAME } from '../siteConfig'
+/** @import { LegalCopy } from '../types.js' */
 
 // DRAFT legal texts, English; same shape and facts as legal.he.js. Not legal advice.
 // [REVIEW] = needs a lawyer; [ASSUMPTION] = not verified in the code.
+/** @satisfies {LegalCopy} */
 const legalEn = {
   updatedLabel: 'Last updated',
   updated: '2026-12-26 [REVIEW: real effective date]',

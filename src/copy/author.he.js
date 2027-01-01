@@ -1,9 +1,15 @@
+// @ts-check
 // Hebrew copy for the author pages (the editor under /author, and My boards and My clues on /me).
 // Gender-neutral: nouns and infinitives rather than imperatives.
 import site from './he'
 import { MAX_SIZE } from '../boardRender'
 import { MAX_ANSWER_LENGTH, MAX_CLUE_LENGTH } from '../clueBankRules'
 import { MAX_PLACEMENTS } from '../validateBoard'
+
+/**
+ * What a rule's wording may mention, read from the placement it is about.
+ * @typedef {{ letters: number, cells: number, noPath: boolean, maxAnswer: number, maxPerCell: number }} RuleDetails
+ */
 
 const he = {
   lang: 'he',
@@ -23,27 +29,34 @@ const he = {
       rows: 'שורות',
       cols: 'עמודות',
       create: 'יצירה',
+      /** @param {number} max */
       sizeHint: (max) => `גודל מ־1 עד ${max}`,
+      /** @param {number} max */
       sizeError: (max) => `השורות והעמודות צריכות להיות מספר שלם מ־1 עד ${max}.`,
     },
     import: {
       button: 'ייבוא מקובץ',
       help: `אפשר לייבא תשבצי חצים בפורמט ipuz, עד ${MAX_SIZE}×${MAX_SIZE}, כמו הקבצים שמייצאים מהעורך.`,
       heading: 'ייבוא לוח',
+      /** @param {number} n */
       clues: (n) => (n === 1 ? 'הגדרה אחת' : `${n} הגדרות`),
+      /** @param {number} n */
       bank: (n) =>
         n === 1
           ? 'הגדרה אחת מהקובץ תהיה ב"ההגדרות שלי". אם היא כבר נמצאת שם היא לא תוכפל, ואם היא בארכיון היא תשוחזר.'
           : `${n} הגדרות מהקובץ יהיו ב"ההגדרות שלי". הגדרות שכבר נמצאות שם לא יוכפלו, והגדרות מהארכיון ישוחזרו.`,
+      /** @param {number} n */
       pending: (n) =>
         n === 1
           ? 'הגדרה אחת לא מלאה או לא תקינה. היא תיובא, ואפשר לתקן אותה בעורך.'
           : `${n} הגדרות לא מלאות או לא תקינות. הן ייובאו, ואפשר לתקן אותן בעורך.`,
+      /** @param {number[]} numbers */
       pictures: (numbers) =>
         numbers.length === 1
           ? `אי אפשר להשתמש כאן בתמונה של הגדרה ${numbers[0]}, והיא לא תיובא.`
           : `אי אפשר להשתמש כאן בתמונות של הגדרות ${new Intl.ListFormat('he').format(numbers.map(String))}, והן לא ייובאו.`,
       fields: 'החלקים האלה בקובץ לא נתמכים ולא ייובאו:',
+      /** @param {number} n */
       more: (n) => `ועוד ${n}`,
       formatting: 'עיצוב הטקסט, כמו הדגשה, לא ייובא.',
       titleCut: 'הכותרת הייתה ארוכה מדי וקוצרה.',
@@ -70,6 +83,7 @@ const he = {
     delete: 'מחיקה',
     confirmDelete: 'למחוק את הטיוטה?',
     view: 'צפייה בעורך',
+    /** @param {string} title */
     viewLabel: (title) => `צפייה בעורך: ${title}`,
     fork: 'עריכת עותק',
     localEditor: 'עורך מקומי',
@@ -84,10 +98,13 @@ const he = {
     empty: 'עדיין אין הגדרות. אפשר להוסיף את הראשונה למעלה.',
     exists: 'ההגדרה הזאת כבר ברשימה שלכם, והיא מסומנת למטה. לא נוסף דבר.',
     noMatch: 'אין הגדרות מתאימות.',
+    /** @param {number} n */
     letters: (n) => (n === 1 ? 'אות אחת' : `${n} אותיות`),
     edit: 'עריכה',
     editLabel: 'עריכת ההגדרה',
+    /** @param {number} n @param {number} max */
     count: (n, max) => `${n} / ${max}`,
+    /** @param {number} max */
     tooLong: (max) => `ההגדרה מוגבלת ל-${max} תווים.`,
     save: 'שמירה',
     archive: 'העברה לארכיון',
@@ -142,10 +159,12 @@ const he = {
     pictureAltMissing: 'כדאי לתאר את התמונה: בלי תיאור, מי שמשתמש בקורא מסך לא יֵדע מה השאלה.',
     pictureAltHint: 'קוראי מסך מקריאים את התיאור לפותרים, ולכן לא כותבים בו את התשובה.',
     replacePicture: 'החלפת התמונה',
+    /** @param {number} n */
     confirmShrink: (n) => `הקטנת הלוח תמחק הגדרות (${n}). להמשיך?`,
     confirmClearPath: 'אי אפשר להזיז את המסלול יחד עם ההגדרה. להזיז את ההגדרה ולנקות את המסלול?',
     rows: 'שורות',
     cols: 'עמודות',
+    /** @param {number} n */
     errorCount: (n) => (n === 0 ? 'אין שגיאות' : n === 1 ? 'שגיאה אחת' : `${n} שגיאות`),
     status: { saved: 'נשמר', saving: 'שומר…', retrying: 'עדיין לא נשמר: מנסה שוב…', error: 'השמירה נדחתה' },
     sessionRejected: 'עדיין לא נשמר: צריך להתחבר מחדש כדי לשמור.',
@@ -174,8 +193,11 @@ const he = {
     exportHelp:
       'גיבוי של הלוח בקובץ ipuz, שאפשר לייבא לכאן בחזרה. התמונות נשמרות כקישורים בלבד. הקובץ כולל את התשובות. ייתכן שתוכנות תשבצים אחרות לא יפתחו את הקובץ, או לא יציגו את החצים והתמונות.',
     exportBlocked: 'לפני הייצוא צריך לבחור אם לשחזר את השינויים שנמצאו.',
+    /** @param {boolean | undefined} listed */
     publishedReadOnly: (listed) => `הלוח פורסם, ${listed ? 'בקטלוג' : 'לא בקטלוג'}: הרשת וההגדרות לקריאה בלבד.`,
+    /** @param {string} status */
     otherReadOnly: (status) => `מצב הלוח: ${status}. לקריאה בלבד.`,
+    /** @param {number} n */
     staleClue: (n) => `הגדרה ${n}:`,
     staleDiffers: 'שונה מהנוסח במאגר שלך',
     refresh: 'רענון נוסח ההגדרה',
@@ -183,6 +205,7 @@ const he = {
       'פרסום נועל את הרשת ואת ההגדרות; כדי לשנות אותן בהמשך עורכים עותק. את הכותרת והתיאור אפשר לערוך גם אחר כך. הלוח לא יהיה בקטלוג: רק מי שיש לו קישור יוכל לשחק.',
     publish: 'פרסום',
     publishing: 'מפרסם…',
+    /** @param {number} n */
     fixErrors: (n) =>
       n === 1 ? 'כדי לפרסם צריך לתקן את השגיאה שלמעלה.' : `כדי לפרסם צריך לתקן ${n} שגיאות שמופיעות למעלה.`,
     waitingSave: 'מחכים לשמירת הטיוטה.',
@@ -190,6 +213,7 @@ const he = {
     undoable: { pick: 'ההגדרה הוחלפה.', add: 'נוספה הגדרה.', delete: 'ההגדרה נמחקה.', move: 'ההגדרה הוזזה.' },
     undo: 'ביטול הפעולה',
     dismiss: 'סגירת ההודעה',
+    /** @param {number[]} numbers */
     importedPictures: (numbers) =>
       numbers.length === 1
         ? `לא יובאה התמונה של הגדרה ${numbers[0]}.`
@@ -207,24 +231,33 @@ const he = {
     letter: 'אות בתשובה',
     noLetter: 'משבצת תשובה',
     noText: 'ריקה',
+    /** @param {number} n */
     pathStep: (n) => `צעד ${n} במסלול הנבחר`,
+    /** @param {number} n @param {number} count */
     clueOf: (n, count) => `הגדרה ${n} מתוך ${count}:`,
     needsPath: '(חסר מסלול)',
+    /** @param {number} p @param {number} n @param {number} count */
     selected: (p, n, count) => `נבחרה הגדרה ${p}, ${n} מתוך ${count} במשבצת`,
     cluePlaceholder: 'הגדרה…',
+    /** @param {number} n */
     options: (n) => (n === 1 ? 'אפשרות אחת' : `${n} אפשרויות`),
     pathMissing: 'מסלול?',
     badShape: 'לא תואם לכללים',
+    /** @param {string} a @param {string} b */
     conflict: (a, b) => `אותיות מתנגשות: ${a} ו־${b}`,
     slot: '+ הגדרה',
     slotLabel: 'הוספת הגדרה שנייה למשבצת',
   },
   form: {
+    /** @param {number} n */
     legend: (n) => `הגדרה ${n}`,
+    /** @param {string} clue */
     dock: (clue) => `${clue} · עריכה`,
+    /** @param {number} n @param {number} count */
     inCell: (n, count) => `${n} מתוך ${count} במשבצת`,
     clue: 'הגדרה',
     answer: 'תשובה',
+    /** @param {number} n @param {number} cells */
     letters: (n, cells) => `אותיות: ${n} / משבצות במסלול: ${cells}`,
     saving: 'שומר במאגר…',
     fromBank: 'מהמאגר',
@@ -235,7 +268,9 @@ const he = {
     closePicker: 'סגירה',
     search: 'חיפוש בהגדרות שלי',
     searchHint: 'חיפוש',
+    /** @param {number} n */
     noneOfLength: (n) => `אין הגדרות באורך ${n}.`,
+    /** @param {number} shown @param {number} total */
     results: (shown, total) =>
       total === 1 ? 'הגדרה אחת' : shown < total ? `מוצגות ${shown} מתוך ${total} הגדרות` : `${total} הגדרות`,
     bankEmpty: 'המאגר עדיין ריק.',
@@ -244,6 +279,7 @@ const he = {
     clearSearch: 'ניקוי החיפוש',
     used: 'כבר בלוח',
     clash: 'לא מתאימה להצלבות',
+    /** @param {number} n */
     clashCount: (n) => (n === 1 ? 'הגדרה אחת לא מתאימה להצלבות' : `${n} הגדרות לא מתאימות להצלבות`),
     showClashes: 'הצגת הלא מתאימות',
     noFit: 'אין תוצאה שמתאימה להצלבות.',
@@ -263,41 +299,69 @@ const he = {
   // The validation rules in plain words (src/validateBoard.js). `x` has what a rule may mention:
   // { letters, cells, noPath, maxAnswer, maxPerCell }; a crossing clash has { at, letter, other, otherLetter } instead. validateBoard.test.js checks that every rule is here.
   issues: {
+    /** @param {number} n @param {string | undefined} text */
     clue: (n, text) => (text ? `הגדרה ${n} («${text}»)` : `הגדרה ${n}`),
     board: 'הלוח',
     rules: {
+      /** @returns {string} */
       description: () => 'התיאור של הלוח ארוך מדי או מכיל תווים שאסור להשתמש בהם.',
+      /** @param {RuleDetails} x @returns {string} */
       structure: (x) =>
         x.noPath
           ? 'לא סומן נתיב לתשובה. לחצו על המשבצות לפי הסדר.'
           : 'מבנה הלוח לא תקין: בדקו את גודל הרשת ואת מספר ההגדרות והתמונות.',
+      /** @returns {string} */
       'in-bounds': () => 'חלק מהנתיב או משבצת ההגדרה יוצאים מגבולות הרשת.',
+      /** @returns {string} */
       'blocked-cell': () => 'הנתיב או משבצת ההגדרה עוברים דרך משבצת חסומה.',
+      /** @param {RuleDetails} x @returns {string} */
       'clue-cell-capacity': (x) => `במשבצת אחת אפשר לשים עד ${x.maxPerCell} הגדרות.`,
+      /** @returns {string} */
       adjacency: () => 'הנתיב לא רציף: כל משבצת צריכה להיות צמודה לקודמת, והראשונה צמודה למשבצת ההגדרה.',
+      /** @returns {string} */
       'path-shape': () => 'הנתיב יכול לפנות רק אחרי המשבצת הראשונה, ורק פעם אחת.',
+      /** @returns {string} */
       snapshot: () => 'חסרה תשובה להגדרה.',
+      /** @returns {string} */
       'image-missing': () => 'קובץ התמונה חסר. אפשר להחליף את התמונה או לעבור להגדרה בטקסט.',
+      /** @returns {string} */
       'image-src': () => 'קובץ התמונה לא תקין. אפשר להעלות אותה שוב.',
+      /** @returns {string} */
       'image-alt': () => 'תיאור התמונה ארוך מדי או מכיל תווים שאסור להשתמש בהם.',
+      /** @returns {string} */
       'image-no-description': () => 'לתמונה אין תיאור. בלי תיאור, מי שמשתמש בקורא מסך לא יֵדע מה השאלה.',
+      /** @returns {string} */
       'clue-text': () => 'נוסח ההגדרה חסר, ארוך מדי או מכיל תווים שאסור להשתמש בהם.',
+      /** @returns {string} */
       'clue-long': () => 'ההגדרה ארוכה ואולי לא תיכנס במשבצת. כדאי לקצר אותה.',
+      /** @param {RuleDetails} x @returns {string} */
       'answer-charset': (x) =>
         `התשובה צריכה להיות באותיות עבריות בלבד, עד ${x.maxAnswer} אותיות, עם רווח בודד בין מילים.`,
+      /** @param {RuleDetails} x @returns {string} */
       'length-match': (x) => `בתשובה יש ${x.letters} אותיות, אבל הנתיב כולל ${x.cells} משבצות.`,
+      /** @param {{ at: number, letter: string, other: string, otherLetter: string }} x @returns {string} */
       'crossing-agreement': (x) =>
         `האות ה־${x.at} בתשובה היא «${x.letter}», אבל ב${x.other} יש באותה משבצת «${x.otherLetter}».`,
+      /** @returns {string} */
       'clue-in-path': () => 'משבצת ההגדרה היא גם חלק מנתיב של תשובה.',
+      /** @returns {string} */
       'clue-uncommitted': () =>
         'ההגדרה עוד לא נשמרה במאגר ההגדרות שלכם. היא נשמרת רק כשהתשובה מתאימה לנתיב ולאותיות החוצות: פתחו אותה ולחצו על "סיום".',
+      /** @returns {string} */
       'clue-duplicate': () => 'אותה הגדרה משמשת בלוח יותר מפעם אחת.',
+      /** @returns {string} */
       'no-clues': () => 'בלוח צריכה להיות לפחות הגדרה אחת.',
+      /** @returns {string} */
       'image-bounds': () => 'התמונה לא נכנסת בתוך הרשת.',
+      /** @returns {string} */
       'image-block': () => 'התמונה מכסה משבצת חסומה.',
+      /** @returns {string} */
       'image-overlap': () => 'התמונה חופפת לתמונה אחרת.',
+      /** @returns {string} */
       'image-path': () => 'התמונה מכסה נתיב של תשובה.',
+      /** @returns {string} */
       'image-clue-cell': () => 'משבצת ההגדרה של התמונה צריכה להיות מתחתיה.',
+      /** @returns {string} */
       'image-clue': () => 'הגדרה אחרת מתחילה מתחת לתמונה.',
     },
   },
@@ -323,6 +387,7 @@ const he = {
     clueLimit: 'הגעתם למגבלה של 10,000 הגדרות במאגר. אי אפשר להוסיף הגדרות חדשות.',
     boardLimit: 'הגעתם למגבלה של 50 לוחות. כדי לפנות מקום צריך למחוק טיוטה.',
     rereadFailed: 'לא הצלחנו לקרוא שוב את הלוח. נסו שוב.',
+    /** @param {number[]} clues */
     publishInvalid: (clues) =>
       `השרת סירב לפרסם את הלוח כי הרשת שלו לא תקינה. תקנו אותה בעורך ונסו שוב${
         clues.length ? `: ${clues.length > 1 ? 'הגדרות' : 'הגדרה'} ${clues.join(', ')}` : '.'

@@ -1,3 +1,4 @@
+// @ts-check
 import { CONTACT_EMAIL, GAME_NAME, OPERATOR_ADDRESS, OPERATOR_NAME } from '../siteConfig'
 
 // DRAFT legal texts (docs/guides/launch.md). Not legal advice. Every clause that needs a lawyer is

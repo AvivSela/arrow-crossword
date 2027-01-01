@@ -1,10 +1,13 @@
+// @ts-check
 // English copy for the author pages (the editor under /author, and My boards and My clues on /me); same shape as
 // author.he.js.
 import site from './en'
 import { MAX_SIZE } from '../boardRender'
 import { MAX_ANSWER_LENGTH, MAX_CLUE_LENGTH } from '../clueBankRules'
 import { MAX_PLACEMENTS } from '../validateBoard'
+/** @import { AuthorCopy } from '../types.js' */
 
+/** @satisfies {AuthorCopy} */
 const en = {
   lang: 'en',
   loading: 'Loading…',
