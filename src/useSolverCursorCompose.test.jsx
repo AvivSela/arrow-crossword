@@ -101,6 +101,17 @@ describe('composing', () => {
     expect(h.take()).toEqual(['a2=ז local'])
   })
 
+  it('keeps the cursor on a locked square while there are no letters', () => {
+    const h = composing('a1', { revealedCells: cells({ a1: true }) })
+    h.compose('q')
+    expect(h.at).toBe('a1')
+    // A letter goes to the next open square; deleting it brings the cursor back.
+    h.compose('א')
+    expect(h.at).toBe('a3')
+    h.compose('')
+    expect(h.at).toBe('a1')
+  })
+
   it('writes nothing when no square is open', () => {
     const h = composing('a3', { revealedCells: cells({ a3: true }), filled: cells({ a3: 'ד' }) })
     h.compose('א')
