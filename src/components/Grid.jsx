@@ -1,11 +1,40 @@
+// @ts-check
 import { cellKey, getCellInfo } from '../boardRender'
 import { AnswerCell } from './AnswerCell'
 import { ClueCell } from './ClueCell'
 import { PictureCell } from './PictureCell'
 import { fitClues } from '../fitClues'
 
+/** @import { Analysis, Board, Pos, Placement, SiteCopy } from '../types.js' */
+
 // The solver grid. Pure rendering: all state comes in as props and every
 // interaction goes out through the callbacks, so there are no Supabase calls here.
+/**
+ * @param {{
+ *   board: Board,
+ *   analysis: Analysis,
+ *   active?: import('../cursorMoves.js').Cursor | null,
+ *   activeCell?: Pos | null,
+ *   activePathKeys: Set<string>,
+ *   filled: Record<string, string>,
+ *   pencil: Record<string, string>,
+ *   checked: Record<string, boolean>,
+ *   revealedCells?: Record<string, boolean>,
+ *   pendingCells?: string[],
+ *   pendingText?: string,
+ *   pendingLang?: string,
+ *   pictureText: string,
+ *   gridLabel: string,
+ *   cellLabel: SiteCopy['solver']['cellLabel'],
+ *   wordLengthsText: SiteCopy['solver']['wordLengths'],
+ *   flash: Record<string, boolean>,
+ *   peers?: Map<string, import('./AnswerCell.jsx').Peer[]>,
+ *   letterSlots?: Record<string, string>,
+ *   onSelectPlacement: (placement: Placement) => void,
+ *   onSelectCell: (r: number, c: number) => void,
+ *   keepFocus: (e: import('react').MouseEvent) => void,
+ * }} props
+ */
 export function Grid({
   board,
   analysis,

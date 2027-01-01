@@ -1,8 +1,23 @@
+// @ts-check
 import { Fragment } from 'react'
 import { DEFAULT_ZOOM, ZOOM_LEVELS } from '../zoomLevels'
 
+/** @typedef {import('../types.js').SiteCopy['solver']} SolverCopy */
+
 // The − / level / + / reset group of the solver and the editor. `labels` is the copy (zoom, zoomOut, zoomIn,
 // zoomReset, zoomLevels).
+/**
+ * @param {{
+ *   labels: Pick<SolverCopy, 'zoom' | 'zoomOut' | 'zoomIn' | 'zoomReset' | 'zoomLevels'>,
+ *   zoom: string,
+ *   onStep: (step: number) => void,
+ *   onReset: () => void,
+ *   className: string,
+ *   levelClassName: string,
+ *   buttonClassName: string,
+ *   onMouseDown?: (e: import('react').MouseEvent) => void,
+ * }} props
+ */
 export function ZoomControls({
   labels,
   zoom,
@@ -21,7 +36,11 @@ export function ZoomControls({
         { key: 'reset', glyph: '↺', label: labels.zoomReset, run: onReset, off: zoom === DEFAULT_ZOOM },
       ].map(({ key, glyph, label, run, off }, i) => (
         <Fragment key={key}>
-          {i === 1 && <span className={levelClassName}>{labels.zoomLevels[zoom]}</span>}
+          {i === 1 && (
+            <span className={levelClassName}>
+              {labels.zoomLevels[/** @type {keyof SolverCopy['zoomLevels']} */ (zoom)]}
+            </span>
+          )}
           <button
             type="button"
             onMouseDown={onMouseDown}
