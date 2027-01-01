@@ -184,7 +184,7 @@ describe('the wrong-keyboard hint', () => {
     h.start('a0')
     h.type('a')
     expect(h.cursor.wrongKeyboard).toBe(true)
-    expect(h.take()).toEqual(['share'])
+    expect(h.take()).toEqual([])
     wait(5999)
     expect(h.cursor.wrongKeyboard).toBe(true)
     wait(1)

@@ -76,7 +76,8 @@ export function useWordTyping(session, cursor) {
   }
 
   const typeLetters = (/** @type {string[]} */ letters) => {
-    if (!activePlacement) return
+    // A key with no Hebrew letter must not move the cursor off a locked square.
+    if (!activePlacement || !letters.length) return
     startLockedRun()
     const at = squaresFrom(activePlacement, active.i, revealedCells)
     letters.forEach((letter, n) => {
@@ -148,10 +149,9 @@ export function useWordTyping(session, cursor) {
     composition.current.squares = after
     share(local)
     follow()
-    setActive({
-      pid: active.pid,
-      i: (aligned ? Math.min(start + letters.length, path.length - 1) : at(letters.length)) ?? active.i,
-    })
+    // With no letters the cursor stays where composing began, even on a locked square.
+    const next = letters.length ? at(letters.length) : start
+    setActive({ pid: active.pid, i: (aligned ? Math.min(start + letters.length, path.length - 1) : next) ?? active.i })
   }
 
   // Delete: the cursor stays. Returns whether there was a letter it could erase.
@@ -175,7 +175,8 @@ export function useWordTyping(session, cursor) {
       )
     const back = path.findLastIndex((_, i) => i < active.i && !locked(activePlacement, i))
     if (back >= 0) {
-      clear(keyAt(activePlacement, back))
+      const key = keyAt(activePlacement, back)
+      if (filled[key] || pencil[key]) clear(key)
       follow()
       setActive({ pid: active.pid, i: back })
     }

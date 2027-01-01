@@ -54,7 +54,8 @@ describe('typing letters', () => {
     const h = mount()
     h.start('a1')
     h.type('5')
-    expect(h.take()).toEqual(['share'])
+    expect(h.take()).toEqual([])
+    expect(follows).toEqual([])
     expect(h.at).toBe('a1')
     expect(h.input.value).toBe(SENTINEL)
   })
@@ -122,12 +123,12 @@ describe('locked (revealed) squares', () => {
     expect(h.at).toBe('a3')
   })
 
-  it('move the cursor to the next open square even when no letter came', () => {
+  it('keep the cursor when no letter came', () => {
     const h = mount({ revealedCells: cells({ a1: true }) })
     h.start('a1')
     h.type('5')
-    expect(h.take()).toEqual(['share'])
-    expect(h.at).toBe('a2')
+    expect(h.take()).toEqual([])
+    expect(h.at).toBe('a1')
   })
 })
 
@@ -207,8 +208,17 @@ describe.each([
     expect(follows).toEqual([])
   })
 
-  it('writes an already empty square as pencil when going back onto it', () => {
+  it('writes nothing when going back onto an empty square', () => {
     const h = mount()
+    h.start('a2')
+    backspace(h)
+    expect(h.log).toEqual(['share'])
+    expect(h.at).toBe('a1')
+    expect(follows).toEqual(['always'])
+  })
+
+  it('erases a pencil letter on the square it goes back to', () => {
+    const h = mount({ pencil: cells({ a1: 'ב' }) })
     h.start('a2')
     backspace(h)
     expect(h.log).toEqual(['share', 'a1=- pencil'])
