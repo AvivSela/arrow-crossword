@@ -13,14 +13,13 @@ export const MAX_ALT_LENGTH = 100
 // Control characters and bidi overrides/isolates (U+202A-202E, U+2066-2069).
 // eslint-disable-next-line no-control-regex -- rejecting control characters is the point
 const BAD_CLUE_CHARS = /[\u0001-\u001F‪-‮⁦-⁩]/
-// Whether a text has a character a reader can see: not only spaces and invisible format characters (zero-width
-// spaces, direction marks).
+// False for a text of only spaces and invisible format characters (zero-width spaces, direction marks).
 /** @param {string} s */
 export const hasVisibleText = (s) => /[^\s\p{Cf}]/u.test(s)
 const ANSWER_RE = /^[א-ת]+( [א-ת]+)*$/ // words separated by single spaces
 
-// Each returns the cleaned value (trimmed; runs of spaces in an answer become one) as { value } or { error, reason }: the problem in English, and a code
-// the author pages translate (copy/author.*.js, messages).
+// checkClue and checkAnswer return { value } or { error, reason }. `error` is English; the author pages translate
+// the `reason` code (copy/author.*.js, messages).
 export function checkClue(clue = '', picture = false) {
   let c = clue.trim()
   if (!hasVisibleText(c)) {
@@ -44,8 +43,7 @@ export function checkAnswer(answer = '') {
   return { value: a }
 }
 
-// Returns { clue, answer, image? } trimmed, or { error, reason } for the first problem. With a picture the
-// clue is only its description, and may be empty.
+// With a picture the clue is only its description, and may be empty.
 /** @returns {{ clue: string, answer: string, image?: string, error?: undefined, reason?: undefined } | { error: string, reason: string, clue?: undefined, answer?: undefined, image?: undefined }}
  * @param {{ clue: string, answer: string, image?: string }} input
  */
@@ -57,9 +55,8 @@ export function checkClueInput({ clue, answer, image = undefined }) {
   return { clue: /** @type {string} */ (c.value), answer: /** @type {string} */ (a.value), ...(image && { image }) }
 }
 
-// Whether placement `i` holds a clue to save to the bank: a valid pair whose answer fills its path and agrees with
-// the crossing letters. As in validateBoard, only an answer that fills its own path gives letters: a half-typed one
-// would hold this clue back with no crossing error shown.
+// Whether placement `i` is ready to save to the bank. As in validateBoard, only an answer that fills its path gives
+// crossing letters: a half-typed one would hold this clue back with no crossing error shown.
 /** @param {import('./types.js').Placement[]} placements @param {number} i */
 export function readyToSave(placements, i) {
   const { path, snapshot } = placements[i]
@@ -76,7 +73,6 @@ export function readyToSave(placements, i) {
 // Niqqud and cantillation marks (the maqaf, U+05BE, is punctuation and is not among them).
 const HEBREW_MARKS = /[֑-ׇֽֿׁׂׅׄ]/g
 
-// Search form of a text: no marks, final letters as regular ones, lowercase, single spaces.
 /** @param {string} text */
 function normalizeSearch(text) {
   return text
@@ -92,7 +88,7 @@ function normalizeSearch(text) {
 /** @param {string} text */
 const withoutSpaces = (text) => text.replace(/ /g, '')
 
-// Rows whose clue or answer contains the query, compared in search form; spaces in answers don't count.
+// Spaces in answers don't count towards a match.
 /**
  * @template {{ clue: string, answer: string }} T
  * @param {T[]} rows
@@ -108,7 +104,7 @@ export function filterClues(rows, query) {
   )
 }
 
-// When each clue was last used on another board: the newest `updated_at` of a board in `boards` holding it.
+// When each clue was last used: the newest `updated_at` of a board in `boards` (the other boards) holding it.
 /**
  * @param {{ updated_at: string, placements?: { clueId?: string | null }[] | null }[]} boards
  * @returns {Map<string, string>}
@@ -126,10 +122,8 @@ export function lastUsedById(boards) {
 // ISO timestamps, newest first; a missing one sorts last.
 const newestFirst = (a = '', b = '') => (a < b ? 1 : a > b ? -1 : 0)
 
-// What the picker lists: unarchived entries that fit a path of `length` cells (0, no path yet: any length)
-// and match the query, at most `limit` of them. Entries that clash with the grid's crossing letters
-// (`pattern`) are only counted, unless `showClashes`, and then come last. Otherwise the order is: not yet
-// on this board, then used most recently elsewhere, then newest. `empty` says what left nothing.
+// A `length` of 0 (no path yet) takes any length. Entries clashing with the crossing letters are only counted, or
+// listed last with `showClashes`. Then: not yet on this board, most recently used elsewhere, newest.
 /**
  * @template {import('./types.js').BankEntry} T
  * @param {T[]} bank

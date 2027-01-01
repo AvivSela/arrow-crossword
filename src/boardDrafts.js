@@ -1,13 +1,7 @@
 // @ts-check
-// Maps between a `boards` row and the editor's draft. Pure (no Supabase import) so
-// src/boardDrafts.test.js can run it under plain Node.
-//
-// Stored draft placement: { clueCellPos, path, clueId } (the definition lives in the clue bank), or
-// { clueCellPos, path } while the clue is still pending (uncommitted text is not on the server).
-// A picture clue adds `pictureAt`, and keeps `image` while pending, so that its file is not lost.
-// Editor placement:       { clueCellPos, path, snapshot: { clue, answer, image? }, clueId?, pictureAt? }.
-// A published row's placements already carry `snapshot`, so fromRow reads those too
-// (that is how a published board opens read-only).
+// Maps a `boards` row to and from the editor's draft. No Supabase import, so its test runs under plain Node.
+// A stored draft keeps a clue only as `clueId`. Pending text is not saved; a pending `image` is, so its file stays.
+// Published rows carry `snapshot`, which fromRow reads too: that is how a published board opens read-only.
 
 import { pairKey } from './clueBankRules.js'
 
@@ -60,7 +54,7 @@ export function fromRow(row, bank) {
   }
 }
 
-// Only the columns an author may write (design §2); id/owner/status stay server-side.
+// Only the columns an author may write; id/owner/status stay server-side.
 /**
  * @param {import('./types.js').Draft} draft
  * @returns {Pick<import('./types.js').Draft, 'title' | 'description' | 'rows' | 'cols' | 'cells'> &
@@ -89,9 +83,8 @@ export function sameValue(a, b) {
   return JSON.stringify(a, sorted) === JSON.stringify(b, sorted)
 }
 
-// A published row as a new draft's writable columns (design §3, "Fork is client-side"):
-// each placement points at the forker's bank entry for its frozen clue/answer pair, so
-// `idByPair` (pairKey -> clue id) must hold every pair; no ids or `snapshot` carry over.
+// A published row as a new draft. Each placement points at the forker's own bank entry for its frozen pair, so
+// `idByPair` (pairKey -> clue id) must hold every pair.
 /**
  * @param {import('./types.js').PublishedRow} publishedRow
  * @param {Map<string, string>} idByPair

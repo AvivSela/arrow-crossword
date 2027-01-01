@@ -1,13 +1,6 @@
 // @ts-check
-// Board validation per "docs/data-model.md" (Validation
-// rules). Pure: no Node/browser APIs, never throws, collects every failure so
-// an author sees them all at once.
-//
-// Placements must carry a snapshot (the editor fills it from the clue bank before
-// validating, so this module never sees the bank). An orphaned clueId therefore
-// shows up as a blank snapshot and the clue-text / answer-charset errors.
-// `clueId` rules: a repeated clueId is the clue-duplicate warning; with
-// { requireClueId: true } a placement without one is the clue-uncommitted error.
+// Rules: docs/data-model.md, "Validation rules". No Node or browser APIs; never throws and collects every failure.
+// It never sees the clue bank: the editor fills snapshots first, so an orphaned clueId shows up as a blank one.
 
 import {
   answerLetters,
@@ -151,7 +144,7 @@ function checkDescription(description, err) {
   }
 }
 
-// The grid and the placements list. True means the board is too broken to check any further.
+// True means the board is too broken to check any further.
 /** @param {{ rows: any, cols: any, cells: any, placements: any }} board @param {Report} err */
 function checkShape({ rows, cols, cells, placements }, err) {
   if (!Number.isInteger(rows) || !Number.isInteger(cols) || rows < 1 || cols < 1) {
@@ -227,7 +220,7 @@ function checkClueId(p, id, { requireClueId, seenClueIds, warnedClueIds, err, wa
   }
 }
 
-// clueCellPos: bounds, open, capacity. True when it is inside the grid.
+// True when the clue cell is inside the grid.
 /** @param {any} pos @param {string} id @param {Context} context */
 function checkClueCell(pos, id, { rows, cols, cells, inBounds, clueCellCount, clueCells, err }) {
   if (!inBounds(pos)) {
@@ -245,7 +238,7 @@ function checkClueCell(pos, id, { rows, cols, cells, inBounds, clueCellCount, cl
   return true
 }
 
-// path: bounds, blocks, adjacency, shape. Returns which of its cells are inside the grid.
+// Returns which path cells are inside the grid.
 /** @param {{ pos: any, posOk: boolean, path: any[] }} placement @param {string} id @param {Context} context */
 function checkPath({ pos, posOk, path }, id, context) {
   const pathOk = checkPathCells(path, id, context)
@@ -289,8 +282,7 @@ function checkAdjacency({ pos, posOk, path, pathOk }, id, err) {
   return connected
 }
 
-// snapshot: required, definition, answer, length match, crossing agreement. Each failure that leaves nothing
-// to compare ends the checks of this placement.
+// A failure that leaves nothing to compare ends the checks of this placement.
 /** @param {any} p @param {{ path: any[], pathOk: boolean[] }} placement @param {string} id @param {Context} context */
 function checkPlacementAnswer(p, { path, pathOk }, id, { claims, err, warn }) {
   const answer = p.snapshot?.answer
@@ -336,7 +328,6 @@ function checkClueInPath({ clueCells, pathCellKeys, err }) {
   }
 }
 
-// The definition: a clue text, or a picture with an optional description.
 /** @typedef {(rule: string, message: string) => void} PlacementReport */
 /** @param {any} p @param {PlacementReport} err @param {PlacementReport} warn */
 function checkDefinition(p, err, warn) {

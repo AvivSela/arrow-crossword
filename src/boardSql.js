@@ -10,8 +10,8 @@ const sqlString = (s) => `'${String(s).replace(/'/g, "''")}'`
 /** @param {unknown} v @param {string} [indent] */
 const sqlJson = (v, indent = '') => `${sqlString(JSON.stringify(v, null, 2).replace(/\n/g, `\n${indent}`))}::jsonb`
 
-// Stored shape: placement ids p1..pN in array order, snapshot frozen from the
-// clue/answer text (an answer keeps its spaces; path length is the length).
+// Stored shape: placement ids are p1..pN in array order. A snapshot answer keeps its spaces, so `length` comes
+// from the path.
 /** @param {import('./types.js').Draft} draft */
 export function toBoardRow(draft) {
   return {
