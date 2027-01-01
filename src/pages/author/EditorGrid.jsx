@@ -1,3 +1,4 @@
+// @ts-check
 // The editor's grid, right-to-left like the solver. Presentational: all edits go out through the callbacks.
 // It is one tab stop, and arrows move between cells as seen on screen. On touch a second clue is added from the
 // clue form, and tapping the selected half of a cell selects the other one.
@@ -23,6 +24,38 @@ const MIN_SLOT_CELL = 40
 // Below this an empty slot's candidate count is shown as a bare number.
 const MIN_WORDS_CELL = 56
 
+/** @import { Draft } from '../../types.js' */
+/** @import { CellContext } from './describeCell.jsx' */
+/** @import { BoardChecks } from './useBoardChecks.js' */
+/** @import { Peek } from './useCluePeek.js' */
+/** @import { EditorActions } from './useEditorActions.js' */
+/** @import { EditorFocus } from './useEditorFocus.js' */
+/** @import { EditorMode } from './useEditorSelection.js' */
+
+/**
+ * @typedef {Pick<BoardChecks, 'analysis' | 'renderBoard' | 'selPathOrder' | 'nextKeys' | 'counts' | 'clashes'> & {
+ *   draft: Draft,
+ *   rows: number,
+ *   cols: number,
+ *   readOnly: boolean,
+ *   mode: EditorMode,
+ *   sel: number | null,
+ *   missingPictures: Set<string | undefined>,
+ *   cluesAt: EditorActions['cluesAt'],
+ *   onCellClick: EditorActions['clickCell'],
+ *   canPaint: EditorActions['canPaint'],
+ *   onPaint: EditorActions['paintCells'],
+ *   onSelect: EditorActions['pickInGrid'],
+ *   onMoveClue: (i: number, r: number, c: number) => unknown,
+ *   onMovePicture: EditorActions['movePicture'],
+ *   onAddSecondClue: EditorActions['addSecondClue'],
+ *   flash: EditorFocus['flash'],
+ *   onEditClue: EditorActions['editClue'],
+ *   zoom: EditorFocus['zoom'],
+ * }} EditorGridProps
+ */
+
+/** @param {EditorGridProps} props */
 export default function EditorGrid({
   draft,
   rows,
@@ -65,9 +98,12 @@ export default function EditorGrid({
   const at = { r: clamp(active.r, rows), c: clamp(active.c, cols) }
 
   // Focus stays on the cell while Enter switches between its two clues, so say which one is selected.
-  const selected = draft.placements[sel]
+  // A null `sel` finds nothing, hence its casts and the wider element type of `inCell`.
+  const selected = draft.placements[/** @type {number} */ (sel)]
+  /** @type {(number | null)[]} */
   const inCell = selected ? cluesAt(selected.clueCellPos.r, selected.clueCellPos.c) : []
 
+  /** @type {CellContext} */
   const ctx = {
     draft,
     readOnly,
@@ -89,15 +125,17 @@ export default function EditorGrid({
     setDragging,
   }
 
+  /** @param {import('react').KeyboardEvent<HTMLDivElement>} e */
   function onKeyDown(e) {
-    const cell = e.target.closest('[data-cell]')
+    const cell = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest('[data-cell]'))
     if (!cell) return
-    const [r, c] = cell.dataset.cell.split('-').map(Number)
+    const [r, c] = /** @type {string} */ (cell.dataset.cell).split('-').map(Number)
     const oneClue = !pictureAt(draft.placements, r, c) && cluesAt(r, c).length === 1
     const action = editorKey(e, { r, c, rows, cols, onCell: e.target === cell, readOnly, mode, oneClue })
     if (!action) return
     e.preventDefault()
-    if (action.type === 'move') e.currentTarget.querySelector(`[data-cell="${action.r}-${action.c}"]`).focus()
+    if (action.type === 'move')
+      /** @type {HTMLElement} */ (e.currentTarget.querySelector(`[data-cell="${action.r}-${action.c}"]`)).focus()
     else if (action.type === 'edit') onEditClue(r, c)
     else if (action.type === 'second') onAddSecondClue({ r, c })
     else if (action.type === 'click') onCellClick(r, c)
@@ -106,16 +144,11 @@ export default function EditorGrid({
   const clashAt = new Map(clashes.map((clash) => [cellKey(clash.cell.r, clash.cell.c), clash.sides]))
 
   // One element per position whatever it holds, so focus stays put when a cell changes kind.
-  const renderCell = (r, c) => {
+  const renderCell = (/** @type {number} */ r, /** @type {number} */ c) => {
     const { kind, content, style } = describeCell(r, c, ctx)
     const clash = clashAt.get(cellKey(r, c))
     const { onFocus, ...peekHandlers } = peekProps(r, c)
-    const cellProps = {
-      ...peekHandlers,
-      ...paintProps(r, c),
-      ...dragProps(r, c),
-      ...dropProps(r, c),
-    }
+    const cellProps = { ...peekHandlers, ...paintProps(r, c), ...dragProps(r, c), ...dropProps(r, c) }
     return (
       <div
         key={c}
@@ -137,13 +170,19 @@ export default function EditorGrid({
   }
 
   // The grid may have shrunk past the cell, or the clue may have lost its text.
-  const peeked = peek?.cell.isConnected ? describeCell(peek.r, peek.c, ctx).texts : null
+  // Typed as present: `peeked?.length` covers the null, and texts come only with a peek.
+  const peeked = /** @type {string[]} */ (peek?.cell.isConnected ? describeCell(peek.r, peek.c, ctx).texts : null)
 
   return (
     <div>
       {/* A press starts a click, a drag or a paint stroke, and the popup would be in the way. */}
       <div className="au-gridscroll" dir="rtl" onPointerDown={closePeek} onDragStart={closePeek}>
-        <div ref={frame} className="au-gridframe" data-zoom={zoom} style={{ '--cols': cols, '--rows': rows }}>
+        <div
+          ref={frame}
+          className="au-gridframe"
+          data-zoom={zoom}
+          style={/** @type {import('react').CSSProperties} */ ({ '--cols': cols, '--rows': rows })}
+        >
           {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- the cells hold the focus (roving tabindex) */}
           <div
             ref={fitEditorClues}
@@ -164,13 +203,19 @@ export default function EditorGrid({
         </div>
       </div>
       {peeked?.length > 0 && (
-        <CluePeek cell={peek.cell} by={peek.by} texts={peeked} onClose={closePeek} {...popupProps} />
+        <CluePeek
+          cell={/** @type {Peek} */ (peek).cell}
+          by={/** @type {Peek} */ (peek).by}
+          texts={peeked}
+          onClose={closePeek}
+          {...popupProps}
+        />
       )}
       <p className="lp-sr" aria-live="polite">
-        {selected && copy.selected(sel + 1, inCell.indexOf(sel) + 1, inCell.length)}
+        {selected && copy.selected(/** @type {number} */ (sel) + 1, inCell.indexOf(sel) + 1, inCell.length)}
       </p>
       {/* A bare number doesn't say what it counts, and on touch there is nothing to hover. */}
-      {!inWords && counts?.size > 0 && <p className="au-hint">{copy.countLegend}</p>}
+      {!inWords && /** @type {number} */ (counts?.size) > 0 && <p className="au-hint">{copy.countLegend}</p>}
       <p id={keysId} className="au-hint au-keys">
         {copy.note}
       </p>

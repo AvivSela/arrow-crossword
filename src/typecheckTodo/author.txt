@@ -6,12 +6,6 @@ src/pages/author/ClueActions.jsx
 src/pages/author/ClueField.jsx
 src/pages/author/ClueForm.jsx
 src/pages/author/DefinitionFields.jsx
-src/pages/author/EditorCellParts.jsx
-src/pages/author/EditorGrid.jsx
 src/pages/author/EditorOverlays.jsx
 src/pages/author/EditorToolbar.jsx
-src/pages/author/describeCell.jsx
-src/pages/author/useGridDrag.js
-src/pages/author/useGridWidth.js
 src/pages/author/useLeaveArea.js
-src/pages/author/usePaintStroke.js

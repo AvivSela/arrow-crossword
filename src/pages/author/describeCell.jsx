@@ -1,3 +1,4 @@
+// @ts-check
 // What an editor grid cell is, looks like and says: its class names, style and content, and the clue texts to peek at.
 
 import { Arrow } from '../../components/Arrow'
@@ -6,8 +7,38 @@ import { imageUrl } from '../../boardImages'
 import { cx } from '../../cx'
 import { ClueHalf, Spoken } from './EditorCellParts'
 
-const idToIndex = (id) => Number(id.slice(1)) - 1
+/** @import { Orientation } from '../../components/Arrow.jsx' */
+/** @import { AuthorCopy, BoardImage, CellInfo, ClueInfo, Draft, Pos } from '../../types.js' */
+/** @import { BoardChecks } from './useBoardChecks.js' */
+/** @import { EditorActions } from './useEditorActions.js' */
+/** @import { EditorMode } from './useEditorSelection.js' */
 
+/**
+ * @typedef {Pick<BoardChecks, 'analysis' | 'renderBoard' | 'selPathOrder' | 'nextKeys' | 'counts'> & {
+ *   draft: Draft,
+ *   readOnly: boolean,
+ *   mode: EditorMode,
+ *   sel: number | null,
+ *   cluesAt: EditorActions['cluesAt'],
+ *   copy: AuthorCopy['grid'],
+ *   inWords: boolean,
+ *   roomForSlot: boolean,
+ *   touch: boolean,
+ *   missingPictures: Set<string | undefined>,
+ *   onSelect: (i: number) => void,
+ *   onAddSecondClue: (pos: Pos) => void,
+ *   setDragging: (i: number | null) => void,
+ * }} CellContext
+ * @typedef {{ kind: string, content: import('react').ReactNode, style?: import('react').CSSProperties,
+ *   texts?: string[] }} CellDescription
+ * `clues` is declared on every kind of cell, so that it can be read without narrowing.
+ * @typedef {{ r: number, c: number, here: number[], info: CellInfo & { clues?: ClueInfo[] },
+ *   ctx: CellContext }} CellArgs
+ */
+
+const idToIndex = (/** @type {string} */ id) => Number(id.slice(1)) - 1
+
+/** @param {CellArgs} args */
 function clueCell({ r, c, here, info, ctx }) {
   const {
     draft,
@@ -25,13 +56,14 @@ function clueCell({ r, c, here, info, ctx }) {
   } = ctx
   // Pathless (pending) clues aren't in `analysis`, so only some of the cell's
   // clues may have arrow info; the rest are drawn as tinted halves without one.
-  const arrows = new Map((info.clues ?? []).map((cl) => [idToIndex(cl.placement.id), cl]))
+  // Every placement of `renderBoard` has an id (toBoardRow).
+  const arrows = new Map((info.clues ?? []).map((cl) => [idToIndex(/** @type {string} */ (cl.placement.id)), cl]))
   let halves = here.map((i) => ({ i, arrow: arrows.get(i) ?? null }))
-  let orientation = halves.length > 1 ? 'stacked' : 'single'
+  let orientation = /** @type {Orientation} */ (halves.length > 1 ? 'stacked' : 'single')
   if (halves.length > 1 && halves.every((h) => h.arrow)) {
-    const laid = layoutClues(halves.map((h) => h.arrow))
+    const laid = layoutClues(halves.map((h) => /** @type {ClueInfo} */ (h.arrow)))
     orientation = laid.orientation
-    halves = laid.clues.map((cl) => ({ i: idToIndex(cl.placement.id), arrow: cl }))
+    halves = laid.clues.map((cl) => ({ i: idToIndex(/** @type {string} */ (cl.placement.id)), arrow: cl }))
   }
   const editable = !readOnly && mode === 'clues'
   // On touch two targets do not fit in a cell, so there is no slot.
@@ -95,17 +127,18 @@ function clueCell({ r, c, here, info, ctx }) {
 }
 
 // A cell's quarter of its picture. Column 0 of the picture is its right half, as in the grid.
-const pictureStyle = (image, r, c) => ({
+const pictureStyle = (/** @type {BoardImage} */ image, /** @type {number} */ r, /** @type {number} */ c) => ({
   backgroundImage: `url("${imageUrl(image.src)}")`,
   backgroundSize: '200% 200%',
   backgroundPosition: `${c === image.c ? '100%' : '0%'} ${r === image.r ? '0%' : '100%'}`,
 })
 
 // The picture is the clue, so no text is drawn over it, only its answer's arrow.
+/** @param {CellArgs & { picture: BoardImage }} args */
 function pictureCell({ r, c, picture, here, info, ctx }) {
   const { draft, sel, copy, missingPictures } = ctx
   const missing = missingPictures.has(picture.src)
-  const selected = draft.placements[sel]
+  const selected = draft.placements[/** @type {number} */ (sel)]
   const isSelected = selected != null && picture.placement === selected
   return {
     kind: cx(
@@ -142,6 +175,10 @@ function pictureCell({ r, c, picture, here, info, ctx }) {
   }
 }
 
+/**
+ * @param {Extract<CellInfo, { type: 'answer' }>} info
+ * @param {{ marks: string, step: import('react').ReactNode, copy: AuthorCopy['grid'] }} parts
+ */
 function answerCell(info, { marks, step, copy }) {
   // Cells hold the regular letter (a crossing may sit mid-word in another answer).
   const { placement, index } = info.entries[0]
@@ -160,6 +197,12 @@ function answerCell(info, { marks, step, copy }) {
 }
 
 // An empty or answer cell, with its place on the selected path.
+/**
+ * @param {number} r
+ * @param {number} c
+ * @param {CellInfo} info
+ * @param {CellContext} ctx
+ */
 function pathCell(r, c, info, ctx) {
   const { selPathOrder, nextKeys, copy } = ctx
   const order = selPathOrder.get(cellKey(r, c))
@@ -186,11 +229,19 @@ function pathCell(r, c, info, ctx) {
   }
 }
 
+/**
+ * @param {number} r
+ * @param {number} c
+ * @param {CellContext} ctx
+ * @returns {CellDescription}
+ */
 export function describeCell(r, c, ctx) {
   const { draft, analysis, renderBoard, cluesAt, copy } = ctx
   if (draft.cells[r][c].role === 'block') return { kind: 'au-cell--block', content: <Spoken>{copy.block}</Spoken> }
 
-  const info = analysis ? getCellInfo(renderBoard, analysis, r, c, { rtl: true }) : { type: 'empty' }
+  const info = analysis
+    ? getCellInfo(renderBoard, analysis, r, c, { rtl: true })
+    : /** @type {CellInfo} */ ({ type: 'empty' })
   const here = cluesAt(r, c)
   const picture = pictureAt(draft.placements, r, c)
   if (picture) return pictureCell({ r, c, picture, here, info, ctx })
