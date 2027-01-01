@@ -37,6 +37,7 @@ export default defineConfig({
         'src/writerState.js',
         'src/pages/author/draftState.js',
         'src/pages/author/draftAutosave.js',
+        'src/pages/author/boardEdits.js',
       ],
       reporter: ['text'],
       thresholds: { statements: 100, branches: 96, functions: 100, lines: 100 },

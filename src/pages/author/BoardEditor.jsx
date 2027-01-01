@@ -25,8 +25,6 @@ import {
   gridPattern,
   imageCells,
   isAdjacent,
-  MAX_CLUES_PER_CELL,
-  MAX_SIZE,
   pictureAt,
   pictures,
 } from '../../boardRender'
@@ -34,8 +32,9 @@ import { allowedNext } from '../../pathRules'
 import { validateBoard } from '../../validateBoard'
 import { toBoardRow } from '../../boardSql'
 import { checkClueInput, isEmptySlot, pairKey, readyToSave, slotCounts } from '../../clueBankRules'
-import { heldClueId, link, unlink } from '../../boardDrafts'
-import { blankCells } from './boardCells'
+import { link, unlink } from '../../boardDrafts'
+import * as edits from './boardEdits'
+import { samePos } from './boardEdits'
 import { clashOf } from './crossings'
 import BoardTextFields from './BoardTextFields'
 import { useAuthorCopy } from './authorCopy'
@@ -47,7 +46,7 @@ import ClueDock from './ClueDock'
 import ClueForm from './ClueForm'
 import EditorGrid from './EditorGrid'
 import PictureUpload from './PictureUpload'
-import { pictureFits, pictureArea } from './pictureArea'
+import { pictureFits } from './pictureArea'
 import { usePictureUpload } from './usePictureUpload'
 import UploadStatus from './UploadStatus'
 import SizeInput from './SizeInput'
@@ -63,7 +62,6 @@ import { ZoomControls } from '../../components/ZoomControls'
 import { useZoomLevel } from '../../useZoomLevel'
 import { DEFAULT_ZOOM, EDITOR_ZOOM_STORAGE_KEY, stepZoom } from '../../zoomLevels'
 
-const samePos = (a, b) => a.r === b.r && a.c === b.c
 const NONE_MISSING = new Set()
 // As long as the flash's animation in author.css.
 const FLASH_MS = 1500
@@ -131,17 +129,14 @@ export default function BoardEditor({
     if (undo.offered?.kind === 'pick' && undo.offered.index === i) forgetUndo()
     patch(i, (p) => ({ ...unlink(p), snapshot: { ...p.snapshot, [field]: text } }))
   }
-  // A bank entry brings its definition: a picture needs room around the clue cell, text gives the room back.
   const pick = (i, entry) => {
     clearErrorAt(i)
-    const { pictureAt: at, ...rest } = draft.placements[i]
-    const replaced = heldClueId(rest)
-    const area = entry.image ? (at ?? pictureArea(draft, i)) : null
-    if (entry.image && !area) return upload.noRoom()
+    const picked = edits.pickEntry(draft, i, entry)
+    if (picked.refused) return upload.noRoom()
     upload.setMessage(null)
     undo.rememberPick(i, entry)
-    patch(i, () => link({ ...rest, ...(area && { pictureAt: area }) }, entry))
-    if (replaced != null && replaced !== entry.id) onDropClue?.(replaced)
+    emit(picked.draft)
+    if (picked.replaced != null) onDropClue?.(picked.replaced)
   }
   async function commit(i) {
     // Not `draft`: closing the picker's sheet can commit right after a pick, before the next render.
@@ -299,9 +294,9 @@ export default function BoardEditor({
     [draft.placements, sel]
   )
 
-  const cluesAt = (r, c) => draft.placements.flatMap((p, i) => (samePos(p.clueCellPos, { r, c }) ? [i] : []))
+  const cluesAt = (r, c) => edits.cluesAt(draft, r, c)
   const sharedCell = selected ? cluesAt(selected.clueCellPos.r, selected.clueCellPos.c) : []
-  const patch = (i, fn) => emit({ ...draft, placements: draft.placements.map((p, j) => (j === i ? fn(p) : p)) })
+  const patch = (i, fn) => emit(edits.patchPlacement(draft, i, fn))
 
   const select = (i) => {
     setSel(i)
@@ -360,27 +355,19 @@ export default function BoardEditor({
 
   // A clue appended to the draft, and selected.
   const addClue = (clueCellPos) => {
-    const placement = { clueCellPos, path: [], snapshot: { clue: '', answer: '' } }
+    const next = edits.addClue(draft, clueCellPos)
     showForm()
-    undo.rememberAdd(placement, sel)
-    emit({ ...draft, placements: [...draft.placements, placement] })
+    undo.rememberAdd(next.placements.at(-1), sel)
+    emit(next)
     setSel(draft.placements.length)
   }
 
-  // Painting by drag leaves alone what a block would break: clues, their paths and pictures.
-  const canPaint = (r, c) =>
-    !pathKeys.has(cellKey(r, c)) && !pictureKeys.has(cellKey(r, c)) && cluesAt(r, c).length === 0
+  const canPaint = (r, c) => edits.canPaint(draft, r, c)
   function paintCells(cells, role) {
     // Not `draft`: several pointer events can arrive before a render.
     const latest = lastEmitted.current
-    const keys = new Set(
-      cells.filter((q) => canPaint(q.r, q.c) && latest.cells[q.r][q.c].role !== role).map((q) => cellKey(q.r, q.c))
-    )
-    if (keys.size === 0) return
-    emit({
-      ...latest,
-      cells: latest.cells.map((row, r) => row.map((cell, c) => (keys.has(cellKey(r, c)) ? { role } : cell))),
-    })
+    const next = edits.paint(latest, cells, role, (q) => canPaint(q.r, q.c))
+    if (next !== latest) emit(next)
   }
 
   function clickCell(r, c) {
@@ -388,12 +375,7 @@ export default function BoardEditor({
     if (mode === 'cells') {
       // A picture needs its four cells open; blocking one would only break it.
       if (pictureKeys.has(cellKey(r, c)) && draft.cells[r][c].role !== 'block') return
-      emit({
-        ...draft,
-        cells: draft.cells.map((row, rr) =>
-          row.map((cell, cc) => (rr === r && cc === c ? { role: cell.role === 'block' ? 'open' : 'block' } : cell))
-        ),
-      })
+      emit(edits.toggleBlock(draft, r, c))
       return
     }
     if (draft.cells[r][c].role === 'block') return
@@ -473,50 +455,37 @@ export default function BoardEditor({
     move(i, { r: clueCellPos.r + anchor.r - from.r, c: clueCellPos.c + anchor.c - from.c })
   }
 
-  // Back to a text definition: the answer and the path stay.
   function removePicture(i) {
     clearErrorAt(i)
     upload.setMessage(null)
-    patch(i, ({ pictureAt: _, ...p }) => {
-      const { image: __, ...snapshot } = p.snapshot
-      return { ...unlink(p), snapshot: { ...snapshot, clue: '' } }
-    })
+    emit(edits.removePicture(draft, i))
   }
 
   function addSecondClue(pos) {
-    if (readOnly || pictureKeys.has(cellKey(pos.r, pos.c)) || cluesAt(pos.r, pos.c).length >= MAX_CLUES_PER_CELL) return
-    emit({
-      ...draft,
-      placements: [
-        ...draft.placements,
-        { clueCellPos: { r: pos.r, c: pos.c }, path: [], snapshot: { clue: '', answer: '' } },
-      ],
-    })
+    if (readOnly) return
+    const added = edits.addSecondClue(draft, pos)
+    if (added.refused) return
+    emit(added.draft)
     showForm()
     setSel(draft.placements.length)
     focusClueInput.current = true
   }
 
-  // Taking a pick back restores the text and the link, never the path.
   function takeBackPick({ index, before }) {
-    // The cells the picture gave up may be taken by now.
-    const at = before.pictureAt
-    const covered = (q) => imageCells(at).some((cell) => samePos(cell, q))
-    if (at && (!pictureFits(draft, at, index) || draft.placements[index].path.some(covered))) {
+    const back = edits.takeBackPick(draft, index, before)
+    if (back.refused) {
       forgetUndo()
       return upload.noRoom()
     }
-    patch(index, ({ pictureAt: _, clueId: __, replacesId: ___, ...p }) => ({ ...p, ...before }))
+    emit(back.draft)
     forgetUndo()
     setMode('clues')
     setSel(index)
     focusClueInput.current = true
   }
 
-  // Only the cells and the path go back; the text may have changed since.
   function takeBackMove({ index, before }) {
-    const { pictureAt: at, ...cells } = before
-    patch(index, (p) => ({ ...p, ...cells, ...(at && { pictureAt: at }) }))
+    emit(edits.takeBackMove(draft, index, before))
     forgetUndo()
     setMode('clues')
     setSel(index)
@@ -526,7 +495,7 @@ export default function BoardEditor({
   // A stray tap, taken back: the clue goes, and the one selected before is selected again. Not `select`, which would
   // open the picker's sheet for an empty slot, and focus goes to the tapped cell.
   function removeAdded({ index, placement, previous }) {
-    emit({ ...draft, placements: draft.placements.filter((_, i) => i !== index) })
+    emit(edits.deleteClue(draft, index))
     forgetUndo()
     setMode('clues')
     setSel(previous)
@@ -536,8 +505,7 @@ export default function BoardEditor({
   // A deleted clue comes back whole: path, picture, link and text not yet saved. Not `select`, which would open the
   // picker's sheet for an empty slot, and focus goes to its cell: a picture clue has no text field.
   function restoreDeleted({ index, placement }) {
-    const { placements } = draft
-    emit({ ...draft, placements: [...placements.slice(0, index), placement, ...placements.slice(index)] })
+    emit(edits.insertClue(draft, index, placement))
     forgetUndo()
     setMode('clues')
     setSel(index)
@@ -588,22 +556,10 @@ export default function BoardEditor({
   }, [draft])
 
   function resize(nextRows, nextCols) {
-    const rr = Math.min(MAX_SIZE, Math.max(1, nextRows || 1))
-    const cc = Math.min(MAX_SIZE, Math.max(1, nextCols || 1))
-    const inside = (p) => p.r < rr && p.c < cc
-    const placements = draft.placements.filter(
-      (p) => inside(p.clueCellPos) && p.path.every(inside) && (!p.pictureAt || imageCells(p.pictureAt).every(inside))
-    )
-    const dropped = draft.placements.length - placements.length
+    const resized = edits.resize(draft, nextRows, nextCols)
     // Autosave follows and restoring the size does not bring the clues back, so ask first.
-    if (dropped > 0 && !window.confirm(a.confirmShrink(dropped))) return false
-    emit({
-      ...draft,
-      rows: rr,
-      cols: cc,
-      cells: blankCells(rr, cc, draft.cells),
-      placements,
-    })
+    if (resized.dropped > 0 && !window.confirm(a.confirmShrink(resized.dropped))) return false
+    emit(resized.draft)
     setSel(null)
     forgetUndo() // placement indexes may have shifted
   }
@@ -613,7 +569,7 @@ export default function BoardEditor({
     focusUndo.current = true
     // The Undo button is fixed to the screen, so focusing it does not bring the grid back into view.
     cellAt(selected.clueCellPos)?.scrollIntoView({ block: 'nearest', behavior: 'instant' })
-    emit({ ...draft, placements: draft.placements.filter((_, i) => i !== sel) })
+    emit(edits.deleteClue(draft, sel))
     setSel(null)
   }
 

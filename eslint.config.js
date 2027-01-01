@@ -62,6 +62,7 @@ export default [
       'src/pages/author/{DraftEditorPage,DraftNotice,ExportFile,PublishBar,PublishedBanner}.jsx',
       'src/pages/author/draftState.js',
       'src/pages/author/draftAutosave.js',
+      'src/pages/author/boardEdits.js',
       'src/pages/author/useDraftAutosave.js',
       'src/pages/author/useDraftRestore.js',
       'src/pages/author/{usePublish,usePublishChecks,usePublishedActions}.js',
