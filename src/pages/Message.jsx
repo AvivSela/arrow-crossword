@@ -1,3 +1,4 @@
+// @ts-check
 // The author area's whole-page states, inside the site frame: loading, a failed load and not-found.
 
 import { Link } from 'react-router-dom'
@@ -12,6 +13,7 @@ export function Loading() {
 }
 
 // A board that failed to load: what failed, retry and the way back to the board list.
+/** @param {{ title: string }} props */
 export function LoadError({ title }) {
   const a = useAuthorCopy()
   return (

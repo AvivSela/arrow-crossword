@@ -1,3 +1,4 @@
+// @ts-check
 // The boards this user likes, newest like first. A board no longer readable as published is not listed.
 
 import { useEffect, useState } from 'react'
@@ -6,26 +7,32 @@ import BoardCard from '../../landing/BoardCard'
 import LoadFailed from '../../landing/LoadFailed'
 import { listLikedBoards } from '../../likes'
 
+/** @import { SiteCopy } from '../../types.js' */
+/** @import { Likes } from '../../useLikes.js' */
+/** @import { ListedBoard } from '../../useListedBoards.js' */
+
 // t is the site copy, likes is what useLikes() returns, and focusSection() gives focus to the section around this. The
 // caller keys this on the user, so another user starts from the loading state.
+/** @param {{ t: SiteCopy, likes: Likes, focusSection: () => void }} props */
 export default function LikedSection({ t, likes, focusSection }) {
   const p = t.me.liked
-  const [boards, setBoards] = useState(null)
+  const [boards, setBoards] = useState(/** @type {ListedBoard[] | null} */ (null))
   const [failed, setFailed] = useState(false)
   // The one from the first render: the caller keys this on the user, whom it stays good for.
   const [include] = useState(() => likes.include)
 
   useEffect(() => {
     let active = true
-    const fail = (error) => {
+    const fail = (/** @type {unknown} */ error) => {
       console.error('listLikedBoards failed', error)
       if (active) setFailed(true)
     }
     listLikedBoards().then(({ data, error }) => {
       if (error) fail(error)
       else if (active) {
-        setBoards(data)
-        include(data.map((b) => b.id))
+        // No error means the rows are there.
+        setBoards(/** @type {ListedBoard[]} */ (data))
+        include(/** @type {ListedBoard[]} */ (data).map((b) => b.id))
       }
     }, fail)
     return () => {
@@ -51,6 +58,7 @@ export default function LikedSection({ t, likes, focusSection }) {
     )
   }
 
+  /** @param {string} boardId */
   function toggle(boardId) {
     // The heart is about to take its card away; focus must not go with it.
     const focused = document.activeElement

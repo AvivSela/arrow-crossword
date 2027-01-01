@@ -1,7 +1,9 @@
+// @ts-check
 // The sections of the personal area as links, so each has a URL. NavLink marks the current one with aria-current.
 
 import { NavLink } from 'react-router-dom'
 
+/** @param {{ t: import('../../types.js').SiteCopy }} props */
 export default function MeNav({ t }) {
   const links = [
     { to: '/me', name: t.me.nav.liked },

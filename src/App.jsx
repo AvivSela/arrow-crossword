@@ -1,3 +1,4 @@
+// @ts-check
 import { lazy, Suspense, useLayoutEffect } from 'react'
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigationType } from 'react-router-dom'
 import { AuthProvider } from './auth/AuthProvider'
@@ -8,6 +9,9 @@ import NotFoundPage from './pages/NotFoundPage'
 import PageFailed from './pages/PageFailed'
 import BuildTag from './components/BuildTag'
 import ErrorBoundary from './components/ErrorBoundary'
+
+/** @import { ReactNode } from 'react' */
+/** @import { LegalDocId } from './pages/LegalPage.jsx' */
 
 // Authoring area (auth-guarded); lazy so public and solver visitors never load it.
 const AuthorRoutes = lazy(() => import('./pages/author/AuthorRoutes'))
@@ -23,15 +27,16 @@ const LegalPage = lazy(() => import('./pages/LegalPage'))
 const ContactPage = lazy(() => import('./pages/ContactPage'))
 // A lazy page: if its code does not load it says so instead of blanking the app. Keyed by `name`, so one page's
 // failure is not carried to the next.
-const lazyPage = (name, element) => (
+const lazyPage = (/** @type {string} */ name, /** @type {ReactNode} */ element) => (
   <ErrorBoundary key={name} fallback={<PageFailed />}>
     <Suspense fallback={null}>{element}</Suspense>
   </ErrorBoundary>
 )
-const legal = (doc) => lazyPage('legal', <LegalPage doc={doc} />)
+const legal = (/** @type {LegalDocId} */ doc) => lazyPage('legal', <LegalPage doc={doc} />)
 
 // A board or game address upper-cased on the way. Board ids are lower case, and the session id names the Realtime
 // channels, which are case-sensitive, so the page only opens at the lower-case address.
+/** @param {{ children: ReactNode }} props */
 function LowerCased({ children }) {
   const { pathname, search, hash, state } = useLocation()
   const to = { pathname: pathname.toLowerCase(), search, hash: hash.toLowerCase() }
@@ -40,6 +45,7 @@ function LowerCased({ children }) {
 }
 
 // An old address of a page that moved. Declared here, so following it loads no editor code.
+/** @param {{ to: string }} props */
 function Moved({ to }) {
   const { search, hash } = useLocation()
   return <Navigate to={{ pathname: to, search, hash }} replace />

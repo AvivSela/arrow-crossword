@@ -1,3 +1,4 @@
+// @ts-check
 import SiteShell from '../landing/SiteShell'
 import Hero from '../landing/Hero'
 import Extras from '../landing/Extras'

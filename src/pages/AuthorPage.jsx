@@ -1,3 +1,4 @@
+// @ts-check
 // Dev-only editor (/author/local, `vite dev` only): the draft stays in localStorage, and the output is a
 // paste-into-Supabase SQL script (src/boardSql.js) like supabase/boards/add_board_2_4x4.sql.
 
@@ -9,8 +10,17 @@ import { blankCells } from './author/boardCells'
 import { downloadText } from './author/downloadText'
 import { BTN, BTN_GHOST } from './author/ui'
 
+/** @import { Draft } from '../types.js' */
+
+// Only the props this page passes: BoardEditor is not typed yet, so all its other props read as required.
+const Editor =
+  /** @type {import('react').ComponentType<{ value: Draft, onChange: (next: Draft) => void, children: import('react').ReactNode }>} */ (
+    BoardEditor
+  )
+
 const STORAGE_KEY = 'author:draft'
 
+/** @returns {Draft} */
 const newDraft = () => ({
   id: 'board-new',
   title: 'לוח חדש',
@@ -23,6 +33,10 @@ const newDraft = () => ({
 
 // Accepts a stored draft or an exported board row (JSON from validate-board.mjs
 // works too); returns null when it isn't board-shaped.
+/**
+ * @param {Draft | null | undefined} d parsed JSON, so only what is checked below can be relied on
+ * @returns {Draft | null}
+ */
 function normalizeDraft(d) {
   if (
     !d ||
@@ -54,7 +68,7 @@ function normalizeDraft(d) {
 
 function loadDraft() {
   try {
-    return normalizeDraft(JSON.parse(localStorage.getItem(STORAGE_KEY))) ?? newDraft()
+    return normalizeDraft(JSON.parse(/** @type {string} */ (localStorage.getItem(STORAGE_KEY)))) ?? newDraft()
   } catch {
     return newDraft()
   }
@@ -63,7 +77,7 @@ function loadDraft() {
 export default function AuthorPage() {
   const [draft, setDraft] = useState(loadDraft)
   const [message, setMessage] = useState('')
-  const fileRef = useRef(null)
+  const fileRef = useRef(/** @type {HTMLInputElement | null} */ (null))
 
   useEffect(() => {
     try {
@@ -87,6 +101,7 @@ export default function AuthorPage() {
     downloadText(`${draft.id || 'board'}.json`, JSON.stringify(board, null, 2), 'application/json')
   }
 
+  /** @param {File | undefined} file */
   async function importJson(file) {
     if (!file) return
     try {
@@ -95,7 +110,7 @@ export default function AuthorPage() {
       setDraft(next)
       setMessage(`Imported ${file.name}`)
     } catch (e) {
-      setMessage(`Import failed: ${e.message}`)
+      setMessage(`Import failed: ${/** @type {Error} */ (e).message}`)
     }
   }
 
@@ -110,7 +125,7 @@ export default function AuthorPage() {
 
   // The shared editor follows the page language; this dev-only page's own controls stay English.
   return (
-    <BoardEditor value={draft} onChange={setDraft}>
+    <Editor value={draft} onChange={setDraft}>
       <div className="au-bar" lang="en" dir="ltr">
         <button type="button" onClick={copySql} disabled={errors.length > 0} className={BTN}>
           Copy SQL
@@ -130,7 +145,7 @@ export default function AuthorPage() {
           accept=".json,application/json"
           hidden
           onChange={(e) => {
-            importJson(e.target.files[0])
+            importJson(/** @type {FileList} */ (e.target.files)[0])
             e.target.value = ''
           }}
         />
@@ -144,6 +159,6 @@ export default function AuthorPage() {
         SQL script
         <textarea readOnly value={sql} dir="ltr" rows={14} className="au-input au-sql" />
       </label>
-    </BoardEditor>
+    </Editor>
   )
 }

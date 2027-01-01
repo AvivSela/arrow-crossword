@@ -1,3 +1,4 @@
+// @ts-check
 import { Link } from 'react-router-dom'
 import SiteShell from '../landing/SiteShell'
 import PageMessage from '../landing/PageMessage'
