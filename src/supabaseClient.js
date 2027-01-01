@@ -1,6 +1,4 @@
 // @ts-check
-// Delete this reference once jsconfig.json lists "vite/client" in `types`.
-/// <reference types="vite/client" />
 import { createClient } from '@supabase/supabase-js'
 
 /** @import { SupabaseClient } from '@supabase/supabase-js' */
