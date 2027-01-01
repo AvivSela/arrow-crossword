@@ -24,6 +24,7 @@ import { withClueRequirement, withMissingPictures, withoutEditing, withRemovedCl
  *   pending: string[],
  *   requireClueId: boolean,
  *   missingPictures: Set<string | undefined>,
+ *   removedClues: Map<string, string | null>,
  *   bank?: BankEntry[],
  *   readOnly: boolean,
  * }} BoardChecksOptions
