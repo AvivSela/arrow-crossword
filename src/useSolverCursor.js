@@ -104,7 +104,7 @@ export function useSolverCursor(/** @type {CursorSession} */ session) {
   // The cursor goes to an answer cell, in the active word if it runs through it.
   const goToCell = (/** @type {string} */ key) => {
     if (solved) return
-    // `key` is an answer cell a Check found wrong.
+    // `key` is an answer cell: from a Check or the lost-letters list.
     const entries = /** @type {NonNullable<ReturnType<Analysis['pathCells']['get']>>} */ (
       /** @type {Analysis} */ (analysis).pathCells.get(key)
     )
@@ -132,7 +132,7 @@ export function useSolverCursor(/** @type {CursorSession} */ session) {
 
   const jumpWord = (/** @type {number} */ delta) => {
     follow()
-    // Reached from the input and the clue bar, which are on the page only with a loaded board.
+    // Reached from the input, the clue bar and the skip link, all offered only with a loaded board.
     moveToPlacement(wordBy(/** @type {NonNullable<CursorSession['board']>} */ (board).placements, active, delta))
   }
 
