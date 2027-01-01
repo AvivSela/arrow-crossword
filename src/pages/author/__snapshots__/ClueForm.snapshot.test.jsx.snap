@@ -1,0 +1,790 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`a picture clue 1`] = `
+<div>
+  <fieldset
+    class="au-fieldset"
+  >
+    <legend>
+      Clue 1
+    </legend>
+    <div
+      class="au-contents"
+    >
+      <div
+        aria-label="Definition"
+        class="au-bar"
+        role="group"
+      >
+        <button
+          aria-pressed="false"
+          class="lp-cta lp-cta--sm au-btn lp-cta--ghost au-toggle"
+          type="button"
+        >
+          Text
+        </button>
+        <button
+          aria-pressed="true"
+          class="lp-cta lp-cta--sm au-btn lp-cta--ghost au-toggle"
+          type="button"
+        >
+          Picture
+        </button>
+      </div>
+      <img
+        alt="picture"
+        class="au-picture"
+        src="cat.png"
+      />
+      <div
+        class="au-bar"
+      >
+        <button
+          class="lp-cta lp-cta--sm au-btn lp-cta--ghost"
+          type="button"
+        >
+          Replace picture
+        </button>
+      </div>
+      <p>
+        status
+      </p>
+      <div
+        aria-label="Move the picture"
+        class="au-bar"
+        role="group"
+      >
+        <button
+          aria-disabled="false"
+          class="lp-cta lp-cta--sm au-btn lp-cta--ghost"
+          type="button"
+        >
+          Up
+        </button>
+        <button
+          aria-disabled="false"
+          class="lp-cta lp-cta--sm au-btn lp-cta--ghost"
+          type="button"
+        >
+          Down
+        </button>
+        <button
+          aria-disabled="false"
+          class="lp-cta lp-cta--sm au-btn lp-cta--ghost"
+          type="button"
+        >
+          Right
+        </button>
+        <button
+          aria-disabled="false"
+          class="lp-cta lp-cta--sm au-btn lp-cta--ghost"
+          type="button"
+        >
+          Left
+        </button>
+      </div>
+      <label
+        class="au-field"
+      >
+        Picture description (optional)
+        <input
+          aria-describedby="picture-alt-missing id0"
+          aria-keyshortcuts="F2"
+          class="au-input"
+          dir="rtl"
+          lang="he"
+          maxlength="100"
+          value=""
+        />
+      </label>
+      <p
+        class="au-hint"
+      >
+        Screen readers read this to solvers, so leave the answer out.
+      </p>
+      <p
+        class="au-hint au-hint--warn"
+        id="picture-alt-missing"
+      >
+        Describe the picture: without a description, screen reader users cannot tell what the clue asks.
+      </p>
+      <label
+        class="au-field"
+      >
+        Answer
+        <input
+          aria-autocomplete="list"
+          aria-controls="id1"
+          aria-describedby="id0"
+          aria-expanded="true"
+          aria-keyshortcuts="F2"
+          autocomplete="off"
+          class="au-input au-input--board"
+          dir="rtl"
+          lang="he"
+          placeholder="answer"
+          role="combobox"
+          value="אב"
+        />
+      </label>
+      <span
+        class="au-state au-state--ok"
+      >
+        2 letters / 2 path cells
+      </span>
+      <span
+        class="au-hint au-keys"
+        id="id0"
+      >
+        F2 returns to the grid
+      </span>
+      <span
+        class="au-state"
+        role="status"
+      >
+        will be saved once the clue is complete and the answer fits the path and the crossing letters
+      </span>
+      <div
+        class="au-picker"
+      >
+        <span
+          class="au-picker__title"
+          id="id1-title"
+        >
+          Pick from my clues
+        </span>
+        <input
+          aria-autocomplete="list"
+          aria-controls="id1"
+          aria-expanded="true"
+          aria-label="Search my clues"
+          autocomplete="off"
+          class="au-input"
+          dir="rtl"
+          placeholder="search"
+          role="combobox"
+          type="search"
+          value=""
+        />
+        <div
+          aria-live="polite"
+          class="au-hint"
+          role="status"
+        >
+          <div>
+            2 clues
+          </div>
+        </div>
+        <div
+          aria-labelledby="id1-title"
+          class="au-options"
+          id="id1"
+          role="listbox"
+          tabindex="-1"
+        >
+          <div
+            aria-selected="false"
+            class="au-option"
+            dir="rtl"
+            id="id1-a"
+            lang="he"
+            role="option"
+            tabindex="-1"
+          >
+            <bdi
+              class="au-option__clue"
+            >
+              חתול
+            </bdi>
+            <bdi
+              class="au-option__answer"
+            >
+              א
+              ב
+            </bdi>
+          </div>
+          <div
+            aria-selected="false"
+            class="au-option"
+            dir="rtl"
+            id="id1-b"
+            lang="he"
+            role="option"
+            tabindex="-1"
+          >
+            <img
+              alt="picture"
+              class="au-thumb"
+              src="dog.png"
+            />
+            <bdi
+              class="au-option__answer"
+            >
+              ג
+              ד
+            </bdi>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div
+      class="au-bar"
+    >
+      <button
+        class="lp-cta lp-cta--sm au-btn lp-cta--ghost"
+        type="button"
+      >
+        Clear path
+      </button>
+      <button
+        class="lp-cta lp-cta--sm au-btn lp-cta--ghost"
+        type="button"
+      >
+        Delete clue
+      </button>
+      <button
+        class="lp-cta lp-cta--sm au-btn lp-cta--ghost"
+        type="button"
+      >
+        Done
+      </button>
+    </div>
+  </fieldset>
+  <button
+    type="button"
+  >
+    outside
+  </button>
+</div>
+`;
+
+exports[`a text clue with the list, everything wrong 1`] = `
+<div>
+  <fieldset
+    class="au-fieldset"
+  >
+    <legend>
+      Clue 1
+       · 1 of 2 in cell
+    </legend>
+    <div
+      class="au-contents"
+    >
+      <div
+        aria-label="Definition"
+        class="au-bar"
+        role="group"
+      >
+        <button
+          aria-pressed="true"
+          class="lp-cta lp-cta--sm au-btn lp-cta--ghost au-toggle"
+          type="button"
+        >
+          Text
+        </button>
+        <button
+          aria-pressed="false"
+          class="lp-cta lp-cta--sm au-btn lp-cta--ghost au-toggle"
+          type="button"
+        >
+          Picture
+        </button>
+      </div>
+      <p>
+        status
+      </p>
+      <label
+        class="au-field"
+      >
+        Clue
+        <input
+          aria-autocomplete="list"
+          aria-controls="id0"
+          aria-describedby="id1"
+          aria-expanded="true"
+          aria-keyshortcuts="F2"
+          autocomplete="off"
+          class="au-input au-input--board"
+          dir="rtl"
+          lang="he"
+          placeholder="clue"
+          role="combobox"
+          value="שאלה ארוכה מאוד שאלה ארוכה מאוד שאלה ארוכה מאוד שאלה ארוכה מאוד "
+        />
+      </label>
+      <p
+        aria-hidden="true"
+        class="au-fulltext"
+        dir="rtl"
+        lang="he"
+      >
+        שאלה ארוכה מאוד שאלה ארוכה מאוד שאלה ארוכה מאוד שאלה ארוכה מאוד 
+      </p>
+      <label
+        class="au-field"
+      >
+        Answer
+        <input
+          aria-autocomplete="list"
+          aria-controls="id0"
+          aria-describedby="id2 id3 id1"
+          aria-expanded="true"
+          aria-invalid="true"
+          aria-keyshortcuts="F2"
+          autocomplete="off"
+          class="au-input au-input--board"
+          dir="rtl"
+          lang="he"
+          placeholder="answer"
+          role="combobox"
+          value="ab"
+        />
+      </label>
+      <span
+        class="au-error"
+        id="id2"
+      >
+        <span
+          class="au-clash"
+        >
+          Letter 1 of the answer is a, but Clue 2 ("שני") puts ג in the same cell.
+        </span>
+      </span>
+      <span
+        class="au-error"
+        id="id3"
+        role="alert"
+      >
+        The answer may contain only Hebrew letters (א-ת) and spaces.
+      </span>
+      <span
+        class="au-state au-state--bad"
+      >
+        2 letters / 2 path cells
+      </span>
+      <span
+        class="au-hint au-keys"
+        id="id1"
+      >
+        F2 returns to the grid
+      </span>
+      <span
+        class="au-state"
+        role="status"
+      >
+        not saved to bank
+      </span>
+      <span
+        class="au-error"
+        role="alert"
+      >
+        You already have this clue with this answer.
+      </span>
+      <div
+        class="au-picker"
+      >
+        <span
+          class="au-picker__title"
+          id="id0-title"
+        >
+          Pick from my clues
+        </span>
+        <input
+          aria-autocomplete="list"
+          aria-controls="id0"
+          aria-expanded="true"
+          aria-label="Search my clues"
+          autocomplete="off"
+          class="au-input"
+          dir="rtl"
+          placeholder="search"
+          role="combobox"
+          type="search"
+          value=""
+        />
+        <div
+          aria-live="polite"
+          class="au-hint"
+          role="status"
+        >
+          <div>
+            2 clues
+          </div>
+        </div>
+        <div
+          aria-labelledby="id0-title"
+          class="au-options"
+          id="id0"
+          role="listbox"
+          tabindex="-1"
+        >
+          <div
+            aria-selected="false"
+            class="au-option"
+            dir="rtl"
+            id="id0-a"
+            lang="he"
+            role="option"
+            tabindex="-1"
+          >
+            <bdi
+              class="au-option__clue"
+            >
+              חתול
+            </bdi>
+            <bdi
+              class="au-option__answer"
+            >
+              א
+              ב
+            </bdi>
+          </div>
+          <div
+            aria-selected="false"
+            class="au-option"
+            dir="rtl"
+            id="id0-b"
+            lang="he"
+            role="option"
+            tabindex="-1"
+          >
+            <img
+              alt="picture"
+              class="au-thumb"
+              src="dog.png"
+            />
+            <bdi
+              class="au-option__answer"
+            >
+              ג
+              ד
+            </bdi>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div
+      class="au-bar"
+    >
+      <button
+        class="lp-cta lp-cta--sm au-btn lp-cta--ghost"
+        type="button"
+      >
+        Clear path
+      </button>
+      <button
+        aria-pressed="false"
+        class="lp-cta lp-cta--sm au-btn lp-cta--ghost au-toggle"
+        type="button"
+      >
+        Extend path
+      </button>
+      <button
+        class="lp-cta lp-cta--sm au-btn lp-cta--ghost"
+        type="button"
+      >
+        Delete clue
+      </button>
+      <button
+        class="lp-cta lp-cta--sm au-btn lp-cta--ghost"
+        type="button"
+      >
+        Other clue in this cell
+      </button>
+      <button
+        class="lp-cta lp-cta--sm au-btn lp-cta--ghost"
+        type="button"
+      >
+        Done
+      </button>
+    </div>
+    <span
+      class="au-hint"
+    >
+      This cell holds two clues (the maximum). Click a half of the cell to switch between them.
+    </span>
+  </fieldset>
+  <button
+    type="button"
+  >
+    outside
+  </button>
+</div>
+`;
+
+exports[`read-only without a bank 1`] = `
+<div>
+  <fieldset
+    class="au-fieldset"
+    disabled=""
+  >
+    <legend>
+      Clue 1
+    </legend>
+    <div
+      class="au-contents"
+    >
+      <label
+        class="au-field"
+      >
+        Clue
+        <input
+          class="au-input au-input--board"
+          dir="rtl"
+          lang="he"
+          placeholder="clue"
+          value="שאלה"
+        />
+      </label>
+      <label
+        class="au-field"
+      >
+        Answer
+        <input
+          class="au-input au-input--board"
+          dir="rtl"
+          lang="he"
+          placeholder="answer"
+          value="אב"
+        />
+      </label>
+      <span
+        class="au-state au-state--ok"
+      >
+        2 letters / 2 path cells
+      </span>
+    </div>
+    <div
+      class="au-bar"
+    >
+      <button
+        class="lp-cta lp-cta--sm au-btn lp-cta--ghost"
+        type="button"
+      >
+        Clear path
+      </button>
+      <button
+        class="lp-cta lp-cta--sm au-btn lp-cta--ghost"
+        type="button"
+      >
+        Delete clue
+      </button>
+      <button
+        class="lp-cta lp-cta--sm au-btn lp-cta--ghost"
+        type="button"
+      >
+        Add second clue here
+      </button>
+      <button
+        class="lp-cta lp-cta--sm au-btn lp-cta--ghost"
+        type="button"
+      >
+        Done
+      </button>
+    </div>
+  </fieldset>
+  <button
+    type="button"
+  >
+    outside
+  </button>
+</div>
+`;
+
+exports[`the phone sheet 1`] = `
+<div>
+  <fieldset
+    class="au-fieldset"
+  >
+    <legend>
+      Clue 1
+    </legend>
+    <div
+      class="au-contents"
+    >
+      <label
+        class="au-field"
+      >
+        Clue
+        <input
+          aria-describedby="id0"
+          aria-keyshortcuts="F2"
+          class="au-input au-input--board"
+          dir="rtl"
+          lang="he"
+          placeholder="clue"
+          value=""
+        />
+      </label>
+      <label
+        class="au-field"
+      >
+        Answer
+        <input
+          aria-describedby="id0"
+          aria-keyshortcuts="F2"
+          class="au-input au-input--board"
+          dir="rtl"
+          lang="he"
+          placeholder="answer"
+          value=""
+        />
+      </label>
+      <span
+        class="au-state au-state--bad"
+      >
+        0 letters / 2 path cells
+      </span>
+      <span
+        class="au-hint au-keys"
+        id="id0"
+      >
+        F2 returns to the grid
+      </span>
+      <span
+        class="au-state"
+        role="status"
+      >
+        will be saved once the clue is complete and the answer fits the path and the crossing letters
+      </span>
+      <button
+        class="lp-cta lp-cta--sm au-btn lp-cta--ghost"
+        type="button"
+      >
+        Pick from my clues
+      </button>
+      <dialog
+        aria-label="Pick from my clues"
+        class="au-sheet"
+        open=""
+      >
+        <div
+          class="au-sheet__body"
+        >
+          <button
+            class="lp-cta lp-cta--sm au-btn lp-cta--ghost"
+            type="button"
+          >
+            Close
+          </button>
+          <div
+            class="au-picker"
+          >
+            <span
+              class="au-picker__title"
+              id="id1-title"
+            >
+              Pick from my clues
+            </span>
+            <input
+              aria-autocomplete="list"
+              aria-controls="id1"
+              aria-expanded="true"
+              aria-label="Search my clues"
+              autocomplete="off"
+              class="au-input"
+              dir="rtl"
+              placeholder="search"
+              role="combobox"
+              type="search"
+              value=""
+            />
+            <div
+              aria-live="polite"
+              class="au-hint"
+              role="status"
+            >
+              <div>
+                2 clues
+              </div>
+            </div>
+            <div
+              aria-labelledby="id1-title"
+              class="au-options"
+              id="id1"
+              role="listbox"
+              tabindex="-1"
+            >
+              <div
+                aria-selected="false"
+                class="au-option"
+                dir="rtl"
+                id="id1-a"
+                lang="he"
+                role="option"
+                tabindex="-1"
+              >
+                <bdi
+                  class="au-option__clue"
+                >
+                  חתול
+                </bdi>
+                <bdi
+                  class="au-option__answer"
+                >
+                  א
+                  ב
+                </bdi>
+              </div>
+              <div
+                aria-selected="false"
+                class="au-option"
+                dir="rtl"
+                id="id1-b"
+                lang="he"
+                role="option"
+                tabindex="-1"
+              >
+                <img
+                  alt="picture"
+                  class="au-thumb"
+                  src="dog.png"
+                />
+                <bdi
+                  class="au-option__answer"
+                >
+                  ג
+                  ד
+                </bdi>
+              </div>
+            </div>
+          </div>
+        </div>
+      </dialog>
+    </div>
+    <div
+      class="au-bar"
+    >
+      <button
+        class="lp-cta lp-cta--sm au-btn lp-cta--ghost"
+        type="button"
+      >
+        Clear path
+      </button>
+      <button
+        class="lp-cta lp-cta--sm au-btn lp-cta--ghost"
+        type="button"
+      >
+        Delete clue
+      </button>
+      <button
+        class="lp-cta lp-cta--sm au-btn lp-cta--ghost"
+        type="button"
+      >
+        Add second clue here
+      </button>
+      <button
+        class="lp-cta lp-cta--sm au-btn lp-cta--ghost"
+        type="button"
+      >
+        Done
+      </button>
+    </div>
+  </fieldset>
+  <button
+    type="button"
+  >
+    outside
+  </button>
+</div>
+`;

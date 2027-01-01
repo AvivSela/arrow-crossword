@@ -1,0 +1,2248 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`narrow cells, a selected path and every mark 1`] = `
+<div>
+  <div>
+    <div
+      class="au-gridscroll"
+      dir="rtl"
+    >
+      <div
+        class="au-gridframe"
+        data-zoom="fit"
+        style="--cols: 5; --rows: 5;"
+      >
+        <div
+          aria-describedby="id0"
+          aria-keyshortcuts="F2"
+          aria-label="Board grid"
+          aria-readonly="false"
+          class="au-grid"
+          role="grid"
+        >
+          <div
+            class="au-gridrow"
+            role="row"
+          >
+            <div
+              class="au-cell au-cell--clue"
+              data-cell="0-0"
+              role="gridcell"
+              tabindex="0"
+            >
+              <div
+                aria-pressed="true"
+                class="au-clue au-clue--active"
+                draggable="true"
+                role="button"
+              >
+                <span
+                  class="lp-sr"
+                >
+                  Clue 1 of 1:
+                   
+                </span>
+                <span
+                  class="au-clue__text"
+                >
+                  שאלה
+                </span>
+              </div>
+              <svg
+                style="position: absolute; width: calc(var(--arrow, 12px) * 1); height: calc(var(--arrow, 12px) * 1); z-index: 1; pointer-events: none; color: var(--ink); left: calc(-1px - calc(var(--arrow, 12px) * 0.5)); top: calc(50% - calc(var(--arrow, 12px) * 0)); transform-origin: calc(var(--arrow, 12px) * 0.5) calc(var(--arrow, 12px) * 0); transform: matrix(0, 1, -1, 0, 0, 0);"
+                viewBox="0 0 12 12"
+              >
+                <path
+                  d="M6 0 V5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                />
+                <polygon
+                  fill="currentColor"
+                  points="6,12 1,5 11,5"
+                />
+              </svg>
+            </div>
+            <div
+              class="au-cell au-cell--answer au-cell--path"
+              data-cell="0-1"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                answer letter
+                 
+              </span>
+              ש
+              <span
+                aria-hidden="true"
+                class="au-order"
+              >
+                1
+              </span>
+              <span
+                class="lp-sr"
+              >
+                , 
+                step 1 of the selected path
+              </span>
+            </div>
+            <div
+              class="au-cell au-cell--answer au-cell--path au-cell--conflict"
+              data-cell="0-2"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                answer letter
+                 
+              </span>
+              מ
+              <span
+                aria-hidden="true"
+                class="au-order"
+              >
+                2
+              </span>
+              <span
+                class="lp-sr"
+              >
+                , 
+                step 2 of the selected path
+              </span>
+              <span
+                aria-hidden="true"
+                class="au-conflict"
+              >
+                !
+              </span>
+              <span
+                class="lp-sr"
+              >
+                , 
+                crossing letters differ: א and ב
+              </span>
+            </div>
+            <div
+              class="au-cell au-cell--answer au-cell--path"
+              data-cell="0-3"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                answer cell
+                 
+              </span>
+              <span
+                aria-hidden="true"
+                class="au-order"
+              >
+                3
+              </span>
+              <span
+                class="lp-sr"
+              >
+                , 
+                step 3 of the selected path
+              </span>
+            </div>
+            <div
+              class="au-cell au-cell--block"
+              data-cell="0-4"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                block
+              </span>
+            </div>
+          </div>
+          <div
+            class="au-gridrow"
+            role="row"
+          >
+            <div
+              class="au-cell au-cell--picture au-cell--picture-top au-cell--picture-right"
+              data-cell="1-0"
+              draggable="true"
+              role="gridcell"
+              style="background-image: url("cat.png"); background-size: 200% 200%; background-position: 100% 0%;"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                picture
+              </span>
+            </div>
+            <div
+              class="au-cell au-cell--picture au-cell--picture-top au-cell--picture-left"
+              data-cell="1-1"
+              draggable="true"
+              role="gridcell"
+              style="background-image: url("cat.png"); background-size: 200% 200%; background-position: 0% 0%;"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                picture
+              </span>
+            </div>
+            <div
+              class="au-cell"
+              data-cell="1-2"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                empty
+              </span>
+            </div>
+            <div
+              class="au-cell"
+              data-cell="1-3"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                empty
+              </span>
+            </div>
+            <div
+              class="au-cell au-cell--next"
+              data-cell="1-4"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                empty
+              </span>
+              <span
+                aria-hidden="true"
+                class="au-flash"
+              />
+            </div>
+          </div>
+          <div
+            class="au-gridrow"
+            role="row"
+          >
+            <div
+              class="au-cell au-cell--picture au-cell--picture-bottom au-cell--picture-right"
+              data-cell="2-0"
+              draggable="true"
+              role="gridcell"
+              style="background-image: url("cat.png"); background-size: 200% 200%; background-position: 100% 100%;"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                picture
+              </span>
+            </div>
+            <div
+              class="au-cell au-cell--picture au-cell--picture-bottom au-cell--picture-left"
+              data-cell="2-1"
+              draggable="true"
+              role="gridcell"
+              style="background-image: url("cat.png"); background-size: 200% 200%; background-position: 0% 100%;"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                picture
+              </span>
+              <svg
+                style="position: absolute; width: calc(var(--arrow, 12px) * 1); height: calc(var(--arrow, 12px) * 1); z-index: 1; pointer-events: none; color: var(--ink); left: calc(-1px - calc(var(--arrow, 12px) * 0.5)); top: calc(50% - calc(var(--arrow, 12px) * 0)); transform-origin: calc(var(--arrow, 12px) * 0.5) calc(var(--arrow, 12px) * 0); transform: matrix(0, 1, -1, 0, 0, 0);"
+                viewBox="0 0 12 12"
+              >
+                <path
+                  d="M6 0 V5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                />
+                <polygon
+                  fill="currentColor"
+                  points="6,12 1,5 11,5"
+                />
+              </svg>
+            </div>
+            <div
+              class="au-cell au-cell--answer"
+              data-cell="2-2"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                answer letter
+                 
+              </span>
+              א
+            </div>
+            <div
+              class="au-cell au-cell--answer"
+              data-cell="2-3"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                answer letter
+                 
+              </span>
+              x
+            </div>
+            <div
+              class="au-cell"
+              data-cell="2-4"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                empty
+              </span>
+            </div>
+          </div>
+          <div
+            class="au-gridrow"
+            role="row"
+          >
+            <div
+              class="au-cell"
+              data-cell="3-0"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                empty
+              </span>
+            </div>
+            <div
+              class="au-cell"
+              data-cell="3-1"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                empty
+              </span>
+            </div>
+            <div
+              class="au-cell au-cell--clue au-cell--split"
+              data-cell="3-2"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <div
+                aria-pressed="false"
+                class="au-clue au-clue--empty"
+                draggable="true"
+                role="button"
+              >
+                <span
+                  class="lp-sr"
+                >
+                  Clue 1 of 2:
+                   
+                </span>
+                <span
+                  class="lp-sr"
+                >
+                  empty
+                  , 2 options
+                </span>
+                <span
+                  aria-hidden="true"
+                >
+                  2
+                </span>
+              </div>
+              <div
+                aria-pressed="false"
+                class="au-clue"
+                draggable="true"
+                role="button"
+              >
+                <span
+                  class="lp-sr"
+                >
+                  Clue 2 of 2:
+                   
+                </span>
+                <span
+                  class="au-clue__text"
+                >
+                  למטה
+                </span>
+              </div>
+              <svg
+                style="position: absolute; width: calc(var(--arrow, 12px) * 1); height: calc(var(--arrow, 12px) * 1); z-index: 1; pointer-events: none; color: var(--ink); left: calc(-1px - calc(var(--arrow, 12px) * 0.5)); top: calc(25% - calc(var(--arrow, 12px) * 0)); transform-origin: calc(var(--arrow, 12px) * 0.5) calc(var(--arrow, 12px) * 0); transform: matrix(0, 1, -1, 0, 0, 0);"
+                viewBox="0 0 12 12"
+              >
+                <path
+                  d="M6 0 V5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                />
+                <polygon
+                  fill="currentColor"
+                  points="6,12 1,5 11,5"
+                />
+              </svg>
+              <svg
+                style="position: absolute; width: calc(var(--arrow, 12px) * 1); height: calc(var(--arrow, 12px) * 1); z-index: 1; pointer-events: none; color: var(--ink); left: calc(50% - calc(var(--arrow, 12px) * 0.5)); top: calc(100% + 1px - calc(var(--arrow, 12px) * 0)); transform-origin: calc(var(--arrow, 12px) * 0.5) calc(var(--arrow, 12px) * 0); transform: matrix(1, 0, 0, 1, 0, 0);"
+                viewBox="0 0 12 12"
+              >
+                <path
+                  d="M6 0 V5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                />
+                <polygon
+                  fill="currentColor"
+                  points="6,12 1,5 11,5"
+                />
+              </svg>
+            </div>
+            <div
+              class="au-cell au-cell--answer"
+              data-cell="3-3"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                answer cell
+                 
+              </span>
+            </div>
+            <div
+              class="au-cell au-cell--answer"
+              data-cell="3-4"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                answer cell
+                 
+              </span>
+            </div>
+          </div>
+          <div
+            class="au-gridrow"
+            role="row"
+          >
+            <div
+              class="au-cell au-cell--clue"
+              data-cell="4-0"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <div
+                aria-pressed="false"
+                class="au-clue au-clue--pending au-clue--empty"
+                draggable="true"
+                role="button"
+              >
+                <span
+                  class="lp-sr"
+                >
+                  Clue 1 of 1:
+                   
+                </span>
+                <span
+                  class="lp-sr"
+                >
+                  empty
+                  , 1 option
+                </span>
+                <span
+                  aria-hidden="true"
+                >
+                  1
+                </span>
+                <span
+                  class="lp-sr"
+                >
+                   
+                  (needs path)
+                </span>
+                <span
+                  aria-hidden="true"
+                  class="au-clue__nopath"
+                >
+                  path?
+                </span>
+              </div>
+            </div>
+            <div
+              class="au-cell"
+              data-cell="4-1"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                empty
+              </span>
+            </div>
+            <div
+              class="au-cell au-cell--answer"
+              data-cell="4-2"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                answer cell
+                 
+              </span>
+            </div>
+            <div
+              class="au-cell"
+              data-cell="4-3"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                empty
+              </span>
+            </div>
+            <div
+              class="au-cell"
+              data-cell="4-4"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                empty
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p
+      aria-live="polite"
+      class="lp-sr"
+    >
+      Clue 1 selected, 1 of 1 in its cell
+    </p>
+    <p
+      class="au-hint"
+    >
+      A number in a clue cell is how many saved clues fit its path.
+    </p>
+    <p
+      class="au-hint au-keys"
+      id="id0"
+    >
+      Keyboard: arrows move between cells, Enter or Space acts as a click. F2 moves to the clue fields, Shift+Enter adds a second clue to the cell.
+    </p>
+  </div>
+</div>
+`;
+
+exports[`read-only 1`] = `
+<div>
+  <div>
+    <div
+      class="au-gridscroll"
+      dir="rtl"
+    >
+      <div
+        class="au-gridframe"
+        data-zoom="fit"
+        style="--cols: 5; --rows: 5;"
+      >
+        <div
+          aria-describedby="id0"
+          aria-keyshortcuts="F2"
+          aria-label="Board grid"
+          aria-readonly="true"
+          class="au-grid"
+          role="grid"
+        >
+          <div
+            class="au-gridrow"
+            role="row"
+          >
+            <div
+              class="au-cell au-cell--clue"
+              data-cell="0-0"
+              role="gridcell"
+              tabindex="0"
+            >
+              <div
+                aria-pressed="false"
+                class="au-clue"
+                draggable="false"
+                role="button"
+              >
+                <span
+                  class="lp-sr"
+                >
+                  Clue 1 of 1:
+                   
+                </span>
+                <span
+                  class="au-clue__text"
+                >
+                  שאלה
+                </span>
+              </div>
+              <svg
+                style="position: absolute; width: calc(var(--arrow, 12px) * 1); height: calc(var(--arrow, 12px) * 1); z-index: 1; pointer-events: none; color: var(--ink); left: calc(-1px - calc(var(--arrow, 12px) * 0.5)); top: calc(50% - calc(var(--arrow, 12px) * 0)); transform-origin: calc(var(--arrow, 12px) * 0.5) calc(var(--arrow, 12px) * 0); transform: matrix(0, 1, -1, 0, 0, 0);"
+                viewBox="0 0 12 12"
+              >
+                <path
+                  d="M6 0 V5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                />
+                <polygon
+                  fill="currentColor"
+                  points="6,12 1,5 11,5"
+                />
+              </svg>
+            </div>
+            <div
+              class="au-cell au-cell--answer"
+              data-cell="0-1"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                answer letter
+                 
+              </span>
+              ש
+            </div>
+            <div
+              class="au-cell au-cell--answer"
+              data-cell="0-2"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                answer letter
+                 
+              </span>
+              מ
+            </div>
+            <div
+              class="au-cell au-cell--answer"
+              data-cell="0-3"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                answer cell
+                 
+              </span>
+            </div>
+            <div
+              class="au-cell au-cell--block"
+              data-cell="0-4"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                block
+              </span>
+            </div>
+          </div>
+          <div
+            class="au-gridrow"
+            role="row"
+          >
+            <div
+              class="au-cell au-cell--picture au-cell--picture-top au-cell--picture-right"
+              data-cell="1-0"
+              role="gridcell"
+              style="background-image: url("cat.png"); background-size: 200% 200%; background-position: 100% 0%;"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                picture
+              </span>
+            </div>
+            <div
+              class="au-cell au-cell--picture au-cell--picture-top au-cell--picture-left"
+              data-cell="1-1"
+              role="gridcell"
+              style="background-image: url("cat.png"); background-size: 200% 200%; background-position: 0% 0%;"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                picture
+              </span>
+            </div>
+            <div
+              class="au-cell"
+              data-cell="1-2"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                empty
+              </span>
+            </div>
+            <div
+              class="au-cell"
+              data-cell="1-3"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                empty
+              </span>
+            </div>
+            <div
+              class="au-cell"
+              data-cell="1-4"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                empty
+              </span>
+            </div>
+          </div>
+          <div
+            class="au-gridrow"
+            role="row"
+          >
+            <div
+              class="au-cell au-cell--picture au-cell--picture-bottom au-cell--picture-right"
+              data-cell="2-0"
+              role="gridcell"
+              style="background-image: url("cat.png"); background-size: 200% 200%; background-position: 100% 100%;"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                picture
+              </span>
+            </div>
+            <div
+              class="au-cell au-cell--picture au-cell--picture-bottom au-cell--picture-left"
+              data-cell="2-1"
+              role="gridcell"
+              style="background-image: url("cat.png"); background-size: 200% 200%; background-position: 0% 100%;"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                picture
+              </span>
+              <svg
+                style="position: absolute; width: calc(var(--arrow, 12px) * 1); height: calc(var(--arrow, 12px) * 1); z-index: 1; pointer-events: none; color: var(--ink); left: calc(-1px - calc(var(--arrow, 12px) * 0.5)); top: calc(50% - calc(var(--arrow, 12px) * 0)); transform-origin: calc(var(--arrow, 12px) * 0.5) calc(var(--arrow, 12px) * 0); transform: matrix(0, 1, -1, 0, 0, 0);"
+                viewBox="0 0 12 12"
+              >
+                <path
+                  d="M6 0 V5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                />
+                <polygon
+                  fill="currentColor"
+                  points="6,12 1,5 11,5"
+                />
+              </svg>
+            </div>
+            <div
+              class="au-cell au-cell--answer"
+              data-cell="2-2"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                answer letter
+                 
+              </span>
+              א
+            </div>
+            <div
+              class="au-cell au-cell--answer"
+              data-cell="2-3"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                answer letter
+                 
+              </span>
+              x
+            </div>
+            <div
+              class="au-cell"
+              data-cell="2-4"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                empty
+              </span>
+            </div>
+          </div>
+          <div
+            class="au-gridrow"
+            role="row"
+          >
+            <div
+              class="au-cell"
+              data-cell="3-0"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                empty
+              </span>
+            </div>
+            <div
+              class="au-cell"
+              data-cell="3-1"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                empty
+              </span>
+            </div>
+            <div
+              class="au-cell au-cell--clue au-cell--split"
+              data-cell="3-2"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <div
+                aria-pressed="false"
+                class="au-clue au-clue--empty"
+                draggable="false"
+                role="button"
+              >
+                <span
+                  class="lp-sr"
+                >
+                  Clue 1 of 2:
+                   
+                </span>
+                <span
+                  class="lp-sr"
+                >
+                  empty
+                </span>
+                <span
+                  aria-hidden="true"
+                >
+                  clue…
+                </span>
+              </div>
+              <div
+                aria-pressed="true"
+                class="au-clue au-clue--active"
+                draggable="false"
+                role="button"
+              >
+                <span
+                  class="lp-sr"
+                >
+                  Clue 2 of 2:
+                   
+                </span>
+                <span
+                  class="au-clue__text"
+                >
+                  למטה
+                </span>
+              </div>
+              <svg
+                style="position: absolute; width: calc(var(--arrow, 12px) * 1); height: calc(var(--arrow, 12px) * 1); z-index: 1; pointer-events: none; color: var(--ink); left: calc(-1px - calc(var(--arrow, 12px) * 0.5)); top: calc(25% - calc(var(--arrow, 12px) * 0)); transform-origin: calc(var(--arrow, 12px) * 0.5) calc(var(--arrow, 12px) * 0); transform: matrix(0, 1, -1, 0, 0, 0);"
+                viewBox="0 0 12 12"
+              >
+                <path
+                  d="M6 0 V5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                />
+                <polygon
+                  fill="currentColor"
+                  points="6,12 1,5 11,5"
+                />
+              </svg>
+              <svg
+                style="position: absolute; width: calc(var(--arrow, 12px) * 1); height: calc(var(--arrow, 12px) * 1); z-index: 1; pointer-events: none; color: var(--ink); left: calc(50% - calc(var(--arrow, 12px) * 0.5)); top: calc(100% + 1px - calc(var(--arrow, 12px) * 0)); transform-origin: calc(var(--arrow, 12px) * 0.5) calc(var(--arrow, 12px) * 0); transform: matrix(1, 0, 0, 1, 0, 0);"
+                viewBox="0 0 12 12"
+              >
+                <path
+                  d="M6 0 V5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                />
+                <polygon
+                  fill="currentColor"
+                  points="6,12 1,5 11,5"
+                />
+              </svg>
+            </div>
+            <div
+              class="au-cell au-cell--answer"
+              data-cell="3-3"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                answer cell
+                 
+              </span>
+            </div>
+            <div
+              class="au-cell au-cell--answer"
+              data-cell="3-4"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                answer cell
+                 
+              </span>
+            </div>
+          </div>
+          <div
+            class="au-gridrow"
+            role="row"
+          >
+            <div
+              class="au-cell au-cell--clue"
+              data-cell="4-0"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <div
+                aria-pressed="false"
+                class="au-clue au-clue--pending au-clue--empty"
+                draggable="false"
+                role="button"
+              >
+                <span
+                  class="lp-sr"
+                >
+                  Clue 1 of 1:
+                   
+                </span>
+                <span
+                  class="lp-sr"
+                >
+                  empty
+                </span>
+                <span
+                  aria-hidden="true"
+                >
+                  clue…
+                </span>
+                <span
+                  class="lp-sr"
+                >
+                   
+                  (needs path)
+                </span>
+                <span
+                  aria-hidden="true"
+                  class="au-clue__nopath"
+                >
+                  path?
+                </span>
+              </div>
+            </div>
+            <div
+              class="au-cell"
+              data-cell="4-1"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                empty
+              </span>
+            </div>
+            <div
+              class="au-cell au-cell--answer au-cell--path"
+              data-cell="4-2"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                answer cell
+                 
+              </span>
+              <span
+                aria-hidden="true"
+                class="au-order"
+              >
+                1
+              </span>
+              <span
+                class="lp-sr"
+              >
+                , 
+                step 1 of the selected path
+              </span>
+            </div>
+            <div
+              class="au-cell"
+              data-cell="4-3"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                empty
+              </span>
+            </div>
+            <div
+              class="au-cell"
+              data-cell="4-4"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                empty
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p
+      aria-live="polite"
+      class="lp-sr"
+    >
+      Clue 3 selected, 1 of 2 in its cell
+    </p>
+    <p
+      class="au-hint au-keys"
+      id="id0"
+    >
+      Keyboard: arrows move between cells, Enter or Space acts as a click. F2 moves to the clue fields, Shift+Enter adds a second clue to the cell.
+    </p>
+  </div>
+</div>
+`;
+
+exports[`the selected picture, cells edited 1`] = `
+<div>
+  <div>
+    <div
+      class="au-gridscroll"
+      dir="rtl"
+    >
+      <div
+        class="au-gridframe"
+        data-zoom="fit"
+        style="--cols: 5; --rows: 5;"
+      >
+        <div
+          aria-describedby="id0"
+          aria-keyshortcuts="F2"
+          aria-label="Board grid"
+          aria-readonly="false"
+          class="au-grid"
+          role="grid"
+        >
+          <div
+            class="au-gridrow"
+            role="row"
+          >
+            <div
+              class="au-cell au-cell--clue"
+              data-cell="0-0"
+              role="gridcell"
+              tabindex="0"
+            >
+              <div
+                aria-pressed="false"
+                class="au-clue"
+                draggable="false"
+                role="button"
+              >
+                <span
+                  class="lp-sr"
+                >
+                  Clue 1 of 1:
+                   
+                </span>
+                <span
+                  class="au-clue__text"
+                >
+                  שאלה
+                </span>
+              </div>
+              <svg
+                style="position: absolute; width: calc(var(--arrow, 12px) * 1); height: calc(var(--arrow, 12px) * 1); z-index: 1; pointer-events: none; color: var(--ink); left: calc(-1px - calc(var(--arrow, 12px) * 0.5)); top: calc(50% - calc(var(--arrow, 12px) * 0)); transform-origin: calc(var(--arrow, 12px) * 0.5) calc(var(--arrow, 12px) * 0); transform: matrix(0, 1, -1, 0, 0, 0);"
+                viewBox="0 0 12 12"
+              >
+                <path
+                  d="M6 0 V5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                />
+                <polygon
+                  fill="currentColor"
+                  points="6,12 1,5 11,5"
+                />
+              </svg>
+            </div>
+            <div
+              class="au-cell au-cell--answer"
+              data-cell="0-1"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                answer letter
+                 
+              </span>
+              ש
+            </div>
+            <div
+              class="au-cell au-cell--answer"
+              data-cell="0-2"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                answer letter
+                 
+              </span>
+              מ
+            </div>
+            <div
+              class="au-cell au-cell--answer"
+              data-cell="0-3"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                answer cell
+                 
+              </span>
+            </div>
+            <div
+              class="au-cell au-cell--block"
+              data-cell="0-4"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                block
+              </span>
+            </div>
+          </div>
+          <div
+            class="au-gridrow"
+            role="row"
+          >
+            <div
+              class="au-cell au-cell--picture au-cell--picture-top au-cell--picture-right au-cell--picture-active"
+              data-cell="1-0"
+              role="gridcell"
+              style="background-image: url("cat.png"); background-size: 200% 200%; background-position: 100% 0%;"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                picture
+              </span>
+            </div>
+            <div
+              class="au-cell au-cell--picture au-cell--picture-top au-cell--picture-left au-cell--picture-active"
+              data-cell="1-1"
+              role="gridcell"
+              style="background-image: url("cat.png"); background-size: 200% 200%; background-position: 0% 0%;"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                picture
+              </span>
+            </div>
+            <div
+              class="au-cell"
+              data-cell="1-2"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                empty
+              </span>
+            </div>
+            <div
+              class="au-cell"
+              data-cell="1-3"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                empty
+              </span>
+            </div>
+            <div
+              class="au-cell"
+              data-cell="1-4"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                empty
+              </span>
+            </div>
+          </div>
+          <div
+            class="au-gridrow"
+            role="row"
+          >
+            <div
+              class="au-cell au-cell--picture au-cell--picture-bottom au-cell--picture-right au-cell--picture-active"
+              data-cell="2-0"
+              role="gridcell"
+              style="background-image: url("cat.png"); background-size: 200% 200%; background-position: 100% 100%;"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                picture
+              </span>
+            </div>
+            <div
+              class="au-cell au-cell--picture au-cell--picture-bottom au-cell--picture-left au-cell--picture-active"
+              data-cell="2-1"
+              role="gridcell"
+              style="background-image: url("cat.png"); background-size: 200% 200%; background-position: 0% 100%;"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                picture
+              </span>
+              <svg
+                style="position: absolute; width: calc(var(--arrow, 12px) * 1); height: calc(var(--arrow, 12px) * 1); z-index: 1; pointer-events: none; color: var(--ink); left: calc(-1px - calc(var(--arrow, 12px) * 0.5)); top: calc(50% - calc(var(--arrow, 12px) * 0)); transform-origin: calc(var(--arrow, 12px) * 0.5) calc(var(--arrow, 12px) * 0); transform: matrix(0, 1, -1, 0, 0, 0);"
+                viewBox="0 0 12 12"
+              >
+                <path
+                  d="M6 0 V5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                />
+                <polygon
+                  fill="currentColor"
+                  points="6,12 1,5 11,5"
+                />
+              </svg>
+            </div>
+            <div
+              class="au-cell au-cell--answer au-cell--path"
+              data-cell="2-2"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                answer letter
+                 
+              </span>
+              א
+              <span
+                aria-hidden="true"
+                class="au-order"
+              >
+                1
+              </span>
+              <span
+                class="lp-sr"
+              >
+                , 
+                step 1 of the selected path
+              </span>
+            </div>
+            <div
+              class="au-cell au-cell--answer au-cell--path"
+              data-cell="2-3"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                answer letter
+                 
+              </span>
+              x
+              <span
+                aria-hidden="true"
+                class="au-order"
+              >
+                2
+              </span>
+              <span
+                class="lp-sr"
+              >
+                , 
+                step 2 of the selected path
+              </span>
+            </div>
+            <div
+              class="au-cell"
+              data-cell="2-4"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                empty
+              </span>
+            </div>
+          </div>
+          <div
+            class="au-gridrow"
+            role="row"
+          >
+            <div
+              class="au-cell"
+              data-cell="3-0"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                empty
+              </span>
+            </div>
+            <div
+              class="au-cell"
+              data-cell="3-1"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                empty
+              </span>
+            </div>
+            <div
+              class="au-cell au-cell--clue au-cell--split"
+              data-cell="3-2"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <div
+                aria-pressed="false"
+                class="au-clue au-clue--empty"
+                draggable="false"
+                role="button"
+              >
+                <span
+                  class="lp-sr"
+                >
+                  Clue 1 of 2:
+                   
+                </span>
+                <span
+                  class="lp-sr"
+                >
+                  empty
+                </span>
+                <span
+                  aria-hidden="true"
+                >
+                  clue…
+                </span>
+              </div>
+              <div
+                aria-pressed="false"
+                class="au-clue"
+                draggable="false"
+                role="button"
+              >
+                <span
+                  class="lp-sr"
+                >
+                  Clue 2 of 2:
+                   
+                </span>
+                <span
+                  class="au-clue__text"
+                >
+                  למטה
+                </span>
+              </div>
+              <svg
+                style="position: absolute; width: calc(var(--arrow, 12px) * 1); height: calc(var(--arrow, 12px) * 1); z-index: 1; pointer-events: none; color: var(--ink); left: calc(-1px - calc(var(--arrow, 12px) * 0.5)); top: calc(25% - calc(var(--arrow, 12px) * 0)); transform-origin: calc(var(--arrow, 12px) * 0.5) calc(var(--arrow, 12px) * 0); transform: matrix(0, 1, -1, 0, 0, 0);"
+                viewBox="0 0 12 12"
+              >
+                <path
+                  d="M6 0 V5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                />
+                <polygon
+                  fill="currentColor"
+                  points="6,12 1,5 11,5"
+                />
+              </svg>
+              <svg
+                style="position: absolute; width: calc(var(--arrow, 12px) * 1); height: calc(var(--arrow, 12px) * 1); z-index: 1; pointer-events: none; color: var(--ink); left: calc(50% - calc(var(--arrow, 12px) * 0.5)); top: calc(100% + 1px - calc(var(--arrow, 12px) * 0)); transform-origin: calc(var(--arrow, 12px) * 0.5) calc(var(--arrow, 12px) * 0); transform: matrix(1, 0, 0, 1, 0, 0);"
+                viewBox="0 0 12 12"
+              >
+                <path
+                  d="M6 0 V5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                />
+                <polygon
+                  fill="currentColor"
+                  points="6,12 1,5 11,5"
+                />
+              </svg>
+            </div>
+            <div
+              class="au-cell au-cell--answer"
+              data-cell="3-3"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                answer cell
+                 
+              </span>
+            </div>
+            <div
+              class="au-cell au-cell--answer"
+              data-cell="3-4"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                answer cell
+                 
+              </span>
+            </div>
+          </div>
+          <div
+            class="au-gridrow"
+            role="row"
+          >
+            <div
+              class="au-cell au-cell--clue"
+              data-cell="4-0"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <div
+                aria-pressed="false"
+                class="au-clue au-clue--pending au-clue--empty"
+                draggable="false"
+                role="button"
+              >
+                <span
+                  class="lp-sr"
+                >
+                  Clue 1 of 1:
+                   
+                </span>
+                <span
+                  class="lp-sr"
+                >
+                  empty
+                </span>
+                <span
+                  aria-hidden="true"
+                >
+                  clue…
+                </span>
+                <span
+                  class="lp-sr"
+                >
+                   
+                  (needs path)
+                </span>
+                <span
+                  aria-hidden="true"
+                  class="au-clue__nopath"
+                >
+                  path?
+                </span>
+              </div>
+            </div>
+            <div
+              class="au-cell"
+              data-cell="4-1"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                empty
+              </span>
+            </div>
+            <div
+              class="au-cell au-cell--answer"
+              data-cell="4-2"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                answer cell
+                 
+              </span>
+            </div>
+            <div
+              class="au-cell"
+              data-cell="4-3"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                empty
+              </span>
+            </div>
+            <div
+              class="au-cell"
+              data-cell="4-4"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                empty
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p
+      aria-live="polite"
+      class="lp-sr"
+    >
+      Clue 2 selected, 1 of 1 in its cell
+    </p>
+    <p
+      class="au-hint au-keys"
+      id="id0"
+    >
+      Keyboard: arrows move between cells, Enter or Space acts as a click. F2 moves to the clue fields, Shift+Enter adds a second clue to the cell.
+    </p>
+  </div>
+</div>
+`;
+
+exports[`wide cells with the slot and a missing picture 1`] = `
+<div>
+  <div>
+    <div
+      class="au-gridscroll"
+      dir="rtl"
+    >
+      <div
+        class="au-gridframe"
+        data-zoom="fit"
+        style="--cols: 5; --rows: 5;"
+      >
+        <div
+          aria-describedby="id0"
+          aria-keyshortcuts="F2"
+          aria-label="Board grid"
+          aria-readonly="false"
+          class="au-grid"
+          role="grid"
+        >
+          <div
+            class="au-gridrow"
+            role="row"
+          >
+            <div
+              class="au-cell au-cell--clue au-cell--split"
+              data-cell="0-0"
+              role="gridcell"
+              tabindex="0"
+            >
+              <div
+                aria-pressed="true"
+                class="au-clue au-clue--active"
+                draggable="true"
+                role="button"
+              >
+                <span
+                  class="lp-sr"
+                >
+                  Clue 1 of 1:
+                   
+                </span>
+                <span
+                  class="au-clue__text"
+                >
+                  שאלה
+                </span>
+              </div>
+              <button
+                class="au-slot"
+                tabindex="-1"
+                type="button"
+              >
+                <span
+                  class="lp-sr"
+                >
+                  Add a second clue to this cell
+                </span>
+                <span
+                  aria-hidden="true"
+                >
+                  + clue
+                </span>
+              </button>
+              <svg
+                style="position: absolute; width: calc(var(--arrow, 12px) * 1); height: calc(var(--arrow, 12px) * 1); z-index: 1; pointer-events: none; color: var(--ink); left: calc(-1px - calc(var(--arrow, 12px) * 0.5)); top: calc(25% - calc(var(--arrow, 12px) * 0)); transform-origin: calc(var(--arrow, 12px) * 0.5) calc(var(--arrow, 12px) * 0); transform: matrix(0, 1, -1, 0, 0, 0);"
+                viewBox="0 0 12 12"
+              >
+                <path
+                  d="M6 0 V5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                />
+                <polygon
+                  fill="currentColor"
+                  points="6,12 1,5 11,5"
+                />
+              </svg>
+            </div>
+            <div
+              class="au-cell au-cell--answer au-cell--path"
+              data-cell="0-1"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                answer letter
+                 
+              </span>
+              ש
+              <span
+                aria-hidden="true"
+                class="au-order"
+              >
+                1
+              </span>
+              <span
+                class="lp-sr"
+              >
+                , 
+                step 1 of the selected path
+              </span>
+            </div>
+            <div
+              class="au-cell au-cell--answer au-cell--path"
+              data-cell="0-2"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                answer letter
+                 
+              </span>
+              מ
+              <span
+                aria-hidden="true"
+                class="au-order"
+              >
+                2
+              </span>
+              <span
+                class="lp-sr"
+              >
+                , 
+                step 2 of the selected path
+              </span>
+            </div>
+            <div
+              class="au-cell au-cell--answer au-cell--path"
+              data-cell="0-3"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                answer cell
+                 
+              </span>
+              <span
+                aria-hidden="true"
+                class="au-order"
+              >
+                3
+              </span>
+              <span
+                class="lp-sr"
+              >
+                , 
+                step 3 of the selected path
+              </span>
+            </div>
+            <div
+              class="au-cell au-cell--block"
+              data-cell="0-4"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                block
+              </span>
+            </div>
+          </div>
+          <div
+            class="au-gridrow"
+            role="row"
+          >
+            <div
+              class="au-cell au-cell--picture au-cell--picture-top au-cell--picture-right au-cell--picture-missing"
+              data-cell="1-0"
+              draggable="true"
+              role="gridcell"
+              style="background-image: url("cat.png"); background-size: 200% 200%; background-position: 100% 0%;"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                picture
+                , file missing
+              </span>
+              <span
+                aria-hidden="true"
+                class="au-missing"
+              >
+                !
+              </span>
+            </div>
+            <div
+              class="au-cell au-cell--picture au-cell--picture-top au-cell--picture-left au-cell--picture-missing"
+              data-cell="1-1"
+              draggable="true"
+              role="gridcell"
+              style="background-image: url("cat.png"); background-size: 200% 200%; background-position: 0% 0%;"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                picture
+                , file missing
+              </span>
+            </div>
+            <div
+              class="au-cell"
+              data-cell="1-2"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                empty
+              </span>
+            </div>
+            <div
+              class="au-cell"
+              data-cell="1-3"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                empty
+              </span>
+            </div>
+            <div
+              class="au-cell"
+              data-cell="1-4"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                empty
+              </span>
+            </div>
+          </div>
+          <div
+            class="au-gridrow"
+            role="row"
+          >
+            <div
+              class="au-cell au-cell--picture au-cell--picture-bottom au-cell--picture-right au-cell--picture-missing"
+              data-cell="2-0"
+              draggable="true"
+              role="gridcell"
+              style="background-image: url("cat.png"); background-size: 200% 200%; background-position: 100% 100%;"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                picture
+                , file missing
+              </span>
+            </div>
+            <div
+              class="au-cell au-cell--picture au-cell--picture-bottom au-cell--picture-left au-cell--picture-missing"
+              data-cell="2-1"
+              draggable="true"
+              role="gridcell"
+              style="background-image: url("cat.png"); background-size: 200% 200%; background-position: 0% 100%;"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                picture
+                , file missing
+              </span>
+              <svg
+                style="position: absolute; width: calc(var(--arrow, 12px) * 1); height: calc(var(--arrow, 12px) * 1); z-index: 1; pointer-events: none; color: var(--ink); left: calc(-1px - calc(var(--arrow, 12px) * 0.5)); top: calc(50% - calc(var(--arrow, 12px) * 0)); transform-origin: calc(var(--arrow, 12px) * 0.5) calc(var(--arrow, 12px) * 0); transform: matrix(0, 1, -1, 0, 0, 0);"
+                viewBox="0 0 12 12"
+              >
+                <path
+                  d="M6 0 V5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                />
+                <polygon
+                  fill="currentColor"
+                  points="6,12 1,5 11,5"
+                />
+              </svg>
+            </div>
+            <div
+              class="au-cell au-cell--answer"
+              data-cell="2-2"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                answer letter
+                 
+              </span>
+              א
+            </div>
+            <div
+              class="au-cell au-cell--answer"
+              data-cell="2-3"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                answer letter
+                 
+              </span>
+              x
+            </div>
+            <div
+              class="au-cell"
+              data-cell="2-4"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                empty
+              </span>
+            </div>
+          </div>
+          <div
+            class="au-gridrow"
+            role="row"
+          >
+            <div
+              class="au-cell"
+              data-cell="3-0"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                empty
+              </span>
+            </div>
+            <div
+              class="au-cell"
+              data-cell="3-1"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                empty
+              </span>
+            </div>
+            <div
+              class="au-cell au-cell--clue au-cell--split"
+              data-cell="3-2"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <div
+                aria-pressed="false"
+                class="au-clue au-clue--empty"
+                draggable="true"
+                role="button"
+              >
+                <span
+                  class="lp-sr"
+                >
+                  Clue 1 of 2:
+                   
+                </span>
+                <span
+                  class="lp-sr"
+                >
+                  empty
+                </span>
+                <span>
+                  <span
+                    class="lp-sr"
+                  >
+                    , 
+                  </span>
+                  2 options
+                </span>
+              </div>
+              <div
+                aria-pressed="false"
+                class="au-clue"
+                draggable="true"
+                role="button"
+              >
+                <span
+                  class="lp-sr"
+                >
+                  Clue 2 of 2:
+                   
+                </span>
+                <span
+                  class="au-clue__text"
+                >
+                  למטה
+                </span>
+              </div>
+              <svg
+                style="position: absolute; width: calc(var(--arrow, 12px) * 1); height: calc(var(--arrow, 12px) * 1); z-index: 1; pointer-events: none; color: var(--ink); left: calc(-1px - calc(var(--arrow, 12px) * 0.5)); top: calc(25% - calc(var(--arrow, 12px) * 0)); transform-origin: calc(var(--arrow, 12px) * 0.5) calc(var(--arrow, 12px) * 0); transform: matrix(0, 1, -1, 0, 0, 0);"
+                viewBox="0 0 12 12"
+              >
+                <path
+                  d="M6 0 V5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                />
+                <polygon
+                  fill="currentColor"
+                  points="6,12 1,5 11,5"
+                />
+              </svg>
+              <svg
+                style="position: absolute; width: calc(var(--arrow, 12px) * 1); height: calc(var(--arrow, 12px) * 1); z-index: 1; pointer-events: none; color: var(--ink); left: calc(50% - calc(var(--arrow, 12px) * 0.5)); top: calc(100% + 1px - calc(var(--arrow, 12px) * 0)); transform-origin: calc(var(--arrow, 12px) * 0.5) calc(var(--arrow, 12px) * 0); transform: matrix(1, 0, 0, 1, 0, 0);"
+                viewBox="0 0 12 12"
+              >
+                <path
+                  d="M6 0 V5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                />
+                <polygon
+                  fill="currentColor"
+                  points="6,12 1,5 11,5"
+                />
+              </svg>
+            </div>
+            <div
+              class="au-cell au-cell--answer"
+              data-cell="3-3"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                answer cell
+                 
+              </span>
+            </div>
+            <div
+              class="au-cell au-cell--answer"
+              data-cell="3-4"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                answer cell
+                 
+              </span>
+            </div>
+          </div>
+          <div
+            class="au-gridrow"
+            role="row"
+          >
+            <div
+              class="au-cell au-cell--clue"
+              data-cell="4-0"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <div
+                aria-pressed="false"
+                class="au-clue au-clue--pending au-clue--empty"
+                draggable="true"
+                role="button"
+              >
+                <span
+                  class="lp-sr"
+                >
+                  Clue 1 of 1:
+                   
+                </span>
+                <span
+                  class="lp-sr"
+                >
+                  empty
+                </span>
+                <span>
+                  <span
+                    class="lp-sr"
+                  >
+                    , 
+                  </span>
+                  1 option
+                </span>
+                <span
+                  class="lp-sr"
+                >
+                   
+                  (needs path)
+                </span>
+                <span
+                  aria-hidden="true"
+                  class="au-clue__nopath"
+                >
+                  path?
+                </span>
+              </div>
+            </div>
+            <div
+              class="au-cell"
+              data-cell="4-1"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                empty
+              </span>
+            </div>
+            <div
+              class="au-cell au-cell--answer"
+              data-cell="4-2"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                answer cell
+                 
+              </span>
+            </div>
+            <div
+              class="au-cell"
+              data-cell="4-3"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                empty
+              </span>
+            </div>
+            <div
+              class="au-cell"
+              data-cell="4-4"
+              role="gridcell"
+              tabindex="-1"
+            >
+              <span
+                class="lp-sr"
+              >
+                empty
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p
+      aria-live="polite"
+      class="lp-sr"
+    >
+      Clue 1 selected, 1 of 1 in its cell
+    </p>
+    <p
+      class="au-hint au-keys"
+      id="id0"
+    >
+      Keyboard: arrows move between cells, Enter or Space acts as a click. F2 moves to the clue fields, Shift+Enter adds a second clue to the cell.
+    </p>
+  </div>
+</div>
+`;
