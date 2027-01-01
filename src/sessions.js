@@ -4,6 +4,8 @@ import { supabase } from './supabaseClient'
 import { gamePath, setLastGame } from './lastGame'
 import { useNavigateWhileMounted } from './useNavigateWhileMounted'
 
+/** @import { Game } from './lastGame.js' */
+
 /** @typedef {'startThrottled' | 'startFailed'} StartFailure */
 /** @typedef {{ id: string, failure?: undefined } | { id?: undefined, failure: StartFailure }} Created */
 
@@ -63,7 +65,7 @@ async function createNextSession(boardId, previousId) {
 // `starting` stays true after success, so the button can't double-fire while the route changes. `failed` is a copy
 // key or null. `title`: for the remembered game (ADR 0057). `previousId`, a finished game: all share its next one.
 /**
- * @param {string} boardId
+ * @param {string | undefined} boardId unset only while the start buttons are disabled
  * @param {string} [title]
  * @param {string} [previousId]
  */
@@ -78,13 +80,15 @@ export function useStartSession(boardId, title, previousId) {
     async (options) => {
       setStarting(true)
       setFailed(null)
-      const { id, failure } = await (previousId ? createNextSession(boardId, previousId) : createSession(boardId))
+      const { id, failure } = await (previousId
+        ? createNextSession(/** @type {string} */ (boardId), previousId)
+        : createSession(/** @type {string} */ (boardId)))
       if (failure) {
         setStarting(false)
         setFailed(failure)
         return
       }
-      const game = { boardId, sessionId: id, title }
+      const game = /** @type {Game} */ ({ boardId, sessionId: id, title })
       // A game the visitor left before seeing does not replace the one they were playing.
       const state = options?.invite === true ? { state: { invite: true } } : undefined
       if (navigate(gamePath(game), state)) setLastGame(game)
