@@ -1,21 +1,31 @@
+// @ts-check
 import { useEffect, useRef } from 'react'
 import { imageUrl } from './boardImages'
 
 // A picture definition, large, over the page. `description` (optional) is shown under it; `alt` is that or a
 // general name.
+/**
+ * @param {{
+ *   t: import('./types.js').SiteCopy,
+ *   image: string,
+ *   description?: string,
+ *   alt: string,
+ *   onClose: () => void,
+ * }} props
+ */
 export default function PictureViewer({ t, image, description, alt, onClose }) {
-  const dialogRef = useRef(null)
-  const closeRef = useRef(null)
+  const dialogRef = useRef(/** @type {HTMLDialogElement | null} */ (null))
+  const closeRef = useRef(/** @type {HTMLButtonElement | null} */ (null))
 
   // As in SolvedOverlay: browsers without showModal (Safari before 15.4) get the card without the inert background.
   useEffect(() => {
-    const dialog = dialogRef.current
+    const dialog = /** @type {HTMLDialogElement} */ (dialogRef.current) // set before effects run
     if (typeof dialog.showModal === 'function') {
       if (!dialog.open) dialog.showModal()
     } else {
       dialog.setAttribute('open', '')
     }
-    closeRef.current.focus()
+    ;/** @type {HTMLButtonElement} */ (closeRef.current).focus()
     return () => {
       if (typeof dialog.close === 'function') dialog.close()
       else dialog.removeAttribute('open')

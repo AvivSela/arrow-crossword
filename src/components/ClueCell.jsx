@@ -1,7 +1,19 @@
+// @ts-check
 import { layoutClues } from '../boardRender'
 import { Arrow } from './Arrow'
 import { cx } from '../cx'
 
+/** @import { CellInfo, Placement } from '../types.js' */
+
+/**
+ * @param {{
+ *   info: Extract<CellInfo, { type: 'clue' }>,
+ *   col: number,
+ *   activePid?: string,
+ *   onSelectPlacement: (placement: Placement) => void,
+ *   keepFocus: (e: import('react').MouseEvent) => void,
+ * }} props
+ */
 export function ClueCell({ info, col, activePid, onSelectPlacement, keepFocus }) {
   const { orientation, clues } = layoutClues(info.clues)
   return (

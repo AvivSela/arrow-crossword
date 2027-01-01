@@ -1,3 +1,4 @@
+// @ts-check
 import './buildTag.css'
 
 export default function BuildTag() {
