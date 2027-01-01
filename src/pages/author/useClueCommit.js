@@ -1,3 +1,4 @@
+// @ts-check
 // Saves the board editor's typed clues to the bank and links them. Typing unlinks a placement (it becomes pending);
 // pressing Enter or "Done", or focus leaving the fields and picker, commits the pair, once the answer fits
 // (`readyToSave`). The commit applies to the unlinked placements that still hold that text, and only the forms of
@@ -8,6 +9,30 @@ import { checkClueInput, readyToSave } from '../../clueBankRules'
 import { entryKey, linkSaved, pendingClueIds, sweepTargets } from './clueCommit'
 import { toMessage } from './messages'
 
+/** @import { toBoardRow } from '../../boardSql' */
+/** @import { AppError, BankEntry, Draft } from '../../types.js' */
+/** @import { DraftChange, EditorMode } from './useEditorSelection.js' */
+/** @import { UploadMessage } from './usePictureUpload.js' */
+
+/** @typedef {{ data?: BankEntry, error?: AppError }} CommitResult */
+/** @typedef {(pair: { clue: string, answer: string, image?: string }) => Promise<CommitResult>} CommitClue */
+/** @typedef {(id: string) => void} DropClue */
+/**
+ * @typedef {{
+ *   draft: Draft,
+ *   board: ReturnType<typeof toBoardRow>,
+ *   sel: number | null,
+ *   mode: EditorMode,
+ *   readOnly: boolean,
+ *   lastEmitted: { current: Draft },
+ *   emit: DraftChange,
+ *   onCommitClue?: CommitClue,
+ *   onDropClue?: DropClue,
+ *   onPending?: (ids: string[]) => void,
+ * }} ClueCommitOptions
+ */
+
+/** @param {ClueCommitOptions} options */
 export function useClueCommit({
   draft,
   board,
@@ -20,24 +45,30 @@ export function useClueCommit({
   onDropClue,
   onPending,
 }) {
-  const [commitErrors, setCommitErrors] = useState({}) // pair key -> why its last commit failed
-  const [committing, setCommitting] = useState([]) // pair keys with a commit in flight
-  const inFlight = useRef(new Set())
-  const clearError = (key) => setCommitErrors(({ [key]: _, ...others }) => others)
-  const clearErrorAt = (i) => clearError(entryKey(draft.placements[i].snapshot))
+  const [commitErrors, setCommitErrors] = useState(/** @type {Record<string, UploadMessage>} */ ({})) // by pair key
+  const [committing, setCommitting] = useState(/** @type {string[]} */ ([])) // pair keys with a commit in flight
+  const inFlight = useRef(/** @type {Set<string>} */ (new Set()))
+  // A null key (no clue to save) names no error, so dropping it changes nothing.
+  const clearError = (/** @type {string | null} */ key) =>
+    setCommitErrors(({ [/** @type {string} */ (key)]: _, ...others }) => others)
+  const clearErrorAt = (/** @type {number} */ i) => clearError(entryKey(draft.placements[i].snapshot))
 
   // Resolves to why the save failed, if it did.
+  /** @param {number} i */
   async function commit(i) {
     // Not `draft`: closing the picker's sheet can commit right after a pick, before the next render.
     const { placements } = lastEmitted.current
     const p = placements[i]
     if (readOnly || !onCommitClue || !p || p.clueId != null || !readyToSave(placements, i)) return
-    const key = entryKey(p.snapshot)
+    // readyToSave passed, so the snapshot has a key and its input checks out.
+    const key = /** @type {string} */ (entryKey(p.snapshot))
     if (inFlight.current.has(key)) return
     inFlight.current.add(key)
     setCommitting([...inFlight.current])
     clearError(key)
-    const { clue, answer, image } = checkClueInput(p.snapshot)
+    const { clue, answer, image } = /** @type {{ clue: string, answer: string, image?: string }} */ (
+      checkClueInput(p.snapshot)
+    )
     const { data, error } = await onCommitClue({ clue, answer, ...(image && { image }) })
     inFlight.current.delete(key)
     setCommitting([...inFlight.current])
@@ -48,7 +79,8 @@ export function useClueCommit({
     }
     // Edited or deleted while the save was on its way: then the draft does not change.
     const latest = lastEmitted.current
-    const saved = linkSaved(latest, key, data)
+    // No error, so there is a row.
+    const saved = linkSaved(latest, key, /** @type {BankEntry} */ (data))
     if (saved.draft !== latest) emit(saved.draft)
     saved.drop.forEach((id) => onDropClue?.(id))
   }
@@ -80,3 +112,5 @@ export function useClueCommit({
 
   return { commit, clearErrorAt, commitErrors, committing, pending }
 }
+
+/** @typedef {ReturnType<typeof useClueCommit>} ClueCommit */
