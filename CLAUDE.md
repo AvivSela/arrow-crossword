@@ -59,6 +59,7 @@ Copy `.env.example` to `.env` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANO
 - Never add a user id to `solver_sessions`. Session rows are created only through `src/sessions.js`.
 - Nothing validates drafts or SQL writes (only publish checks structure); malformed paths crash rendering.
 - UI text is in `src/copy/`, in Hebrew (the source) and English.
+- Comment only what the code can't say: a constraint, a gotcha, or why not the obvious way. One or two lines. No restating the code, no change history. Update or delete stale comments. JSDoc types stay.
 - Only the publishable Supabase key belongs on this machine. Review a new dependency before adding it (`docs/guides/secrets.md`).
 
 ## Documentation
