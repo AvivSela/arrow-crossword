@@ -64,6 +64,8 @@ export default [
       'src/pages/author/draftAutosave.js',
       'src/pages/author/boardEdits.js',
       'src/pages/author/cellClick.js',
+      'src/pages/author/clueCommit.js',
+      'src/pages/author/useClueCommit.js',
       'src/pages/author/useDraftAutosave.js',
       'src/pages/author/useDraftRestore.js',
       'src/pages/author/{usePublish,usePublishChecks,usePublishedActions}.js',
