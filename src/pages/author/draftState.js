@@ -58,3 +58,29 @@ export function noticeKind({ readOnly, restorable, status, sessionRejected }) {
   if (sessionRejected && (status === 'saving' || status === 'retrying')) return 'sessionRejected'
   return 'saveState'
 }
+
+/**
+ * The placements of a published board whose bank text no longer matches the frozen one. `n` is the clue number.
+ * @param {{ id: string, clueId?: string | null, snapshot?: { clue?: string } }[]} placements
+ * @param {{ id: string, clue: string }[]} bank
+ */
+export function staleClues(placements, bank) {
+  const byId = new Map(bank.map((c) => [c.id, c]))
+  return placements.flatMap((p, i) => {
+    const entry = p.clueId ? byId.get(p.clueId) : null
+    return entry && entry.clue !== p.snapshot?.clue
+      ? [{ id: p.id, n: i + 1, from: p.snapshot?.clue ?? '', to: entry.clue }]
+      : []
+  })
+}
+
+/**
+ * Whether Publish and its confirm button are disabled. The confirm button allows an unsaved draft: publishing saves
+ * it first.
+ * @param {{ errors: number, pending: number, status: string, publishing: boolean, uploading: boolean,
+ *   checking: boolean, restoring: boolean }} state
+ */
+export function publishGate({ errors, pending, status, publishing, uploading, checking, restoring }) {
+  const confirmDisabled = publishing || uploading || checking || errors > 0 || pending > 0
+  return { confirmDisabled, blocked: confirmDisabled || status !== 'saved' || restoring }
+}

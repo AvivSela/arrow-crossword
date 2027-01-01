@@ -10,29 +10,25 @@ import { fromRow } from '../../boardDrafts'
 import { listAllForResolution } from '../../clueBank'
 import { uploadImage } from '../../boardImages'
 import { lastUsedById } from '../../clueBankRules'
-import { validateBoard } from '../../validateBoard'
-import { withClueRequirement, withMissingPictures, withoutEditing } from './requireClue'
-import { useMissingPictures } from './useMissingPictures'
-import { toBoardRow } from '../../boardSql'
 import { localKey, removeConflictCopy } from '../../localDrafts'
 import { LoadError, Loading, NotFound } from '../Message'
 import { useAuthorCopy } from './authorCopy'
 import { DocumentTitle } from '../../useDocumentTitle'
 import BoardEditor from './BoardEditor'
 import PublishedTextForm from './PublishedTextForm'
-import { forkBoard } from './boardActions'
 import DraftNotice from './DraftNotice'
 import ExportFile from './ExportFile'
 import PublishBar from './PublishBar'
 import PublishedBanner from './PublishedBanner'
-import { publishMessage, toMessage } from './messages'
 import Msg from './Msg'
 import { releaseBoard } from './draftAutosave'
+import { publishGate, staleClues } from './draftState'
 import { useDraftAutosave } from './useDraftAutosave'
 import { useDraftRestore } from './useDraftRestore'
-import { useNavigateWhileMounted } from './useNavigateWhileMounted'
 import { pendingUpload } from './usePictureUpload'
-import { useReturnFocus } from './useReturnFocus'
+import { usePublish } from './usePublish'
+import { usePublishChecks } from './usePublishChecks'
+import { usePublishedActions } from './usePublishedActions'
 import { useSessionClues } from './useSessionClues'
 import { BTN_GHOST } from './ui'
 
@@ -107,8 +103,6 @@ function Editor({ row, initialBank, onReload }) {
   const id = row.id
   const readOnly = row.status !== 'draft'
   const { user } = useAuth()
-  const navigate = useNavigateWhileMounted()
-  const [forking, setForking] = useState(false)
   const canFork = row.status === 'published' && row.owner_id === user.id
   const serverDraft = useMemo(() => fromRow(row, new Map(initialBank.map((c) => [c.id, c]))), [row, initialBank])
 
@@ -145,49 +139,23 @@ function Editor({ row, initialBank, onReload }) {
   )
   const { bank, commitClue, dropClue, reviveClues } = useSessionClues(initialBank, autosave.draftRef, autosave.closed)
   const [message, setMessage] = useState(null)
-  const [confirmingPublish, setConfirmingPublish] = useState(false)
-  const publishButton = useReturnFocus(confirmingPublish)
-  const [publishing, setPublishing] = useState(false)
+  const { confirming, setConfirming, publishing, publish, buttonRef } = usePublish({
+    id,
+    flush: autosave.flush,
+    onReload,
+    setMessage,
+  })
+  const { forking, fork, refreshing, refreshClue } = usePublishedActions({ id, onReload, setMessage })
   const [uploading, setUploading] = useState(false) // a picture on its way would miss the publish
-  const [refreshing, setRefreshing] = useState('')
   const [pending, setPending] = useState([]) // clues still being edited or saved: the bank doesn't have them yet
 
-  // Owner of a published board: placements whose bank text no longer matches the frozen one.
-  const stale = useMemo(() => {
-    if (!canFork) return []
-    const byId = new Map(bank.map((c) => [c.id, c]))
-    return row.placements.flatMap((p, i) => {
-      const entry = p.clueId ? byId.get(p.clueId) : null
-      return entry && entry.clue !== p.snapshot?.clue
-        ? [{ id: p.id, n: i + 1, from: p.snapshot?.clue ?? '', to: entry.clue }]
-        : []
-    })
-  }, [canFork, row.placements, bank])
+  // Owner of a published board: clues the bank has changed since.
+  const stale = useMemo(() => (canFork ? staleClues(row.placements, bank) : []), [canFork, row.placements, bank])
 
   const onChange = useCallback((next) => autosave.change(next, reviveClues), [autosave, reviveClues])
 
   async function overwrite() {
     if (await autosave.overwrite()) setMessage(null)
-  }
-
-  async function publish() {
-    setPublishing(true)
-    setMessage(null)
-    if (!(await autosave.flush())) {
-      setMessage({ key: 'flushFailed' })
-      setConfirmingPublish(false)
-      setPublishing(false)
-      return
-    }
-    const { error } = await supabase.rpc('publish_board', { p_board_id: id })
-    if (!error) {
-      navigate(`/b/${id}`, { state: { published: true } })
-      return
-    }
-    setConfirmingPublish(false)
-    setPublishing(false)
-    if (error.message.includes('only a draft can be published')) onReload()
-    else setMessage(publishMessage(error))
   }
 
   function reload() {
@@ -203,35 +171,16 @@ function Editor({ row, initialBank, onReload }) {
 
   const restore = () => restoreCopy({ halted: autosave.halted, holdAt: autosave.holdAt, change: onChange })
 
-  const board = useMemo(() => toBoardRow(draft), [draft])
-  // Every placement must be in the bank before publishing.
-  const { missing, checking } = useMissingPictures(draft.placements)
-  const { errors } = useMemo(() => {
-    const result = withClueRequirement(validateBoard(board, { requireClueId: !readOnly }), board)
-    return withoutEditing(withMissingPictures(result, board, missing), pending)
-  }, [board, readOnly, missing, pending])
-  const unfinished = errors.length > 0 || pending.length > 0
-  const publishBlocked = unfinished || status !== 'saved' || publishing || uploading || checking || restorable != null
-
-  async function fork() {
-    setForking(true)
-    setMessage(null)
-    const result = await forkBoard(id)
-    if (result.error) {
-      setMessage(result.error)
-      setForking(false)
-    } else navigate(`/author/${result.id}`)
-  }
-
-  async function refreshClue(placementId) {
-    setRefreshing(placementId)
-    setMessage(null)
-    const { error } = await supabase.rpc('refresh_snapshot', { p_board_id: id, p_placement_id: placementId })
-    if (error) {
-      setMessage(toMessage(error))
-      setRefreshing('')
-    } else onReload()
-  }
+  const { errors, missing, checking } = usePublishChecks({ draft, readOnly, pending })
+  const { confirmDisabled, blocked } = publishGate({
+    errors: errors.length,
+    pending: pending.length,
+    status,
+    publishing,
+    uploading,
+    checking,
+    restoring: restorable != null,
+  })
 
   return (
     <BoardEditor
@@ -280,13 +229,13 @@ function Editor({ row, initialBank, onReload }) {
         />
       ) : (
         <PublishBar
-          confirming={confirmingPublish}
-          onConfirming={setConfirmingPublish}
+          confirming={confirming}
+          onConfirming={setConfirming}
           onPublish={publish}
           publishing={publishing}
-          confirmDisabled={publishing || uploading || checking || unfinished}
-          blocked={publishBlocked}
-          buttonRef={publishButton}
+          confirmDisabled={confirmDisabled}
+          blocked={blocked}
+          buttonRef={buttonRef}
           errors={errors.length}
           unsaved={status !== 'saved'}
           pending={pending.length}

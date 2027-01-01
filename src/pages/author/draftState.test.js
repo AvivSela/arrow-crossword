@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { fromRow } from '../../boardDrafts'
-import { importArrived, noticeKind, restorableCopy, restoreIsConflict } from './draftState'
+import { importArrived, noticeKind, publishGate, restorableCopy, restoreIsConflict, staleClues } from './draftState'
 
 const kind = (over) =>
   noticeKind({ readOnly: false, restorable: null, status: 'saved', sessionRejected: false, ...over })
@@ -69,5 +69,55 @@ describe('restoreIsConflict', () => {
     expect(restoreIsConflict({ draft: edited, base: 't1' }, row, server)).toBe(false)
     expect(restoreIsConflict({ draft: edited }, row, server)).toBe(false)
     expect(restoreIsConflict({ draft: server, base: 't0' }, row, server)).toBe(false)
+  })
+})
+
+describe('staleClues', () => {
+  const bank = [
+    { id: 'c1', clue: 'new' },
+    { id: 'c2', clue: 'same' },
+  ]
+
+  it('names the clues whose bank text changed, by clue number', () => {
+    const placements = [
+      { id: 'p1', clueId: 'c2', snapshot: { clue: 'same' } },
+      { id: 'p2', clueId: 'c1', snapshot: { clue: 'old' } },
+      { id: 'p3', clueId: 'c1' },
+    ]
+    expect(staleClues(placements, bank)).toEqual([
+      { id: 'p2', n: 2, from: 'old', to: 'new' },
+      { id: 'p3', n: 3, from: '', to: 'new' },
+    ])
+  })
+
+  it('skips a placement with no clue id or an entry the bank no longer has', () => {
+    expect(staleClues([{ id: 'p1' }, { id: 'p2', clueId: 'gone', snapshot: { clue: 'x' } }], bank)).toEqual([])
+  })
+})
+
+describe('publishGate', () => {
+  const clear = {
+    errors: 0,
+    pending: 0,
+    status: 'saved',
+    publishing: false,
+    uploading: false,
+    checking: false,
+    restoring: false,
+  }
+
+  it('allows a saved draft with nothing outstanding', () => {
+    expect(publishGate(clear)).toEqual({ confirmDisabled: false, blocked: false })
+  })
+
+  it.each([{ errors: 1 }, { pending: 1 }, { publishing: true }, { uploading: true }, { checking: true }])(
+    'disables both buttons for %o',
+    (over) => {
+      expect(publishGate({ ...clear, ...over })).toEqual({ confirmDisabled: true, blocked: true })
+    }
+  )
+
+  it.each([{ status: 'unsaved' }, { restoring: true }])('disables only Publish for %o', (over) => {
+    expect(publishGate({ ...clear, ...over })).toEqual({ confirmDisabled: false, blocked: true })
   })
 })

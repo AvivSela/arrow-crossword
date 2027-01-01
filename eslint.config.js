@@ -59,11 +59,12 @@ export default [
   // Finished parts of the split already meet the targets; keep them there.
   {
     files: [
-      'src/pages/author/{DraftNotice,ExportFile,PublishBar,PublishedBanner}.jsx',
+      'src/pages/author/{DraftEditorPage,DraftNotice,ExportFile,PublishBar,PublishedBanner}.jsx',
       'src/pages/author/draftState.js',
       'src/pages/author/draftAutosave.js',
       'src/pages/author/useDraftAutosave.js',
       'src/pages/author/useDraftRestore.js',
+      'src/pages/author/{usePublish,usePublishChecks,usePublishedActions}.js',
       'src/localDrafts.js',
     ],
     rules: {
