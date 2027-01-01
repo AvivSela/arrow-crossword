@@ -1,15 +1,29 @@
+// @ts-check
 import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 
+/** @import { SiteCopy } from './types.js' */
+/** @import { StartSession } from './sessions.js' */
+
+/**
+ * @param {{
+ *   t: SiteCopy,
+ *   usedReveal: boolean,
+ *   onViewGrid: () => void,
+ *   onPlayAgain: StartSession['start'],
+ *   playingAgain: boolean,
+ *   playAgainFailed: StartSession['failed'],
+ * }} props
+ */
 export default function SolvedOverlay({ t, usedReveal, onViewGrid, onPlayAgain, playingAgain, playAgainFailed }) {
   const s = t.solver
-  const dialogRef = useRef(null)
-  const firstRef = useRef(null)
+  const dialogRef = useRef(/** @type {HTMLDialogElement | null} */ (null))
+  const firstRef = useRef(/** @type {HTMLButtonElement | null} */ (null))
 
   // On opening only: the page re-renders while it is open, and the player may have moved on.
   // showModal makes the page inert. Without it (Safari before 15.4) the fixed card still overlays the page.
   useEffect(() => {
-    const dialog = dialogRef.current
+    const dialog = /** @type {HTMLDialogElement} */ (dialogRef.current)
     if (typeof dialog.showModal === 'function') {
       if (!dialog.open) dialog.showModal()
     } else {
@@ -21,7 +35,7 @@ export default function SolvedOverlay({ t, usedReveal, onViewGrid, onPlayAgain, 
       else dialog.removeAttribute('open')
       // close() would hand focus back to the answer input, which then loses it again when the page moves focus
       // to the "Solved!" line (a keyboard flash on phones). Let the page place focus once.
-      if (document.activeElement !== document.body) document.activeElement?.blur()
+      if (document.activeElement !== document.body) /** @type {HTMLElement | null} */ (document.activeElement)?.blur()
     }
   }, [])
 

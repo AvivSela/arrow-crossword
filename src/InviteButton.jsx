@@ -1,8 +1,12 @@
+// @ts-check
 import { useId } from 'react'
 import { cx } from './cx'
 import { useInvite } from './useInvite'
 
+/** @import { SiteCopy } from './types.js' */
+
 // Native share sheet on touch devices (WhatsApp etc.); clipboard copy elsewhere, where the sheet gets in the way.
+/** @param {{ ref?: import('react').Ref<HTMLButtonElement>, t: SiteCopy, title: string }} props */
 export default function InviteButton({ ref, t, title }) {
   const { copied, failedLink, copy } = useInvite()
   const messageId = useId()
@@ -14,7 +18,7 @@ export default function InviteButton({ ref, t, title }) {
         await navigator.share({ title, text: t.solver.inviteMessage(title), url })
         return
       } catch (err) {
-        if (err.name === 'AbortError') return // user closed the sheet
+        if (/** @type {Error} */ (err).name === 'AbortError') return // user closed the sheet
       }
     }
     await copy(url)

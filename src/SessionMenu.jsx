@@ -1,17 +1,22 @@
+// @ts-check
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useStartSession } from './sessions'
 
+/** @import { SiteCopy } from './types.js' */
+
+/** @param {{ t: SiteCopy, boardId: string | undefined, sessionId: string, solved: boolean }} props */
 export default function SessionMenu({ t, boardId, sessionId, solved }) {
   const s = t.solver
   const [open, setOpen] = useState(false)
   const [confirming, setConfirming] = useState(false)
-  const rootRef = useRef(null)
-  const triggerRef = useRef(null)
-  const confirmRef = useRef(null)
+  const rootRef = useRef(/** @type {HTMLDivElement | null} */ (null))
+  const triggerRef = useRef(/** @type {HTMLButtonElement | null} */ (null))
+  const confirmRef = useRef(/** @type {HTMLButtonElement | null} */ (null))
   // From a finished game it is "Play again" (ADR 0063): the way there once the solved dialog is gone.
   const { start, starting, failed } = useStartSession(boardId, undefined, solved ? sessionId : undefined)
 
+  /** @param {boolean} [refocus] */
   const close = (refocus) => {
     setOpen(false)
     setConfirming(false)
@@ -26,8 +31,9 @@ export default function SessionMenu({ t, boardId, sessionId, solved }) {
 
   useEffect(() => {
     if (!open) return
-    const onKey = (e) => e.key === 'Escape' && !e.defaultPrevented && close(true)
-    const onPointer = (e) => !rootRef.current?.contains(e.target) && close()
+    const onKey = (/** @type {KeyboardEvent} */ e) => e.key === 'Escape' && !e.defaultPrevented && close(true)
+    const onPointer = (/** @type {PointerEvent} */ e) =>
+      !rootRef.current?.contains(/** @type {Node} */ (e.target)) && close()
     window.addEventListener('keydown', onKey)
     document.addEventListener('pointerdown', onPointer)
     return () => {

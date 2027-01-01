@@ -1,17 +1,22 @@
+// @ts-check
 // The heart: likes or unlikes one board. It renders its own sign-in prompt and failure message after the button,
 // as siblings for the parent to lay out. t is the site copy, likes is what useLikes() returns.
 
 import { useRef } from 'react'
 
+/** @import { SiteCopy } from '../types.js' */
+/** @import { Likes } from '../useLikes.js' */
+
+/** @param {{ t: SiteCopy, likes: Likes, boardId: string, title: string }} props */
 export default function LikeButton({ t, likes, boardId, title }) {
-  const button = useRef(null)
+  const button = useRef(/** @type {HTMLButtonElement | null} */ (null))
   const liked = likes.isLiked(boardId)
   const error = likes.errorFor(boardId)
   const prompting = likes.promptFor(boardId)
 
   function dismiss() {
     // The pressed button goes away with the prompt, so focus returns to the heart.
-    button.current.focus()
+    ;/** @type {HTMLButtonElement} */ (button.current).focus()
     likes.closePrompt()
   }
 

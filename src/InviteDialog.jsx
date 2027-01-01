@@ -1,23 +1,30 @@
+// @ts-check
 import { useEffect, useId, useRef } from 'react'
 import { useInvite } from './useInvite'
 
+/** @import { SiteCopy } from './types.js' */
+
+/** @typedef {{ t: SiteCopy, title: string, onClose: () => void }} DialogProps */
+
 // Asks for the link to be shared, on a game opened to play with others. Nothing reaches WhatsApp until its link is
 // tapped. The address carries the session id, the game's only secret: sharing it is the point.
+/** @param {DialogProps & { open: boolean }} props */
 export default function InviteDialog({ open, ...props }) {
   return open ? <Dialog {...props} /> : null
 }
 
+/** @param {DialogProps} props */
 function Dialog({ t, title, onClose }) {
   const s = t.solver
-  const dialogRef = useRef(null)
-  const firstRef = useRef(null)
+  const dialogRef = useRef(/** @type {HTMLDialogElement | null} */ (null))
+  const firstRef = useRef(/** @type {HTMLAnchorElement | null} */ (null))
   const messageId = useId()
   const { copied, failedLink, copy } = useInvite()
   const url = window.location.href
 
   // As the "solved" dialog opens: modal where the browser has it, so focus is held inside.
   useEffect(() => {
-    const dialog = dialogRef.current
+    const dialog = /** @type {HTMLDialogElement} */ (dialogRef.current)
     if (typeof dialog.showModal === 'function') {
       if (!dialog.open) dialog.showModal()
     } else {

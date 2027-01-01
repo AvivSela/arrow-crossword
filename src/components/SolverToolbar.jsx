@@ -1,7 +1,25 @@
+// @ts-check
 import { ZoomControls } from './ZoomControls'
+
+/** @import { SiteCopy } from '../types.js' */
 
 // Pencil toggle and zoom. Props in, no Supabase calls. `top` renders above the button row
 // (the player roster) and `children` at the end of it (the session menu).
+/**
+ * @param {{
+ *   t: SiteCopy,
+ *   top: import('react').ReactNode,
+ *   children: import('react').ReactNode,
+ *   solved: boolean,
+ *   pencilMode: boolean,
+ *   pencilRef: import('react').Ref<HTMLButtonElement>,
+ *   onTogglePencil: () => void,
+ *   zoom: string,
+ *   onZoomStep: (step: number) => void,
+ *   onZoomReset: () => void,
+ *   keepFocus: (e: import('react').MouseEvent) => void,
+ * }} props
+ */
 export function SolverToolbar({
   t,
   top,

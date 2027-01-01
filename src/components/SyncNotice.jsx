@@ -1,6 +1,14 @@
+// @ts-check
 import { Fragment, useId, useLayoutEffect, useRef, useState } from 'react'
 
+/** @import { SiteCopy } from '../types.js' */
+/** @import { Notice } from '../writerState.js' */
+/** @import { Lost } from '../writeReads.js' */
+
+/** @typedef {(e: import('react').MouseEvent) => void} KeepFocus */
+
 // A notice's copy key in `t.solver`.
+/** @type {Record<Notice, 'syncRejected' | 'syncOverwritten' | 'syncFinished' | 'checkFailed' | 'finishRejected'>} */
 const TEXT = {
   rejected: 'syncRejected',
   overwritten: 'syncOverwritten',
@@ -13,6 +21,9 @@ const TEXT = {
 const LISTED = 3
 
 // Which letters a friend's change replaced, and where; `onGoTo` puts the cursor there.
+/**
+ * @param {{ s: SiteCopy['solver'], lost: Lost[], onGoTo?: (key: string) => void, keepFocus: KeepFocus }} props
+ */
 function LostList({ s, lost, onGoTo, keepFocus }) {
   const id = useId()
   const more = lost.length - LISTED
@@ -46,7 +57,7 @@ const GAP = 4
 
 // Puts the strip clear of the cursor's square: under the clue bar, else below the square, else cut short on the
 // side with more room. With `overBar`, a note too tall for either side covers the bar: a few pixels say nothing.
-function placeClear(box, overBar) {
+function placeClear(/** @type {HTMLElement} */ box, /** @type {boolean} */ overBar) {
   const at = box.scrollTop
   box.style.marginTop = box.style.maxHeight = ''
   const cell = document.querySelector('.sv-grid .is-cursor')?.getBoundingClientRect()
@@ -59,7 +70,7 @@ function placeClear(box, overBar) {
     const above = cell.top - strip.top - GAP
     const below = (vv ? vv.offsetTop + vv.height : window.innerHeight) - cell.bottom - GAP
     if (overBar && Math.max(above, below) < strip.height) {
-      box.style.marginTop = `${box.offsetParent.getBoundingClientRect().top - strip.top}px`
+      box.style.marginTop = `${/** @type {Element} */ (box.offsetParent).getBoundingClientRect().top - strip.top}px`
     } else if (below >= strip.height || below >= above) {
       box.style.marginTop = `${cell.bottom - strip.top + GAP}px`
       if (below < strip.height) box.style.maxHeight = `${Math.max(below, 0)}px`
@@ -70,23 +81,24 @@ function placeClear(box, overBar) {
 
 // The strip hangs over the top of the grid, so it is placed again whenever it or the cursor may have moved.
 function useClearOfCursor(overBar = false) {
-  const ref = useRef(null)
+  const ref = useRef(/** @type {HTMLDivElement | null} */ (null))
   // Every render: the cursor and the text can change.
   useLayoutEffect(() => {
     const box = ref.current
     if (!box) return
     const place = () => placeClear(box, overBar)
+    /** @type {ReturnType<typeof setTimeout> | undefined} */
     let settled
     // Only once scrolling stops, so the buttons do not move under a finger. The strip's own scroll moves nothing.
-    const onScroll = (e) => {
-      if (box.contains(e.target)) return
+    const onScroll = (/** @type {Event} */ e) => {
+      if (box.contains(/** @type {Node} */ (e.target))) return
       clearTimeout(settled)
       settled = setTimeout(place, 150)
     }
     place()
     // The overview map comes and goes without a render here, and changes the clue bar's height.
     const observer = new ResizeObserver(place)
-    observer.observe(box.offsetParent)
+    observer.observe(/** @type {Element} */ (box.offsetParent)) // the strip is positioned in the bar
     window.addEventListener('scroll', onScroll, { capture: true, passive: true }) // capture: the grid's own too
     window.addEventListener('resize', place)
     window.visualViewport?.addEventListener('resize', place)
@@ -103,6 +115,7 @@ function useClearOfCursor(overBar = false) {
 
 // Placed like the strip below, so it moves off the cursor's square. Always mounted, so screen readers announce
 // the text when it appears.
+/** @param {{ t: SiteCopy, revealed: boolean, wrongKeyboard: boolean }} props */
 export function HangingNotice({ t, revealed, wrongKeyboard }) {
   const box = useClearOfCursor(true)
   return (
@@ -115,6 +128,19 @@ export function HangingNotice({ t, revealed, wrongKeyboard }) {
 
 // What could not be saved: a warning while saves are failing, and notices that stay until closed.
 // A hidden status says once that everything is saved when the warning goes away.
+/**
+ * @param {{
+ *   t: SiteCopy,
+ *   warning: boolean,
+ *   throttled: boolean,
+ *   notices: Notice[],
+ *   lost: Lost[],
+ *   onDismiss: (notice: Notice) => void,
+ *   onGoTo: (key: string) => void,
+ *   solved: boolean,
+ *   keepFocus: KeepFocus,
+ * }} props
+ */
 export function SyncNotice({ t, warning, throttled, notices, lost, onDismiss, onGoTo, solved, keepFocus }) {
   const s = t.solver
   const [wasWarned, setWasWarned] = useState(false)

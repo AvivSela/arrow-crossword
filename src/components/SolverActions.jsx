@@ -1,18 +1,28 @@
+// @ts-check
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+
+/** @import { SiteCopy } from '../types.js' */
+
+/** @typedef {'cell' | 'word'} RevealScope */
+/** @typedef {null | 'check' | 'reveal' | { reveal: RevealScope }} Menu null: closed; an object awaits confirm */
 
 // A menu item closes or changes the popover, so a double-click's second press would hit the grid or an unread
 // button: swallow a quick press on the same spot. Not mousedown, which the grid cancels to keep the keyboard open.
+/** @param {Pick<import('react').MouseEvent, 'detail' | 'clientX' | 'clientY'>} press */
 function swallowSecondPress({ detail, clientX, clientY }) {
   if (detail === 0) return // from the keyboard
   const types = ['pointerdown', 'click', 'keydown']
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
   let timer
   const stop = () => types.forEach((type) => window.removeEventListener(type, swallow, true))
-  const swallow = (e) => {
+  const swallow = (/** @type {Event} */ e) => {
     // A key, or a press elsewhere (a trigger is never under the popover): the player has moved on.
     const elsewhere =
       e.type === 'keydown' ||
-      Math.hypot(e.clientX - clientX, e.clientY - clientY) > 30 ||
-      e.target.closest('.sv-cluebar > button')
+      // Not a keydown here, so the other two types: mouse events.
+      Math.hypot(/** @type {MouseEvent} */ (e).clientX - clientX, /** @type {MouseEvent} */ (e).clientY - clientY) >
+        30 ||
+      /** @type {Element} */ (e.target).closest('.sv-cluebar > button')
     if (elsewhere) return stop()
     e.stopPropagation()
     e.preventDefault()
@@ -29,12 +39,22 @@ const SHADOW = 4
 
 // The Check / Reveal buttons and their popover, in the sticky clue bar. Props in, no Supabase calls: the page
 // owns the handlers that act on the cursor cell or active word. A fragment, so the bar lays the buttons out.
+/**
+ * @param {{
+ *   t: SiteCopy,
+ *   solved: boolean,
+ *   hasActive: boolean,
+ *   onCheck: (scope: RevealScope | 'board') => void,
+ *   onReveal: (scope: RevealScope) => void,
+ *   othersPresent: boolean,
+ *   keepFocus: (e: import('react').MouseEvent) => void,
+ * }} props
+ */
 export function SolverActions({ t, solved, hasActive, onCheck, onReveal, othersPresent, keepFocus }) {
-  // Open menu: null | 'check' | 'reveal' | { reveal: 'cell' | 'word' } (awaiting confirm)
-  const [menu, setMenu] = useState(null)
+  const [menu, setMenu] = useState(/** @type {Menu} */ (null))
   const s = t.solver
-  const triggers = useRef({})
-  const popover = useRef(null)
+  const triggers = useRef(/** @type {Partial<Record<'check' | 'reveal', HTMLButtonElement | null>>} */ ({}))
+  const popover = useRef(/** @type {HTMLDivElement | null} */ (null))
   const isOpen = menu !== null && !solved && hasActive
 
   // The popover opens below the whole bar, so it never covers the clue; sideways it is centred on the button
@@ -42,17 +62,21 @@ export function SolverActions({ t, solved, hasActive, onCheck, onReveal, othersP
   useLayoutEffect(() => {
     if (!isOpen) return
     const place = () => {
-      const el = popover.current
-      const button = triggers.current[menu === 'check' ? 'check' : 'reveal']
+      const el = /** @type {HTMLDivElement} */ (popover.current)
+      // Both buttons are mounted whenever the popover is.
+      const button = /** @type {HTMLButtonElement} */ (triggers.current[menu === 'check' ? 'check' : 'reveal'])
       const centred = button.offsetLeft + (button.offsetWidth - el.offsetWidth) / 2
-      const max = el.offsetParent.clientWidth - el.offsetWidth
+      const max = /** @type {Element} */ (el.offsetParent).clientWidth - el.offsetWidth
       el.style.left = `${Math.max(0, Math.min(centred, max))}px`
     }
     place()
     window.addEventListener('resize', place)
     // The overview map comes and goes without a render here, and moves the buttons along their row.
     const observer = new MutationObserver(place)
-    observer.observe(popover.current.offsetParent, { childList: true, subtree: true })
+    observer.observe(/** @type {Element} */ (/** @type {HTMLDivElement} */ (popover.current).offsetParent), {
+      childList: true,
+      subtree: true,
+    })
     return () => {
       window.removeEventListener('resize', place)
       observer.disconnect()
@@ -65,8 +89,8 @@ export function SolverActions({ t, solved, hasActive, onCheck, onReveal, othersP
     if (!isOpen) return
     const vv = window.visualViewport
     const bottom = vv ? vv.offsetTop + vv.height : window.innerHeight
-    const below = popover.current.getBoundingClientRect().bottom + SHADOW - bottom
-    const bar = popover.current.offsetParent
+    const below = /** @type {HTMLDivElement} */ (popover.current).getBoundingClientRect().bottom + SHADOW - bottom
+    const bar = /** @type {Element} */ (/** @type {HTMLDivElement} */ (popover.current).offsetParent)
     const travel = bar.getBoundingClientRect().top - (parseFloat(getComputedStyle(bar).top) || 0)
     const by = Math.min(below, travel)
     if (by > 0) window.scrollBy({ top: by, behavior: 'instant' })
@@ -76,13 +100,15 @@ export function SolverActions({ t, solved, hasActive, onCheck, onReveal, othersP
   useEffect(() => {
     if (!isOpen) return
     const name = menu === 'check' ? 'check' : 'reveal'
-    const onKey = (e) => {
+    const onKey = (/** @type {KeyboardEvent} */ e) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return
       setMenu(null)
       triggers.current[name]?.focus()
     }
-    const onPointer = (e) => {
-      const inside = popover.current?.contains(e.target) || triggers.current[name]?.contains(e.target)
+    const onPointer = (/** @type {PointerEvent} */ e) => {
+      const inside =
+        popover.current?.contains(/** @type {Node} */ (e.target)) ||
+        triggers.current[name]?.contains(/** @type {Node} */ (e.target))
       if (!inside) setMenu(null)
     }
     window.addEventListener('keydown', onKey)
@@ -95,20 +121,25 @@ export function SolverActions({ t, solved, hasActive, onCheck, onReveal, othersP
 
   return (
     <>
-      {['check', 'reveal'].map((name) => (
-        <button
-          key={name}
-          ref={(el) => (triggers.current[name] = el)}
-          type="button"
-          onMouseDown={keepFocus}
-          onClick={() => setMenu((m) => (m === name ? null : name))}
-          disabled={solved || !hasActive}
-          aria-expanded={menu === name || (menu?.reveal != null && name === 'reveal')}
-          className={`sv-btn sv-cluebar-${name}`}
-        >
-          {s[name]}
-        </button>
-      ))}
+      {
+        /** @type {const} */ (['check', 'reveal']).map((name) => (
+          <button
+            key={name}
+            // The cast: React ignores what a ref callback returns unless it is a function.
+            ref={/** @type {(el: HTMLButtonElement | null) => void} */ ((el) => (triggers.current[name] = el))}
+            type="button"
+            onMouseDown={keepFocus}
+            onClick={() => setMenu((m) => (m === name ? null : name))}
+            disabled={solved || !hasActive}
+            // Prettier would drop the parentheses the cast needs.
+            // prettier-ignore
+            aria-expanded={menu === name || ((/** @type {{ reveal?: RevealScope } | null} */ (menu))?.reveal != null && name === 'reveal')}
+            className={`sv-btn sv-cluebar-${name}`}
+          >
+            {s[name]}
+          </button>
+        ))
+      }
       {menu && !solved && hasActive && (
         <div
           ref={popover}
@@ -175,25 +206,33 @@ export function SolverActions({ t, solved, hasActive, onCheck, onReveal, othersP
               </button>
             </>
           )}
-          {menu.reveal && (
-            <>
-              <span>{(othersPresent ? s.confirmRevealAll : s.confirmReveal)[menu.reveal]}</span>
-              <button
-                type="button"
-                onMouseDown={keepFocus}
-                onClick={() => {
-                  onReveal(menu.reveal)
-                  setMenu(null)
-                }}
-                className="sv-btn sv-btn--danger"
-              >
-                {s.revealConfirm}
-              </button>
-              <button type="button" onMouseDown={keepFocus} onClick={() => setMenu(null)} className="sv-btn">
-                {s.cancel}
-              </button>
-            </>
-          )}
+          {
+            /** @type {{ reveal?: RevealScope }} */ (menu).reveal && (
+              <>
+                <span>
+                  {
+                    (othersPresent ? s.confirmRevealAll : s.confirmReveal)[
+                      /** @type {{ reveal: RevealScope }} */ (menu).reveal
+                    ]
+                  }
+                </span>
+                <button
+                  type="button"
+                  onMouseDown={keepFocus}
+                  onClick={() => {
+                    onReveal(/** @type {{ reveal: RevealScope }} */ (menu).reveal)
+                    setMenu(null)
+                  }}
+                  className="sv-btn sv-btn--danger"
+                >
+                  {s.revealConfirm}
+                </button>
+                <button type="button" onMouseDown={keepFocus} onClick={() => setMenu(null)} className="sv-btn">
+                  {s.cancel}
+                </button>
+              </>
+            )
+          }
         </div>
       )}
     </>

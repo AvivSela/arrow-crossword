@@ -1,15 +1,20 @@
+// @ts-check
 import { useEffect, useRef, useState } from 'react'
 import { MAX_NAME } from './usePlayers'
+
+/** @import { SiteCopy } from './types.js' */
+/** @import { Players } from './usePlayers.js' */
 
 const MAX_CHIPS = 5
 
 // My own chip. Tap to rename.
+/** @param {{ t: SiteCopy, name: Players['name'], slot: string | undefined, onRename: Players['rename'] }} props */
 export default function PlayerBadge({ t, name, slot, onRename }) {
   const s = t.solver
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
-  const [error, setError] = useState(null)
-  const chipRef = useRef(null)
+  const [error, setError] = useState(/** @type {ReturnType<Players['rename']>} */ (null))
+  const chipRef = useRef(/** @type {HTMLButtonElement | null} */ (null))
   const wasEditing = useRef(false)
 
   // Closing the form unmounts the focused input or button; put focus back on the chip.
@@ -26,7 +31,7 @@ export default function PlayerBadge({ t, name, slot, onRename }) {
     setEditing(true)
   }
   const cancel = () => setEditing(false)
-  const save = (e) => {
+  const save = (/** @type {import('react').FormEvent} */ e) => {
     e.preventDefault()
     const err = onRename(draft)
     if (err) setError(err)
@@ -65,7 +70,9 @@ export default function PlayerBadge({ t, name, slot, onRename }) {
         </span>
         {error ? (
           <span id="name-rules" role="alert" style={{ fontSize: 13, color: 'var(--tomato-deep)' }}>
-            {error === 'long' ? s.nameErrors.long(MAX_NAME) : s.nameErrors[error]}
+            {error === 'long'
+              ? s.nameErrors.long(MAX_NAME)
+              : s.nameErrors[/** @type {'empty' | 'invalid' | 'taken'} */ (error)]}
           </span>
         ) : (
           <span id="name-rules" style={{ fontSize: 13, color: 'var(--ink-soft)' }}>
@@ -89,6 +96,7 @@ export default function PlayerBadge({ t, name, slot, onRename }) {
   )
 }
 
+/** @param {{ t: SiteCopy, others: Players['others'], slots: Map<string, string> }} props */
 export function PlayerChips({ t, others, slots }) {
   if (!others.length) return null
   const shown = others.slice(0, MAX_CHIPS)
