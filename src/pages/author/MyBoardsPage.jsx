@@ -1,3 +1,4 @@
+// @ts-check
 // The "My boards" section of /me/boards. RLS also returns public rows, so the query filters by owner.
 
 import { useEffect, useRef, useState } from 'react'
@@ -23,8 +24,18 @@ import { useReturnFocus } from './useReturnFocus'
 import { BTN, BTN_GHOST } from './ui'
 import { cx } from '../../cx'
 
-const clampSize = (n) => Math.min(MAX_SIZE, Math.max(1, Math.round(n) || 1))
+/** @import { User } from '@supabase/supabase-js' */
+/** @import { BoardsRow } from '../../dbTypes.js' */
+/** @import { AuthorCopy } from '../../types.js' */
+/** @import { Preview } from './ImportBoard' */
+/** @import { Message } from './Msg' */
 
+/** @typedef {Pick<BoardsRow, 'id' | 'title' | 'status' | 'listed' | 'rows' | 'cols' | 'updated_at'>} ListedBoard */
+/** @typedef {{ type: 'preview', key: number, preview: Preview }} PreviewCard */
+
+const clampSize = (/** @type {number} */ n) => Math.min(MAX_SIZE, Math.max(1, Math.round(n) || 1))
+
+/** @type {[Intl.RelativeTimeFormatUnit, number][]} */
 const UNITS = [
   ['day', 86400],
   ['hour', 3600],
@@ -34,8 +45,9 @@ const UNITS = [
 // The server's limit (boards_quota in supabase/), checked before an import so that it does not leave clues behind.
 const MAX_BOARDS = 50
 
-const startOfDay = (time) => new Date(time).setHours(0, 0, 0, 0)
+const startOfDay = (/** @type {number | string} */ time) => new Date(time).setHours(0, 0, 0, 0)
 
+/** @param {string} iso @param {AuthorCopy} copy */
 function relativeTime(iso, { lang, boards }) {
   const s = (Date.now() - new Date(iso).getTime()) / 1000
   const unit = UNITS.find(([, size]) => s >= size)
@@ -47,16 +59,18 @@ function relativeTime(iso, { lang, boards }) {
   return formatAgo(lang, count, name)
 }
 
+/** @satisfies {Record<string, (board: ListedBoard) => boolean>} */
 const FILTERS = {
   all: () => true,
-  drafts: (board) => board.status === 'draft',
+  drafts: (/** @type {ListedBoard} */ board) => board.status === 'draft',
   // A taken-down board was published.
-  published: (board) => board.status !== 'draft',
+  published: (/** @type {ListedBoard} */ board) => board.status !== 'draft',
 }
 
 // Board writes still on their way, kept outside the list: one opened meanwhile (the user switched section and came
 // back) waits for them, so it shows their result and cannot repeat them.
-const pendingWrites = new Set()
+const pendingWrites = /** @type {Set<Promise<unknown>>} */ (new Set())
+/** @template T @param {PromiseLike<T>} write */
 function tracked(write) {
   const promise = Promise.resolve(write)
   const done = () => pendingWrites.delete(promise)
@@ -66,14 +80,25 @@ function tracked(write) {
 }
 
 // `busy` is the page's, which also turns off the buttons that would close the form while Create is saving.
+/**
+ * @param {{
+ *   titleRef: import('react').Ref<HTMLInputElement>,
+ *   busy: boolean,
+ *   setBusy: (busy: boolean) => void,
+ *   onCreate: () => void,
+ *   onCancel: () => void,
+ * }} props
+ */
 function NewBoardForm({ titleRef, busy, setBusy, onCreate, onCancel }) {
   const navigate = useNavigateWhileMounted()
   const a = useAuthorCopy()
   const [title, setTitle] = useState('')
-  const [rows, setRows] = useState(5)
-  const [cols, setCols] = useState(5)
-  const [error, setError] = useState(null)
+  // '' while a size field is empty.
+  const [rows, setRows] = useState(/** @type {number | ''} */ (5))
+  const [cols, setCols] = useState(/** @type {number | ''} */ (5))
+  const [error, setError] = useState(/** @type {(Message & { text?: string }) | null} */ (null))
 
+  /** @param {import('react').FormEvent} e */
   async function create(e) {
     e.preventDefault()
     onCreate()
@@ -83,12 +108,17 @@ function NewBoardForm({ titleRef, busy, setBusy, onCreate, onCancel }) {
       return
     }
     // Checked here, not by the browser, whose message is in the browser's language.
-    if (![rows, cols].every((n) => Number.isInteger(n) && n >= 1 && n <= MAX_SIZE)) {
+    if (
+      ![rows, cols].every(
+        (n) => Number.isInteger(n) && /** @type {number} */ (n) >= 1 && /** @type {number} */ (n) <= MAX_SIZE
+      )
+    ) {
       setError({ text: a.boards.form.sizeError(MAX_SIZE) })
       return
     }
-    const r = clampSize(rows)
-    const c = clampSize(cols)
+    // Both are integers after the check above.
+    const r = clampSize(/** @type {number} */ (rows))
+    const c = clampSize(/** @type {number} */ (cols))
     setBusy(true)
     setError(null)
     const { data, error: err } = await tracked(
@@ -106,6 +136,7 @@ function NewBoardForm({ titleRef, busy, setBusy, onCreate, onCancel }) {
     }
   }
 
+  /** @param {string} label @param {number | ''} value @param {(value: number | '') => void} set */
   const size = (label, value, set) => (
     <label className="au-field">
       {label}
@@ -162,19 +193,25 @@ function NewBoardForm({ titleRef, busy, setBusy, onCreate, onCancel }) {
   )
 }
 
+/** @param {{ board: ListedBoard }} props */
 function Badge({ board }) {
   const a = useAuthorCopy()
   const published = board.status === 'published'
   const key = published ? (board.listed ? 'publishedListed' : 'publishedUnlisted') : board.status
-  return <span className={cx('lp-badge', published && 'lp-badge--on')}>{a.boards.status[key] ?? key}</span>
+  return (
+    <span className={cx('lp-badge', published && 'lp-badge--on')}>
+      {a.boards.status[/** @type {keyof AuthorCopy['boards']['status']} */ (key)] ?? key}
+    </span>
+  )
 }
 
+/** @param {{ board: ListedBoard, hidden: boolean, onDeleted: (id: string) => void }} props */
 function BoardRow({ board, hidden, onDeleted }) {
   const navigate = useNavigateWhileMounted()
   const a = useAuthorCopy()
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState(null)
+  const [error, setError] = useState(/** @type {Message | null} */ (null))
   const deleteButton = useReturnFocus(confirming)
 
   async function remove() {
@@ -259,20 +296,23 @@ function BoardRow({ board, hidden, onDeleted }) {
 }
 
 export default function MyBoardsPage() {
-  const { user } = useAuth()
+  // RequireAuth renders this page only for a signed-in user.
+  const { user } = /** @type {{ user: User }} */ (useAuth())
   const a = useAuthorCopy()
-  const [boards, setBoards] = useState(null)
-  const [error, setError] = useState(null)
+  const [boards, setBoards] = useState(/** @type {ListedBoard[] | null} */ (null))
+  const [error, setError] = useState(/** @type {{ detail: string } | null} */ (null))
   // The one open card: null, { type: 'new' } or { type: 'preview', key, preview }.
-  const [card, setCard] = useState(null)
-  const [refusal, setRefusal] = useState(null)
+  const [card, setCard] = useState(/** @type {{ type: 'new' } | PreviewCard | null} */ (null))
+  const [refusal, setRefusal] = useState(
+    /** @type {{ key: string, clue?: { n: number, text: string } } | null} */ (null)
+  )
   const [busy, setBusy] = useState(false)
-  const [importError, setImportError] = useState(null)
+  const [importError, setImportError] = useState(/** @type {Message | null} */ (null))
   const navigate = useNavigateWhileMounted()
-  const [filter, setFilter] = useState('all')
-  const newButton = useRef(null)
-  const importButton = useRef(null)
-  const newTitle = useRef(null)
+  const [filter, setFilter] = useState(/** @type {keyof typeof FILTERS} */ ('all'))
+  const newButton = useRef(/** @type {HTMLButtonElement | null} */ (null))
+  const importButton = useRef(/** @type {HTMLButtonElement | null} */ (null))
+  const newTitle = useRef(/** @type {HTMLInputElement | null} */ (null))
   // Counts the actions on the cards: a file still being read when another one follows is dropped.
   const actions = useRef(0)
 
@@ -308,17 +348,19 @@ export default function MyBoardsPage() {
     return ++actions.current
   }
 
+  /** @param {string} title */
   async function importFile(title) {
     if (busy) return
     nextAction()
     // Cleaned like a title from a file: the database refuses direction marks, and only after the clues are saved.
     const t = cleanTitle(title.replace(/[\r\n\t]/g, ' ')).trim()
     if (!hasVisibleText(t)) return setImportError({ key: 'titleRequired' })
-    if (boards.length >= MAX_BOARDS) return setImportError({ key: 'boardLimit' })
-    const { draft, leftOut } = card.preview
+    // `boards` and `card` are set wherever the preview, which calls this, is shown.
+    if (/** @type {ListedBoard[]} */ (boards).length >= MAX_BOARDS) return setImportError({ key: 'boardLimit' })
+    const { draft, leftOut } = /** @type {PreviewCard} */ (card).preview
     setBusy(true)
     // Here rather than in the card: the import goes on if the author leaves the page.
-    const warn = (e) => e.preventDefault()
+    const warn = (/** @type {BeforeUnloadEvent} */ e) => e.preventDefault()
     window.addEventListener('beforeunload', warn)
     const result = await tracked(importBoard(draft, t, leftOut.pictures)).finally(() =>
       window.removeEventListener('beforeunload', warn)
@@ -336,16 +378,18 @@ export default function MyBoardsPage() {
 
   function openNew() {
     nextAction()
-    if (card?.type === 'new') newTitle.current.focus()
+    if (card?.type === 'new') /** @type {HTMLInputElement} */ (newTitle.current).focus()
     else setCard({ type: 'new' })
   }
 
+  /** @param {import('react').RefObject<HTMLButtonElement | null>} opener */
   function close(opener) {
     nextAction()
     setCard(null)
-    opener.current.focus()
+    ;/** @type {HTMLButtonElement} */ (opener.current).focus()
   }
 
+  /** @param {File} file */
   async function choose(file) {
     const action = nextAction()
     const result = await readImportFile(file)
@@ -386,19 +430,21 @@ export default function MyBoardsPage() {
       ) : (
         <>
           <div className="au-bar" role="group" aria-label={a.boards.filter.label}>
-            {Object.keys(FILTERS).map((id) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={filter === id}
-                onClick={() => setFilter(id)}
-                className={cx(BTN_GHOST, 'au-filter')}
-              >
-                {a.boards.filter[id]}
-              </button>
-            ))}
+            {
+              /** @type {(keyof typeof FILTERS)[]} */ (Object.keys(FILTERS)).map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={filter === id}
+                  onClick={() => setFilter(id)}
+                  className={cx(BTN_GHOST, 'au-filter')}
+                >
+                  {a.boards.filter[id]}
+                </button>
+              ))
+            }
           </div>
-          {!boards.some(matches) && <p>{a.boards.filter.none[filter]}</p>}
+          {!boards.some(matches) && <p>{a.boards.filter.none[/** @type {'drafts' | 'published'} */ (filter)]}</p>}
           {/* Rows the filter leaves out stay mounted, so a write under way in one is not forgotten. */}
           <ul className="lp-list">
             {boards.map((b) => (
@@ -406,7 +452,7 @@ export default function MyBoardsPage() {
                 key={b.id}
                 board={b}
                 hidden={!matches(b)}
-                onDeleted={(id) => setBoards((bs) => bs.filter((x) => x.id !== id))}
+                onDeleted={(id) => setBoards((bs) => /** @type {ListedBoard[]} */ (bs).filter((x) => x.id !== id))}
               />
             ))}
           </ul>

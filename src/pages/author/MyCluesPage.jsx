@@ -1,3 +1,4 @@
+// @ts-check
 // The "My clues" section of /me/clues: the author's clue bank. The answer is read-only after creation (a different
 // answer is a new clue).
 
@@ -27,9 +28,15 @@ import SectionLoadFailed from './SectionLoadFailed'
 import { useReturnFocus } from './useReturnFocus'
 import { BTN, BTN_GHOST } from './ui'
 
+/** @import { ClueBankRow } from '../../dbTypes.js' */
+/** @import { AppError } from '../../types.js' */
+/** @import { Message } from './Msg' */
+
+/** @type {import('react').CSSProperties} */
 const VISUALLY_HIDDEN = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }
 
 // The limit, shown while typing; over it, the counter turns into the error instead of cutting the text.
+/** @param {{ id: string, text: string, max: number }} props */
 function Count({ id, text, max }) {
   const a = useAuthorCopy()
   const over = text.trim().length > max
@@ -46,6 +53,7 @@ function Count({ id, text, max }) {
   )
 }
 
+/** @param {{ row: ClueBankRow }} props */
 function Thumb({ row }) {
   const a = useAuthorCopy()
   return row.image ? (
@@ -53,6 +61,7 @@ function Thumb({ row }) {
   ) : null
 }
 
+/** @param {{ row: ClueBankRow, id?: string }} props */
 function Answer({ row, id }) {
   const a = useAuthorCopy()
   return (
@@ -66,14 +75,16 @@ function Answer({ row, id }) {
 }
 
 // `onAdded(row)` returns true when that clue was already listed.
+/** @param {{ onAdded: (row: ClueBankRow) => boolean }} props */
 function AddForm({ onAdded }) {
   const a = useAuthorCopy()
   const [clue, setClue] = useState('')
   const [answer, setAnswer] = useState('')
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState(null)
+  const [error, setError] = useState(/** @type {Message | null} */ (null))
   const [existing, setExisting] = useState(false)
 
+  /** @param {import('react').FormEvent} e */
   async function add(e) {
     e.preventDefault()
     const failed = [checkClue(clue), checkAnswer(answer)].find((check) => check.error)
@@ -138,6 +149,14 @@ function AddForm({ onAdded }) {
 }
 
 // `found` is { id }, a new object for each re-add, so the row is scrolled to again.
+/**
+ * @param {{
+ *   row: ClueBankRow,
+ *   found: { id: string } | null,
+ *   onChanged: (row: ClueBankRow) => void,
+ *   onArchived: (id: string, message?: Message | null) => void,
+ * }} props
+ */
 function ClueRow({ row, found, onChanged, onArchived }) {
   const highlighted = found?.id === row.id
   const a = useAuthorCopy()
@@ -145,10 +164,10 @@ function ClueRow({ row, found, onChanged, onArchived }) {
   const [text, setText] = useState(row.clue)
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState(null)
+  const [error, setError] = useState(/** @type {Message | null} */ (null))
   const editButton = useReturnFocus(editing)
   const archiveButton = useReturnFocus(confirming)
-  const item = useRef(null)
+  const item = useRef(/** @type {HTMLLIElement | null} */ (null))
   // A re-added clue is shown where it already is: scroll to it and mark it.
   useEffect(() => {
     if (highlighted) item.current?.scrollIntoView({ block: 'nearest' })
@@ -161,7 +180,10 @@ function ClueRow({ row, found, onChanged, onArchived }) {
     }
     setBusy(true)
     setError(null)
-    const { data, error: err } = await updateClueText(row.id, text, Boolean(row.image))
+    // The clue rules' refusal or the update's response; each has `data` or `error`.
+    const { data, error: err } = /** @type {{ data: ClueBankRow, error: null } | { data: null, error: AppError }} */ (
+      await updateClueText(row.id, text, Boolean(row.image))
+    )
     setBusy(false)
     if (err) {
       // The counter already shows (and announces) the clue limit.
@@ -197,6 +219,7 @@ function ClueRow({ row, found, onChanged, onArchived }) {
     setError(null)
   }
 
+  /** @param {import('react').KeyboardEvent} e */
   function onEditKey(e) {
     if (e.nativeEvent.isComposing || busy) return
     if (e.key === 'Enter') {
@@ -285,10 +308,11 @@ function ClueRow({ row, found, onChanged, onArchived }) {
   )
 }
 
+/** @param {{ row: ClueBankRow, onRestoring: () => void, onRestored: (row: ClueBankRow) => void }} props */
 function ArchivedRow({ row, onRestoring, onRestored }) {
   const a = useAuthorCopy()
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState(null)
+  const [error, setError] = useState(/** @type {Message | null} */ (null))
 
   // aria-disabled rather than disabled, so a failed restore leaves focus on the button.
   async function restore() {
@@ -332,15 +356,17 @@ function ArchivedRow({ row, onRestoring, onRestored }) {
 }
 
 // The archived clues, read when the list is opened and again after `changes` (a clue archived or added meanwhile).
+/** @param {{ changes: number, onRestored: (row: ClueBankRow) => void }} props */
 function ArchivedClues({ changes, onRestored }) {
   const a = useAuthorCopy()
   const [open, setOpen] = useState(false)
-  const [rows, setRows] = useState(null)
-  const [error, setError] = useState(null)
+  const [rows, setRows] = useState(/** @type {ClueBankRow[] | null} */ (null))
+  const [error, setError] = useState(/** @type {Message | null} */ (null))
   const [restored, setRestored] = useState(false)
-  const toggle = useRef(null)
-  const list = useRef(null)
-  const focusAt = useRef(null) // the place of a restored row: focus goes to the button that takes it
+  const toggle = useRef(/** @type {HTMLButtonElement | null} */ (null))
+  const list = useRef(/** @type {HTMLUListElement | null} */ (null))
+  // The place of a restored row: focus goes to the button that takes it.
+  const focusAt = useRef(/** @type {number | null} */ (null))
 
   useEffect(() => {
     if (!open) return
@@ -362,7 +388,7 @@ function ArchivedClues({ changes, onRestored }) {
     if (at === null || document.activeElement !== document.body) return
     const buttons = list.current?.querySelectorAll('button') ?? []
     const next = buttons[Math.min(at, buttons.length - 1)] ?? toggle.current
-    next.focus()
+    ;/** @type {HTMLButtonElement} */ (next).focus()
   }, [rows])
 
   function flip() {
@@ -390,23 +416,27 @@ function ArchivedClues({ changes, onRestored }) {
             {!rows && !error && a.loading}
             {restored && a.clues.restored} {rows?.length === 0 && a.clues.noArchived}
           </p>
-          {rows?.length > 0 && (
-            <ul ref={list} className="lp-list">
-              {rows.map((r, i) => (
-                <ArchivedRow
-                  key={r.id}
-                  row={r}
-                  onRestoring={() => setRestored(false)}
-                  onRestored={(next) => {
-                    focusAt.current = i
-                    setRestored(true)
-                    setRows((rs) => rs && rs.filter((c) => c.id !== next.id))
-                    onRestored(next)
-                  }}
-                />
-              ))}
-            </ul>
-          )}
+          {
+            /** @type {number} */ (rows?.length) > 0 && (
+              <ul ref={list} className="lp-list">
+                {
+                  /** @type {ClueBankRow[]} */ (rows).map((r, i) => (
+                    <ArchivedRow
+                      key={r.id}
+                      row={r}
+                      onRestoring={() => setRestored(false)}
+                      onRestored={(next) => {
+                        focusAt.current = i
+                        setRestored(true)
+                        setRows((rs) => rs && rs.filter((c) => c.id !== next.id))
+                        onRestored(next)
+                      }}
+                    />
+                  ))
+                }
+              </ul>
+            )
+          }
         </>
       )}
     </div>
@@ -415,11 +445,11 @@ function ArchivedClues({ changes, onRestored }) {
 
 export default function MyCluesPage() {
   const a = useAuthorCopy()
-  const [clues, setClues] = useState(null)
-  const [notice, setNotice] = useState(null) // e.g. an edited clue found to be archived
+  const [clues, setClues] = useState(/** @type {ClueBankRow[] | null} */ (null))
+  const [notice, setNotice] = useState(/** @type {Message | null} */ (null)) // e.g. an edited clue found to be archived
   const [error, setError] = useState('')
   const [query, setQuery] = useState('')
-  const [found, setFound] = useState(null) // { id } of a clue that was added again
+  const [found, setFound] = useState(/** @type {{ id: string } | null} */ (null)) // { id } of a clue that was added again
   const [changes, setChanges] = useState(0) // counts what may have altered the archived list
 
   useEffect(() => {
@@ -433,12 +463,12 @@ export default function MyCluesPage() {
 
   // A re-added pair may be listed already (find-or-create returns the same row): it stays in its place, marked, and the
   // search is cleared so that it shows.
-  const added = (row) => {
+  const added = (/** @type {ClueBankRow} */ row) => {
     setChanges((n) => n + 1) // adding an archived pair again restores it
     const listed = clues.some((c) => c.id === row.id)
     setFound(listed ? { id: row.id } : null)
     if (listed) setQuery('')
-    else setClues((cs) => [row, ...cs])
+    else setClues((cs) => [row, .../** @type {ClueBankRow[]} */ (cs)])
     return listed
   }
 
@@ -474,11 +504,11 @@ export default function MyCluesPage() {
               found={found}
               onChanged={(next) => {
                 setNotice(null)
-                setClues((cs) => cs.map((c) => (c.id === next.id ? next : c)))
+                setClues((cs) => /** @type {ClueBankRow[]} */ (cs).map((c) => (c.id === next.id ? next : c)))
               }}
               onArchived={(id, message = null) => {
                 setNotice(message)
-                setClues((cs) => cs.filter((c) => c.id !== id))
+                setClues((cs) => /** @type {ClueBankRow[]} */ (cs).filter((c) => c.id !== id))
                 setChanges((n) => n + 1)
               }}
             />
@@ -491,7 +521,7 @@ export default function MyCluesPage() {
           setNotice(null)
           setQuery('') // so that the restored clue shows
           // It may still be listed: archived in another tab, or added again meanwhile.
-          setClues((cs) => [row, ...cs.filter((c) => c.id !== row.id)])
+          setClues((cs) => [row, .../** @type {ClueBankRow[]} */ (cs).filter((c) => c.id !== row.id)])
         }}
       />
     </div>
