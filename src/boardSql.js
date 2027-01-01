@@ -1,7 +1,6 @@
 // @ts-check
-// Turns an authored board into the same paste-into-Supabase script as
-// supabase/boards/add_board_2_4x4.sql. Pure: used by the dev-only author page. The SQL editor is
-// the only way to write boards (no anon write policy), so this is the export.
+// Turns an authored board into a paste-into-Supabase script like supabase/boards/add_board_2_4x4.sql, the export of
+// the dev-only author page. Pure. toBoardRow is also what the editor validates.
 
 import { normalizeAnswer } from './boardRender.js'
 

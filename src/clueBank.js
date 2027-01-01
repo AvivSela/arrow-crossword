@@ -1,6 +1,7 @@
 // @ts-check
 // The only module that queries clue_bank. Entries are private to their owner (RLS).
-// The answer never changes after insert, and nothing is deleted: retire a clue with archive.
+// The answer never changes after insert. Authors cannot delete an entry, only archive it; a moderator's picture
+// take-down (migration 0032) does delete entries.
 
 import { supabase } from './supabaseClient'
 import { checkClue, checkClueInput, pairKey } from './clueBankRules'

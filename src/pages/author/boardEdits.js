@@ -1,7 +1,6 @@
 // @ts-check
-// The board editor's edits to a draft. Pure: each takes a draft and returns a new one, or `{ refused }` where the
-// draft does not allow it. What an edit does not touch stays the same object: undo tells by identity
-// (useEditorUndo.js).
+// The board editor's edits to a draft. Pure: what an edit does not touch stays the same object, as undo tells by
+// identity (useEditorUndo.js).
 
 import { imageCells, MAX_CLUES_PER_CELL, MAX_SIZE, pictures } from '../../boardRender'
 import { heldClueId, link, unlink } from '../../boardDrafts'

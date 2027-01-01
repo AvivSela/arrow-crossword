@@ -431,8 +431,8 @@ export default function MyCluesPage() {
   if (error) return <SectionLoadFailed message={a.clues.loadError} detail={error} />
   if (!clues) return <p role="status">{a.loading}</p>
 
-  // A re-added pair is already listed (find-or-create returns the same row): replace, never duplicate.
-  // It keeps its place, and the search is cleared so that it shows.
+  // A re-added pair may be listed already (find-or-create returns the same row): it stays in its place, marked, and the
+  // search is cleared so that it shows.
   const added = (row) => {
     setChanges((n) => n + 1) // adding an archived pair again restores it
     const listed = clues.some((c) => c.id === row.id)

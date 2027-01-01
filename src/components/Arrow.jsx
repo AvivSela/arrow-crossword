@@ -1,4 +1,4 @@
-// Clue arrow shared by the solver (SessionPage) and the dev-only author page.
+// Clue arrow shared by the solver grid and the editor grid.
 
 // Unit screen vectors (x right, y down) for mapping the arrow glyphs.
 const VEC = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }
