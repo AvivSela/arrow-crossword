@@ -6,6 +6,7 @@ import { downloadText } from './downloadText'
 import ExportFile from './ExportFile'
 
 vi.mock('./downloadText', () => ({ downloadText: vi.fn(), ipuzFileName: (title) => `${title}.ipuz` }))
+vi.mock('../../boardImages', () => ({ imageUrl: (name) => name }))
 vi.mock('../../ipuz', () => ({ toIpuz: (draft) => ({ title: draft.title }) }))
 
 const en = AUTHOR_COPY.en
