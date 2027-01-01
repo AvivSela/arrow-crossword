@@ -574,6 +574,8 @@ test('leaving "My boards" during an import does not open the editor', async ({ p
   await write.asked
   await page.getByRole('main').getByRole('link', { name: 'ההגדרות שלי', exact: true }).click()
   await expect(page).toHaveURL(/\/me\/clues$/)
+  // The URL changes before React swaps the sections; an import that finishes in between still opens the editor.
+  await expect(page.getByRole('region', { name: 'ההגדרות שלי' })).toBeVisible()
 
   const saved = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().includes('/rest/v1/boards'))
   write.release()
