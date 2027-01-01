@@ -1,8 +1,23 @@
+// @ts-check
 import InviteDialog from '../InviteDialog'
 import PictureViewer from '../PictureViewer'
 import SolvedOverlay from '../SolvedOverlay'
 
+/** @import { ComponentProps } from 'react' */
+/** @import { SiteCopy, Snapshot } from '../types.js' */
+
 // What opens over the solver page: the large picture, the invite dialog and the solved dialog.
+/**
+ * @param {{
+ *   t: SiteCopy,
+ *   title: string,
+ *   viewing: Snapshot | null,
+ *   onCloseViewer: () => void,
+ *   invite: { open: boolean, close: () => void },
+ *   celebrate: boolean,
+ *   solvedDialog: Omit<ComponentProps<typeof SolvedOverlay>, 't'>,
+ * }} props
+ */
 export function SolverOverlays({ t, title, viewing, onCloseViewer, invite, celebrate, solvedDialog }) {
   return (
     <>
@@ -10,7 +25,8 @@ export function SolverOverlays({ t, title, viewing, onCloseViewer, invite, celeb
       {viewing && (
         <PictureViewer
           t={t}
-          image={viewing.image}
+          // Only a picture clue has the button that opens this.
+          image={/** @type {string} */ (viewing.image)}
           description={viewing.clue}
           alt={viewing.clue || t.solver.picture}
           onClose={onCloseViewer}

@@ -1,9 +1,16 @@
+// @ts-check
 import { wordLengths } from '../boardRender'
 import { imageUrl } from '../boardImages'
 import { keepFocus } from '../useSolverCursor'
 
+/** @import { Placement, SiteCopy } from '../types.js' */
+
 // The word lengths of an answer of several words, as `(4, 2)`. Right to left, with the space after the comma, or
 // `4,2` would read backwards. Screen readers get `text` instead, as a new node for each clue.
+/**
+ * @param {{ id: string | undefined, lengths: number[], text: SiteCopy['solver']['wordLengths'],
+ *   lang: 'he' | 'en' }} props
+ */
 function WordLengths({ id, lengths, text, lang }) {
   return (
     <>
@@ -19,6 +26,10 @@ function WordLengths({ id, lengths, text, lang }) {
 
 // Text, or a picture button that shows it large, with the description (cut at two lines; the large view has all).
 // `onEnlarge` gets the click, to tell a pointer from a keyboard.
+/**
+ * @param {{ placement: Placement, t: SiteCopy, lang: 'he' | 'en',
+ *   onEnlarge: (e: import('react').MouseEvent<HTMLButtonElement>) => void }} props
+ */
 export function CluebarDefinition({ placement, t, lang, onEnlarge }) {
   const { snapshot } = placement
   const lengths = wordLengths(snapshot.answer)

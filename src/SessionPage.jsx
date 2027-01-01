@@ -1,3 +1,4 @@
+// @ts-check
 import { useEffect, useState } from 'react'
 import { Navigate, useLocation, useParams } from 'react-router-dom'
 import SiteShell from './landing/SiteShell'
@@ -27,7 +28,8 @@ const SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 // The session id is the fragment of the address (/b/:boardId/s#id), so the host never receives it (ADR 0048).
 // Keyed on the ids so navigating to another session remounts with fresh state.
 export default function SessionPage() {
-  const { boardId } = useParams()
+  // The route has the param.
+  const { boardId } = /** @type {{ boardId: string }} */ (useParams())
   const { pathname, search, hash } = useLocation()
   const sessionId = hash.slice(1).match(SESSION_ID)?.[0]
   if (!sessionId) return <CutOffLink key={boardId} boardId={boardId} />
@@ -36,14 +38,15 @@ export default function SessionPage() {
   return <Solver key={`${boardId}:${sessionId}`} boardId={boardId} sessionId={sessionId} />
 }
 
+/** @param {{ boardId: string, sessionId: string }} props */
 function Solver({ boardId, sessionId }) {
   const session = useSessionState(boardId, sessionId)
   const { status, board, solved } = session
   const pencil = usePencilMode(solved)
   const inviteStep = useInviteStep(solved)
   const [zoom, setZoom] = useZoomLevel()
-  const [scroller, setScroller] = useState(null)
-  const [frame, setFrame] = useState(null)
+  const [scroller, setScroller] = useState(/** @type {HTMLDivElement | null} */ (null))
+  const [frame, setFrame] = useState(/** @type {HTMLDivElement | null} */ (null))
   useOpenOnClue(scroller)
   // From this game, so that friends who also play again arrive in the same one.
   const again = useStartSession(boardId, board?.title, sessionId)
@@ -80,7 +83,8 @@ function Solver({ boardId, sessionId }) {
             t={t}
             boardId={boardId}
             sessionId={sessionId}
-            session={session}
+            // 'ready' is set with the board.
+            session={/** @type {import('./solverView.js').ReadySession} */ (session)}
             cursor={cursor}
             players={players}
             pencil={pencil}

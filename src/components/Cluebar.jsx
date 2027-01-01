@@ -1,3 +1,4 @@
+// @ts-check
 import { keepFocus } from '../useSolverCursor'
 import { fillNotice, showsCheckLine } from '../solverView'
 import { CluebarDefinition } from './CluebarDefinition'
@@ -6,7 +7,17 @@ import { OverviewMapHost } from './OverviewMapHost'
 import { SolverActions } from './SolverActions'
 import { HangingNotice, SyncNotice } from './SyncNotice'
 
+/** @import { SiteCopy } from '../types.js' */
+/** @import { ReadySession } from '../solverView.js' */
+/** @import { CheckActions } from '../useCheckActions.js' */
+/** @import { PictureViewing } from '../usePictureViewer.js' */
+/** @typedef {ReturnType<typeof import('../useSolverCursor.js').useSolverCursor>} SolverCursor */
+
 // The selected clue, between the buttons that step through the words.
+/**
+ * @param {{ t: SiteCopy, filled: Record<string, string>, cursor: SolverCursor,
+ *   onEnlarge: PictureViewing['enlarge'] }} props
+ */
 function SelectedClue({ t, filled, cursor, onEnlarge }) {
   const { activePlacement, keyAt } = cursor
   return (
@@ -34,6 +45,17 @@ function SelectedClue({ t, filled, cursor, onEnlarge }) {
 }
 
 // The sticky clue bar. The order of its children matters: the bar's layout and what hangs under it read it.
+/**
+ * @param {{
+ *   t: SiteCopy,
+ *   session: ReadySession,
+ *   cursor: SolverCursor,
+ *   check: CheckActions,
+ *   othersPresent: boolean,
+ *   scroller: Element | null,
+ *   onEnlarge: PictureViewing['enlarge'],
+ * }} props
+ */
 export function Cluebar({ t, session, cursor, check, othersPresent, scroller, onEnlarge }) {
   const s = t.solver
   const { board, analysis, filled, pencil, solved } = session
@@ -91,7 +113,10 @@ export function Cluebar({ t, session, cursor, check, othersPresent, scroller, on
       {/* In the sticky bar, so the bar never covers it. The page's live region is what screen readers hear. */}
       {showsCheckLine(check.result, check.expired, pencil) && (
         <p className="sv-checked" dir={t.dir} aria-hidden="true">
-          {s.checkResult(check.result)}
+          {
+            // The line shows only with a result.
+            s.checkResult(/** @type {NonNullable<CheckActions['result']>} */ (check.result))
+          }
         </p>
       )}
       <FillNotice
