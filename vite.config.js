@@ -24,6 +24,7 @@ export default defineConfig({
         'src/cx.js',
         'src/cursorMoves.js',
         'src/wordEntry.js',
+        'src/solverView.js',
         'src/writeQueue.js',
         'src/writeSettle.js',
         'src/writeReads.js',

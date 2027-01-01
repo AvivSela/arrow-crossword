@@ -1,48 +1,25 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Navigate, useLocation, useParams } from 'react-router-dom'
 import SiteShell from './landing/SiteShell'
-import InviteButton from './InviteButton'
-import InviteDialog from './InviteDialog'
-import PlayerBadge, { PlayerChips } from './PlayerBadge'
 import { usePlayers } from './usePlayers'
-import { pickSlots } from './playerIdentity'
-import { peersByCell } from './cursorSignal'
-import SolvedOverlay from './SolvedOverlay'
-import PictureViewer from './PictureViewer'
-import SessionMenu from './SessionMenu'
 import { useStartSession } from './sessions'
 import { clearLastGame } from './lastGame'
 import { useSessionState } from './useSessionState'
-import { boardFill, cellKey, isSolved } from './boardRender'
-import { keepFocus, useSolverCursor } from './useSolverCursor'
-import { FillNotice } from './components/FillNotice'
-import { Grid } from './components/Grid'
-import { OverviewMapHost } from './components/OverviewMapHost'
-import { SolverActions } from './components/SolverActions'
-import { SolverToolbar } from './components/SolverToolbar'
-import { HangingNotice, SyncNotice } from './components/SyncNotice'
-import { cx } from './cx'
-import { sectionFor } from './sectionColor'
-import { DEFAULT_ZOOM, stepZoom } from './zoomLevels'
+import { cellKey } from './boardRender'
+import { useSolverCursor } from './useSolverCursor'
+import { stepZoom } from './zoomLevels'
 import { usePinchZoom } from './usePinchZoom'
 import { useZoomLevel } from './useZoomLevel'
 import { useOpenOnClue } from './useOpenOnClue'
 import { useInviteStep } from './useInviteStep'
-import { DocumentTitle } from './useDocumentTitle'
+import { usePencilMode } from './usePencilMode'
+import { useCheckActions } from './useCheckActions'
+import { useSolvedCelebration } from './useSolvedCelebration'
+import { usePictureViewer } from './usePictureViewer'
 import SessionStatus from './SessionStatus'
 import CutOffLink from './CutOffLink'
-import { CluebarDefinition } from './components/CluebarDefinition'
+import { SolverView } from './SolverView'
 import './solver.css'
-
-// Keeps its room while hidden: the page is centred, so a new line would move the board. Not read aloud, as each
-// revealed cell's label already says so.
-function RevealLegend({ t, shown }) {
-  return (
-    <p className={cx('sv-keys-hint sv-legend', !shown && 'sv-legend--none')} dir={t.dir} aria-hidden="true">
-      {t.solver.revealedLegend}
-    </p>
-  )
-}
 
 // A session id at the start of the fragment. Chats and mail apps stick punctuation, marks and tracking to a link's end.
 const SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i
@@ -61,33 +38,21 @@ export default function SessionPage() {
 
 function Solver({ boardId, sessionId }) {
   const session = useSessionState(boardId, sessionId)
-  const { status, board, filled, solved, checkKeys, revealKeys } = session
-  const [pencilMode, setPencilMode] = useState(false)
-  const [dismissed, setDismissed] = useState(false)
-  // The dialog is for a game that finishes while the page is open; a finished one opens on the grid.
-  const celebrate = solved && !dismissed && !session.openedFinished
-  // The last Check's counts, for screen readers; `n` makes a repeat of the same result a new announcement.
-  const [checkResult, setCheckResult] = useState(null)
-  const [expiredCheck, setExpiredCheck] = useState(0) // the `n` of the last result whose time on screen is over
+  const { status, board, solved } = session
+  const pencil = usePencilMode(solved)
   const inviteStep = useInviteStep(solved)
-  const [viewing, setViewing] = useState(null) // the snapshot whose picture is shown large
-  const opener = useRef(null) // where focus goes when the large picture closes
   const [zoom, setZoom] = useZoomLevel()
   const [scroller, setScroller] = useState(null)
   const [frame, setFrame] = useState(null)
   useOpenOnClue(scroller)
   // From this game, so that friends who also play again arrive in the same one.
-  const {
-    start: playAgain,
-    starting: playingAgain,
-    failed: playAgainFailed,
-  } = useStartSession(boardId, board?.title, sessionId)
-  const { name: myName, clientId, others, rename, notice, cursors, sendCursor } = usePlayers(sessionId, solved)
-  const cursor = useSolverCursor({ ...session, pencilMode })
-  const { active, activePlacement, activeCell, activePathKeys, keyAt, focusInput, jumpWord } = cursor
+  const again = useStartSession(boardId, board?.title, sessionId)
+  const players = usePlayers(sessionId, solved)
+  const { sendCursor } = players
+  const cursor = useSolverCursor({ ...session, pencilMode: pencil[0] })
 
   // A solved board has no cursors.
-  const myCell = !solved && activeCell ? cellKey(activeCell.r, activeCell.c) : null
+  const myCell = !solved && cursor.activeCell ? cellKey(cursor.activeCell.r, cursor.activeCell.c) : null
   useEffect(() => sendCursor(myCell), [myCell, sendCursor])
 
   usePinchZoom(frame, scroller, {
@@ -96,310 +61,44 @@ function Solver({ boardId, sessionId }) {
     onSteps: (n) => n && setZoom((z) => stepZoom(z, n)),
   })
 
-  useEffect(() => {
-    if (!checkResult) return
-    const timer = setTimeout(() => setExpiredCheck(checkResult.n), 4000)
-    return () => clearTimeout(timer)
-  }, [checkResult])
-
-  // A check of the whole board takes the cursor to the first mistake, which may be off screen.
-  const runCheck = (scope) => {
-    cursor.share()
-    const result = checkKeys(cursor.scopeKeys(scope))
-    setCheckResult((last) => ({ ...result, n: (last?.n ?? 0) + 1 }))
-    if (scope === 'board' && result.firstWrong) cursor.goToCell(result.firstWrong)
-    else focusInput()
-  }
-
-  // The toolbar's zoom buttons; a pinch keeps its own point in place.
-  const zoomFromButton = (next) => {
-    cursor.keepThroughZoom()
-    setZoom(next)
-  }
+  const check = useCheckActions(session, cursor)
 
   // A solved or expired game is not one to come back to.
   useEffect(() => {
     if (solved || status === 'no-session') clearLastGame({ boardId, sessionId })
   }, [solved, status, boardId, sessionId])
 
-  // The dialog was modal, so focus can only move once it has closed. A solved board takes no typing,
-  // so focus lands on the "solved" line.
-  const solvedLineRef = useRef(null)
-  useEffect(() => {
-    if (dismissed) solvedLineRef.current?.focus()
-  }, [dismissed])
-
-  // As above, focus moves once the modal picture has gone.
-  useEffect(() => {
-    if (!viewing) opener.current?.focus()
-  }, [viewing])
-
-  // Back to the grid, so typing goes on; a keyboard or screen reader user of the button stays on it.
-  const enlargePicture = (e) => {
-    const button = e.currentTarget
-    const fromButton = e.detail === 0 || document.activeElement === button
-    opener.current = fromButton ? button : cursor.inputProps.ref.current
-    setViewing(activePlacement.snapshot)
-  }
-
-  // Window-level so Alt+P works before any cell has focus.
-  useEffect(() => {
-    if (solved) return
-    const onKey = (e) => {
-      if (e.altKey && e.code === 'KeyP' && !e.isComposing) {
-        e.preventDefault()
-        setPencilMode((m) => !m)
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [solved])
-
-  // A render function, not a component: the solver's state lives above the frame, the language inside it.
-  const render = ({ t }) => {
-    const s = t.solver
-    const pageLang = t.dir === 'rtl' ? 'he' : 'en'
-    if (status !== 'ready') {
-      return <SessionStatus t={t} status={status} boardId={boardId} title={session.title} onRetry={session.retry} />
-    }
-    const { rows, cols } = board
-    // Why a board with a letter in every answer square is not solved. Not while letters have failed to save.
-    const fill = !solved && !session.pendingCells.length && boardFill(session.analysis, filled, session.pencil)
-    // Read from the letters, not `solved`: that waits for the server and would call the winning letter a mistake.
-    const mistake = fill === 'full' && !isSolved(board, filled)
-    const fillText = (fill === 'pencil' && s.pencilNotCounted) || (mistake && s.fullNotSolved)
-    // Pencil letters a Check passed over are said on screen for a few seconds, while one of them is still in pencil.
-    const showCheckResult = checkResult?.n !== expiredCheck && checkResult?.penciled.some((k) => session.pencil[k])
-    const section = sectionFor(board)
-    const slots = pickSlots([clientId, ...others.map((o) => o.clientId)])
-    const peers = peersByCell(solved ? [] : others, cursors, slots)
-    // Focus stays in one input whatever the square, so a live line says where the cursor is.
-    const here = activePlacement && keyAt(activePlacement, active.i)
-    const squareText = here
-      ? s.square(active.i + 1, activePlacement.path.length, filled[here] || session.pencil[here], !filled[here])
-      : ''
-
-    return (
-      <div
-        className={cx(
-          'sv-page',
-          solved && 'sv-page--solved',
-          cursor.typing && 'sv-page--typing',
-          cursor.typing === 'tight' && 'sv-page--tight'
-        )}
-        style={{ '--section': section.color, '--section-ink': section.ink, '--title-shadow': section.shadow }}
-      >
-        <DocumentTitle name={board.title} />
-        {board.title?.trim() && (
-          <header className="sv-header">
-            <h1 className="sv-title" lang="he" dir="auto">
-              {board.title}
-            </h1>
-          </header>
-        )}
-        <div className="sv-rule">
-          <bdi dir="ltr">
-            {rows}×{cols}
-          </bdi>
-        </div>
-        <SolverToolbar
-          t={t}
-          top={
-            <>
-              <PlayerBadge t={t} name={myName} slot={slots.get(clientId)} onRename={rename} />
-              <PlayerChips t={t} others={others} slots={slots} />
-              <InviteButton ref={inviteStep.buttonRef} t={t} title={board.title} />
-            </>
-          }
-          solved={solved}
-          pencilMode={pencilMode}
-          pencilRef={cursor.pencilRef}
-          onTogglePencil={() => {
-            setPencilMode((m) => !m)
-            focusInput()
-          }}
-          zoom={zoom}
-          onZoomStep={(step) => zoomFromButton((z) => stepZoom(z, step))}
-          onZoomReset={() => zoomFromButton(DEFAULT_ZOOM)}
-          keepFocus={keepFocus}
-        >
-          <SessionMenu t={t} boardId={boardId} sessionId={sessionId} solved={solved} />
-        </SolverToolbar>
-        {notice && (
-          <p role="status" style={{ margin: 0, fontSize: 14 }}>
-            {s.nameClash(notice.from, notice.to)}
-          </p>
-        )}
-        {solved && !celebrate && (
-          <p ref={solvedLineRef} tabIndex={-1} style={{ margin: 0, fontWeight: 700 }}>
-            {session.usedReveal ? s.completedLine : s.solvedLine}
-          </p>
-        )}
-        <div className="sv-cluebar" dir="rtl">
-          <button
-            type="button"
-            onMouseDown={keepFocus}
-            onClick={() => jumpWord(-1)}
-            disabled={solved}
-            className="sv-btn sv-cluebar-nav"
-            aria-label={s.prevClue}
-          >
-            →
-          </button>
-          <div className="sv-cluebar-text" aria-live="polite">
-            {activePlacement ? (
-              <>
-                <span className="sv-cluebar-count">
-                  {activePlacement.path.filter((_, i) => filled[keyAt(activePlacement, i)]).length}/
-                  {activePlacement.path.length}
-                </span>
-                <CluebarDefinition placement={activePlacement} t={t} lang={pageLang} onEnlarge={enlargePicture} />
-              </>
-            ) : (
-              <span className="sv-cluebar-hint" dir={t.dir}>
-                {s.clueHint}
-              </span>
-            )}
-          </div>
-          <button
-            type="button"
-            onMouseDown={keepFocus}
-            onClick={() => jumpWord(1)}
-            disabled={solved}
-            className="sv-btn sv-cluebar-nav"
-            aria-label={s.nextClue}
-          >
-            ←
-          </button>
-          <SolverActions
-            t={t}
-            solved={solved}
-            hasActive={!!activePlacement}
-            onCheck={runCheck}
-            onReveal={(scope) => {
-              cursor.share()
-              revealKeys(cursor.scopeKeys(scope))
-              focusInput()
-            }}
-            othersPresent={others.length > 0}
-            keepFocus={keepFocus}
-          />
-          {/* Hangs under the bar, over the grid: in the page flow it would push the board down. */}
-          <SyncNotice
-            t={t}
-            warning={session.warning}
-            throttled={session.throttled}
-            notices={session.notices}
-            lost={session.lost}
-            onGoTo={cursor.goToCell}
-            solved={solved}
-            onDismiss={(notice) => {
-              session.dismissNotice(notice)
-              focusInput()
-            }}
-            keepFocus={keepFocus}
-          />
-          <HangingNotice t={t} revealed={session.revealed} wrongKeyboard={cursor.wrongKeyboard} />
-          {/* In the sticky bar, so the bar never covers it. The live region below is what screen readers hear. */}
-          {showCheckResult && (
-            <p className="sv-checked" dir={t.dir} aria-hidden="true">
-              {s.checkResult(checkResult)}
-            </p>
-          )}
-          <FillNotice
-            t={t}
-            text={fillText}
-            onCheck={mistake ? () => runCheck('board') : undefined}
-            keepFocus={keepFocus}
-          />
-          {scroller && (
-            <OverviewMapHost
-              scroller={scroller}
-              board={board}
-              analysis={session.analysis}
-              filled={filled}
-              keepFocus={keepFocus}
-            />
-          )}
-        </div>
-        <p className="lp-sr" aria-live="polite" aria-atomic="true">
-          {/* A new node for each square, so one that reads like the last is announced too. */}
-          {squareText && <span key={`${active.pid}:${active.i}`}>{squareText}</span>}
-        </p>
-        <div className="lp-sr" aria-live="polite" aria-atomic="true">
-          {checkResult && <span key={checkResult.n}>{s.checkResult(checkResult)}</span>}
-        </div>
-        {/* The puzzle is Hebrew whatever the page language: a wide grid starts scrolled to column 0. */}
-        <div className="sv-scroll" dir="rtl" lang="he" ref={setScroller}>
-          <div className="sv-frame" ref={setFrame} data-zoom={zoom} style={{ '--cols': cols }}>
-            <Grid
-              board={board}
-              analysis={session.analysis}
-              active={active}
-              activeCell={activeCell}
-              activePathKeys={activePathKeys}
-              filled={filled}
-              pencil={session.pencil}
-              checked={session.checked}
-              revealedCells={session.revealedCells}
-              pendingCells={session.pendingCells}
-              pendingText={s.cellPending}
-              pictureText={s.picture}
-              gridLabel={s.grid}
-              cellLabel={s.cellLabel}
-              wordLengthsText={s.wordLengths}
-              pendingLang={pageLang}
-              flash={session.flash}
-              peers={peers}
-              onSelectPlacement={cursor.selectPlacement}
-              onSelectCell={cursor.selectCell}
-              keepFocus={keepFocus}
-            />
-            {/* A screen reader picks the label's voice from the input's own lang. Phone browsers don't pick the
-                keyboard from it, so it need not say Hebrew. */}
-            <input {...cursor.inputProps} lang={pageLang} aria-label={s.inputLabel} />
-          </div>
-        </div>
-        <RevealLegend t={t} shown={Object.keys(session.revealedCells).length > 0} />
-        {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- not a control: a focus stop that only redirects Shift+Tab */}
-        <p
-          id="sv-keys-hint"
-          ref={cursor.exitRef}
-          tabIndex={-1}
-          onKeyDown={cursor.onExitKeyDown}
-          className="sv-keys-hint"
-          dir={t.dir}
-        >
-          {s.keysHint}
-        </p>
-        {/* Outside the clue bar, which is a live region. */}
-        {viewing && (
-          <PictureViewer
-            t={t}
-            image={viewing.image}
-            description={viewing.clue}
-            alt={viewing.clue || s.picture}
-            onClose={() => setViewing(null)}
-          />
-        )}
-        <InviteDialog t={t} title={board.title} open={inviteStep.open} onClose={inviteStep.close} />
-        {celebrate && (
-          <SolvedOverlay
-            t={t}
-            usedReveal={session.usedReveal}
-            onViewGrid={() => setDismissed(true)}
-            onPlayAgain={playAgain}
-            playingAgain={playingAgain}
-            playAgainFailed={playAgainFailed}
-          />
-        )}
-      </div>
-    )
-  }
+  const celebration = useSolvedCelebration(solved, session.openedFinished)
+  const picture = usePictureViewer(cursor.inputProps.ref)
 
   return (
     <SiteShell game onSkipToBoard={status === 'ready' && !solved ? cursor.enterGrid : undefined}>
-      {render}
+      {/* A render function: the solver's state lives above the frame, the language inside it. */}
+      {({ t }) =>
+        status === 'ready' ? (
+          <SolverView
+            t={t}
+            boardId={boardId}
+            sessionId={sessionId}
+            session={session}
+            cursor={cursor}
+            players={players}
+            pencil={pencil}
+            check={check}
+            zoom={zoom}
+            setZoom={setZoom}
+            scroller={scroller}
+            setScroller={setScroller}
+            setFrame={setFrame}
+            inviteStep={inviteStep}
+            celebration={celebration}
+            picture={picture}
+            again={again}
+          />
+        ) : (
+          <SessionStatus t={t} status={status} boardId={boardId} title={session.title} onRetry={session.retry} />
+        )
+      }
     </SiteShell>
   )
 }
