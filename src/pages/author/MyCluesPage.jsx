@@ -2,7 +2,7 @@
 // The "My clues" section of /me/clues: the author's clue bank. The answer is read-only after creation (a different
 // answer is a new clue).
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { imageUrl } from '../../boardImages'
 import {
   archiveClue,
@@ -75,14 +75,19 @@ function Answer({ row, id }) {
 }
 
 // `onAdded(row)` returns true when that clue was already listed.
-/** @param {{ onAdded: (row: ClueBankRow) => boolean }} props */
-function AddForm({ onAdded }) {
+/** @param {{ archiving: boolean, onAdded: (row: ClueBankRow) => boolean, onBusy: (busy: boolean) => void }} props */
+function AddForm({ archiving, onAdded, onBusy }) {
   const a = useAuthorCopy()
   const [clue, setClue] = useState('')
   const [answer, setAnswer] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(/** @type {Message | null} */ (null))
   const [existing, setExisting] = useState(false)
+  // The list can change while the request runs, so the response goes to the latest onAdded.
+  const latestOnAdded = useRef(onAdded)
+  useLayoutEffect(() => {
+    latestOnAdded.current = onAdded
+  })
 
   /** @param {import('react').FormEvent} e */
   async function add(e) {
@@ -94,15 +99,17 @@ function AddForm({ onAdded }) {
       return
     }
     setBusy(true)
+    onBusy(true)
     setError(null)
     setExisting(false)
     const { data, error: err } = await findOrCreateClue({ clue, answer })
     setBusy(false)
+    onBusy(false)
     if (err) {
       setError(toMessage(err))
       return
     }
-    setExisting(onAdded(data))
+    setExisting(latestOnAdded.current(data))
     setClue('')
     setAnswer('')
   }
@@ -135,7 +142,7 @@ function AddForm({ onAdded }) {
           className="au-input"
         />
       </label>
-      <button type="submit" disabled={busy} className={BTN}>
+      <button type="submit" disabled={busy || archiving} className={BTN}>
         {a.clues.add}
       </button>
       {error && (
@@ -149,15 +156,19 @@ function AddForm({ onAdded }) {
 }
 
 // `found` is { id }, a new object for each re-add, so the row is scrolled to again.
+// An add and an archive never overlap (`adding` here, `archiving` on the form): the add may read the clue before
+// the archive lands, and would then list it again.
 /**
  * @param {{
  *   row: ClueBankRow,
  *   found: { id: string } | null,
+ *   adding: boolean,
+ *   onArchiving: (running: boolean) => void,
  *   onChanged: (row: ClueBankRow) => void,
  *   onArchived: (id: string, message?: Message | null) => void,
  * }} props
  */
-function ClueRow({ row, found, onChanged, onArchived }) {
+function ClueRow({ row, found, adding, onArchiving, onChanged, onArchived }) {
   const highlighted = found?.id === row.id
   const a = useAuthorCopy()
   const [editing, setEditing] = useState(false)
@@ -203,7 +214,9 @@ function ClueRow({ row, found, onChanged, onArchived }) {
     setBusy(true)
     setError(null)
     // RLS turns a refused update into zero rows rather than an error.
+    onArchiving(true)
     const { data, error: err } = await archiveClue(row.id)
+    onArchiving(false)
     if (err) setError(toMessage(err))
     else if (!data?.length) setError({ key: 'archiveFailed' })
     else {
@@ -247,7 +260,7 @@ function ClueRow({ row, found, onChanged, onArchived }) {
     actions = (
       <span className="au-confirm">
         <span>{a.clues.confirmArchive}</span>
-        <button type="button" onClick={archive} disabled={busy} className={BTN}>
+        <button type="button" onClick={archive} disabled={busy || adding} className={BTN}>
           {a.clues.archive}
         </button>
         <button
@@ -450,6 +463,8 @@ export default function MyCluesPage() {
   const [error, setError] = useState('')
   const [query, setQuery] = useState('')
   const [found, setFound] = useState(/** @type {{ id: string } | null} */ (null)) // { id } of a clue that was added again
+  const [adding, setAdding] = useState(false)
+  const [archiving, setArchiving] = useState(0) // archive requests running; several rows can be at once
   const [changes, setChanges] = useState(0) // counts what may have altered the archived list
 
   useEffect(() => {
@@ -474,7 +489,7 @@ export default function MyCluesPage() {
 
   return (
     <div className="au-stack">
-      <AddForm onAdded={added} />
+      <AddForm archiving={archiving > 0} onAdded={added} onBusy={setAdding} />
       {notice && (
         <p role="status">
           <Msg m={notice} />
@@ -502,6 +517,8 @@ export default function MyCluesPage() {
               key={r.id}
               row={r}
               found={found}
+              adding={adding}
+              onArchiving={(running) => setArchiving((n) => n + (running ? 1 : -1))}
               onChanged={(next) => {
                 setNotice(null)
                 setClues((cs) => /** @type {ClueBankRow[]} */ (cs).map((c) => (c.id === next.id ? next : c)))
