@@ -44,16 +44,16 @@ export default [
       'no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_', ignoreRestSiblings: true }],
     },
   },
-  // Size and complexity caps for src/. Set just above today's worst case (2027-01-01: complexity 35,
-  // 625-line function and 684-line file, all in BoardEditor.jsx), so they only stop things getting worse.
-  // After each of the Q12-Q16 splits, lower them to just above the new worst case in the same PR
+  // Size and complexity caps for src/, set just above the worst case (2027-01-01, after the solver split:
+  // complexity 19 in writeQueue.js, a 229-line function in usePlayers.test.js, 568 lines in writeQueue.test.js),
+  // so they only stop things getting worse. Lower them as the largest code is split
   // (target: complexity 15, function 150, file 300).
   {
     files: ['src/**/*.{js,jsx}'],
     rules: {
-      complexity: ['warn', 35],
-      'max-lines-per-function': ['warn', { max: 630, skipBlankLines: true, skipComments: true }],
-      'max-lines': ['warn', { max: 700, skipBlankLines: true, skipComments: true }],
+      complexity: ['warn', 19],
+      'max-lines-per-function': ['warn', { max: 230, skipBlankLines: true, skipComments: true }],
+      'max-lines': ['warn', { max: 570, skipBlankLines: true, skipComments: true }],
     },
   },
   // Files finished by a split are held to the target caps (later entries win over the caps above).

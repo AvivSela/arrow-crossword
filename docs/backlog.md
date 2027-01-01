@@ -34,7 +34,6 @@ Code for these is merged; the checks were not recorded as done when this list wa
 
 **Real devices**
 
-- Home page demo board on a real Android phone (Gboard) and a real iPhone, after the solver's cursor code was split: type, delete, and move to another word in the middle of one. Only emulated so far.
 - Board files (ADR 0059), untried on any phone: on an iPhone and an Android phone, export and import a board with a Hebrew title, and check that the file keeps its name and `.ipuz` extension.
 - Board files (ADR 0059), not tested in the production checks (#259): choose a file in the native file dialog by keyboard only, and do a whole import with a screen reader (e.g. Orca), in Hebrew.
 - Clue picker in the editor on iOS Safari and Android Chrome: the keyboard does not hide the list; scrolling it does not pick or blur. With a screen reader in Hebrew: the count and the active option are announced, and marked crossing letters don't break up how an answer is read. Review the new Hebrew texts, including the crossing and "used" ones.
