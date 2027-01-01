@@ -28,6 +28,7 @@ import { DocumentTitle } from './useDocumentTitle'
 /** @typedef {ReturnType<typeof import('./useSolverCursor.js').useSolverCursor>} SolverCursor */
 /** @typedef {ReturnType<typeof import('./useInviteStep.js').useInviteStep>} InviteStep */
 /** @typedef {import('react').CSSProperties} Css */
+// The hook types the ref as any element; here it is on the keys hint's <p>.
 /** @typedef {SolverCursor & { exitRef: import('react').RefObject<HTMLParagraphElement | null> }} CursorWithExit */
 
 // Keeps its room while hidden: the page is centred, so a new line would move the board. Not read aloud, as each
