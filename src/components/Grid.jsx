@@ -11,7 +11,7 @@ import { fitClues } from '../fitClues'
 // interaction goes out through the callbacks, so there are no Supabase calls here.
 /**
  * @param {{
- *   board: Board,
+ *   board: Pick<Board, 'rows' | 'cols' | 'cells' | 'placements'>,
  *   analysis: Analysis,
  *   active?: import('../cursorMoves.js').Cursor | null,
  *   activeCell?: Pos | null,

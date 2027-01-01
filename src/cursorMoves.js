@@ -27,7 +27,7 @@ export const entryAt = (entries, pid) => entries.find((e) => e.placement.id === 
 
 /**
  * The entry a tap picks: re-tapping the selected cell flips to the other word through it (crossings).
- * @param {Entry[]} entries @param {Cursor | null} active @param {boolean} onCursor
+ * @param {Entry[]} entries @param {Cursor | null} active @param {boolean | null} onCursor
  */
 export function entryForTap(entries, active, onCursor) {
   if (!onCursor || entries.length <= 1) return entryAt(entries, active?.pid)
