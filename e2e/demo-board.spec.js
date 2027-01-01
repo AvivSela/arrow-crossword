@@ -45,9 +45,12 @@ for (const [lang, hint] of [
     expect(sockets).toEqual([])
   })
 
-  test(`axe: the home page with a letter typed (${lang})`, async ({ page }) => {
+  test(`axe: the home page with a letter typed and the other player on a square (${lang})`, async ({ page }) => {
     await setLang(page, lang)
     await page.goto('/')
+    // Held there: left to move, its badge is in the scan only sometimes.
+    await page.locator('#sv-cell-2-2 .sv-peer').waitFor()
+    await page.locator('.lp-demo__pause').click()
     await clue(page, 'החודש הראשון').click()
     await page.keyboard.type('י')
     const { violations } = await new AxeBuilder({ page })

@@ -62,7 +62,7 @@ describe('DemoBoard', () => {
     expect(word()).toBe('ד')
     steps(3)
     expect(word()).toBe('דרומ')
-    expect(cell('5-2').querySelector('.sv-peer-mark').textContent).toBe('ה')
+    expect(cell('5-2').querySelector('.sv-peer-mark').dataset.mark).toBe('ה')
     expect(cell('5-2').getAttribute('aria-label')).toContain(he.hero.demoName)
     expect(cell('2-2').querySelector('.sv-letter').className).toContain('sv-letter--theirs')
     expect(screen.getByText(he.hero.demoName)).toBeTruthy()

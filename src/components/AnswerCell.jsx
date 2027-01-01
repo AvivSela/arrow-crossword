@@ -12,9 +12,7 @@ function PeerCursor({ players }) {
   return (
     <span className={`sv-peer sv-peer--${players[0].slot}`} aria-hidden="true">
       {players.slice(0, 2).map((p) => (
-        <bdi key={p.clientId} className={`sv-peer-mark sv-peer--${p.slot}`}>
-          {p.mark}
-        </bdi>
+        <bdi key={p.clientId} className={`sv-peer-mark sv-peer--${p.slot}`} data-mark={p.mark} />
       ))}
     </span>
   )

@@ -1816,7 +1816,7 @@ test('another player is shown on the grid in their own colour, and is told where
   server.cursor({ clientId: 'friend', key: '0,2' })
   const theirs = page.getByRole('gridcell', { name: /also here: דנה/ })
   await expect(theirs).toHaveAttribute('id', 'sv-cell-0-2')
-  await expect(theirs.locator('.sv-peer-mark')).toHaveText('ד')
+  await expect(theirs.locator('.sv-peer-mark')).toHaveAttribute('data-mark', 'ד')
   expect(await colour(theirs.locator('.sv-peer-mark'))).toBe(await colour(chip))
 
   server.cursor({ clientId: 'friend', key: null })
