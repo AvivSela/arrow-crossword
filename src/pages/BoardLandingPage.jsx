@@ -33,9 +33,9 @@ function BoardHeart({ t, likes, board }) {
 
 // Keyed on boardId so a different board remounts in the loading state.
 export default function BoardLandingPage() {
+  const { boardId } = useParams()
   // The route always has :boardId.
-  const boardId = /** @type {string} */ (useParams().boardId)
-  return <Landing key={boardId} boardId={boardId} />
+  return <Landing key={boardId} boardId={/** @type {string} */ (boardId)} />
 }
 
 /** @param {{ boardId: string }} props */

@@ -40,8 +40,9 @@ export default function Tabs({ label, dir, tabs }) {
             type="button"
             role="tab"
             id={`me-tab-${tab.id}`}
-            // The returned element is ignored: React takes only a function as a ref's cleanup.
-            ref={/** @type {(el: HTMLButtonElement | null) => void} */ ((el) => (buttons.current[i] = el))}
+            // @ts-expect-error -- the returned element is ignored. A cast adds parentheses that stay in the build,
+            // and a block body changes it too.
+            ref={(el) => (buttons.current[i] = el)}
             className="me-tabs__tab"
             aria-selected={i === selected}
             aria-controls={`me-panel-${tab.id}`}
