@@ -5,6 +5,12 @@ import { boardFill, isSolved } from './boardRender'
 
 /** @typedef {import('./types.js').Placement} Placement */
 /** @typedef {Record<string, string>} Letters */
+/** @typedef {import('./useSessionState.js').SessionState} SessionState */
+
+/**
+ * The session once `status` is 'ready': the board and its lookups are loaded.
+ * @typedef {SessionState & { [K in 'board' | 'analysis' | 'byId']: NonNullable<SessionState[K]> }} ReadySession
+ */
 
 /**
  * Why a board with a letter in every answer square is not solved. Nothing while letters have failed to save.
@@ -23,7 +29,7 @@ export function fillNotice(s, { board, analysis, filled, pencil, solved, pending
 /**
  * The cursor's square in words, or nothing without a cursor.
  * @param {{ square: (n: number, of: number, letter: string, inPencil: boolean) => string }} s
- * @param {{ active: { i: number } | null, activePlacement: Placement | null,
+ * @param {{ active: { i: number } | null, activePlacement: Placement | null | undefined,
  *   keyAt: (p: Placement, i: number) => string }} cursor
  * @param {{ filled: Letters, pencil: Letters }} session
  */

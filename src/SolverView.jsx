@@ -1,3 +1,4 @@
+// @ts-check
 import InviteButton from './InviteButton'
 import PlayerBadge, { PlayerChips } from './PlayerBadge'
 import SessionMenu from './SessionMenu'
@@ -14,8 +15,25 @@ import { squareText } from './solverView'
 import { DEFAULT_ZOOM, stepZoom } from './zoomLevels'
 import { DocumentTitle } from './useDocumentTitle'
 
+/** @import { SiteCopy, Board } from './types.js' */
+/** @import { Cursor } from './cursorMoves.js' */
+/** @import { ReadySession } from './solverView.js' */
+/** @import { Players } from './usePlayers.js' */
+/** @import { PencilMode } from './usePencilMode.js' */
+/** @import { CheckActions } from './useCheckActions.js' */
+/** @import { SolvedCelebration } from './useSolvedCelebration.js' */
+/** @import { PictureViewing } from './usePictureViewer.js' */
+/** @import { ZoomLevelState } from './useZoomLevel.js' */
+/** @import { StartSession } from './sessions.js' */
+/** @typedef {ReturnType<typeof import('./useSolverCursor.js').useSolverCursor>} SolverCursor */
+/** @typedef {ReturnType<typeof import('./useInviteStep.js').useInviteStep>} InviteStep */
+/** @typedef {import('react').CSSProperties} Css */
+// The hook types the ref as any element; here it is on the keys hint's <p>.
+/** @typedef {SolverCursor & { exitRef: import('react').RefObject<HTMLParagraphElement | null> }} CursorWithExit */
+
 // Keeps its room while hidden: the page is centred, so a new line would move the board. Not read aloud, as each
 // revealed cell's label already says so.
+/** @param {{ t: SiteCopy, shown: boolean }} props */
 function RevealLegend({ t, shown }) {
   return (
     <p className={cx('sv-keys-hint sv-legend', !shown && 'sv-legend--none')} dir={t.dir} aria-hidden="true">
@@ -25,6 +43,7 @@ function RevealLegend({ t, shown }) {
 }
 
 // The title and the board's size.
+/** @param {{ board: Board }} props */
 function Heading({ board }) {
   return (
     <>
@@ -46,13 +65,21 @@ function Heading({ board }) {
 }
 
 // What screen readers hear: the cursor's square and the last Check.
+/**
+ * @param {{ t: SiteCopy, session: ReadySession, cursor: SolverCursor,
+ *   checkResult: CheckActions['result'] }} props
+ */
 function Announcements({ t, session, cursor, checkResult }) {
   const here = squareText(t.solver, cursor, session)
   return (
     <>
       <p className="lp-sr" aria-live="polite" aria-atomic="true">
         {/* A new node for each square, so one that reads like the last is announced too. */}
-        {here && <span key={`${cursor.active.pid}:${cursor.active.i}`}>{here}</span>}
+        {here && (
+          <span key={`${/** @type {Cursor} */ (cursor.active).pid}:${/** @type {Cursor} */ (cursor.active).i}`}>
+            {here}
+          </span>
+        )}
       </p>
       <div className="lp-sr" aria-live="polite" aria-atomic="true">
         {checkResult && <span key={checkResult.n}>{t.solver.checkResult(checkResult)}</span>}
@@ -63,6 +90,27 @@ function Announcements({ t, session, cursor, checkResult }) {
 
 // The ready solver page. It holds no state and stays one component type, so that a language switch cannot remount
 // the hidden input.
+/**
+ * @param {{
+ *   t: SiteCopy,
+ *   boardId: string,
+ *   sessionId: string,
+ *   session: ReadySession,
+ *   cursor: SolverCursor,
+ *   players: Players,
+ *   pencil: PencilMode,
+ *   check: CheckActions,
+ *   zoom: ZoomLevelState[0],
+ *   setZoom: ZoomLevelState[1],
+ *   scroller: HTMLDivElement | null,
+ *   setScroller: (el: HTMLDivElement | null) => void,
+ *   setFrame: (el: HTMLDivElement | null) => void,
+ *   inviteStep: InviteStep,
+ *   celebration: SolvedCelebration,
+ *   picture: PictureViewing,
+ *   again: StartSession,
+ * }} props
+ */
 export function SolverView({
   t,
   boardId,
@@ -89,13 +137,13 @@ export function SolverView({
   // Taken apart here: a ref read as a property of a larger object counts as a ref access in render.
   const { celebrate, dismiss, solvedLineRef } = celebration
   const { buttonRef, open, close } = inviteStep
-  const { exitRef, onExitKeyDown, pencilRef, inputProps } = cursor
+  const { exitRef, onExitKeyDown, pencilRef, inputProps } = /** @type {CursorWithExit} */ (cursor)
   const section = sectionFor(board)
   const slots = pickSlots([clientId, ...others.map((o) => o.clientId)])
   const peers = peersByCell(solved ? [] : others, cursors, slots)
 
   // The toolbar's zoom buttons; a pinch keeps its own point in place.
-  const zoomFromButton = (next) => {
+  const zoomFromButton = (/** @type {import('react').SetStateAction<string>} */ next) => {
     cursor.keepThroughZoom()
     setZoom(next)
   }
@@ -108,7 +156,13 @@ export function SolverView({
         cursor.typing && 'sv-page--typing',
         cursor.typing === 'tight' && 'sv-page--tight'
       )}
-      style={{ '--section': section.color, '--section-ink': section.ink, '--title-shadow': section.shadow }}
+      style={
+        /** @type {Css} */ ({
+          '--section': section.color,
+          '--section-ink': section.ink,
+          '--title-shadow': section.shadow,
+        })
+      }
     >
       <Heading board={board} />
       <SolverToolbar
@@ -156,7 +210,7 @@ export function SolverView({
       <Announcements t={t} session={session} cursor={cursor} checkResult={check.result} />
       {/* The puzzle is Hebrew whatever the page language: a wide grid starts scrolled to column 0. */}
       <div className="sv-scroll" dir="rtl" lang="he" ref={setScroller}>
-        <div className="sv-frame" ref={setFrame} data-zoom={zoom} style={{ '--cols': board.cols }}>
+        <div className="sv-frame" ref={setFrame} data-zoom={zoom} style={/** @type {Css} */ ({ '--cols': board.cols })}>
           <Grid
             board={board}
             analysis={session.analysis}

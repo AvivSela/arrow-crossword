@@ -15,7 +15,7 @@ export function useDocumentTitle(name) {
 }
 
 // For a page that renders its own SiteShell: the hook can only be called inside it.
-/** @param {{ name: string | null | undefined }} props */
+/** @param {{ name?: string | null }} props */
 export function DocumentTitle({ name }) {
   useDocumentTitle(name)
   return null
