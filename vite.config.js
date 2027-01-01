@@ -35,6 +35,7 @@ export default defineConfig({
         'src/writerStamp.js',
         'src/writerTransport.js',
         'src/writerState.js',
+        'src/pages/author/draftState.js',
       ],
       reporter: ['text'],
       thresholds: { statements: 100, branches: 96, functions: 100, lines: 100 },

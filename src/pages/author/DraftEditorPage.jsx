@@ -6,15 +6,14 @@
 // (`author:draft:${id}`) as a safety net for failed saves and closed tabs. Arriving from an import (router state
 // `imported`), the browser copy is applied without asking and a notice says what was left out.
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
-import { Link, useLocation, useParams } from 'react-router-dom'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useLocation, useParams } from 'react-router-dom'
 import { isPermanentWrite } from '../../supabaseErrors.js'
 import { supabase } from '../../supabaseClient'
 import { useAuth } from '../../auth/useAuth'
 import { fromRow, sameValue, toRow } from '../../boardDrafts'
 import { listAllForResolution } from '../../clueBank'
-import { imageUrl, uploadImage } from '../../boardImages'
-import { toIpuz } from '../../ipuz'
+import { uploadImage } from '../../boardImages'
 import { hasVisibleText, lastUsedById } from '../../clueBankRules'
 import { validateBoard } from '../../validateBoard'
 import { withClueRequirement, withMissingPictures, withoutEditing } from './requireClue'
@@ -26,9 +25,11 @@ import { useAuthorCopy } from './authorCopy'
 import { DocumentTitle } from '../../useDocumentTitle'
 import BoardEditor from './BoardEditor'
 import PublishedTextForm from './PublishedTextForm'
-import SaveProblemBar from './SaveProblemBar'
 import { forkBoard } from './boardActions'
-import { downloadText, ipuzFileName } from './downloadText'
+import DraftNotice from './DraftNotice'
+import ExportFile from './ExportFile'
+import PublishBar from './PublishBar'
+import PublishedBanner from './PublishedBanner'
 import { publishMessage, saveRejectedDetail, toMessage } from './messages'
 import Msg from './Msg'
 import { useNavigateWhileMounted } from './useNavigateWhileMounted'
@@ -36,7 +37,7 @@ import { pendingUpload } from './usePictureUpload'
 import { useReturnFocus } from './useReturnFocus'
 import { useSaveProblem } from './useSaveProblem'
 import { useSessionClues } from './useSessionClues'
-import { BTN, BTN_GHOST } from './ui'
+import { BTN_GHOST } from './ui'
 
 const SAVE_DELAY = 1500
 const RETRY_BASE = 2000
@@ -156,167 +157,8 @@ function Loader({ boardId }) {
   )
 }
 
-// A banner that takes focus when it appears, so that it is read out and in view; role="alert" would announce it twice.
-function FocusedNotice({ className, text, children }) {
-  const group = useRef(null)
-  const textId = useId()
-  useEffect(() => group.current.focus(), [])
-  return (
-    <div ref={group} role="group" aria-labelledby={textId} tabIndex={-1} className={className}>
-      <span id={textId}>{text}</span>
-      {children}
-    </div>
-  )
-}
-
-// What an import left out.
-function ImportNotice({ pictures, textKept, onDismiss }) {
-  const e = useAuthorCopy().editor
-  return (
-    <FocusedNotice
-      className="au-banner au-banner--warn"
-      text={
-        <>
-          {pictures.length > 0 && e.importedPictures(pictures)} {!textKept && e.importTextLost}
-        </>
-      }
-    >
-      <button type="button" onClick={onDismiss} className={BTN_GHOST}>
-        {e.dismiss}
-      </button>
-    </FocusedNotice>
-  )
-}
-
-// Offers the edits found in this browser. A reload keeps the scroll position, which can leave it above the screen.
-function RestoreNotice({ onRestore, onDiscard }) {
-  const e = useAuthorCopy().editor
-  return (
-    <FocusedNotice className="au-banner" text={e.restorable}>
-      <button type="button" onClick={onRestore} className={BTN}>
-        {e.restore}
-      </button>
-      <button type="button" onClick={onDiscard} className={BTN_GHOST}>
-        {e.discard}
-      </button>
-    </FocusedNotice>
-  )
-}
-
-// Above the grid: the way back, edits found in this browser, and the save state or the conflict warning.
-function DraftNotice(props) {
-  const { readOnly, restorable, onRestore, onDiscard, status, noCopy, detail, onReload, onOverwrite, overwriteFailed } =
-    props
-  const { imported, onDismissImported, sessionRejected, problem } = props
-  const [warning, setWarning] = useState(null) // the save state or the warning, whichever is shown
-  const { signIn } = useAuth()
-  const a = useAuthorCopy()
-  const e = a.editor
-  const back = useRef(null)
-
-  function dismissImported() {
-    back.current.focus() // the button goes with the notice
-    onDismissImported()
-  }
-  return (
-    <>
-      <Link ref={back} to="/me/boards">
-        {a.backToBoards}
-      </Link>
-      {imported && <ImportNotice {...imported} onDismiss={dismissImported} />}
-      {!readOnly && restorable && <RestoreNotice onRestore={onRestore} onDiscard={onDiscard} />}
-      {/* No save state while the offer stands: it would describe the row, not the edits that were found. */}
-      {!readOnly &&
-        !restorable &&
-        (status === 'deleted' ? (
-          <div ref={setWarning} tabIndex={-1} role="alert" className="au-banner au-banner--warn">
-            <span>{e.deleted}</span>
-          </div>
-        ) : status === 'conflict' ? (
-          <div ref={setWarning} tabIndex={-1} role="alert" className="au-banner au-banner--warn">
-            <span>{e.conflict}</span>
-            {noCopy && <span>{e.noLocalCopy}</span>}
-            <button type="button" onClick={onReload} className={BTN}>
-              {e.reload}
-            </button>
-            <button type="button" onClick={onOverwrite} className={BTN_GHOST}>
-              {e.overwrite}
-            </button>
-            {overwriteFailed && <span className="au-error">{a.messages.rereadFailed}</span>}
-          </div>
-        ) : sessionRejected && (status === 'saving' || status === 'retrying') ? (
-          // Signing in redirects and comes back here, where the browser copy is offered. Never sign out first:
-          // that deletes the copy (ADR 0034).
-          <div ref={setWarning} tabIndex={-1} role="alert" className="au-banner au-banner--warn">
-            <span>{e.sessionRejected}</span>
-            {noCopy && <span>{e.noLocalCopy}</span>}
-            <button type="button" onClick={signIn} className={BTN}>
-              {a.signIn.button}
-            </button>
-          </div>
-        ) : (
-          <p ref={setWarning} tabIndex={-1} role="status" className="au-savestate">
-            {e.status[status]}
-            {status === 'error' && detail && (
-              <>
-                : <Msg m={detail} />
-              </>
-            )}
-            {noCopy && status !== 'saved' && <> {e.noLocalCopy}</>}
-          </p>
-        ))}
-      {!readOnly && problem && <SaveProblemBar problem={problem} warning={warning} />}
-    </>
-  )
-}
-
-// Saves what is on screen as a file, saved or not. `restoring`: a restore is offered, so the screen does not show
-// the edits that were found. `uploading`: the file would lack the picture.
-function ExportFile({ draft, restoring, uploading }) {
-  const e = useAuthorCopy().editor
-  const blocked = restoring || uploading
-
-  // aria-disabled rather than disabled, so that keyboard users can reach the reason.
-  function exportFile() {
-    if (blocked) return
-    const file = JSON.stringify(toIpuz(draft, { imageUrl }), null, 2)
-    // Not a registered type: a JSON one invites a phone to preview the file or to change its extension.
-    downloadText(ipuzFileName(draft.title), file, 'application/octet-stream')
-  }
-
-  return (
-    <div role="group" aria-labelledby="au-file-heading">
-      <h2 id="au-file-heading" className="lp-h3">
-        {e.fileHeading}
-      </h2>
-      <div className="au-bar">
-        <button
-          type="button"
-          onClick={exportFile}
-          aria-disabled={blocked}
-          aria-describedby={restoring ? 'au-export-blocked' : uploading ? 'au-upload-status' : undefined}
-          className={BTN_GHOST}
-        >
-          {e.exportFile}
-        </button>
-        {restoring && <span id="au-export-blocked">{e.exportBlocked}</span>}
-      </div>
-      <p className="au-hint">{e.exportHelp}</p>
-    </div>
-  )
-}
-
-// Why Publish is disabled, the first reason that applies.
-function PublishHint({ errors, unsaved = false, pending }) {
-  const e = useAuthorCopy().editor
-  if (errors > 0) return <span>{e.fixErrors(errors)}</span>
-  if (unsaved) return <span>{e.waitingSave}</span>
-  return pending > 0 && <span>{e.savedOnLeave}</span>
-}
-
 function Editor({ row, initialBank, onReload }) {
   const a = useAuthorCopy()
-  const e = a.editor
   const id = row.id
   const readOnly = row.status !== 'draft'
   const { user } = useAuth()
@@ -695,68 +537,28 @@ function Editor({ row, initialBank, onReload }) {
       }
     >
       {readOnly ? (
-        <div role="status" className="au-banner">
-          <span>
-            {row.status === 'published'
-              ? e.publishedReadOnly(row.listed)
-              : e.otherReadOnly(a.boards.status[row.status] ?? row.status)}
-          </span>
-          {canFork && (
-            <button type="button" onClick={fork} disabled={forking} className={BTN}>
-              {a.boards.fork}
-            </button>
-          )}
-          {stale.map((s) => (
-            <div key={s.id} className="au-stale">
-              <span>
-                {e.staleClue(s.n)} “<bdi>{s.from}</bdi>” {e.staleDiffers} (“<bdi>{s.to}</bdi>”).
-              </span>
-              <button type="button" onClick={() => refreshClue(s.id)} disabled={!!refreshing} className={BTN_GHOST}>
-                {e.refresh}
-              </button>
-            </div>
-          ))}
-        </div>
+        <PublishedBanner
+          row={row}
+          canFork={canFork}
+          forking={forking}
+          onFork={fork}
+          stale={stale}
+          refreshing={refreshing}
+          onRefresh={refreshClue}
+        />
       ) : (
-        <div className="au-bar">
-          {confirmingPublish ? (
-            <>
-              <span>{e.publishWarning}</span>
-              <button
-                type="button"
-                onClick={publish}
-                disabled={publishing || uploading || checking || unfinished}
-                className={BTN}
-              >
-                {publishing ? e.publishing : e.publish}
-              </button>
-              <button
-                type="button"
-                // eslint-disable-next-line jsx-a11y/no-autofocus -- the confirmation opens on a user click; focus the safe choice
-                autoFocus
-                onClick={() => setConfirmingPublish(false)}
-                disabled={publishing}
-                className={BTN_GHOST}
-              >
-                {a.cancel}
-              </button>
-              <PublishHint errors={errors.length} pending={pending.length} />
-            </>
-          ) : (
-            <>
-              <button
-                type="button"
-                ref={publishButton}
-                onClick={() => setConfirmingPublish(true)}
-                disabled={publishBlocked}
-                className={BTN}
-              >
-                {e.publish}
-              </button>
-              <PublishHint errors={errors.length} unsaved={status !== 'saved'} pending={pending.length} />
-            </>
-          )}
-        </div>
+        <PublishBar
+          confirming={confirmingPublish}
+          onConfirming={setConfirmingPublish}
+          onPublish={publish}
+          publishing={publishing}
+          confirmDisabled={publishing || uploading || checking || unfinished}
+          blocked={publishBlocked}
+          buttonRef={publishButton}
+          errors={errors.length}
+          unsaved={status !== 'saved'}
+          pending={pending.length}
+        />
       )}
       {message && (
         <p role="status">

@@ -56,6 +56,18 @@ export default [
       'max-lines': ['warn', { max: 700, skipBlankLines: true, skipComments: true }],
     },
   },
+  // Finished parts of the split already meet the targets; keep them there.
+  {
+    files: [
+      'src/pages/author/{DraftNotice,ExportFile,PublishBar,PublishedBanner}.jsx',
+      'src/pages/author/draftState.js',
+    ],
+    rules: {
+      complexity: ['warn', 15],
+      'max-lines-per-function': ['warn', { max: 150, skipBlankLines: true, skipComments: true }],
+      'max-lines': ['warn', { max: 300, skipBlankLines: true, skipComments: true }],
+    },
+  },
   {
     ...jsxA11y.flatConfigs.recommended,
     files: ['src/**/*.{js,jsx}'],
