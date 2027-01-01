@@ -1,3 +1,4 @@
+// @ts-check
 // Importing a board from an ipuz file: the button with its file input and refusal, and the preview card.
 
 import { useId, useRef, useState } from 'react'
@@ -7,13 +8,25 @@ import { useAuthorCopy } from './authorCopy'
 import Msg from './Msg'
 import { BTN, BTN_GHOST } from './ui'
 
+/** @import { Message } from './Msg' */
+/** @import { readImportFile } from './readImportFile' */
+/** @typedef {Extract<Awaited<ReturnType<typeof readImportFile>>, { title: string }>} Preview */
+
 const MAX_FIELDS_SHOWN = 10
 const MAX_FIELD_LENGTH = 40
 
 // Belongs in an .au-bar: the help line and the refusal take lines of their own.
+/**
+ * @param {{
+ *   buttonRef?: import('react').Ref<HTMLButtonElement>,
+ *   disabled?: boolean,
+ *   refusal?: { key: string, clue?: { n: number, text: string } } | null,
+ *   onFile: (file: File) => void,
+ * }} props
+ */
 export function ImportFile({ buttonRef, disabled, refusal, onFile }) {
   const a = useAuthorCopy()
-  const input = useRef(null)
+  const input = useRef(/** @type {HTMLInputElement | null} */ (null))
   const help = useId()
   return (
     <>
@@ -22,7 +35,7 @@ export function ImportFile({ buttonRef, disabled, refusal, onFile }) {
         ref={buttonRef}
         disabled={disabled}
         aria-describedby={help}
-        onClick={() => input.current.click()}
+        onClick={() => /** @type {HTMLInputElement} */ (input.current).click()}
         className={BTN_GHOST}
       >
         {a.boards.import.button}
@@ -33,7 +46,7 @@ export function ImportFile({ buttonRef, disabled, refusal, onFile }) {
         type="file"
         hidden
         onChange={(e) => {
-          const file = e.target.files[0]
+          const file = /** @type {FileList} */ (e.target.files)[0]
           e.target.value = '' // the same file can be chosen again
           if (file) onFile(file)
         }}
@@ -56,6 +69,7 @@ export function ImportFile({ buttonRef, disabled, refusal, onFile }) {
 }
 
 // The names come from the file: cut without splitting a surrogate pair, and only the first few.
+/** @param {{ names: string[] }} props */
 function LeftOutFields({ names }) {
   const a = useAuthorCopy().boards.import
   const shown = names
@@ -78,6 +92,15 @@ function LeftOutFields({ names }) {
 }
 
 // `preview` is what readImportFile resolved; `busy` while it is being saved.
+/**
+ * @param {{
+ *   preview: Preview,
+ *   busy?: boolean,
+ *   error?: Message | null,
+ *   onImport: (title: string) => void,
+ *   onCancel: () => void,
+ * }} props
+ */
 export function ImportPreview({ preview, busy, error, onImport, onCancel }) {
   const a = useAuthorCopy()
   const copy = a.boards.import
@@ -85,13 +108,13 @@ export function ImportPreview({ preview, busy, error, onImport, onCancel }) {
   const [title, setTitle] = useState(preview.title)
   const heading = useId()
   const summary = useId()
-  const submit = useRef(null)
+  const submit = useRef(/** @type {HTMLButtonElement | null} */ (null))
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault()
         // A submit by Enter from the title would lose focus when the input is disabled.
-        submit.current.focus()
+        ;/** @type {HTMLButtonElement} */ (submit.current).focus()
         onImport(title)
       }}
       noValidate

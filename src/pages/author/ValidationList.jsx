@@ -1,9 +1,18 @@
+// @ts-check
 import { MAX_ANSWER_LENGTH } from '../../clueBankRules'
 import { answerLetters, MAX_CLUES_PER_CELL } from '../../boardRender'
 import { useAuthorCopy } from './authorCopy'
 import { clashOf, clashText, clueName } from './crossings'
 
+/** @import { AuthorCopy, Issue, Placement, Pos, Validation } from '../../types.js' */
+/** @import { Side } from './crossings' */
+/** @import { RuleDetails } from '../../copy/author.he.js' */
+/** @typedef {keyof AuthorCopy['issues']['rules']} Rule */
+/** @typedef {((x: RuleDetails) => string) | undefined} Wording */
+/** @typedef {(index: number, cell?: Pos) => void} Select */
+
 // What an issue's wording may mention, read from the placement it is about.
+/** @param {Placement | undefined} p */
 function details(p) {
   return {
     letters: answerLetters(p?.snapshot?.answer ?? '').length,
@@ -16,6 +25,9 @@ function details(p) {
 
 // Each issue in plain words, with the clue it is about: no rule code, no placement id. A clue's issue is
 // a button that shows that clue on the grid, at the clashing cell when there is one.
+/**
+ * @param {{ items: Issue[], placements: Placement[], onSelect: Select, className: string }} props
+ */
 function Issues({ items, placements, onSelect, className }) {
   const a = useAuthorCopy()
   return (
@@ -23,11 +35,13 @@ function Issues({ items, placements, onSelect, className }) {
       {items.map((e, i) => {
         const at = e.placementId == null ? -1 : placements.findIndex((p, j) => (p?.id ?? `#${j}`) === e.placementId)
         // A rule without wording would show the validator's English message; the copy test keeps that from happening.
+        // 'crossing-agreement', whose wording takes other data, always comes with a clash.
         const clash = clashOf(e, placements)
         const text = clash
-          ? clashText(a.issues, placements, ...clash.sides)
-          : (a.issues.rules[e.rule]?.(details(placements[at])) ?? e.message)
-        const fallback = a.issues.rules[e.rule] == null
+          ? clashText(a.issues, placements, .../** @type {[Side, Side]} one per side */ (clash.sides))
+          : (/** @type {Wording} */ (a.issues.rules[/** @type {Rule} */ (e.rule)])?.(details(placements[at])) ??
+            e.message)
+        const fallback = a.issues.rules[/** @type {Rule} */ (e.rule)] == null
         const body = fallback ? (
           <bdi dir="ltr" lang="en">
             {text}
@@ -49,6 +63,9 @@ function Issues({ items, placements, onSelect, className }) {
   )
 }
 
+/**
+ * @param {Validation & { placements: Placement[], onSelect: Select }} props
+ */
 export default function ValidationList({ errors, warnings, placements, onSelect }) {
   const a = useAuthorCopy().editor
   return (

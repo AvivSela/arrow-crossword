@@ -1,3 +1,4 @@
+// @ts-check
 // The picker on phones: a modal sheet docked at the bottom. It is mounted only while open. Every way out goes
 // through dialog.close(), which hands focus back to where it was, and ends in `onClose`.
 
@@ -5,13 +6,21 @@ import { useEffect } from 'react'
 import { useAuthorCopy } from './authorCopy'
 import { BTN_GHOST } from './ui'
 
+/**
+ * @param {{
+ *   dialogRef: import('react').RefObject<HTMLDialogElement | null>,
+ *   onClose: () => void,
+ *   children: import('react').ReactNode,
+ * }} props
+ */
 export default function PickerSheet({ dialogRef, onClose, children }) {
   const a = useAuthorCopy().form
   // The close button comes first, so showModal focuses it and no on-screen keyboard covers the list.
   useEffect(() => {
-    if (!dialogRef.current.open) dialogRef.current.showModal()
+    if (!(/** @type {HTMLDialogElement} */ (dialogRef.current).open))
+      /** @type {HTMLDialogElement} */ (dialogRef.current).showModal()
   }, [dialogRef])
-  const close = () => dialogRef.current.close()
+  const close = () => /** @type {HTMLDialogElement} */ (dialogRef.current).close()
   return (
     // A click on the dialog itself is a click on the backdrop: the content covers the rest of it.
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions

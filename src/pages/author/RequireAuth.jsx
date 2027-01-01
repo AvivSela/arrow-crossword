@@ -1,8 +1,10 @@
+// @ts-check
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../auth/useAuth'
 import PageMessage from '../../landing/PageMessage'
 import { useAuthorCopy } from './authorCopy'
 
+/** @param {{ children: import('react').ReactNode }} props */
 export default function RequireAuth({ children }) {
   const { user, loading, signIn } = useAuth()
   const a = useAuthorCopy()

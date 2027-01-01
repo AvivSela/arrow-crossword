@@ -1,8 +1,17 @@
+// @ts-check
 import { useState } from 'react'
 import { MAX_SIZE } from '../../boardRender'
 
 // Applies on blur/Enter rather than per keystroke: clearing the field to retype
 // a size would otherwise pass through 0 -> 1 and drop every placement outside it.
+/**
+ * @param {{
+ *   label: string,
+ *   value: number,
+ *   onCommit: (n: number) => boolean | void,
+ *   disabled?: boolean,
+ * }} props
+ */
 export default function SizeInput({ label, value, onCommit, disabled }) {
   const [text, setText] = useState(String(value))
   const [seen, setSeen] = useState(value)

@@ -1,3 +1,4 @@
+// @ts-check
 // A picture definition in the clue form: the picture, its place on the board and its description.
 
 import { imageUrl } from '../../boardImages'
@@ -6,9 +7,12 @@ import { hasVisibleText, MAX_ALT_LENGTH } from '../../clueBankRules'
 import { useAuthorCopy } from './authorCopy'
 import { BTN_GHOST } from './ui'
 
-const oneLine = (text) => text.replace(/[\r\n\t]/g, ' ')
+/** @import { Placement, Pos } from '../../types.js' */
+
+const oneLine = (/** @type {string} */ text) => text.replace(/[\r\n\t]/g, ' ')
 
 // Directions as seen on screen: logical column 0 is on the right.
+/** @type {['moveUp' | 'moveDown' | 'moveRight' | 'moveLeft', number, number][]} */
 const MOVES = [
   ['moveUp', -1, 0],
   ['moveDown', 1, 0],
@@ -16,6 +20,20 @@ const MOVES = [
   ['moveLeft', 0, 1],
 ]
 
+/**
+ * @param {{
+ *   placement: Placement & { pictureAt: Pos },
+ *   uploading?: boolean,
+ *   uploadStatus?: import('react').ReactNode,
+ *   missing?: boolean,
+ *   canMove: (to: Pos) => boolean,
+ *   onMove: (to: Pos) => void,
+ *   onReplace?: () => void,
+ *   onDescribe: (text: string) => void,
+ *   onEnter: () => void,
+ *   keys: { 'aria-describedby'?: string, 'aria-keyshortcuts'?: string },
+ * }} props
+ */
 export default function PictureFields(props) {
   const { placement, uploading, uploadStatus, missing, canMove, onMove, onReplace, onDescribe, onEnter, keys } = props
   const copy = useAuthorCopy()

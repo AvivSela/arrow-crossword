@@ -1,3 +1,4 @@
+// @ts-check
 // How the picture upload is going, or why it failed. The editor renders one copy, beside the buttons that start
 // an upload while a clue form is open.
 
@@ -6,6 +7,9 @@ import { useAuthorCopy } from './authorCopy'
 import Msg from './Msg'
 import { BTN } from './ui'
 
+/** @import { PictureUploadState } from './usePictureUpload' */
+
+/** @param {{ upload: Pick<PictureUploadState, 'uploading' | 'message'> }} props */
 export default function UploadStatus({ upload }) {
   const a = useAuthorCopy()
   const { signIn } = useAuth()
