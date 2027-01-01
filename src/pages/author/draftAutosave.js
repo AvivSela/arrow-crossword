@@ -106,6 +106,13 @@ function markGone(c) {
   show(c, { noCopy: false, status: 'deleted' })
 }
 
+// Only one save is ever scheduled: a timer left running would save again, even after the editor closed.
+/** @type {(c: Controller, delay: number) => void} */
+function arm(c, delay) {
+  clearTimeout(c.timer)
+  c.timer = setTimeout(() => save(c), delay)
+}
+
 // The server refused it (e.g. empty title): wait for the next edit. Anything else may pass later: keep retrying.
 /** @type {(c: Controller, reply: Reply) => void} */
 function failed(c, reply) {
@@ -117,7 +124,7 @@ function failed(c, reply) {
   c.failures += 1
   show(c, { status: 'retrying' })
   if (c.closed.current) return // the local copy is offered for restore on return
-  c.timer = setTimeout(() => save(c), Math.min(RETRY_BASE * 2 ** (c.failures - 1), RETRY_MAX))
+  arm(c, Math.min(RETRY_BASE * 2 ** (c.failures - 1), RETRY_MAX))
 }
 
 // Zero rows, and the row doesn't hold what was sent: it was changed elsewhere, or deleted.
@@ -139,7 +146,7 @@ function accepted(c, sent, saved) {
   // Stays offered for restore while it holds anything the row doesn't, such as a clue not yet in the bank.
   keep(c, edited || hasPendingText(sent))
   show(c, { status: edited ? 'saving' : 'saved' })
-  if (edited && !c.closed.current) c.timer = setTimeout(() => save(c), SAVE_DELAY)
+  if (edited && !c.closed.current) arm(c, SAVE_DELAY)
 }
 
 // A network or server failure says nothing about the session: only an accepted save clears the warning.
@@ -199,9 +206,8 @@ function change(c, next, revive) {
   keep(c, true)
   if (c.halted.current) return
   show(c, { status: c.view.status === 'retrying' ? 'retrying' : 'saving' })
-  clearTimeout(c.timer)
   if (c.closed.current) closing.set(c.id, sendRest(c))
-  else c.timer = setTimeout(() => save(c), SAVE_DELAY)
+  else arm(c, SAVE_DELAY)
 }
 
 // Resolves true once nothing is left unsaved. Cancels the debounce, waits out an in-flight

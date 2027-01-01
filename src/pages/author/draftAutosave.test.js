@@ -279,3 +279,47 @@ describe('closing', () => {
     ])
   })
 })
+
+describe('an edit during a save in flight', () => {
+  async function editedInFlight() {
+    const s = setup()
+    const first = held()
+    s.transport.save.mockReturnValueOnce(first.reply)
+    s.edit('a')
+    await advance(1500)
+    s.edit('b')
+    return { ...s, first }
+  }
+
+  const once = [
+    ['a', 't0'],
+    ['b', 't1'],
+  ]
+
+  it('is not sent again by the debounce after closing', async () => {
+    const s = await editedInFlight()
+    s.first.send(ok('t1'))
+    await advance()
+    s.autosave.close()
+    await advance(5000)
+    expect(s.sent()).toEqual(once)
+  })
+
+  it('is not sent again by the debounce after a flush', async () => {
+    const s = await editedInFlight()
+    s.first.send(ok('t1'))
+    await advance()
+    expect(await s.autosave.flush()).toBe(true)
+    await advance(5000)
+    expect(s.sent()).toEqual(once)
+  })
+
+  it('waits for the retry backoff if that save fails', async () => {
+    const s = await editedInFlight()
+    s.first.send(down())
+    await advance(1999)
+    expect(s.transport.save).toHaveBeenCalledOnce()
+    await advance(1)
+    expect(s.transport.save).toHaveBeenCalledTimes(2)
+  })
+})
