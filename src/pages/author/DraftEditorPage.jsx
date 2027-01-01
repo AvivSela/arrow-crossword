@@ -45,7 +45,6 @@ import { BTN_GHOST } from './ui'
 
 // Keyed on boardId so a different board remounts in the loading state.
 export default function DraftEditorPage() {
-  // The route is /author/:boardId.
   const { boardId } = /** @type {{ boardId: string }} */ (useParams())
   return <Loader key={boardId} boardId={boardId} />
 }

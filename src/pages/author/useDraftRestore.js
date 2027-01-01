@@ -11,8 +11,8 @@ import { useNavigateWhileMounted } from './useNavigateWhileMounted'
 /** @import { Draft } from '../../types.js' */
 
 /**
- * What an import left out, as ImportBoard.jsx passes it in the router state.
- * @typedef {{ pictures: number[], textKept?: boolean }} Imported
+ * What an import left out, as MyBoardsPage.jsx passes it in the router state.
+ * @typedef {{ pictures: number[], textKept: boolean }} Imported
  * @typedef {NonNullable<ReturnType<typeof restorableCopy>>} RestorableCopy
  */
 
