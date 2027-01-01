@@ -1,3 +1,4 @@
+// @ts-check
 // Which clue cell's full text is shown (CluePeek.jsx), and when it opens and closes. A mouse opens it after a
 // short rest on a cell, the keyboard at once. Not on touch, where the clue form shows the full text.
 
@@ -7,35 +8,38 @@ const OPEN_MS = 400
 // Long enough to move the pointer from the cell onto the popup.
 const CLOSE_MS = 150
 
+/** @typedef {{ cell: HTMLElement, r: number, c: number, by: 'hover' | 'focus' }} Peek */
+
+/** @param {boolean} disabled */
 export function useCluePeek(disabled) {
-  // { cell (the element), r, c, by: 'hover' | 'focus' }
-  const [peek, setPeek] = useState(null)
-  const opening = useRef(null)
-  const closing = useRef(null)
+  const [peek, setPeek] = useState(/** @type {Peek | null} */ (null))
+  // The casts at clearTimeout are for the initial null, which it ignores.
+  const opening = useRef(/** @type {number | null} */ (null))
+  const closing = useRef(/** @type {number | null} */ (null))
   // The cell the mouse is on. It starts one timer, so a popup that was closed stays closed until the mouse leaves.
-  const under = useRef(null)
+  const under = useRef(/** @type {HTMLElement | null} */ (null))
 
   const close = useCallback(() => {
-    clearTimeout(opening.current)
-    clearTimeout(closing.current)
+    clearTimeout(/** @type {number} */ (opening.current))
+    clearTimeout(/** @type {number} */ (closing.current))
     setPeek(null)
   }, [])
   useEffect(() => close, [close])
 
-  const stay = () => clearTimeout(closing.current)
+  const stay = () => clearTimeout(/** @type {number} */ (closing.current))
   const leave = () => {
-    clearTimeout(closing.current)
+    clearTimeout(/** @type {number} */ (closing.current))
     closing.current = setTimeout(() => setPeek((p) => (p?.by === 'hover' ? null : p)), CLOSE_MS)
   }
 
-  const cellProps = (r, c) => ({
+  const cellProps = (/** @type {number} */ r, /** @type {number} */ c) => ({
     // Movement, not entering: a scroll under a resting mouse must not take the popup from the keyboard.
-    onPointerMove: (e) => {
+    onPointerMove: (/** @type {import('react').PointerEvent<HTMLElement>} */ e) => {
       const cell = e.currentTarget
       if (disabled || e.pointerType !== 'mouse' || e.buttons || under.current === cell) return
       under.current = cell
       stay()
-      clearTimeout(opening.current)
+      clearTimeout(/** @type {number} */ (opening.current))
       opening.current = setTimeout(() => {
         // A scroll may have moved the cell away in the meantime.
         if (!cell.matches(':hover')) return
@@ -44,17 +48,17 @@ export function useCluePeek(disabled) {
     },
     onPointerLeave: () => {
       under.current = null
-      clearTimeout(opening.current)
+      clearTimeout(/** @type {number} */ (opening.current))
       leave()
     },
-    onFocus: (e) => {
+    onFocus: (/** @type {import('react').FocusEvent<HTMLElement>} */ e) => {
       const cell = e.currentTarget
       if (disabled || e.target !== cell || !cell.matches(':focus-visible')) return
-      clearTimeout(opening.current)
+      clearTimeout(/** @type {number} */ (opening.current))
       stay()
       setPeek({ cell, r, c, by: 'focus' })
     },
-    onBlur: (e) => {
+    onBlur: (/** @type {import('react').FocusEvent<HTMLElement>} */ e) => {
       // Read now: the updater below may run after React has cleared the event's currentTarget.
       const cell = e.currentTarget
       if (cell.contains(e.relatedTarget)) return
@@ -64,3 +68,5 @@ export function useCluePeek(disabled) {
 
   return { peek, close, cellProps, popupProps: { onPointerEnter: stay, onPointerLeave: leave } }
 }
+
+/** @typedef {ReturnType<typeof useCluePeek>} CluePeekState */

@@ -1,3 +1,4 @@
+// @ts-check
 // Keeps the focused control from under a bar fixed to the top or bottom of the screen: by scroll padding, and by
 // scrolling the overlap away when the bar opens, its message changes or focus moves. `--au-clear-top` (or `-bottom`)
 // on `.au-editor` holds the space kept clear. A bar with a null `message` opens without scrolling, and a change of
@@ -7,13 +8,19 @@ import { useEffect, useRef } from 'react'
 
 const RING = 8
 
+/**
+ * @param {Element | null | undefined} bar
+ * @param {'top' | 'bottom'} edge
+ * @param {string | null} message
+ * @param {Element | null} [under]
+ */
 export function useClearOfBar(bar, edge, message, under) {
-  const said = useRef({})
+  const said = useRef(/** @type {{ bar?: Element, message?: string | null }} */ ({}))
   useEffect(() => {
     // The effect also runs as the bar goes, when `message` changes with it: the old element is out of the page by then.
     if (!bar?.isConnected) return
     const page = document.documentElement
-    const editor = bar.closest('.au-editor')
+    const editor = /** @type {HTMLElement} */ (bar.closest('.au-editor'))
     const atTop = edge === 'top'
     // The bar's inner edge, plus room for a focus ring: what is past it, towards the screen's edge, is covered.
     const limit = () => bar.getBoundingClientRect()[atTop ? 'bottom' : 'top'] + (atTop ? RING : -RING)
@@ -21,11 +28,13 @@ export function useClearOfBar(bar, edge, message, under) {
     page.style.setProperty(`scroll-padding-${edge}`, space)
     editor.style.setProperty(`--au-clear-${edge}`, space)
 
+    /** @param {Element} control */
     function clear(control) {
       // A dialog is in the top layer, above the bar. A bar can leave the page before this listener does (focus moved by
       // the same render), and then measures as nothing.
-      if (!bar.isConnected) return
-      if (control === document.body || bar.contains(control) || control.closest('dialog')) return
+      if (!(/** @type {Element} */ (bar).isConnected)) return
+      if (control === document.body || /** @type {Element} */ (bar).contains(control) || control.closest('dialog'))
+        return
       const { top, bottom } = control.getBoundingClientRect()
       const overlap = atTop ? top - limit() : bottom - limit()
       // One already scrolled right off screen is left there.
@@ -35,9 +44,9 @@ export function useClearOfBar(bar, edge, message, under) {
 
     // A mouse press focuses before the click: scrolling then would move the control from under the pointer.
     let pressed = false
-    let waiting = null
+    let waiting = /** @type {Element | null} */ (null)
     let frame = 0
-    const down = (ev) => {
+    const down = (/** @type {PointerEvent} */ ev) => {
       pressed = ev.pointerType === 'mouse'
     }
     const up = () => {
@@ -46,9 +55,9 @@ export function useClearOfBar(bar, edge, message, under) {
       waiting = null
       if (control) frame = requestAnimationFrame(() => clear(control))
     }
-    const focus = (ev) => {
-      if (pressed) waiting = ev.target
-      else clear(ev.target)
+    const focus = (/** @type {FocusEvent} */ ev) => {
+      if (pressed) waiting = /** @type {Element} */ (ev.target)
+      else clear(/** @type {Element} */ (ev.target))
     }
     document.addEventListener('pointerdown', down, true)
     document.addEventListener('pointerup', up, true)
