@@ -1,3 +1,4 @@
+// @ts-check
 // The author area's copy in the frame's language. AuthorRoutes and the personal area's AuthorSection
 // provide it; pages read it with useAuthorCopy().
 

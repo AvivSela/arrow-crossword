@@ -1,3 +1,4 @@
+// @ts-check
 import { useEffect, useState } from 'react'
 import he from '../copy/he'
 import en from '../copy/en'
@@ -5,6 +6,7 @@ import en from '../copy/en'
 const COPY = { he, en }
 const KEY = 'landing:lang'
 
+/** @returns {'he' | 'en'} */
 function initialLang() {
   try {
     return localStorage.getItem(KEY) === 'en' ? 'en' : 'he'
