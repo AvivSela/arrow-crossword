@@ -56,6 +56,15 @@ export default [
       'max-lines': ['warn', { max: 700, skipBlankLines: true, skipComments: true }],
     },
   },
+  // Files already split to the target.
+  {
+    files: ['src/validateBoard.js'],
+    rules: {
+      complexity: ['warn', 15],
+      'max-lines-per-function': ['warn', { max: 150, skipBlankLines: true, skipComments: true }],
+      'max-lines': ['warn', { max: 300, skipBlankLines: true, skipComments: true }],
+    },
+  },
   {
     ...jsxA11y.flatConfigs.recommended,
     files: ['src/**/*.{js,jsx}'],
