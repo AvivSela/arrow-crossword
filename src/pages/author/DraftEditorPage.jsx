@@ -1,3 +1,4 @@
+// @ts-check
 // Route /author/:boardId: edits a board the signed-in author owns and autosaves it (draftAutosave.js). A non-draft row
 // opens read-only. After an import (router state `imported`), the browser copy is applied without asking and a notice
 // says what was left out.
@@ -32,15 +33,27 @@ import { usePublishedActions } from './usePublishedActions'
 import { useSessionClues } from './useSessionClues'
 import { BTN_GHOST } from './ui'
 
+/** @import { User } from '@supabase/supabase-js' */
+/** @import { BoardsRow, ClueBankRow } from '../../dbTypes.js' */
+/** @import { Draft, Placement } from '../../types.js' */
+/** @import { Message } from './Msg' */
+
+/**
+ * @typedef {{ phase: 'loading' } | { phase: 'missing' } | { phase: 'error' }
+ *   | { phase: 'ready', row: BoardsRow, bank: ClueBankRow[] }} LoadState
+ */
+
 // Keyed on boardId so a different board remounts in the loading state.
 export default function DraftEditorPage() {
-  const { boardId } = useParams()
+  // The route is /author/:boardId.
+  const { boardId } = /** @type {{ boardId: string }} */ (useParams())
   return <Loader key={boardId} boardId={boardId} />
 }
 
+/** @param {{ boardId: string }} props */
 function Loader({ boardId }) {
   const a = useAuthorCopy()
-  const [state, setState] = useState({ phase: 'loading' }) // loading | missing | error | ready
+  const [state, setState] = useState(/** @type {LoadState} */ ({ phase: 'loading' }))
   const [loadKey, setLoadKey] = useState(0)
 
   useEffect(() => {
@@ -98,16 +111,19 @@ function Loader({ boardId }) {
   )
 }
 
+/** @param {{ row: BoardsRow, initialBank: ClueBankRow[], onReload: () => void }} props */
 function Editor({ row, initialBank, onReload }) {
   const a = useAuthorCopy()
   const id = row.id
   const readOnly = row.status !== 'draft'
-  const { user } = useAuth()
+  // RequireAuth (AuthorRoutes) renders this page only for a signed-in user.
+  const { user } = /** @type {{ user: User }} */ (useAuth())
   const canFork = row.status === 'published' && row.owner_id === user.id
   const serverDraft = useMemo(() => fromRow(row, new Map(initialBank.map((c) => [c.id, c]))), [row, initialBank])
 
   // For ranking the picker only, so the editor doesn't wait for it and a failure is ignored. The owner
   // filter matters: row-level security also lets this user read other people's published boards.
+  /** @type {ReturnType<typeof useState<Map<string, string>>>} */
   const [lastUsed, setLastUsed] = useState()
   useEffect(() => {
     if (readOnly) return
@@ -138,7 +154,7 @@ function Editor({ row, initialBank, onReload }) {
     initialDraft
   )
   const { bank, commitClue, dropClue, reviveClues } = useSessionClues(initialBank, autosave.draftRef, autosave.closed)
-  const [message, setMessage] = useState(null)
+  const [message, setMessage] = useState(/** @type {Message | null} */ (null))
   const { confirming, setConfirming, publishing, publish, buttonRef } = usePublish({
     id,
     flush: autosave.flush,
@@ -147,12 +163,20 @@ function Editor({ row, initialBank, onReload }) {
   })
   const { forking, fork, refreshing, refreshClue } = usePublishedActions({ id, onReload, setMessage })
   const [uploading, setUploading] = useState(false) // a picture on its way would miss the publish
-  const [pending, setPending] = useState([]) // clues still being edited or saved: the bank doesn't have them yet
+  // Clues still being edited or saved: the bank doesn't have them yet.
+  const [pending, setPending] = useState(/** @type {string[]} */ ([]))
 
   // Owner of a published board: clues the bank has changed since.
-  const stale = useMemo(() => (canFork ? staleClues(row.placements, bank) : []), [canFork, row.placements, bank])
+  const stale = useMemo(
+    // publish_board gave every placement of a published row its id.
+    () => (canFork ? staleClues(/** @type {(Placement & { id: string })[]} */ (row.placements), bank) : []),
+    [canFork, row.placements, bank]
+  )
 
-  const onChange = useCallback((next) => autosave.change(next, reviveClues), [autosave, reviveClues])
+  const onChange = useCallback(
+    (/** @type {Draft} */ next) => autosave.change(next, reviveClues),
+    [autosave, reviveClues]
+  )
 
   async function overwrite() {
     if (await autosave.overwrite()) setMessage(null)
@@ -193,7 +217,7 @@ function Editor({ row, initialBank, onReload }) {
       lastUsed={lastUsed}
       onCommitClue={commitClue}
       onDropClue={dropClue}
-      onUploadImage={(file) => uploadImage(file, user.id)}
+      onUploadImage={(/** @type {File} */ file) => uploadImage(file, user.id)}
       onUploading={setUploading}
       onPending={setPending}
       missingPictures={missing}

@@ -1,3 +1,4 @@
+// @ts-check
 // What the draft page does with the browser copy on arrival: offer it, or apply the one an import just wrote.
 
 import { useEffect, useState } from 'react'
@@ -6,13 +7,23 @@ import { readLocal, removeConflictCopy } from '../../localDrafts'
 import { importArrived, restorableCopy, restoreIsConflict } from './draftState'
 import { useNavigateWhileMounted } from './useNavigateWhileMounted'
 
+/** @import { BoardsRow } from '../../dbTypes.js' */
+/** @import { Draft } from '../../types.js' */
+
+/**
+ * What an import left out, as ImportBoard.jsx passes it in the router state.
+ * @typedef {{ pictures: number[], textKept?: boolean }} Imported
+ * @typedef {NonNullable<ReturnType<typeof restorableCopy>>} RestorableCopy
+ */
+
+/** @param {{ row: Pick<BoardsRow, 'id' | 'updated_at'>, serverDraft: Draft, readOnly: boolean }} options */
 export function useDraftRestore({ row, serverDraft, readOnly }) {
   const id = row.id
   const navigate = useNavigateWhileMounted()
 
   // What the import that led here left behind, read once: a refresh or a reload must not repeat it.
   const location = useLocation()
-  const [imported] = useState(() => location.state?.imported)
+  const [imported] = useState(() => /** @type {Imported | undefined} */ (location.state?.imported))
   useEffect(() => {
     if (imported) navigate(location.pathname, { replace: true, state: null })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only: clear the router state once
@@ -34,10 +45,16 @@ export function useDraftRestore({ row, serverDraft, readOnly }) {
   }
 
   // `halted` is the autosave's stop flag, `holdAt(base)` sets it, `change` takes the restored draft.
+  /**
+   * @param {{ halted: { current: boolean }, holdAt: (base: string) => void, change: (draft: Draft) => unknown }} autosave
+   */
   function restore({ halted, holdAt, change }) {
-    if (restoreIsConflict(restorable, row, serverDraft)) holdAt(restorable.base)
+    // Only the offer calls this, so there is a copy; a conflicting one has a `base`.
+    if (restoreIsConflict(/** @type {RestorableCopy} */ (restorable), row, serverDraft))
+      holdAt(/** @type {string} */ (/** @type {RestorableCopy} */ (restorable).base))
     if (!halted.current) removeConflictCopy(id)
-    change({ ...restorable.draft, id }) // a copy may carry an id typed before the field was fixed
+    // A copy may carry an id typed before the field was fixed.
+    change({ .../** @type {RestorableCopy} */ (restorable).draft, id })
     setRestorable(null)
   }
 
@@ -45,7 +62,8 @@ export function useDraftRestore({ row, serverDraft, readOnly }) {
     notice,
     dismissNotice: () => setNotice(null),
     restorable,
-    initialDraft: arrived ? { ...found.draft, id } : serverDraft,
+    // `arrived` means a copy was found.
+    initialDraft: arrived ? /** @type {Draft} */ ({ .../** @type {RestorableCopy} */ (found).draft, id }) : serverDraft,
     discard,
     restore,
   }

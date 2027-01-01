@@ -1,8 +1,20 @@
+// @ts-check
 // Above a board that is no longer a draft: why it is read-only, the owner's fork button and stale clues.
 
 import { useAuthorCopy } from './authorCopy'
 import { BTN, BTN_GHOST } from './ui'
 
+/**
+ * @param {{
+ *   row: Pick<import('../../dbTypes.js').BoardsRow, 'status' | 'listed'>,
+ *   canFork: boolean,
+ *   forking: boolean,
+ *   onFork: () => void,
+ *   stale: ReturnType<typeof import('./draftState').staleClues>,
+ *   refreshing: string,
+ *   onRefresh: (placementId: string) => void,
+ * }} props
+ */
 export default function PublishedBanner({ row, canFork, forking, onFork, stale, refreshing, onRefresh }) {
   const a = useAuthorCopy()
   const e = a.editor
