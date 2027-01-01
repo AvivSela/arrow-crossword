@@ -18,8 +18,7 @@ export const lostLetter = (key, { pen, pencil }) => ({ key, letter: pencil || pe
 const judgeHeld = (map) =>
   Object.fromEntries(Object.entries(map).map(([k, v]) => [k, v.held ? { ...v, judging: true } : v]))
 
-// Call as a retry round's read starts: only what had already failed by then may be judged by it, and the writes
-// saved from now on are noted.
+// Call as a retry round's read starts: it may judge only what had failed by then, and later saves are noted.
 /** @param {Queue} queue @returns {Queue} */
 export const beginRead = (queue) => ({
   ...queue,
@@ -61,7 +60,7 @@ function finish(queue, state) {
   return { queue: cleared, notices: dropped ? ['finished'] : [], lost: [] }
 }
 
-// Settles a retry round with the state it read: releases, confirms or drops what `beginRead` tagged.
+// Releases, confirms or drops what `beginRead` tagged, by the state the round read.
 /** @param {Queue} queue @param {State} state @returns {{ queue: Queue, notices: Notice[], lost: Lost[] }} */
 export function reconcile(queue, state) {
   if (state.completed_at) return finish(queue, state)

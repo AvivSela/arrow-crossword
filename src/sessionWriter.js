@@ -1,6 +1,6 @@
 // @ts-check
-// Owns one solver session's server state and unsaved writes: sends them, retries failures, stamps completion.
-// No React and no Supabase here: the transport and the timers are injected. The rules are in writeQueue.js.
+// Owns one solver session's server state and unsaved writes. No React or Supabase here: the transport and
+// timers are injected. The queue rules are in writeQueue.js.
 
 import { applyWrite } from './solverState.js'
 import * as q from './writeQueue.js'
@@ -90,7 +90,7 @@ export function createSessionWriter(options) {
     next.requests.forEach(send)
   }
 
-  // Everything that follows from a change: send what may go, start or arm the next round, tell subscribers.
+  // Call after every change.
   function update() {
     if (disposal.done()) return
     pump()
@@ -102,7 +102,6 @@ export function createSessionWriter(options) {
     disposal.consider()
   }
 
-  // Takes a server state if it is newer than the one shown.
   /** @param {State} state */
   function accept(state) {
     if (!isNewer(state, confirmed)) return false
@@ -112,7 +111,7 @@ export function createSessionWriter(options) {
     return true
   }
 
-  // Sends a write, and applies how it ended unless the writer is gone by then.
+  // `apply` is skipped if the writer was disposed meanwhile.
   /** @param {Request} request @param {(outcome: Outcome) => void} apply */
   async function transmit(request, apply) {
     const outcome = await server.write(request)
@@ -139,7 +138,7 @@ export function createSessionWriter(options) {
       stamp.sent(outcome)
     })
 
-  // What a successful read allows: judging the failed writes, then the stamp, unless another read is due.
+  // Judge the failed writes first: the stamp waits if that leaves another read due.
   /** @param {State} read @param {boolean} overtaken */
   function judge(read, overtaken) {
     const next = takeRead(queue, /** @type {State} */ (confirmed), read, overtaken)

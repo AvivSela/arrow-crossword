@@ -1,7 +1,6 @@
 // @ts-check
-// The solver's unconfirmed writes, as data and pure transitions; src/sessionWriter.js drives them, with timers
-// and a transport. The server mirror is in solverState.js, the end of a request in writeSettle.js,
-// the reads of a retry round in writeReads.js.
+// The solver's unconfirmed writes, as data and pure transitions; sessionWriter.js drives them.
+// Server mirror: solverState.js. End of a request: writeSettle.js. Retry reads: writeReads.js.
 
 import { applyWrite, put, checkRequest, pairOf, sentPair } from './solverState.js'
 import { dropOutdated, observe, penOf, settle, stands, steps, unmark } from './writeSettle.js'
@@ -44,7 +43,7 @@ function mergeLetter(old, letter, asPencil, reveal) {
 }
 
 // The latest value wins. A write to a failed cell is a new decision: sendable at once, from a new base.
-// A `local` letter is shown but not sent until `shareLetters`: it may yet move to another cell.
+// A `local` letter is not sent until `shareLetters`: it may yet move to another cell.
 /** @param {Queue} queue @param {State} confirmed @param {string} key @param {string} letter @returns {Queue} */
 export function enqueueLetter(queue, confirmed, key, letter, asPencil = false, local = false, reveal = false) {
   // A guess never overwrites a committed letter.
@@ -66,8 +65,8 @@ export function enqueueLetter(queue, confirmed, key, letter, asPencil = false, l
   return { ...queue, letters: put(queue.letters, key, intent), checks }
 }
 
-// Lets every `local` letter be sent. One whose cell a friend has changed meanwhile gives way to theirs. The same
-// queue if there is none.
+// Releases the `local` letters; one whose cell a friend changed meanwhile gives way to theirs.
+// Returns the same queue object if there were none.
 /** @param {Queue} queue @param {State} confirmed @returns {{ queue: Queue, notices: Notice[], lost: Lost[] }} */
 export function shareLetters(queue, confirmed) {
   let { letters } = queue
@@ -96,7 +95,7 @@ export const checkableKeys = (queue, keys) => keys.filter((k) => !queue.letters[
 /** @param {Queue} queue @param {string[]} keys */
 export const unsavedKeys = (queue, keys) => keys.filter((k) => queue.letters[k])
 
-// Marks the `wrong` cells of `scope` and clears the rest; an empty `wrong` is a clear.
+// An empty `wrong` clears the marks in `scope`.
 /** @param {Queue} queue @param {State} confirmed @param {string[]} scope @param {string[]} wrong @returns {Queue} */
 export function enqueueCheck(queue, confirmed, scope, wrong) {
   const checks = { ...queue.checks }
@@ -153,13 +152,11 @@ export const failedKeys = (queue) => Object.keys(queue.letters).filter((k) => qu
 
 /** @typedef {((filled: Record<string, string>) => boolean) | undefined} SolvedTest */
 
-// The server holds every letter, they solve the board, and it is not stamped. `test` is unknown until the board
-// has loaded.
+// `test` is unknown until the board has loaded.
 /** @param {Queue} queue @param {State} confirmed @param {SolvedTest} test */
 export const owesStamp = (queue, confirmed, test) =>
   confirmed.completed_at == null && !hasPendingLetters(queue) && Boolean(test?.(confirmed.filled_cells))
 
-// Whether the stamp may be tried: it is owed, and no read is due.
 /** @param {Queue} queue @param {State} confirmed @param {SolvedTest} test */
 export const needsStamp = (queue, confirmed, test) => !needsRead(queue) && owesStamp(queue, confirmed, test)
 

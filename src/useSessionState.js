@@ -11,8 +11,7 @@ function flashRight(setFlash, timer, keys) {
   timer.current = setTimeout(() => setFlash({}), 4000)
 }
 
-// The first read of the board and the session row. `retry` reads again in place: the writer, and the letters it still
-// holds, stay as they are.
+// `retry` reads again in place, so the writer keeps the letters it still holds.
 function useSessionLoad(boardId, sessionId, writer) {
   const [board, setBoard] = useState(null)
   const [title, setTitle] = useState()
@@ -56,12 +55,10 @@ function useSessionLoad(boardId, sessionId, writer) {
   return { status, board, title, openedFinished, retry }
 }
 
-// Loads the board and session row and keeps them in sync over Realtime Broadcast. Letters and the completion
-// stamp are written by the session writer, which queues and retries them; so are the check marks (set_checked_cells).
+// Keeps the board and session in sync over Realtime Broadcast; the session writer makes the writes.
 // `status` is 'loading' | 'ready' | 'no-board' | 'no-session' | 'error'.
 export function useSessionState(boardId, sessionId) {
-  // The server state with unsaved letters on top. `pencil_cells` are tentative letters, shared across the
-  // session; a cell holds a pen or a pencil letter, never both.
+  // `pencil_cells` are tentative letters, shared across the session; a cell holds pen or pencil, never both.
   const { writer, snapshot } = useSessionWriter(sessionId)
   const { filled_cells: filled, pencil_cells: pencil } = snapshot.cells
   // Cells a player checked and found wrong, shared across the session; cleared by typing over them.
@@ -72,9 +69,8 @@ export function useSessionState(boardId, sessionId) {
   // Another player just revealed letters.
   const [revealed, setRevealed] = useState(false)
   const revealedTimer = useRef(null)
-  // The cells revealed by anyone in the game, stored in the session: they are marked and locked for every player,
-  // and a game with one finishes as "complete".
-  // A recorded cell always holds a letter: nothing but another reveal changes it.
+  // Reveals lock the cell for every player, and a game with one finishes as "complete".
+  // A revealed cell always holds a letter: only another reveal changes it.
   const { revealed_cells: revealedCells } = snapshot.cells
   // Cells this client revealed that the others have not been told about yet.
   const untold = useRef(new Set())
@@ -135,10 +131,8 @@ export function useSessionState(boardId, sessionId) {
     writer.writeLetter(key, letter, asPencil, local)
   }
 
-  // Marks the pen letters in `all` that differ from the answer; empty cells and pencil letters are skipped.
-  // Letters that failed to save are skipped too: friends can't see them. Re-checking replaces the marks in scope.
-  // A mark stays until its letter changes. Returns how many letters were right, wrong and skipped as not saved, the
-  // cells skipped as pencil, and the first wrong cell in the order of `all`.
+  // Judges pen letters only; letters that failed to save are skipped, as friends can't see them.
+  // `skipped` counts those, and `firstWrong` follows the order of `all`.
   const checkKeys = (all) => {
     const keys = writer.checkable(all)
     const judged = keys.filter((k) => filled[k])

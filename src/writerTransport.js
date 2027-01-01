@@ -1,6 +1,6 @@
 // @ts-check
-// The session writer's requests: each under a time limit, its reply classified, every failure logged.
-// The transport is injected; its replies are shaped like supabase-js's `{ data, error, status }`.
+// The session writer's requests. Replies from the injected transport are shaped like supabase-js's
+// `{ data, error, status }`.
 
 import { isPermanentWrite } from './supabaseErrors.js'
 
@@ -16,8 +16,8 @@ import { isPermanentWrite } from './supabaseErrors.js'
 
 const LIMIT = 10_000
 
-// Runs one request under a time limit of its own: the abort signal alone misses supabase-js's wait for the auth
-// token. Never rejects; a timeout or a throw reads as status 0, and a reply after the limit is ignored.
+// A time limit of our own: the abort signal alone misses supabase-js's wait for the auth token.
+// Never rejects; a timeout or throw reads as status 0.
 /** @param {import('./writerTimers.js').Timers} timers @param {(signal: AbortSignal) => PromiseLike<Reply>} run @returns {Promise<Reply>} */
 function limited(timers, run) {
   return new Promise((resolve) => {
@@ -46,7 +46,7 @@ function outcomeOf(reply) {
 
 /** @param {Transport} transport @param {import('./writerTimers.js').Timers} timers @param {Log} log @param {() => void} onGone the server has no such row */
 export function sender(transport, timers, log, onGone) {
-  // Whether the latest answer to a write was "too many requests" (429, a transient failure).
+  // Whether the latest write reply was 429 (too many requests), a transient failure.
   let throttled = false
   return {
     throttled: () => throttled,

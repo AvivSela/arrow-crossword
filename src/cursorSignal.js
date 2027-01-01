@@ -1,5 +1,5 @@
 // @ts-check
-// Where each player's cursor is. Sent as a `cursor` broadcast by their browsers, so it is checked on arrival.
+// Cursors arrive as `cursor` broadcasts from other browsers, so they are checked on arrival.
 
 import { isCellKey } from './flashKeys'
 import { initial, MAX_PLAYERS } from './playerIdentity'

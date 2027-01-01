@@ -1,5 +1,4 @@
 // @ts-check
-// Where the cursor goes. Pure: everything it needs comes in as an argument.
 import { cellKey } from './boardRender'
 
 /** @typedef {import('./types.js').Placement} Placement */
@@ -7,7 +6,7 @@ import { cellKey } from './boardRender'
 /** @typedef {{ placement: Placement, index: number }} Entry */
 /** @typedef {{ pid: string, i: number }} Cursor */
 
-/** The key of the word's ith square. @param {Placement} p @param {number} i */
+/** @param {Placement} p @param {number} i */
 export const keyAt = (p, i) => cellKey(p.path[i].r, p.path[i].c)
 
 /**

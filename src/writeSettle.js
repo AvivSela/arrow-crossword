@@ -23,8 +23,8 @@ import {
 /** @typedef {'rejected' | 'overwritten' | 'finished' | 'checkFailed'} Notice */
 /** @typedef {'ok' | 'transient' | 'permanent' | 'locked'} Outcome */
 
-// What is left of a check intent once a letter takes the cell over, or fails: a clear stays, and so does the
-// one a mark had replaced (the older mark may still be on the server). Any other mark goes.
+// For a cell whose letter takes over or fails: a mark goes, a clear stays. So does a clear the mark had
+// replaced, since the older mark may still be on the server.
 /** @param {Check | undefined} check @returns {Check | undefined} */
 export function unmark(check) {
   if (!check?.mark) return check
@@ -62,8 +62,8 @@ export const steps = ({ pen, pencil, reveal }, key) => [
 const afterFirstStep = ({ pen, pencil, ...rest }) =>
   pen !== undefined && pencil !== undefined ? { ...rest, pencil } : undefined
 
-// A write saved during a read is not re-applied to a cell that a newer state has changed since. That state may
-// predate the write, so another read is due, even if the one out fails.
+// A write saved during a read is not re-applied to a cell a newer state changed since. That state may predate
+// the write, so another read is due, even if the one out fails.
 /** @param {Queue} queue @param {(key: string) => boolean} changed @returns {Queue} */
 function unsave(queue, changed) {
   if (!queue.saved?.some((write) => write.keys.some(changed))) return queue
@@ -71,8 +71,8 @@ function unsave(queue, changed) {
   return { ...queue, saved, stale: 'due' }
 }
 
-// Call for every newer state applied to `confirmed`: notes the requests it arrived under, as `crossed`, and
-// whether it changed their cell.
+// Call for every newer state applied to `confirmed`: `crossed` notes the requests it arrived under, and whether
+// it changed their cell.
 /** @param {Queue} queue @param {State} before @param {State} after @returns {Queue} */
 export function observe(queue, before, after) {
   const changed = (/** @type {string} */ k) => cellOf(before, k) !== cellOf(after, k)
@@ -162,8 +162,7 @@ function settleLetter(queue, confirmed, request, outcome, landed) {
   return { queue: { ...queue, letters: put(queue.letters, key, rebase(intent, outcome, landed)), checks }, notices }
 }
 
-// What is left of a request without the `moved` cells, which a state has changed since it left: which write came
-// last is unknown there.
+// Drops the `moved` cells, changed by a state since the request left: which write came last is unknown there.
 /** @param {Request} request @param {string[]} moved @returns {Request | undefined} */
 function without(request, moved) {
   if (!moved.length) return request
@@ -187,7 +186,7 @@ function omit(map, keys) {
   return next
 }
 
-// The end of a request. A success is folded into `confirmed`, so it shows even with Realtime down.
+// A success is folded into `confirmed`, so it shows even with Realtime down.
 /** @param {Queue} queue @param {State} confirmed @param {Request} request @param {Outcome} outcome @returns {{ queue: Queue, confirmed: State, notices: Notice[] }} */
 export function settle(queue, confirmed, request, outcome) {
   if (queue.busy[request.keys[0]] !== request) return { queue, confirmed, notices: [] }

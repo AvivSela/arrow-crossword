@@ -15,8 +15,8 @@ import {
 /** @typedef {import('./cursorMoves.js').Cursor} Cursor */
 
 /**
- * What typing into the word under the cursor does. Writes go through `writeCell`, and `share` says when they may
- * leave this tab. `filled` is the render's snapshot on purpose (wordEntry.js).
+ * `share` says when written letters may leave this tab. `filled` is the render's snapshot on purpose
+ * (wordEntry.js).
  * @param {{
  *   filled: Record<string, string>,
  *   pencil: Record<string, string>,
@@ -42,21 +42,19 @@ export function useWordTyping(session, cursor) {
       null
     )
   )
-  // Kept while a word is typed from past its filled first squares, or around revealed ones: players often retype
-  // those too.
+  // Set while a word is typed from past its first squares, or around revealed ones: players often retype those.
   const run = useRef(/** @type {import('./wordEntry.js').Run | null} */ (null))
   // The cursor leaves the word being typed, or a letter is deleted: what is on the board stays there.
   const endRun = (/** @type {import('./wordEntry.js').Run | null} */ next = null) => {
     share()
     run.current = next
   }
-  // A revealed letter is locked: typing and Backspace pass over its square.
   const locked = (/** @type {Placement} */ p, /** @type {number} */ i) => isLocked(p, i, revealedCells)
 
   const retyping = (/** @type {string[] | undefined} */ word) =>
     isRetyping(run.current, word, /** @type {Placement} */ (activePlacement), filled, revealedCells)
 
-  // Moves a whole word that went in out of place back where it belongs. Returns whether it did.
+  // Returns whether the word was moved.
   const realign = (/** @type {string[]} */ word) => {
     const writes = realignment(
       /** @type {import('./wordEntry.js').Run} */ (run.current),
@@ -101,7 +99,7 @@ export function useWordTyping(session, cursor) {
     /** @type {number} */ keep
   ) => {
     const p = /** @type {Placement} */ (activePlacement)
-    // The composed letters now sit further back; the squares that were filled before are never cleared.
+    // `keep`: the squares filled before typing began are never cleared.
     composition.current = {
       start,
       letters,
@@ -124,8 +122,7 @@ export function useWordTyping(session, cursor) {
     for (const i of clears) clear(keyAt(p, /** @type {number} */ (i)))
   }
 
-  // Composed letters go on the board as they are typed, so none depend on the keyboard committing them.
-  // Only the squares that differ from the last update are written.
+  // Composed letters go on the board as typed, so none depend on the keyboard committing them.
   const composeLetters = (/** @type {string[]} */ letters) => {
     // Noted even with no word selected, so that picking one ends this composition.
     composition.current ??= { start: /** @type {number} */ (active?.i), letters: [], keep: 0, squares: new Map() }
@@ -157,7 +154,7 @@ export function useWordTyping(session, cursor) {
     })
   }
 
-  // Delete: empties the cursor's square and stays on it. Returns whether there was a letter it could erase.
+  // Delete: the cursor stays. Returns whether there was a letter it could erase.
   const erase = () => {
     if (!activePlacement || locked(activePlacement, active.i)) return false
     const here = keyAt(activePlacement, active.i)
