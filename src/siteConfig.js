@@ -1,3 +1,4 @@
+// @ts-check
 // Fill these in once. The landing and legal pages read them at runtime; index.html, robots.txt
 // and sitemap.xml get them at build time (scripts/siteMetaPlugin.js, wired in vite.config.js).
 // Until then the literal {{TOKENS}} stay visible, and the build warns about them.

@@ -1,3 +1,4 @@
+// @ts-check
 // The author's local draft copies (`author:draft:<id>`, written by DraftEditorPage and by importing a file;
 // `author:draft` is the dev-only editor's). They are removed on sign-out (ADR 0034) so the next person on a shared computer
 // cannot read them. Language and zoom keys are never touched.
@@ -12,15 +13,19 @@ export const allowDrafts = () => {
   signedOut = false
 }
 
+/** @param {string} id */
 export const localKey = (id) => `${DRAFT_PREFIX}${id}`
 // A tab in conflict keeps its edits here, so another tab's saves (which rewrite `localKey`) cannot erase them.
+/** @param {string} id */
 export const conflictKey = (id) => `${DRAFT_PREFIX}${id}:conflict`
 // Text the row cannot hold (a clue not yet in the bank): only the local copy keeps it.
+/** @param {{ placements: import('./types.js').Placement[] }} d */
 export const hasPendingText = (d) =>
   d.placements.some((p) => p.clueId == null && (p.snapshot.clue || p.snapshot.answer))
 
 // `base` is the `updated_at` of the saved row the draft was edited from. Returns false when no copy could be
 // written (storage full or blocked).
+/** @param {string} id @param {unknown} draft @param {boolean} dirty @param {string | null | undefined} base */
 export function writeLocal(id, draft, dirty, base, conflict = false) {
   // Signed out, or the board was deleted here: the copies were removed on purpose.
   if (!canWriteDrafts() || deleted.has(id)) return true
@@ -32,12 +37,14 @@ export function writeLocal(id, draft, dirty, base, conflict = false) {
   }
 }
 
+/** @returns {string[]} */
 function draftKeys() {
   try {
+    /** @type {string[]} */
     const keys = []
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i)
-      if (k === LEGACY_KEY || k?.startsWith(DRAFT_PREFIX)) keys.push(k)
+      if (k === LEGACY_KEY || k?.startsWith(DRAFT_PREFIX)) keys.push(/** @type {string} */ (k))
     }
     return keys
   } catch {
@@ -58,7 +65,7 @@ export function hasUnsavedDrafts() {
   if (uploads) return true
   return draftKeys().some((k) => {
     try {
-      return JSON.parse(localStorage.getItem(k))?.dirty === true
+      return JSON.parse(/** @type {string} */ (localStorage.getItem(k)))?.dirty === true
     } catch {
       return false
     }
@@ -79,6 +86,7 @@ export function clearDrafts() {
 const deleted = new Set()
 
 // A deleted board's copy: call only after the server confirmed the delete. Nothing writes it again.
+/** @param {string} id */
 export function clearDraft(id) {
   deleted.add(id)
   try {

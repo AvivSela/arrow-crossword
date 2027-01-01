@@ -1,7 +1,9 @@
+// @ts-check
 // What stands in the way of putting a placement back on the board as it was. Pure.
 
 import { cellKey, imageCells, MAX_CLUES_PER_CELL, MAX_IMAGES, pictures } from '../../boardRender'
 
+/** @param {import('../../types.js').Pos[]} cells */
 const keys = (cells) => new Set(cells.map((q) => cellKey(q.r, q.c)))
 
 /**
@@ -15,11 +17,17 @@ export function restoreProblems(draft, placement) {
   const clueCells = keys(others.map((p) => p.clueCellPos))
   const pathCells = keys(others.flatMap((p) => p.path))
   const covered = keys(pictures(others).flatMap(imageCells))
+  /** @type {string[]} */
   const problems = []
-  const need = (ok, what, { r, c }) => {
+  const need = (
+    /** @type {boolean} */ ok,
+    /** @type {string} */ what,
+    /** @type {import('../../types.js').Pos} */ { r, c }
+  ) => {
     if (!ok) problems.push(`${what}:${cellKey(r, c)}`)
   }
-  const open = (q) => need(draft.cells[q.r]?.[q.c]?.role === 'open', 'blocked', q)
+  const open = (/** @type {import('../../types.js').Pos} */ q) =>
+    need(draft.cells[q.r]?.[q.c]?.role === 'open', 'blocked', q)
 
   const { clueCellPos, path, pictureAt } = placement
   const inCell = others.filter(

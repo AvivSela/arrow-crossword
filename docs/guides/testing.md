@@ -49,6 +49,8 @@ Limits: these check UI behaviour and request shape only, not RLS. Use the SQL an
 
 Change the golden fixture only for an intended output change.
 
+`npm run typecheck` checks only the files that start with `// @ts-check`. Start a new plain module that way; the board and placement shapes are in `src/types.js`.
+
 ## 3. Live Supabase checks
 
 These talk to the real project, so export the env vars first (a `.env` file is not read by plain Node).

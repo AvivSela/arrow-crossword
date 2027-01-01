@@ -1,3 +1,4 @@
+// @ts-check
 // A file chosen for import, as the preview shows it. Nothing is saved.
 
 import { imageSrc } from '../../boardImages'
@@ -6,6 +7,7 @@ import { bankPairs, cleanTitle, parseIpuz } from '../../ipuz'
 
 const MAX_FILE_BYTES = 1024 * 1024
 
+/** @param {File} file */
 export async function readImportFile(file) {
   if (file.size > MAX_FILE_BYTES) return { error: { key: 'ipuzTooBig' } }
   let text

@@ -35,7 +35,7 @@ export const heldClueId = (p) => p.clueId ?? p.replacesId
 // bank entries are never deleted, so a miss means an incomplete read and saving must not unlink.
 // A snapshot (published row) wins over the bank; its clueId is kept so that Copy SQL does not drop it.
 /**
- * @param {any} row a `boards` row
+ * @param {import('./types.js').BoardRow} row
  * @param {Map<string, { clue: string, answer: string, image?: string | null }> | null | undefined} [bank]
  * @returns {import('./types.js').Draft}
  */
@@ -47,7 +47,7 @@ export function fromRow(row, bank) {
     rows: row.rows,
     cols: row.cols,
     cells: row.cells,
-    placements: (row.placements ?? []).map((/** @type {any} */ p) => {
+    placements: (row.placements ?? []).map((p) => {
       const base = { clueCellPos: p.clueCellPos, path: p.path, ...(p.pictureAt && { pictureAt: p.pictureAt }) }
       const text = p.snapshot ?? (p.clueId != null ? bank?.get(p.clueId) : null)
       const image = text?.image ?? p.image
@@ -63,6 +63,8 @@ export function fromRow(row, bank) {
 // Only the columns an author may write (design §2); id/owner/status stay server-side.
 /**
  * @param {import('./types.js').Draft} draft
+ * @returns {Pick<import('./types.js').Draft, 'title' | 'description' | 'rows' | 'cols' | 'cells'> &
+ *   { placements: import('./types.js').StoredPlacement[] }}
  */
 export function toRow(draft) {
   return {
@@ -91,7 +93,7 @@ export function sameValue(a, b) {
 // each placement points at the forker's bank entry for its frozen clue/answer pair, so
 // `idByPair` (pairKey -> clue id) must hold every pair; no ids or `snapshot` carry over.
 /**
- * @param {any} publishedRow a published `boards` row
+ * @param {import('./types.js').PublishedRow} publishedRow
  * @param {Map<string, string>} idByPair
  */
 export function forkRow(publishedRow, idByPair) {
@@ -101,7 +103,7 @@ export function forkRow(publishedRow, idByPair) {
     rows: publishedRow.rows,
     cols: publishedRow.cols,
     cells: publishedRow.cells,
-    placements: publishedRow.placements.map((/** @type {any} */ p) => {
+    placements: publishedRow.placements.map((p) => {
       const clueId = idByPair.get(pairKey(p.snapshot))
       if (clueId == null) throw new Error(`no clue bank id for "${p.snapshot.clue}" / "${p.snapshot.answer}"`)
       // A copy of a picture clue points at the same file, which the app never changes or deletes.

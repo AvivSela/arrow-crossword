@@ -1,3 +1,4 @@
+// @ts-check
 // Saving text the browser holds as a file.
 
 import { hasVisibleText } from '../../clueBankRules'
