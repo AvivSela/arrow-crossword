@@ -42,7 +42,7 @@ export function useWordTyping(session, cursor) {
       null
     )
   )
-  // Set while a word is typed from past its first squares, or around revealed ones: players often retype those.
+  // Set while a word is typed from past its filled first squares, or around revealed ones: players often retype those.
   const run = useRef(/** @type {import('./wordEntry.js').Run | null} */ (null))
   // The cursor leaves the word being typed, or a letter is deleted: what is on the board stays there.
   const endRun = (/** @type {import('./wordEntry.js').Run | null} */ next = null) => {

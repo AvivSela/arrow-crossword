@@ -23,8 +23,8 @@ import {
 /** @typedef {'rejected' | 'overwritten' | 'finished' | 'checkFailed'} Notice */
 /** @typedef {'ok' | 'transient' | 'permanent' | 'locked'} Outcome */
 
-// For a cell whose letter takes over or fails: a mark goes, a clear stays. So does a clear the mark had
-// replaced, since the older mark may still be on the server.
+// What is left of a check intent once a letter takes the cell over, or the intent fails: a clear stays, a mark
+// goes. A clear the mark had replaced stays too, as the older mark may still be on the server.
 /** @param {Check | undefined} check @returns {Check | undefined} */
 export function unmark(check) {
   if (!check?.mark) return check
