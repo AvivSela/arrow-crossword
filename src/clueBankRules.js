@@ -1,3 +1,4 @@
+// @ts-check
 // Pure rules for clue bank entries (no Supabase import).
 // They mirror the checks in 0005_clue_bank_owner.sql and validateBoard.js (clue-text,
 // answer-charset); the database stays the authority.
@@ -14,6 +15,7 @@ export const MAX_ALT_LENGTH = 100
 const BAD_CLUE_CHARS = /[\u0001-\u001F‪-‮⁦-⁩]/
 // Whether a text has a character a reader can see: not only spaces and invisible format characters (zero-width
 // spaces, direction marks).
+/** @param {string} s */
 export const hasVisibleText = (s) => /[^\s\p{Cf}]/u.test(s)
 const ANSWER_RE = /^[א-ת]+( [א-ת]+)*$/ // words separated by single spaces
 
@@ -52,7 +54,7 @@ export function checkClueInput({ clue, answer, image = undefined }) {
   if (c.error) return c
   const a = checkAnswer(answer)
   if (a.error) return a
-  return { clue: c.value, answer: a.value, ...(image && { image }) }
+  return { clue: /** @type {string} */ (c.value), answer: /** @type {string} */ (a.value), ...(image && { image }) }
 }
 
 // Whether placement `i` holds a clue to save to the bank: a valid pair whose answer fills its path and agrees with
@@ -75,20 +77,28 @@ export function readyToSave(placements, i) {
 const HEBREW_MARKS = /[֑-ׇֽֿׁׂׅׄ]/g
 
 // Search form of a text: no marks, final letters as regular ones, lowercase, single spaces.
+/** @param {string} text */
 function normalizeSearch(text) {
   return text
     .normalize('NFKD')
     .replace(HEBREW_MARKS, '')
     .replace(/־/g, ' ')
-    .replace(/[ךםןףץ]/g, (ch) => FINALS[ch])
+    .replace(/[ךםןףץ]/g, (ch) => FINALS[/** @type {keyof typeof FINALS} */ (ch)])
     .toLowerCase()
     .replace(/\s+/g, ' ')
     .trim()
 }
 
+/** @param {string} text */
 const withoutSpaces = (text) => text.replace(/ /g, '')
 
 // Rows whose clue or answer contains the query, compared in search form; spaces in answers don't count.
+/**
+ * @template {{ clue: string, answer: string }} T
+ * @param {T[]} rows
+ * @param {string} query
+ * @returns {T[]}
+ */
 export function filterClues(rows, query) {
   const q = normalizeSearch(query)
   if (!q) return rows
@@ -99,6 +109,10 @@ export function filterClues(rows, query) {
 }
 
 // When each clue was last used on another board: the newest `updated_at` of a board in `boards` holding it.
+/**
+ * @param {{ updated_at: string, placements?: { clueId?: string | null }[] | null }[]} boards
+ * @returns {Map<string, string>}
+ */
 export function lastUsedById(boards) {
   const last = new Map()
   for (const board of boards) {
@@ -116,6 +130,12 @@ const newestFirst = (a = '', b = '') => (a < b ? 1 : a > b ? -1 : 0)
 // and match the query, at most `limit` of them. Entries that clash with the grid's crossing letters
 // (`pattern`) are only counted, unless `showClashes`, and then come last. Otherwise the order is: not yet
 // on this board, then used most recently elsewhere, then newest. `empty` says what left nothing.
+/**
+ * @template {import('./types.js').BankEntry} T
+ * @param {T[]} bank
+ * @param {{ length: number, query: string, pattern?: (string | null)[], usedHere?: Set<string>,
+ *   lastUsed?: Map<string, string>, showClashes?: boolean, limit?: number }} options
+ */
 export function offerClues(
   bank,
   { length, query, pattern = [], usedHere = new Set(), lastUsed = new Map(), showClashes = false, limit = 50 }
@@ -129,8 +149,8 @@ export function offerClues(
   }))
   found.sort(
     (a, b) =>
-      b.fits - a.fits ||
-      a.used - b.used ||
+      Number(b.fits) - Number(a.fits) ||
+      Number(a.used) - Number(b.used) ||
       newestFirst(lastUsed.get(a.entry.id), lastUsed.get(b.entry.id)) ||
       newestFirst(a.entry.created_at, b.entry.created_at)
   )
@@ -144,6 +164,7 @@ export function offerClues(
   }
 }
 
+/** @param {unknown[]} active @param {unknown[]} sized @param {unknown[]} found @param {unknown[]} listed */
 function emptyReason(active, sized, found, listed) {
   if (!active.length) return 'bank'
   if (!sized.length) return 'length'
@@ -152,10 +173,12 @@ function emptyReason(active, sized, found, listed) {
 }
 
 // A drawn path still waiting for a clue: not linked, and nothing typed in it.
+/** @param {import('./types.js').Placement} placement */
 export const isEmptySlot = ({ path, clueId, snapshot }) =>
   path.length > 0 && clueId == null && !snapshot.image && !snapshot.clue.trim() && !snapshot.answer.trim()
 
 // For each empty slot, by placement index: how many entries the picker lists for it.
+/** @param {import('./types.js').BankEntry[]} bank @param {import('./types.js').Placement[]} placements */
 export function slotCounts(bank, placements) {
   return new Map(
     placements.flatMap((p, i) => {
@@ -167,11 +190,13 @@ export function slotCounts(bank, placements) {
 }
 
 // The option an arrow key moves to, wrapping at the ends; from none, Down takes the first and Up the last.
+/** @param {string[]} ids @param {string | null | undefined} activeId @param {string} key */
 export function nextActive(ids, activeId, key) {
   const step = key === 'ArrowDown' ? 1 : -1
-  const at = ids.indexOf(activeId)
+  const at = ids.indexOf(/** @type {string} */ (activeId))
   const next = at === -1 ? (step === 1 ? 0 : ids.length - 1) : (at + step + ids.length) % ids.length
   return ids[next] ?? null
 }
 
+/** @param {{ clue: string, answer: string, image?: string | null }} pair */
 export const pairKey = ({ clue, answer, image = '' }) => `${clue}\u0000${answer}\u0000${image ?? ''}`

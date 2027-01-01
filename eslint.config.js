@@ -56,6 +56,31 @@ export default [
       'max-lines': ['warn', { max: 700, skipBlankLines: true, skipComments: true }],
     },
   },
+  // Files finished by a split are held to the target caps (later entries win over the caps above).
+  {
+    files: [
+      'src/components/Grid.jsx',
+      'src/components/AnswerCell.jsx',
+      'src/components/ClueCell.jsx',
+      'src/components/gridText.js',
+      'src/validateBoard.js',
+      'src/SessionStatus.jsx',
+      'src/CutOffLink.jsx',
+      'src/components/CluebarDefinition.jsx',
+      'src/cursorMoves.js',
+      'src/wordEntry.js',
+      'src/useLetterSharing.js',
+      'src/useWrongKeyboardHint.js',
+      'src/useSolverCursor.js',
+      'src/useWordTyping.js',
+      'src/useHiddenInput.js',
+    ],
+    rules: {
+      complexity: ['warn', 15],
+      'max-lines-per-function': ['warn', { max: 150, skipBlankLines: true, skipComments: true }],
+      'max-lines': ['warn', { max: 300, skipBlankLines: true, skipComments: true }],
+    },
+  },
   // Finished parts of the split already meet the targets; keep them there.
   {
     files: [
