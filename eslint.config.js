@@ -81,6 +81,36 @@ export default [
       'max-lines': ['warn', { max: 300, skipBlankLines: true, skipComments: true }],
     },
   },
+  // Finished parts of the split already meet the targets; keep them there.
+  {
+    files: [
+      'src/pages/author/{DraftEditorPage,DraftNotice,ExportFile,PublishBar,PublishedBanner}.jsx',
+      'src/pages/author/draftState.js',
+      'src/pages/author/draftAutosave.js',
+      'src/pages/author/boardEdits.js',
+      'src/pages/author/cellClick.js',
+      'src/pages/author/clueCommit.js',
+      'src/pages/author/useClueCommit.js',
+      'src/pages/author/{useBoardChecks,useEditorActions,useEditorFocus,useEditorSelection,useUploadReports}.js',
+      'src/pages/author/{BoardEditor,BoardFields,EditorOverlays,EditorToolbar}.jsx',
+      'src/pages/author/useDraftAutosave.js',
+      'src/pages/author/useDraftRestore.js',
+      'src/pages/author/{usePublish,usePublishChecks,usePublishedActions}.js',
+      'src/localDrafts.js',
+    ],
+    rules: {
+      complexity: ['warn', 15],
+      'max-lines-per-function': ['warn', { max: 150, skipBlankLines: true, skipComments: true }],
+      'max-lines': ['warn', { max: 300, skipBlankLines: true, skipComments: true }],
+    },
+  },
+  // BoardEditor passes ClueForm its 40 props, so its function gets more room.
+  {
+    files: ['src/pages/author/BoardEditor.jsx'],
+    rules: {
+      'max-lines-per-function': ['warn', { max: 200, skipBlankLines: true, skipComments: true }],
+    },
+  },
   {
     ...jsxA11y.flatConfigs.recommended,
     files: ['src/**/*.{js,jsx}'],

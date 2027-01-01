@@ -99,6 +99,8 @@ Code for these is merged; the checks were not recorded as done when this list wa
 - Clue metadata (tags, difficulty, category, dialect); several phrasings per answer
 - Multi-language support
 - Which boards use a clue
+- Editor code: split `ClueForm.jsx` (its 40 props are why `BoardEditor` is capped at 200 lines, not 150) and `EditorGrid.jsx`
+- Lint: the global size caps in `eslint.config.js` can drop now that the editor and solver splits are in; measure the worst cases first
 
 ## Moderation
 

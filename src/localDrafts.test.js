@@ -7,6 +7,8 @@ import {
   clearDrafts,
   hasUnsavedDrafts,
   holdUpload,
+  readLocal,
+  removeConflictCopy,
   writeLocal,
 } from './localDrafts'
 
@@ -134,5 +136,33 @@ describe('a picture on its way, and a deleted board', () => {
     clearDraft('gone')
     expect(writeLocal('gone', { placements: [] }, true, 'b')).toBe(true)
     expect(localStorage.length).toBe(0)
+  })
+})
+
+describe('readLocal', () => {
+  const copy = (title, dirty = true) => ({ draft: { title }, dirty })
+
+  it('puts a dirty conflict copy ahead of the shared one', () => {
+    put('author:draft:a', copy('shared'))
+    put('author:draft:a:conflict', copy('held'))
+    expect(readLocal('a').draft.title).toBe('held')
+    put('author:draft:a:conflict', copy('held', false))
+    expect(readLocal('a').draft.title).toBe('shared')
+  })
+
+  it('ignores a missing or unreadable copy', () => {
+    expect(readLocal('a')).toBeNull()
+    put('author:draft:a', 'not json')
+    expect(readLocal('a')).toBeNull()
+    put('author:draft:a', { draft: {} })
+    expect(readLocal('a')).toBeNull()
+  })
+
+  it('removes only the conflict copy', () => {
+    put('author:draft:a', copy('shared'))
+    put('author:draft:a:conflict', copy('held'))
+    removeConflictCopy('a')
+    expect(localStorage.getItem('author:draft:a:conflict')).toBeNull()
+    expect(readLocal('a').draft.title).toBe('shared')
   })
 })
