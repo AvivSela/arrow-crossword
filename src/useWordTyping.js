@@ -171,8 +171,12 @@ export function useWordTyping(session, cursor) {
   const backspace = () => {
     if (erase() || !activePlacement) return
     endRun()
-    // @ts-expect-error findLastIndex is ES2023 and jsconfig.json targets ES2022
-    const back = activePlacement.path.findLastIndex((_, i) => i < active.i && !locked(activePlacement, i))
+    // findLastIndex is ES2023 and jsconfig.json targets ES2022: the cast adds its type only.
+    const path =
+      /** @type {Placement['path'] & { findLastIndex: (test: (_: unknown, i: number) => boolean) => number }} */ (
+        activePlacement.path
+      )
+    const back = path.findLastIndex((_, i) => i < active.i && !locked(activePlacement, i))
     if (back >= 0) {
       clear(keyAt(activePlacement, back))
       follow()

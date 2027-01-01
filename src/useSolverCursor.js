@@ -12,8 +12,8 @@ import { useWrongKeyboardHint } from './useWrongKeyboardHint'
 // the mobile keyboard between cells.
 export const keepFocus = (e) => e.preventDefault()
 
-// The cursor (selected placement + index along its path), selection and the hidden input that
-// receives all typing. Writes go through `writeCell`; this hook never talks to Supabase.
+// The cursor (selected placement + index along its path), selection and navigation. Typing is in useWordTyping.js and
+// the hidden input that receives it in useHiddenInput.js. Writes go through `writeCell`; nothing here talks to Supabase.
 export function useSolverCursor(session) {
   const { board, analysis, byId, filled, pencil, checked, revealedCells, solved, pencilMode } = session
   const { writeCell, shareLetters } = session
