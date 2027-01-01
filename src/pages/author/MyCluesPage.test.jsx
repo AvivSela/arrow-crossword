@@ -89,20 +89,40 @@ describe('adding a clue while another request runs', () => {
     expect(errors).not.toHaveBeenCalled()
   })
 
-  it('lists the returned clue when a running archive resolves during the add', async () => {
-    const resolveArchive = held(archiveClue)
-    const resolveAdd = held(findOrCreateClue)
-    await open([row])
+  for (const [outcome, result] of [
+    ['succeeds', { data: [{ id: row.id }], error: null }],
+    ['fails', { data: null, error: { message: 'stubbed failure' } }],
+  ]) {
+    it(`blocks Add until an archive that ${outcome} is over`, async () => {
+      const resolveArchive = held(archiveClue)
+      await open([row])
+      const add = () => screen.getByRole('button', { name: en.clues.add })
 
-    await press(en.clues.archive)
-    await press(en.clues.archive)
-    await submitPair()
-    await resolveArchive({ data: [{ id: row.id }], error: null })
-    expect(rows()).toHaveLength(0)
-    await resolveAdd({ data: row })
+      await press(en.clues.archive)
+      await press(en.clues.archive)
+      expect(add().disabled).toBe(true)
+      await resolveArchive(result)
 
-    expect(rows()).toHaveLength(1)
-    expect(screen.queryByText(en.clues.exists)).toBeNull()
+      expect(add().disabled).toBe(false)
+    })
+  }
+
+  it('keeps Add blocked until every running archive is over', async () => {
+    const resolvers = []
+    archiveClue.mockImplementation(() => new Promise((resolve) => resolvers.push(resolve)))
+    await open([row, { ...row, id: 'c2' }])
+    const add = () => screen.getByRole('button', { name: en.clues.add })
+    const finish = (i) => act(async () => resolvers[i]({ data: [{ id: 'gone' }], error: null }))
+
+    for (const item of rows()) {
+      await press(en.clues.archive, within(item))
+      await press(en.clues.archive, within(item))
+    }
+    await finish(0)
+    expect(add().disabled).toBe(true)
+    await finish(1)
+
+    expect(add().disabled).toBe(false)
   })
 
   for (const [outcome, result] of [
