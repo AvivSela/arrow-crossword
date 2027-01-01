@@ -1,9 +1,15 @@
+// @ts-check
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from './supabaseClient'
 import { CURSOR_MS, readCursor, throttle, withCursor } from './cursorSignal'
 import { MAX_NAME, nameError, norm, pickFree, parseIdentity, resolveClash, roster, clean } from './playerIdentity'
 
 export { MAX_NAME }
+
+/** @import { RealtimeChannel } from '@supabase/supabase-js' */
+/** @import { Player } from './playerIdentity.js' */
+
+/** @typedef {{ from: string, to: string }} RenameNotice */
 
 const PREFIX = 'player:'
 // An entry not used for this long is removed on the next page load.
@@ -19,7 +25,7 @@ function newClientId() {
 }
 
 // name is null until one has been picked (first join).
-function loadIdentity(sessionId) {
+function loadIdentity(/** @type {string} */ sessionId) {
   let raw = null
   try {
     raw = localStorage.getItem(PREFIX + sessionId)
@@ -33,6 +39,7 @@ function loadIdentity(sessionId) {
   return { name, clientId }
 }
 
+/** @param {string} sessionId @param {{ name: string | null, clientId: string }} identity */
 function saveIdentity(sessionId, identity) {
   try {
     localStorage.setItem(PREFIX + sessionId, JSON.stringify({ ...identity, seen: Date.now() }))
@@ -41,7 +48,7 @@ function saveIdentity(sessionId, identity) {
   }
 }
 
-function removeIdentity(sessionId) {
+function removeIdentity(/** @type {string} */ sessionId) {
   try {
     localStorage.removeItem(PREFIX + sessionId)
   } catch {
@@ -50,13 +57,14 @@ function removeIdentity(sessionId) {
 }
 
 // Removes entries that expired or hold no name. One saved without a time starts its period now.
-export function prunePlayers(now) {
+export function prunePlayers(/** @type {number} */ now) {
   try {
     // Collected first: removing while iterating would skip keys.
-    const keys = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i))
+    const keys = Array.from({ length: localStorage.length }, (_, i) => /** @type {string} */ (localStorage.key(i)))
     for (const key of keys) {
       if (!key.startsWith(PREFIX)) continue
-      const raw = localStorage.getItem(key)
+      // `key` was just listed, so it has a value.
+      const raw = /** @type {string} */ (localStorage.getItem(key))
       const identity = parseIdentity(raw)
       if (identity.name == null) {
         localStorage.removeItem(key)
@@ -73,6 +81,7 @@ export function prunePlayers(now) {
 
 // The name another tab of this browser gave this player, from the changed storage value; null when it is
 // not a rename of mine (other player, removed, unchanged or invalid).
+/** @param {string | null} raw @param {string} clientId @param {string} mine */
 export function renamedElsewhere(raw, clientId, mine) {
   const stored = parseIdentity(raw)
   return stored.clientId === clientId && stored.name != null && norm(stored.name) !== norm(mine) ? stored.name : null
@@ -81,20 +90,20 @@ export function renamedElsewhere(raw, clientId, mine) {
 // Live roster via Supabase Presence. `rename` returns an error code or null; `notice` { from, to } is set when a
 // clash took my name. A clash name lasts this visit only (the stored one is kept); a solved game stores nothing.
 // `sendCursor(key)` tells the others which cell I am on (null: none); `cursors` maps their clientIds to theirs.
-export function usePlayers(sessionId, solved) {
+export function usePlayers(/** @type {string} */ sessionId, /** @type {boolean} */ solved) {
   const [identity] = useState(() => loadIdentity(sessionId))
   const [name, setName] = useState(identity.name)
-  const [others, setOthers] = useState([])
-  const [notice, setNotice] = useState(null)
-  const [cursors, setCursors] = useState(() => new Map())
-  const myCursorRef = useRef(null)
-  const signalRef = useRef(null)
+  const [others, setOthers] = useState(/** @type {Player[]} */ ([]))
+  const [notice, setNotice] = useState(/** @type {RenameNotice | null} */ (null))
+  const [cursors, setCursors] = useState(() => /** @type {Map<string, string>} */ (new Map()))
+  const myCursorRef = useRef(/** @type {string | null} */ (null))
+  const signalRef = useRef(/** @type {ReturnType<typeof throttle> | null} */ (null))
   const { clientId } = identity
 
-  const channelRef = useRef(null)
+  const channelRef = useRef(/** @type {RealtimeChannel | null} */ (null))
   const subscribedRef = useRef(false)
   const mineRef = useRef(identity.name)
-  const othersRef = useRef([])
+  const othersRef = useRef(/** @type {Player[]} */ ([]))
   // Counts over the whole visit, so rejoining the channel does not reset it.
   const clashRenamesRef = useRef(0)
 
@@ -121,7 +130,8 @@ export function usePlayers(sessionId, solved) {
     const resolve = () => {
       if (cancelled) return
       const list = roster(channel.presenceState(), clientId)
-      const missingFrom = (some) => (o) => !some.some((p) => p.clientId === o.clientId)
+      const missingFrom = (/** @type {Player[]} */ some) => (/** @type {Player} */ o) =>
+        !some.some((p) => p.clientId === o.clientId)
       const left = othersRef.current.filter(missingFrom(list))
       const arrived = list.some(missingFrom(othersRef.current))
       othersRef.current = list
@@ -174,7 +184,7 @@ export function usePlayers(sessionId, solved) {
 
   // Another tab of this browser renamed me: follow it, or this tab keeps announcing the old name over the new one.
   useEffect(() => {
-    const onStorage = (e) => {
+    const onStorage = (/** @type {StorageEvent} */ e) => {
       if (e.key !== PREFIX + sessionId || solved || mineRef.current == null) return
       const next = renamedElsewhere(e.newValue, clientId, mineRef.current)
       if (next == null) return
@@ -193,7 +203,7 @@ export function usePlayers(sessionId, solved) {
   }, [solved, name, sessionId])
 
   const rename = useCallback(
-    (raw) => {
+    (/** @type {string} */ raw) => {
       const error = nameError(raw, mineRef.current, othersRef.current)
       if (error) return error
       const next = clean(raw)
@@ -208,7 +218,7 @@ export function usePlayers(sessionId, solved) {
     [sessionId, clientId, publish, solved]
   )
 
-  const sendCursor = useCallback((key) => {
+  const sendCursor = useCallback((/** @type {string | null} */ key) => {
     if (key === myCursorRef.current) return
     myCursorRef.current = key
     signalRef.current?.()
@@ -216,3 +226,5 @@ export function usePlayers(sessionId, solved) {
 
   return { name, clientId, others, rename, notice, cursors, sendCursor }
 }
+
+/** @typedef {ReturnType<typeof usePlayers>} Players */
