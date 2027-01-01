@@ -1,3 +1,4 @@
+// @ts-check
 import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import SiteShell from '../../landing/SiteShell'

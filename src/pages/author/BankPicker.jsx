@@ -1,3 +1,4 @@
+// @ts-check
 // The author's bank clues that fit the selected path (any length before one is drawn), with a search box.
 
 import { useRef } from 'react'
@@ -8,7 +9,10 @@ import { keepFocus } from '../../useSolverCursor'
 import { useAuthorCopy } from './authorCopy'
 import { BTN_GHOST } from './ui'
 
+/** @import { BankCombobox } from './useBankCombobox' */
+
 // The answer with the letters that fall on a crossing marked; one that disagrees is struck through.
+/** @param {{ answer: string, pattern: (string | null)[] }} props */
 function Answer({ answer, pattern }) {
   let cell = 0
   const letters = [...answer].map((ch, i) => {
@@ -25,19 +29,30 @@ function Answer({ answer, pattern }) {
 }
 
 // keepFocus below: pressing the mouse on the list or its buttons leaves focus in the input the author is typing in.
+/**
+ * @param {{
+ *   combobox: BankCombobox,
+ *   length: number,
+ *   pattern: (string | null)[],
+ *   onWriteNew: () => void,
+ * }} props
+ */
 export default function BankPicker({ combobox, length, pattern, onWriteNew }) {
   const a = useAuthorCopy().form
   const { shown, total, clashes, showClashes, empty, listId, optionId, expanded, active } = combobox
   const titleId = `${listId}-title`
-  const search = useRef(null)
-  const message = { bank: a.bankEmpty, length: a.noneOfLength(length), query: a.noMatch, clash: a.noFit }[empty]
+  const search = useRef(/** @type {HTMLInputElement | null} */ (null))
+  // A null `empty` looks up nothing.
+  const message = { bank: a.bankEmpty, length: a.noneOfLength(length), query: a.noMatch, clash: a.noFit }[
+    /** @type {'bank' | 'length' | 'query' | 'clash'} */ (empty)
+  ]
   // When everything clashes the toggle below is the action, unless a search is what left only clashes.
   const canClear = empty === 'query' || (empty === 'clash' && combobox.query !== '')
   const canWrite = empty === 'bank' || empty === 'length'
   // The button goes away once used. If it held focus (keyboard use), keep focus in the picker: a removed
   // element fires no blur here, so leaving afterwards would not save.
-  const clearSearch = (e) => {
-    if (document.activeElement === e.currentTarget) search.current.focus()
+  const clearSearch = (/** @type {import('react').MouseEvent} */ e) => {
+    if (document.activeElement === e.currentTarget) /** @type {HTMLInputElement} */ (search.current).focus()
     combobox.type('')
   }
   return (
