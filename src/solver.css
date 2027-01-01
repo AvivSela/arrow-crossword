@@ -322,6 +322,11 @@
   border: 1px solid var(--ink);
 }
 
+/* Drawn here: as text it would be part of the square's visible text, which its label must contain. */
+.sv-peer-mark[data-mark]::before {
+  content: attr(data-mark);
+}
+
 /* Solved boards are inert: no active word, no cursor, no pointer. */
 :where(.sv-page--solved) .sv-cell--answer.is-word,
 :where(.sv-page--solved) .sv-cell--answer.is-cursor {

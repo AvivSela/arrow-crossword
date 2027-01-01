@@ -144,7 +144,7 @@ describe('other players', () => {
   it('marks their cell with a letter or number each and names them in its label', () => {
     renderGrid({ peers })
     const cell = screen.getByRole('gridcell', { name: 'Row 3, column 2, א, clue: שמש, also here: Dana, 7' })
-    expect([...cell.querySelectorAll('.sv-peer-mark')].map((m) => m.textContent)).toEqual(['D', '7'])
+    expect([...cell.querySelectorAll('.sv-peer-mark')].map((m) => m.dataset.mark)).toEqual(['D', '7'])
     expect(cell.querySelector('.sv-peer').className).toContain('sv-peer--sky')
     expect(document.querySelectorAll('.sv-peer')).toHaveLength(1)
   })
