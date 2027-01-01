@@ -27,6 +27,8 @@ import { DocumentTitle } from './useDocumentTitle'
 /** @import { StartSession } from './sessions.js' */
 /** @typedef {ReturnType<typeof import('./useSolverCursor.js').useSolverCursor>} SolverCursor */
 /** @typedef {ReturnType<typeof import('./useInviteStep.js').useInviteStep>} InviteStep */
+/** @typedef {import('react').CSSProperties} Css */
+/** @typedef {SolverCursor & { exitRef: import('react').RefObject<HTMLParagraphElement | null> }} CursorWithExit */
 
 // Keeps its room while hidden: the page is centred, so a new line would move the board. Not read aloud, as each
 // revealed cell's label already says so.
@@ -134,7 +136,7 @@ export function SolverView({
   // Taken apart here: a ref read as a property of a larger object counts as a ref access in render.
   const { celebrate, dismiss, solvedLineRef } = celebration
   const { buttonRef, open, close } = inviteStep
-  const { exitRef, onExitKeyDown, pencilRef, inputProps } = cursor
+  const { exitRef, onExitKeyDown, pencilRef, inputProps } = /** @type {CursorWithExit} */ (cursor)
   const section = sectionFor(board)
   const slots = pickSlots([clientId, ...others.map((o) => o.clientId)])
   const peers = peersByCell(solved ? [] : others, cursors, slots)
@@ -154,7 +156,7 @@ export function SolverView({
         cursor.typing === 'tight' && 'sv-page--tight'
       )}
       style={
-        /** @type {import('react').CSSProperties} */ ({
+        /** @type {Css} */ ({
           '--section': section.color,
           '--section-ink': section.ink,
           '--title-shadow': section.shadow,
@@ -207,12 +209,7 @@ export function SolverView({
       <Announcements t={t} session={session} cursor={cursor} checkResult={check.result} />
       {/* The puzzle is Hebrew whatever the page language: a wide grid starts scrolled to column 0. */}
       <div className="sv-scroll" dir="rtl" lang="he" ref={setScroller}>
-        <div
-          className="sv-frame"
-          ref={setFrame}
-          data-zoom={zoom}
-          style={/** @type {import('react').CSSProperties} */ ({ '--cols': board.cols })}
-        >
+        <div className="sv-frame" ref={setFrame} data-zoom={zoom} style={/** @type {Css} */ ({ '--cols': board.cols })}>
           <Grid
             board={board}
             analysis={session.analysis}
@@ -243,14 +240,7 @@ export function SolverView({
       </div>
       <RevealLegend t={t} shown={Object.keys(session.revealedCells).length > 0} />
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- not a control: a focus stop that only redirects Shift+Tab */}
-      <p
-        id="sv-keys-hint"
-        ref={/** @type {import('react').RefObject<HTMLParagraphElement | null>} */ (exitRef)}
-        tabIndex={-1}
-        onKeyDown={onExitKeyDown}
-        className="sv-keys-hint"
-        dir={t.dir}
-      >
+      <p id="sv-keys-hint" ref={exitRef} tabIndex={-1} onKeyDown={onExitKeyDown} className="sv-keys-hint" dir={t.dir}>
         {s.keysHint}
       </p>
       <SolverOverlays
