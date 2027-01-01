@@ -24,9 +24,8 @@ export const link = ({ replacesId: _, ...rest }, { id, clue, answer, image }) =>
 /** @param {import('./types.js').Placement} p */
 export const heldClueId = (p) => p.clueId ?? p.replacesId
 
-// `bank` is a Map of clue id -> { clue, answer }. A stored clueId that is not in it
-// (or no bank at all) loads blank, so the usual clue errors flag it, and keeps the id:
-// bank entries are never deleted, so a miss means an incomplete read and saving must not unlink.
+// A stored clueId that `bank` lacks (a moderator's picture take-down deletes entries) loads blank, picture included,
+// so the clue errors flag it. The id is kept, as saving must not unlink.
 // A snapshot (published row) wins over the bank; its clueId is kept so that Copy SQL does not drop it.
 /**
  * @param {import('./types.js').BoardRow} row
@@ -99,7 +98,7 @@ export function forkRow(publishedRow, idByPair) {
     placements: publishedRow.placements.map((p) => {
       const clueId = idByPair.get(pairKey(p.snapshot))
       if (clueId == null) throw new Error(`no clue bank id for "${p.snapshot.clue}" / "${p.snapshot.answer}"`)
-      // A copy of a picture clue points at the same file, which the app never changes or deletes.
+      // A copied picture clue shares the file. A moderator's take-down deletes it, and every author's clues with it.
       return { clueCellPos: p.clueCellPos, path: p.path, ...(p.pictureAt && { pictureAt: p.pictureAt }), clueId }
     }),
   }

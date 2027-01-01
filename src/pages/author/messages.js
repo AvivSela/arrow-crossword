@@ -4,7 +4,7 @@
 
 import { isBoardLimit, UNIQUE_VIOLATION, CHECK_VIOLATION } from '../../supabaseErrors'
 
-// error.reason comes from the clue rules (clueBankRules.js).
+// error.reason is a key of copy.messages, set by clueBankRules.js, clueBank.js and the picture upload.
 /** @typedef {import('../../types.js').AppError} AppError */
 
 /** @param {AppError} error */

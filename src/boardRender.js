@@ -1,7 +1,6 @@
 // @ts-check
-// Derived rendering logic per "docs/data-model.md":
-// a cell's role (block / clue / answer) is never stored — it's computed
-// from board.cells + board.placements on every render.
+// Derived rendering (docs/data-model.md). board.cells stores only `open` and `block`: which cells hold a clue or an
+// answer is computed from board.placements on every render.
 
 /** @param {number} r @param {number} c */
 export function cellKey(r, c) {
@@ -35,7 +34,7 @@ export function direction(from, to) {
   return 'right'
 }
 
-// A clue cell splits into stacked halves when it holds two clues.
+// A clue cell with two clues splits into halves, stacked or side by side (layoutClues).
 export const MAX_CLUES_PER_CELL = 2
 
 export const MAX_SIZE = 21
@@ -262,10 +261,8 @@ export function expectedLetter(analysis, key) {
   return entry ? normalizeLetter(answerLetters(entry.placement.snapshot.answer)[entry.index]) : null
 }
 
-// Every answer cell matches its placement's expected letter. Compared after
-// normalizing both sides so answers containing final letters still match.
-// Crossings need no special case: a shared cell has one stored value that is
-// checked against each word through it.
+// Every answer cell holds its placement's letter, so a crossing's one value is checked against both words.
+// `filled` already holds regular forms (see FINALS): only the answer is normalized.
 /**
  * @param {{ placements: import('./types.js').Placement[] }} board
  * @param {Record<string, string>} filled

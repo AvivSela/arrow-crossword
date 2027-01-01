@@ -16,7 +16,7 @@ import { hasVisibleText, MAX_ALT_LENGTH } from './clueBankRules.js'
 import { pathShapeOk } from './pathRules.js'
 
 // Every rule an error or a warning can carry. The editor words each one in the interface language
-// (`issues` in src/copy/author.*.js); validateBoard.test.js fails when a rule is missing from either list.
+// (`issues` in src/copy/author.*.js); validationCopy.test.js fails when a rule is missing from either list.
 export const RULES = [
   'description',
   'structure',
