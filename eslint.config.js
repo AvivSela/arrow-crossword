@@ -56,10 +56,13 @@ export default [
       'max-lines': ['warn', { max: 700, skipBlankLines: true, skipComments: true }],
     },
   },
-  // Files already split to the target.
+  // Files finished by a split are held to the target caps (later entries win over the caps above).
   {
     files: [
       'src/validateBoard.js',
+      'src/SessionStatus.jsx',
+      'src/CutOffLink.jsx',
+      'src/components/CluebarDefinition.jsx',
       'src/cursorMoves.js',
       'src/wordEntry.js',
       'src/useLetterSharing.js',
