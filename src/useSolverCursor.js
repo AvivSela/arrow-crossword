@@ -1,7 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { cellKey, normalizeLetter } from './boardRender'
+import { cellKey } from './boardRender'
+import { entryAt, entryForTap, firstToType, keyAt, keysInScope, nextCellEntries, wordBy } from './cursorMoves'
 import { useKeepCursorInView } from './useKeepCursorInView'
+import { useLetterSharing } from './useLetterSharing'
+import { useWrongKeyboardHint } from './useWrongKeyboardHint'
+import {
+  composedChanges,
+  inPlaceSquares,
+  isLocked,
+  realignment,
+  retyping as isRetyping,
+  squaresFrom,
+  startsLockedRun,
+} from './wordEntry'
 
 // The hidden input always holds this zero-width sentinel so a soft-keyboard
 // Backspace (which Android reports as keydown 229 and never fires on an empty
@@ -22,15 +34,6 @@ export const keepFocus = (e) => e.preventDefault()
 
 // The cursor (selected placement + index along its path), selection and the hidden input that
 // receives all typing. Writes go through `writeCell`; this hook never talks to Supabase.
-// A Latin letter: what a keyboard that is not set to Hebrew types (digits are typed on any keyboard).
-const FOREIGN_KEY = /[A-Za-z]/
-
-// How long the wrong-keyboard hint stays up.
-const HINT_MS = 6000
-
-// How long after the last key letters that may be a retype of the word are sent anyway.
-const SHARE_MS = 3000
-
 export function useSolverCursor(session) {
   const { board, analysis, byId, filled, pencil, checked, revealedCells, solved, pencilMode } = session
   const { writeCell, shareLetters } = session
@@ -38,35 +41,13 @@ export function useSolverCursor(session) {
   const inputRef = useRef(null)
   const exitRef = useRef(null) // where focus goes on Escape: a stop after the grid
   const pencilRef = useRef(null) // the toolbar's first action button
-  const [wrongKeyboard, setWrongKeyboard] = useState(false)
-  const hinted = useRef(false) // the hint comes once per visit, not on every key
-  const hintTimer = useRef(0)
+  const { wrongKeyboard, lettersOf } = useWrongKeyboardHint() // before the sharing effects: cleanup order
   // The word a keyboard is still composing: where it started and the letters already on the board.
   const composition = useRef(null) // { start, letters, keep }
   // Kept while a word is typed from past its filled first squares, or around revealed ones: players often retype
   // those too.
   const run = useRef(null) // { start, typed }
-  useEffect(() => () => clearTimeout(hintTimer.current), [])
-  const shareTimer = useRef(0)
-  // Leaving the page must not strand letters that have not been sent.
-  useEffect(() => {
-    // A hidden tab may be frozen or dropped before the timer runs.
-    const shareIfHidden = () => document.visibilityState === 'hidden' && shareLetters()
-    document.addEventListener('visibilitychange', shareIfHidden)
-    window.addEventListener('pagehide', shareLetters)
-    return () => {
-      document.removeEventListener('visibilitychange', shareIfHidden)
-      window.removeEventListener('pagehide', shareLetters)
-      clearTimeout(shareTimer.current)
-      shareLetters()
-    }
-  }, [shareLetters])
-  // Sends the letters kept in this tab: at once, or with `wait` when no key follows.
-  const share = (wait = false) => {
-    clearTimeout(shareTimer.current)
-    if (wait) shareTimer.current = setTimeout(shareLetters, SHARE_MS)
-    else shareLetters()
-  }
+  const share = useLetterSharing(shareLetters)
   // The cursor leaves the word being typed, or a letter is deleted: what is on the board stays there.
   const endRun = (next = null) => {
     share()
@@ -82,27 +63,12 @@ export function useSolverCursor(session) {
   const activePlacement = active && byId ? byId.get(active.pid) : null
   const activeCell = activePlacement ? activePlacement.path[active.i] : null
   const activePathKeys = new Set(activePlacement ? activePlacement.path.map((p) => cellKey(p.r, p.c)) : [])
-  const keyAt = (p, i) => cellKey(p.path[i].r, p.path[i].c)
   // A revealed letter is locked: typing and Backspace pass over its square.
-  const locked = (p, i) => !!revealedCells[keyAt(p, i)]
-  // The square for the nth letter typed from `from`: locked ones are skipped and the last open one repeats.
-  // Undefined when no square from there on is open.
-  const squaresFrom = (from) => {
-    const { path } = activePlacement
-    const open = [...path.keys()].filter((i) => i >= Math.min(from, path.length - 1) && !locked(activePlacement, i))
-    return (n) => open[Math.min(n, open.length - 1)]
-  }
+  const locked = (p, i) => isLocked(p, i, revealedCells)
 
   const focusInput = () => !solved && inputRef.current?.focus()
 
-  // Keys the Check/Reveal menus act on: the cursor cell, the whole active word or every answer cell.
-  const scopeKeys = (scope) => {
-    if (scope === 'board') return [...analysis.pathCells.keys()]
-    if (!activePlacement) return []
-    return scope === 'cell'
-      ? [keyAt(activePlacement, active.i)]
-      : activePlacement.path.map((_, i) => keyAt(activePlacement, i))
-  }
+  const scopeKeys = (scope) => keysInScope(scope, analysis, activePlacement, active?.i)
 
   // Focusing scrolls the input into view, so it has to be on the new cell first: render the move
   // before focusing. This stays synchronous, so a tap still opens the phone keyboard.
@@ -115,9 +81,8 @@ export function useSolverCursor(session) {
 
   const moveToPlacement = (p) => {
     if (solved) return
-    // The first square still to be typed: empty, or marked wrong by a Check.
-    const first = p.path.findIndex((_, i) => !filled[keyAt(p, i)] || checked[keyAt(p, i)])
-    moveAndFocus({ pid: p.id, i: Math.max(first, 0) })
+    const first = firstToType(p, filled, checked)
+    moveAndFocus({ pid: p.id, i: first })
     endRun(first > 0 ? { start: first, typed: [] } : null)
   }
 
@@ -127,18 +92,11 @@ export function useSolverCursor(session) {
     follow({ ifHidden: true })
   }
 
-  // Re-tapping the selected cell flips to the other word through it (crossings).
   const selectCell = (r, c) => {
     if (solved) return
     const entries = analysis.pathCells.get(cellKey(r, c))
     const onCursor = activeCell && activeCell.r === r && activeCell.c === c
-    let entry
-    if (onCursor && entries.length > 1) {
-      const at = entries.findIndex((e) => e.placement.id === active.pid)
-      entry = entries[(at + 1) % entries.length]
-    } else {
-      entry = entries.find((e) => e.placement.id === active?.pid) || entries[0]
-    }
+    const entry = entryForTap(entries, active, onCursor)
     moveAndFocus({ pid: entry.placement.id, i: entry.index })
     endRun()
   }
@@ -146,37 +104,25 @@ export function useSolverCursor(session) {
   // The cursor goes to an answer cell, in the active word if it runs through it.
   const goToCell = (key) => {
     if (solved) return
-    const entries = analysis.pathCells.get(key)
-    const entry = entries.find((e) => e.placement.id === active?.pid) || entries[0]
+    const entry = entryAt(analysis.pathCells.get(key), active?.pid)
     follow()
     moveAndFocus({ pid: entry.placement.id, i: entry.index })
     endRun()
   }
 
-  const moveBySteps = ([dr, dc]) => {
+  const moveBySteps = (step) => {
     if (!activeCell) return
-    let { r, c } = activeCell
-    for (;;) {
-      r += dr
-      c += dc
-      if (r < 0 || c < 0 || r >= board.rows || c >= board.cols) return
-      const entries = analysis.pathCells.get(cellKey(r, c))
-      if (entries) {
-        const entry = entries.find((e) => e.placement.id === active.pid) || entries[0]
-        follow()
-        endRun()
-        setActive({ pid: entry.placement.id, i: entry.index })
-        return
-      }
-    }
+    const entries = nextCellEntries(board, analysis.pathCells, activeCell, step)
+    if (!entries) return
+    const entry = entryAt(entries, active.pid)
+    follow()
+    endRun()
+    setActive({ pid: entry.placement.id, i: entry.index })
   }
 
   const jumpWord = (delta) => {
-    const list = board.placements
-    const found = active ? list.findIndex((p) => p.id === active.pid) : -1
-    const at = found >= 0 ? found : delta > 0 ? -1 : 0 // nothing selected: next is the first clue, previous the last
     follow()
-    moveToPlacement(list[(at + delta + list.length) % list.length])
+    moveToPlacement(wordBy(board.placements, active, delta))
   }
 
   // The skip link's way into the grid: back to the selected word, else to the first clue.
@@ -186,42 +132,27 @@ export function useSolverCursor(session) {
     focusInput()
   }
 
-  // The nth square of the word was there before the typing began, or is locked.
-  const kept = (n) => n < run.current.start || locked(activePlacement, n)
+  const retyping = (word) => isRetyping(run.current, word, activePlacement, filled, revealedCells)
 
-  // Whether `word` could still be the whole word typed again, with letters now sitting further along than
-  // `realign` would put them. Those are not sent to the others meanwhile.
-  const retyping = (word) =>
-    !!run.current &&
-    word.length < activePlacement.path.length &&
-    word.some((_, n) => kept(n)) &&
-    word.every((letter, n) => !kept(n) || letter === filled[keyAt(activePlacement, n)])
-
-  // When what was typed since the word was picked is the whole word, filled and locked squares included, it
-  // went in out of place: move it back. Returns whether it did.
+  // Moves a whole word that went in out of place back where it belongs. Returns whether it did.
   const realign = (word) => {
-    if (!run.current) return false
-    const { start } = run.current
-    const { path } = activePlacement
-    if (word.length !== path.length) return false
-    if (!word.every((letter, i) => !kept(i) || letter === filled[keyAt(activePlacement, i)])) return false
-    for (let i = start; i < path.length; i++) writeCell(keyAt(activePlacement, i), word[i], pencilMode)
+    const writes = realignment(run.current, word, activePlacement, filled, revealedCells)
+    if (!writes) return false
+    for (const [key, letter] of writes) writeCell(key, letter, pencilMode)
     run.current = null
     return true
   }
 
-  // A word with a revealed square may be typed whole however the cursor got to its start, so this is decided
-  // when typing begins: the reveal may have come after the word was picked.
+  // Decided when typing begins: the reveal may have come after the word was picked.
   const startLockedRun = () => {
-    const { path } = activePlacement
-    if (run.current || !path.some((_, i) => locked(activePlacement, i))) return
-    if (path.every((_, i) => i >= active.i || locked(activePlacement, i))) run.current = { start: active.i, typed: [] }
+    if (run.current || !startsLockedRun(activePlacement, active.i, revealedCells)) return
+    run.current = { start: active.i, typed: [] }
   }
 
   const typeLetters = (letters) => {
     if (!activePlacement) return
     startLockedRun()
-    const at = squaresFrom(active.i)
+    const at = squaresFrom(activePlacement, active.i, revealedCells)
     letters.forEach((letter, n) => {
       run.current?.typed.push(letter)
       const local = retyping(run.current?.typed)
@@ -245,33 +176,31 @@ export function useSolverCursor(session) {
     if (!composition.current.letters.length) startLockedRun()
     const typed = run.current?.typed
     const keep = run.current?.start
-    // After a realign each letter has its own position in the word, and a locked one takes none of the others'.
-    const inPlace = (word, from) =>
-      new Map(
-        word
-          .map((letter, n) => [Math.min(from + n, path.length - 1), letter])
-          .filter(([i]) => !locked(activePlacement, i))
-      )
     if (typed && realign([...typed, ...letters])) {
       // The composed letters now sit further back; the squares that were filled before are never cleared.
       const start = typed.length
-      composition.current = { start, letters, keep, aligned: true, squares: inPlace(letters, start) }
+      composition.current = {
+        start,
+        letters,
+        keep,
+        aligned: true,
+        squares: inPlaceSquares(activePlacement, letters, start, revealedCells),
+      }
       share()
       follow()
       setActive({ pid: active.pid, i: path.length - 1 })
       return
     }
     const { start, aligned, squares: before } = composition.current
-    const at = squaresFrom(start) // as typeLetters
+    const at = squaresFrom(activePlacement, start, revealedCells) // as typeLetters
     const open = at(0) === undefined ? [] : letters
-    const after = aligned ? inPlace(letters, start) : new Map(open.map((letter, n) => [at(n), letter]))
+    const after = aligned
+      ? inPlaceSquares(activePlacement, letters, start, revealedCells)
+      : new Map(open.map((letter, n) => [at(n), letter]))
     const local = retyping([...(typed ?? []), ...letters])
-    for (const [i, letter] of after) {
-      if (before.get(i) !== letter) writeCell(keyAt(activePlacement, i), letter, pencilMode, local)
-    }
-    for (const i of before.keys()) {
-      if (!after.has(i) && i >= composition.current.keep) clear(keyAt(activePlacement, i))
-    }
+    const { writes, clears } = composedChanges(before, after, composition.current.keep)
+    for (const [i, letter] of writes) writeCell(keyAt(activePlacement, i), letter, pencilMode, local)
+    for (const i of clears) clear(keyAt(activePlacement, i))
     composition.current.letters = letters
     composition.current.squares = after
     share(local)
@@ -302,15 +231,6 @@ export function useSolverCursor(session) {
       follow()
       setActive({ pid: active.pid, i: back })
     }
-  }
-
-  const lettersOf = (v) => {
-    if (!hinted.current && FOREIGN_KEY.test(v)) {
-      hinted.current = true
-      setWrongKeyboard(true)
-      hintTimer.current = setTimeout(() => setWrongKeyboard(false), HINT_MS)
-    }
-    return [...v].map(normalizeLetter).filter(Boolean)
   }
 
   const handleCompositionStart = () => {

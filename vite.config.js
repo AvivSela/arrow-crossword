@@ -22,6 +22,8 @@ export default defineConfig({
         'src/sectionColor.js',
         'src/supabaseErrors.js',
         'src/cx.js',
+        'src/cursorMoves.js',
+        'src/wordEntry.js',
         'src/writeQueue.js',
         'src/writeSettle.js',
         'src/writeReads.js',

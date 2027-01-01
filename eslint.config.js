@@ -63,6 +63,10 @@ export default [
       'src/SessionStatus.jsx',
       'src/CutOffLink.jsx',
       'src/components/CluebarDefinition.jsx',
+      'src/cursorMoves.js',
+      'src/wordEntry.js',
+      'src/useLetterSharing.js',
+      'src/useWrongKeyboardHint.js',
     ],
     rules: {
       complexity: ['warn', 15],
