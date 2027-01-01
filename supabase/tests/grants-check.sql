@@ -17,6 +17,7 @@ with expected (kind, object, role, privilege) as (
     ('table',    'boards',          'authenticated', 'SELECT'),
     ('table',    'boards',          'authenticated', 'DELETE'),
     ('table',    'clue_bank',       'authenticated', 'SELECT'),
+    ('table',    'removed_clues',   'authenticated', 'SELECT'),
     ('table',    'board_likes',     'authenticated', 'SELECT'),
     ('table',    'board_likes',     'authenticated', 'DELETE'),
 

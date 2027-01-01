@@ -37,6 +37,7 @@ export const RULES = [
   'crossing-agreement',
   'clue-in-path',
   'clue-uncommitted',
+  'clue-removed',
   'clue-duplicate',
   'no-clues',
   'image-bounds',

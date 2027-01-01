@@ -23,7 +23,7 @@ export default function ClueForm({
   sharedCell,
   uploading,
   uploadStatus,
-  pictureMissing,
+  pictureProblem,
   onChoosePicture,
   onRemovePicture,
   canMovePicture,
@@ -65,7 +65,7 @@ export default function ClueForm({
   const onPicture = Boolean(selected.pictureAt)
   // Said at the field, with or without a path: publish validation skips a clue that has none.
   const notHebrew = checkAnswer(selected.snapshot.answer).reason === 'answerNotHebrew'
-  const linked = isLinked(selected)
+  const linked = isLinked(selected, pictureProblem)
   const length = selected.path.length
   const dialog = useRef(null)
   const combobox = useBankCombobox({
@@ -112,7 +112,7 @@ export default function ClueForm({
           inputRef={inputRef}
           uploading={uploading}
           uploadStatus={uploadStatus}
-          pictureMissing={pictureMissing}
+          pictureProblem={pictureProblem}
           onChoosePicture={onChoosePicture}
           onRemovePicture={onRemovePicture}
           canMovePicture={canMovePicture}
@@ -139,7 +139,7 @@ export default function ClueForm({
         />
         {bank && onCommitClue && (
           <BankSection
-            status={bankStatus({ linked, committing, commitError, readOnly, ready })}
+            status={bankStatus({ problem: pictureProblem, linked, committing, commitError, readOnly, ready })}
             linked={linked}
             commitError={commitError}
             picking={picking}

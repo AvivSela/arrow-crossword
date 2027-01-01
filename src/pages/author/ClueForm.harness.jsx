@@ -48,7 +48,7 @@ const defaults = () => ({
   sharedCell: [0],
   uploading: false,
   uploadStatus: null,
-  pictureMissing: false,
+  pictureProblem: null,
   canMovePicture: () => true,
   readOnly: false,
   inputRef: createRef(),

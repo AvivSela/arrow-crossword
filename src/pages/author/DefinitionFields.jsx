@@ -8,7 +8,7 @@ import PictureFields from './PictureFields'
 import { BTN_GHOST } from './ui'
 
 export default function DefinitionFields(props) {
-  const { selected, inputRef, uploading, uploadStatus, pictureMissing, textField } = props
+  const { selected, inputRef, uploading, uploadStatus, pictureProblem, textField } = props
   const { onChoosePicture, onRemovePicture, canMovePicture, onMovePicture } = props
   const { form: a } = useAuthorCopy()
   const { keys, onEdit, onCommit } = textField
@@ -38,7 +38,7 @@ export default function DefinitionFields(props) {
           placement={selected}
           uploading={uploading}
           uploadStatus={uploadStatus}
-          missing={pictureMissing}
+          problem={pictureProblem}
           canMove={canMovePicture}
           onMove={onMovePicture}
           onReplace={onChoosePicture}

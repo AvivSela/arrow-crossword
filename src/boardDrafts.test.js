@@ -114,6 +114,17 @@ describe('toRow / fromRow', () => {
     }
   })
 
+  it('a removed clue loads with the answer it kept, and nothing else', () => {
+    const removed = new Map([
+      ['c-1', 'שלום'],
+      ['c-2', null],
+    ])
+    const [kept, lost] = fromRow({ id: 'b-o', ...linkedRow }, new Map(), removed).placements
+    assert.deepEqual(kept.snapshot, { clue: '', answer: 'שלום' })
+    assert.deepEqual(lost.snapshot, { clue: '', answer: '' })
+    assert.deepEqual(toRow(fromRow({ id: 'b-o', ...linkedRow }, new Map(), removed)), linkedRow)
+  })
+
   it('saving a draft whose clues did not resolve keeps their ids', () => {
     assert.deepEqual(toRow(fromRow({ id: 'b-o', ...linkedRow }, new Map())), linkedRow)
   })

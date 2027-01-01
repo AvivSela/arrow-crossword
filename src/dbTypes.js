@@ -88,6 +88,12 @@
  * @typedef {{
  *   boards: { Row: BoardsRow, Insert: BoardsInsert, Update: Partial<BoardsInsert>, Relationships: [] },
  *   clue_bank: { Row: ClueBankRow, Insert: ClueBankInsert, Update: ClueBankUpdate, Relationships: [] },
+ *   removed_clues: {
+ *     Row: { id: string, owner_id: string, answer: string, created_at: string },
+ *     Insert: Record<PropertyKey, never>,
+ *     Update: Record<PropertyKey, never>,
+ *     Relationships: [],
+ *   },
  *   board_likes: {
  *     Row: BoardLikesRow,
  *     Insert: { board_id: string },

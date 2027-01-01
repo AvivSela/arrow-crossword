@@ -22,13 +22,14 @@ import { pictureArea } from './pictureArea'
 const same = (a, b) => a.r === b.r && a.c === b.c
 
 // The clue a file was chosen for, as the board is now, or -1. A picture being replaced is known by its old
-// file, since it may have moved; a text clue by its cell, where a picture needs it to be the only one.
+// file, since it may have moved. One with no file (a text clue, or one whose picture was taken down) is known by its
+// cell, where a new picture needs it to be the only one.
 /**
  * @param {{ placements: Placement[] }} draft
  * @param {Target} target
  */
 function targetIndex({ placements }, { image, pos }) {
-  if (!image) return placements.findIndex((p) => !p.pictureAt && same(p.clueCellPos, pos))
+  if (!image) return placements.findIndex((p) => !p.snapshot.image && same(p.clueCellPos, pos))
   const holds = (/** @type {Placement} */ p) => p.pictureAt && p.snapshot.image === image
   const there = placements.findIndex((p) => holds(p) && same(p.clueCellPos, pos))
   return there < 0 ? placements.findIndex(holds) : there

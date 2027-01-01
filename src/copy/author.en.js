@@ -299,6 +299,10 @@ const en = {
       'clue-in-path': () => 'The clue cell is also part of an answer path.',
       'clue-uncommitted': () =>
         'The clue is not saved to your clue bank yet. It is saved once its answer fits the path and the crossing letters: open it and tap "Done".',
+      'clue-removed': (x) =>
+        x.kept
+          ? "A moderator removed this clue's picture. The answer was kept: upload another picture, or switch the clue to text."
+          : 'This clue was removed from your clue bank, probably because a moderator removed its picture. Type the answer again, then upload another picture or switch to text.',
       'clue-duplicate': () => 'The same clue is used more than once on the board.',
       'no-clues': () => 'The board needs at least one clue.',
       'image-bounds': () => 'The picture does not fit inside the grid.',

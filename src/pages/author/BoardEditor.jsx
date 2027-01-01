@@ -9,7 +9,8 @@
 // (clue id -> timestamp) ranks the picker.
 // `onUploadImage(file)` (async, resolves { data: src } or { error }) lets a definition be a picture, and
 // `onUploading(busy)` reports an upload in progress. `onPending(ids)` reports the clues still being edited or saved,
-// which are not errors yet. `missingPictures` is the set of picture names that have no file.
+// which are not errors yet. `missingPictures` is the set of picture names that have no file, and `removedClues` maps the
+// id of a bank entry that a take-down deleted to its answer, or null.
 
 import { useMemo } from 'react'
 import { toBoardRow } from '../../boardSql'
@@ -32,6 +33,7 @@ import { useEditorSelection } from './useEditorSelection'
 import { useExtendPath } from './useExtendPath'
 import { useUploadReports } from './useUploadReports'
 import ValidationList from './ValidationList'
+import { NONE_REMOVED, pictureProblem } from './requireClue'
 import { DocumentTitle } from '../../useDocumentTitle'
 
 const NONE_MISSING = new Set()
@@ -49,6 +51,7 @@ export default function BoardEditor({
   onUploading,
   onPending,
   missingPictures = NONE_MISSING,
+  removedClues = NONE_REMOVED,
   requireClueId = false,
   notice,
   textFields,
@@ -92,6 +95,7 @@ export default function BoardEditor({
     pending,
     requireClueId,
     missingPictures,
+    removedClues,
     bank,
     readOnly,
   })
@@ -176,7 +180,7 @@ export default function BoardEditor({
             sharedCell={checks.sharedCell}
             uploading={uploading}
             uploadStatus={uploadStatus}
-            pictureMissing={missingPictures.has(selected.snapshot.image)}
+            pictureProblem={pictureProblem(selected, missingPictures, removedClues)}
             onChoosePicture={onUploadImage && (() => upload.choose(sel))}
             onRemovePicture={actions.removePicture}
             canMovePicture={(anchor) => actions.canMovePicture(sel, anchor)}

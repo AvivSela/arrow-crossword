@@ -24,15 +24,16 @@ export const link = ({ replacesId: _, ...rest }, { id, clue, answer, image }) =>
 /** @param {import('./types.js').Placement} p */
 export const heldClueId = (p) => p.clueId ?? p.replacesId
 
-// A stored clueId that `bank` lacks (a moderator's picture take-down deletes entries) loads blank, picture included,
-// so the clue errors flag it. The id is kept, as saving must not unlink.
+// A stored clueId that `bank` lacks (a moderator's picture take-down deletes entries) loads without description or
+// picture, and with the answer `removed` kept, if any. The id is kept, as saving must not unlink.
 // A snapshot (published row) wins over the bank; its clueId is kept so that Copy SQL does not drop it.
 /**
  * @param {import('./types.js').BoardRow} row
  * @param {Map<string, { clue: string, answer: string, image?: string | null }> | null | undefined} [bank]
+ * @param {Map<string, string | null> | null} [removed] clueId -> the answer of a deleted entry, null if unknown
  * @returns {import('./types.js').Draft}
  */
-export function fromRow(row, bank) {
+export function fromRow(row, bank, removed) {
   return {
     id: row.id,
     title: row.title,
@@ -46,7 +47,11 @@ export function fromRow(row, bank) {
       const image = text?.image ?? p.image
       return {
         ...base,
-        snapshot: { clue: text?.clue ?? '', answer: text?.answer ?? '', ...(image && { image }) },
+        snapshot: {
+          clue: text?.clue ?? '',
+          answer: text?.answer ?? removed?.get(p.clueId ?? '') ?? '',
+          ...(image && { image }),
+        },
         ...(p.clueId != null && { clueId: p.clueId }),
       }
     }),

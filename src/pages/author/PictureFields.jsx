@@ -25,7 +25,7 @@ const MOVES = [
  *   placement: Placement & { pictureAt: Pos },
  *   uploading?: boolean,
  *   uploadStatus?: import('react').ReactNode,
- *   missing?: boolean,
+ *   problem?: import('./requireClue').PictureProblem | null,
  *   canMove: (to: Pos) => boolean,
  *   onMove: (to: Pos) => void,
  *   onReplace?: () => void,
@@ -35,15 +35,15 @@ const MOVES = [
  * }} props
  */
 export default function PictureFields(props) {
-  const { placement, uploading, uploadStatus, missing, canMove, onMove, onReplace, onDescribe, onEnter, keys } = props
+  const { placement, uploading, uploadStatus, problem, canMove, onMove, onReplace, onDescribe, onEnter, keys } = props
   const copy = useAuthorCopy()
   const a = copy.editor
   const { pictureAt, snapshot } = placement
   const described = typeof snapshot.clue === 'string' && hasVisibleText(snapshot.clue)
   return (
     <>
-      {missing ? (
-        <p className="au-error">{copy.issues.rules['image-missing']()}</p>
+      {problem ? (
+        <p className="au-error">{copy.issues.rules[problem.rule](/** @type {any} */ (problem))}</p>
       ) : (
         snapshot.image && (
           <img className="au-picture" src={imageUrl(snapshot.image)} alt={described ? snapshot.clue : a.picture} />
@@ -73,25 +73,30 @@ export default function PictureFields(props) {
           )
         })}
       </div>
-      <label className="au-field">
-        {a.pictureAlt}
-        <input
-          value={snapshot.clue}
-          dir="rtl"
-          lang="he"
-          maxLength={MAX_ALT_LENGTH}
-          {...keys}
-          aria-describedby={cx(!described && 'picture-alt-missing', keys['aria-describedby']) || undefined}
-          onChange={(e) => onDescribe(oneLine(e.target.value))}
-          onKeyDown={(e) => e.key === 'Enter' && onEnter()}
-          className="au-input"
-        />
-      </label>
-      <p className="au-hint">{a.pictureAltHint}</p>
-      {described ? null : (
-        <p id="picture-alt-missing" className="au-hint au-hint--warn">
-          {a.pictureAltMissing}
-        </p>
+      {/* No picture to describe, and an upload would discard the text. */}
+      {problem?.rule !== 'clue-removed' && (
+        <>
+          <label className="au-field">
+            {a.pictureAlt}
+            <input
+              value={snapshot.clue}
+              dir="rtl"
+              lang="he"
+              maxLength={MAX_ALT_LENGTH}
+              {...keys}
+              aria-describedby={cx(!described && 'picture-alt-missing', keys['aria-describedby']) || undefined}
+              onChange={(e) => onDescribe(oneLine(e.target.value))}
+              onKeyDown={(e) => e.key === 'Enter' && onEnter()}
+              className="au-input"
+            />
+          </label>
+          <p className="au-hint">{a.pictureAltHint}</p>
+          {described ? null : (
+            <p id="picture-alt-missing" className="au-hint au-hint--warn">
+              {a.pictureAltMissing}
+            </p>
+          )}
+        </>
       )}
     </>
   )

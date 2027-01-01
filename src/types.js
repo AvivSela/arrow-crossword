@@ -119,7 +119,7 @@
  * A validateBoard error or warning. `crossing` is on a crossing-agreement error only: the clashing cell, the letter
  * the issue's placement puts there, and the earlier placement and letter it disagrees with.
  * @typedef {{ rule: string, placementId: string | undefined, message: string,
- *   crossing?: { cell: Pos, letter: string, otherId: string, otherLetter: string } }} Issue
+ *   crossing?: { cell: Pos, letter: string, otherId: string, otherLetter: string }, kept?: boolean }} Issue
  */
 
 /**

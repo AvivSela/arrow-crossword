@@ -98,7 +98,7 @@ update storage.objects set owner = null, owner_id = null
  where bucket_id = 'board-images' and name like '<uid>/%';
 ```
 
-Their `board_likes` and `clue_bank` rows are deleted with them (cascade); their remaining boards get `owner_id` null.
+Their `board_likes`, `clue_bank` and `removed_clues` rows are deleted with them (cascade); their remaining boards get `owner_id` null.
 
 Then remove the log rows of the files deleted in step 3: `delete from moderation_log where picture like '<uid>/%';`
 

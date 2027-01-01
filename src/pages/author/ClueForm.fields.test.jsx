@@ -181,7 +181,7 @@ describe('the definition', () => {
     const { update } = mount({ selected: picture(), onChoosePicture: vi.fn(), uploading: true })
     expect(button(en.editor.replacePicture).disabled).toBe(true)
     expect(screen.getByRole('img').getAttribute('src')).toBe('cat.png')
-    update({ pictureMissing: true })
+    update({ pictureProblem: { rule: 'image-missing' } })
     expect(screen.queryByRole('img')).toBeNull()
     expect(screen.getByText(en.issues.rules['image-missing']())).toBeTruthy()
   })

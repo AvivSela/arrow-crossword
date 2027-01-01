@@ -33,6 +33,12 @@ export async function listArchivedClues() {
   return readAll(() => supabase.from('clue_bank').select('*').not('archived_at', 'is', null))
 }
 
+// The answers of entries a moderator's take-down deleted (migration 0038); ids with no row are left out.
+/** @param {string[]} ids */
+export async function listRemovedClues(ids) {
+  return supabase.from('removed_clues').select('id, answer').in('id', ids)
+}
+
 // Every clue including archived ones: drafts keep resolving a clue after it is archived.
 export async function listAllForResolution() {
   return readAll(() => supabase.from('clue_bank').select('*'))

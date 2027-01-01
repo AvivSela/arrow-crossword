@@ -9,7 +9,7 @@ import { slotCounts } from '../../clueBankRules'
 import { cluesAt } from './boardEdits'
 import { nextCells } from './cellClick'
 import { clashOf } from './crossings'
-import { withClueRequirement, withMissingPictures, withoutEditing } from './requireClue'
+import { withClueRequirement, withMissingPictures, withoutEditing, withRemovedClues } from './requireClue'
 
 /** @import { toBoardRow } from '../../boardSql' */
 /** @import { BankEntry, Draft, Placement } from '../../types.js' */
@@ -39,6 +39,7 @@ export function useBoardChecks({
   pending,
   requireClueId,
   missingPictures,
+  removedClues,
   bank,
   readOnly,
 }) {
@@ -46,8 +47,9 @@ export function useBoardChecks({
 
   const { errors, warnings } = useMemo(() => {
     const result = withClueRequirement(validateBoard(board, { requireClueId }), board)
-    return withoutEditing(withMissingPictures(result, board, missingPictures), pending)
-  }, [board, requireClueId, missingPictures, pending])
+    const pictured = withMissingPictures(result, board, missingPictures)
+    return withoutEditing(withRemovedClues(pictured, board, draft.placements, removedClues), pending)
+  }, [board, draft.placements, requireClueId, missingPictures, removedClues, pending])
   const clashes = useMemo(
     () => errors.map((e) => clashOf(e, board.placements)).filter((clash) => clash !== null),
     [errors, board]
