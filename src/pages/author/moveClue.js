@@ -1,3 +1,4 @@
+// @ts-check
 // Where a clue goes when it is moved, and what happens to its answer path. Pure.
 
 import { cellKey, imageCells, isAdjacent } from '../../boardRender'
@@ -19,7 +20,7 @@ export function planMove(draft, index, to) {
   const placement = draft.placements[index]
   const { clueCellPos: from, path, pictureAt } = placement
   const rest = { ...draft, placements: draft.placements.filter((_, i) => i !== index) }
-  const shift = (q) => ({ r: q.r + to.r - from.r, c: q.c + to.c - from.c })
+  const shift = (/** @type {import('../../types.js').Pos} */ q) => ({ r: q.r + to.r - from.r, c: q.c + to.c - from.c })
   const area = pictureAt && shift(pictureAt)
 
   if (area) {

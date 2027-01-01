@@ -1,10 +1,17 @@
+// @ts-check
 // The board visitors can type in on the home page: board-4 (supabase/boards/add_board_4_6x6.sql), held here so that
 // the home page reads no board and writes nothing. demoPuzzle.test.js keeps the two the same.
+/** @type {import('../types.js').Cell} */
 const open = { role: 'open' }
 // No block cells: the ones no word uses are drawn with lines, as on a board made in the editor.
 const cells = Array.from({ length: 6 }, () => Array(6).fill(open))
 
+/** @param {number} r @param {number} c */
 const at = (r, c) => ({ r, c })
+/**
+ * @param {string} id @param {import('../types.js').Pos} clueCellPos @param {import('../types.js').Pos[]} path
+ * @param {string} clue @param {string} answer
+ */
 const word = (id, clueCellPos, path, clue, answer) => ({
   id,
   clueCellPos,

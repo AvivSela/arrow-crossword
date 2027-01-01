@@ -550,7 +550,11 @@ export function bankPairs(placements, leftOutPictures) {
   placements.forEach(({ snapshot }, i) => {
     const { error, clue, answer, image } = checkClueInput(snapshot)
     if (error || skip.has(i + 1)) return
-    const pair = { clue, answer, ...(image && { image }) }
+    const pair = /** @type {{ clue: string, answer: string, image?: string }} */ ({
+      clue,
+      answer,
+      ...(image && { image }),
+    })
     pairs.set(pairKey(pair), pair)
   })
   return [...pairs.values()]

@@ -42,6 +42,26 @@
  */
 
 /**
+ * A clue bank entry, as far as the pure modules read it.
+ * @typedef {{ id: string, clue: string, answer: string, image?: string | null, archived_at?: string | null,
+ *   created_at?: string }} BankEntry
+ */
+
+/**
+ * A `boards` row as read (select *), as far as fromRow reads it: a draft stores StoredPlacement, a published row
+ * has `snapshot` on each.
+ * @typedef {Pick<Board, 'id' | 'title' | 'rows' | 'cols' | 'cells'> & {
+ *   description?: string | null,
+ *   placements?: (StoredPlacement & { snapshot?: Snapshot })[] | null,
+ * }} BoardRow
+ */
+
+/**
+ * A published `boards` row: every placement has its `snapshot`.
+ * @typedef {Omit<BoardRow, 'id' | 'placements'> & { placements: Placement[] }} PublishedRow
+ */
+
+/**
  * A picture definition as it lies on the board, derived from its placement: 2x2 cells with (r, c) the
  * top-left one (logical). The placement's clue cell is one of them.
  * @typedef {{ r: number, c: number, src: string, alt?: string, placement: Placement }} BoardImage
@@ -99,6 +119,16 @@
  * the issue's placement puts there, and the earlier placement and letter it disagrees with.
  * @typedef {{ rule: string, placementId: string | undefined, message: string,
  *   crossing?: { cell: Pos, letter: string, otherId: string, otherLetter: string } }} Issue
+ */
+
+/**
+ * validateBoard result.
+ * @typedef {{ errors: Issue[], warnings: Issue[] }} Validation
+ */
+
+/**
+ * A failed call, as Supabase or the clue rules report it. `reason` is a clueBankRules.js code.
+ * @typedef {{ message: string, code?: string, reason?: string }} AppError
  */
 
 export {}
