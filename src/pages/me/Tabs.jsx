@@ -1,20 +1,26 @@
+// @ts-check
 // Sections as ARIA tabs (on /admin) with roving focus; moving with the keyboard also selects. A section is mounted
 // when first selected and then kept, so a write started in it is still accounted for after a visit elsewhere.
 
 import { useRef, useState } from 'react'
 import { tabAfterKey } from './tabKeys'
 
+/** @typedef {{ id: string, name: string, render: () => import('react').ReactNode }} Tab */
+
 // tabs: [{ id, name, render() }], the first one selected to begin with. dir is the page direction.
+/** @param {{ label: string, dir: string, tabs: Tab[] }} props */
 export default function Tabs({ label, dir, tabs }) {
   const [selected, setSelected] = useState(0)
   const [opened, setOpened] = useState(() => new Set([0]))
-  const buttons = useRef([])
+  const buttons = useRef(/** @type {(HTMLButtonElement | null)[]} */ ([]))
 
+  /** @param {number} index */
   function select(index) {
     setSelected(index)
     setOpened((was) => new Set(was).add(index))
   }
 
+  /** @param {import('react').KeyboardEvent} event */
   function onKeyDown(event) {
     // Alt+Left and the like belong to the browser.
     if (event.altKey || event.ctrlKey || event.metaKey) return
@@ -22,7 +28,7 @@ export default function Tabs({ label, dir, tabs }) {
     if (next === null) return
     event.preventDefault()
     select(next)
-    buttons.current[next].focus()
+    ;/** @type {HTMLButtonElement} */ (buttons.current[next]).focus()
   }
 
   return (
@@ -34,7 +40,8 @@ export default function Tabs({ label, dir, tabs }) {
             type="button"
             role="tab"
             id={`me-tab-${tab.id}`}
-            ref={(el) => (buttons.current[i] = el)}
+            // The returned element is ignored: React takes only a function as a ref's cleanup.
+            ref={/** @type {(el: HTMLButtonElement | null) => void} */ ((el) => (buttons.current[i] = el))}
             className="me-tabs__tab"
             aria-selected={i === selected}
             aria-controls={`me-panel-${tab.id}`}

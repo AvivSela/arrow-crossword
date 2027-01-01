@@ -1,3 +1,4 @@
+// @ts-check
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../supabaseClient'
@@ -9,7 +10,14 @@ import { gamePath, getLastGame } from '../lastGame'
 import { useLikes } from '../useLikes'
 import { DocumentTitle } from '../useDocumentTitle'
 
+/** @import { BoardsRow } from '../dbTypes.js' */
+/** @import { SiteCopy } from '../types.js' */
+/** @import { Likes } from '../useLikes.js' */
+
+/** @typedef {Pick<BoardsRow, 'id' | 'title' | 'description' | 'rows' | 'cols'>} LandingBoard */
+
 // The heart among the board's actions. Rendered only once the board is shown.
+/** @param {{ t: SiteCopy, likes: Likes, board: Pick<BoardsRow, 'id' | 'title'> }} props */
 function BoardHeart({ t, likes, board }) {
   return (
     <>
@@ -25,12 +33,14 @@ function BoardHeart({ t, likes, board }) {
 
 // Keyed on boardId so a different board remounts in the loading state.
 export default function BoardLandingPage() {
-  const { boardId } = useParams()
+  // The route always has :boardId.
+  const boardId = /** @type {string} */ (useParams().boardId)
   return <Landing key={boardId} boardId={boardId} />
 }
 
+/** @param {{ boardId: string }} props */
 function Landing({ boardId }) {
-  const [board, setBoard] = useState(null)
+  const [board, setBoard] = useState(/** @type {LandingBoard | null} */ (null))
   const [status, setStatus] = useState('loading') // 'loading' | 'ready' | 'missing' | 'error'
   const location = useLocation()
   const navigate = useNavigate()
@@ -47,7 +57,7 @@ function Landing({ boardId }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only: clear the router state once
   }, [])
 
-  const copyLink = async (promptText) => {
+  const copyLink = async (/** @type {string} */ promptText) => {
     try {
       await navigator.clipboard.writeText(window.location.href)
       setCopied(true)
@@ -58,19 +68,21 @@ function Landing({ boardId }) {
   }
 
   useEffect(() => {
-    supabase
-      .from('boards')
-      .select('id, title, description, rows, cols')
-      .eq('id', boardId)
-      .eq('status', 'published')
-      .maybeSingle()
-      .then(({ data, error }) => {
-        if (error) return setStatus('error')
-        if (!data) return setStatus('missing')
-        setBoard(data)
-        setStatus('ready')
-      })
-      .catch(() => setStatus('error'))
+    // The query builder's then() returns a real Promise, though it is typed PromiseLike.
+    ;/** @type {Promise<void>} */ (
+      supabase
+        .from('boards')
+        .select('id, title, description, rows, cols')
+        .eq('id', boardId)
+        .eq('status', 'published')
+        .maybeSingle()
+        .then(({ data, error }) => {
+          if (error) return setStatus('error')
+          if (!data) return setStatus('missing')
+          setBoard(data)
+          setStatus('ready')
+        })
+    ).catch(() => setStatus('error'))
   }, [boardId])
 
   return (
@@ -99,6 +111,7 @@ function Landing({ boardId }) {
         let body
         if (status === 'loading') body = <p role="status">{p.loading}</p>
         else {
+          // 'ready' is only set together with the board, hence the casts below.
           body = (
             <>
               {justPublished && (
@@ -114,16 +127,18 @@ function Landing({ boardId }) {
                 </div>
               )}
               <p className="lp-eyebrow">{t.hero.eyebrow}</p>
-              <h1 className="lp-title lp-title--block">{board.title}</h1>
-              {board.description?.trim() && (
-                <p className="lp-desc" dir="auto">
-                  {board.description}
-                </p>
-              )}
+              <h1 className="lp-title lp-title--block">{/** @type {LandingBoard} */ (board).title}</h1>
+              {
+                /** @type {LandingBoard} */ (board).description?.trim() && (
+                  <p className="lp-desc" dir="auto">
+                    {/** @type {LandingBoard} */ (board).description}
+                  </p>
+                )
+              }
               <p className="lp-size">
                 {p.size}{' '}
                 <bdi>
-                  {board.rows}×{board.cols}
+                  {/** @type {LandingBoard} */ (board).rows}×{/** @type {LandingBoard} */ (board).cols}
                 </bdi>
               </p>
               <div className="lp-actions">
@@ -136,7 +151,7 @@ function Landing({ boardId }) {
                   </Link>
                 )}
                 {back}
-                <BoardHeart t={t} likes={likes} board={board} />
+                <BoardHeart t={t} likes={likes} board={/** @type {LandingBoard} */ (board)} />
               </div>
               {startFailed && (
                 <p role="alert" className="lp-note">

@@ -1,3 +1,4 @@
+// @ts-check
 // /me/*: one URL per section; signed out (or anonymous), each only offers sign-in. Import no author code or copy
 // (src/pages/author/, Message.jsx) except via the lazy AuthorSection, so the Liked section loads none of it.
 
@@ -18,6 +19,13 @@ import '../../styles/me.css'
 
 const AuthorSection = lazy(() => import('./AuthorSection'))
 
+/** @import { ReactNode, RefObject } from 'react' */
+/** @import { User } from '@supabase/supabase-js' */
+/** @import { SiteCopy } from '../../types.js' */
+/** @import { Likes } from '../../useLikes.js' */
+
+/** @typedef {{ lang: 'he' | 'en', t: SiteCopy, user: User, likes: Likes }} SectionContext */
+
 export default function MePage() {
   return (
     <Routes>
@@ -32,6 +40,7 @@ export default function MePage() {
   )
 }
 
+/** @param {{ lang: 'he' | 'en', t: SiteCopy }} props */
 function Me({ lang, t }) {
   const { user, loading, signIn } = useAuth()
   // Above the sections: a like write still on its way when the section changes is accounted for on return.
@@ -69,6 +78,7 @@ function Me({ lang, t }) {
 
 // Who is signed in: the provider's display name with the email beside it, else the email alone. User text in either
 // language, so isolated with bdi and allowed to wrap.
+/** @param {{ t: SiteCopy, user: User }} props */
 function Who({ t, user }) {
   const meta = user.user_metadata ?? {}
   const name = [meta.full_name, meta.name].find((v) => typeof v === 'string' && v.trim())?.trim()
@@ -88,6 +98,7 @@ function Who({ t, user }) {
 }
 
 // One section's content. It takes focus when what had it goes away.
+/** @param {{ t: SiteCopy, name: string, sectionRef?: RefObject<HTMLElement | null>, children: ReactNode }} props */
 function Section({ t, name, sectionRef, children }) {
   useDocumentTitle(name)
   return (
@@ -102,17 +113,23 @@ function Section({ t, name, sectionRef, children }) {
 
 // Both are keyed on the user, so another user starts from the loading state.
 function Liked() {
-  const { t, user, likes } = useOutletContext()
-  const section = useRef(null)
+  const { t, user, likes } = /** @type {SectionContext} */ (useOutletContext())
+  const section = useRef(/** @type {HTMLElement | null} */ (null))
   return (
     <Section t={t} name={t.me.nav.liked} sectionRef={section}>
-      <LikedSection key={user.id} t={t} likes={likes} focusSection={() => section.current.focus()} />
+      <LikedSection
+        key={user.id}
+        t={t}
+        likes={likes}
+        focusSection={() => /** @type {HTMLElement} */ (section.current).focus()}
+      />
     </Section>
   )
 }
 
+/** @param {{ section: 'boards' | 'clues' }} props */
 function Authoring({ section }) {
-  const { lang, t, user } = useOutletContext()
+  const { lang, t, user } = /** @type {SectionContext} */ (useOutletContext())
   return (
     // Keyed, so a failure to load one section is not carried to the other.
     <Section key={section} t={t} name={t.me.nav[section]}>

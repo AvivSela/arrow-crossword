@@ -1,3 +1,4 @@
+// @ts-check
 import SiteShell from '../landing/SiteShell'
 import legalHe from '../copy/legal.he'
 import legalEn from '../copy/legal.en'

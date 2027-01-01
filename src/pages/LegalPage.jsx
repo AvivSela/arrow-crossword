@@ -1,3 +1,4 @@
+// @ts-check
 import SiteShell from '../landing/SiteShell'
 import legalHe from '../copy/legal.he'
 import legalEn from '../copy/legal.en'
@@ -6,12 +7,19 @@ import { DocumentTitle } from '../useDocumentTitle'
 
 const DOCS = { he: legalHe, en: legalEn }
 
+/** @typedef {'privacy' | 'terms' | 'storage' | 'accessibility'} LegalDocId */
+// What the page reads of a document: each one has only some of the optional parts.
+/** @typedef {{ id: string, h: string, p?: string[], ul?: string[], en?: string }} LegalSection */
+/** @typedef {{ title: string, intro: string, updated?: string, sections: LegalSection[] }} LegalText */
+
 // One legal document (privacy | terms | storage | accessibility), in the language chosen with the page toggle.
+/** @param {{ doc: LegalDocId }} props */
 export default function LegalPage({ doc }) {
   return (
     <SiteShell account>
       {({ lang }) => {
         const all = DOCS[lang]
+        /** @type {LegalText} */
         const d = all[doc]
         return (
           <article className="lp-section lp-legal" aria-labelledby="legal-title">

@@ -1,3 +1,4 @@
+// @ts-check
 import SiteShell from '../landing/SiteShell'
 import BoardList from '../landing/BoardList'
 import { DocumentTitle } from '../useDocumentTitle'
