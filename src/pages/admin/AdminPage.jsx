@@ -1,3 +1,4 @@
+// @ts-check
 // Route /admin: catalog moderation (docs/architecture.md), in the site frame. The database refuses
 // non-moderators; here they only get a not-found page.
 
@@ -18,16 +19,24 @@ import '../../styles/me.css'
 import '../../styles/author.css'
 import '../../styles/admin.css'
 
+/** @import { AdminBoardRow } from '../../dbTypes.js' */
+/** @import { AdminCopy, SiteCopy } from '../../types.js' */
+/**
+ * @typedef {{ phase: 'loading' } | { phase: 'denied' } | { phase: 'error' }
+ *   | { phase: 'ready', boards: AdminBoardRow[], total: number, reloadFailed?: boolean }} State
+ */
+
 const COPY = { he, en }
 
 export default function AdminPage() {
   return (
     <SiteShell cta={false} account>
-      {({ lang, t }) => <Admin a={COPY[lang]} t={t} />}
+      {/** @param {{ lang: 'he' | 'en', t: SiteCopy }} props */ ({ lang, t }) => <Admin a={COPY[lang]} t={t} />}
     </SiteShell>
   )
 }
 
+/** @param {{ a: AdminCopy }} props */
 function AdminLoading({ a }) {
   return (
     <>
@@ -37,6 +46,7 @@ function AdminLoading({ a }) {
   )
 }
 
+/** @param {{ a: AdminCopy, t: SiteCopy }} props */
 function Admin({ a, t }) {
   const { user, loading, signIn } = useAuth()
 
@@ -56,29 +66,36 @@ function Admin({ a, t }) {
   return <Moderation key={user.id} a={a} dir={t.dir} />
 }
 
-const failure = (error) => {
+/** @returns {State} */
+const failure = (/** @type {{ code?: string }} */ error) => {
   if (error.code === NOT_MODERATOR) return { phase: 'denied' }
   console.error('admin_boards failed', error)
   return { phase: 'error' }
 }
 
+/** @returns {PromiseLike<State>} */
 const fetchBoards = () =>
   listAdminBoards().then(
-    ({ data, count, error }) => (error ? failure(error) : { phase: 'ready', boards: data, total: count }),
+    ({ data, count, error }) =>
+      // an exact count was asked for
+      error ? failure(error) : { phase: 'ready', boards: data, total: /** @type {number} */ (count) },
     failure
   )
 
+/** @param {{ a: AdminCopy, dir: string }} props */
 function Moderation({ a, dir }) {
-  const [state, setState] = useState({ phase: 'loading' }) // loading | denied | error | ready
+  const [state, setState] = useState(/** @type {State} */ ({ phase: 'loading' }))
 
-  const latest = useRef(null)
+  const latest = useRef(/** @type {PromiseLike<boolean> | null} */ (null))
   const [reloading, setReloading] = useState(false)
 
   // The rows stay on screen while the list is fetched again, and also if that fails. Only the newest request is
   // applied; a superseded one settles with it. Resolves to whether the list was loaded.
   const refresh = useCallback(() => {
+    /** @type {PromiseLike<boolean>} */
     const request = fetchBoards().then((next) => {
-      if (latest.current !== request) return latest.current
+      // set below, before this runs
+      if (latest.current !== request) return /** @type {PromiseLike<boolean>} */ (latest.current)
       setState((was) => (next.phase === 'error' && was.phase === 'ready' ? { ...was, reloadFailed: true } : next))
       return next.phase === 'ready'
     })
@@ -90,10 +107,12 @@ function Moderation({ a, dir }) {
     refresh()
   }, [refresh])
 
+  /** @param {HTMLElement} element */
   async function reloadList(element) {
-    const section = element.closest('section')
+    const section = /** @type {HTMLElement} */ (element.closest('section'))
     setReloading(true)
-    if (await refresh()) section.querySelector('[role="tabpanel"]:not([hidden])')?.focus()
+    if (await refresh())
+      /** @type {HTMLElement | null} */ (section.querySelector('[role="tabpanel"]:not([hidden])'))?.focus()
     else element.focus()
     setReloading(false)
   }
@@ -119,7 +138,7 @@ function Moderation({ a, dir }) {
   }
 
   const queue = queueOf(state.boards)
-  const list = (boards, empty) =>
+  const list = (/** @type {AdminBoardRow[]} */ boards, /** @type {string} */ empty) =>
     boards.length === 0 ? (
       <p>{empty}</p>
     ) : (

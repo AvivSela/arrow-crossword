@@ -1,3 +1,4 @@
+// @ts-check
 // One board in a moderation list: a summary line that expands to the clues, the link and the actions. No grid is
 // drawn: nothing checks geometry on the server, and a broken board must not block its own take-down.
 
@@ -10,9 +11,14 @@ import { cx } from '../../cx'
 import { useReturnFocus } from '../author/useReturnFocus'
 import { BTN, BTN_GHOST } from '../author/ui'
 
-// Placements are whatever the row holds, so anything that is not a string is shown as missing.
-const text = (value) => (typeof value === 'string' && value ? value : '—')
+/** @import { AdminBoardRow } from '../../dbTypes.js' */
+/** @import { AdminCopy } from '../../types.js' */
+/** @typedef {{ a: AdminCopy, board: AdminBoardRow, onChanged: () => PromiseLike<boolean> }} RowProps */
 
+// Placements are whatever the row holds, so anything that is not a string is shown as missing.
+const text = (/** @type {unknown} */ value) => (typeof value === 'string' && value ? value : '—')
+
+/** @param {{ a: AdminCopy, placements: AdminBoardRow['placements'] }} props */
 function Clues({ a, placements }) {
   if (!Array.isArray(placements) || placements.length === 0) return <p>{a.noClues}</p>
   return (
@@ -37,14 +43,15 @@ function Clues({ a, placements }) {
   )
 }
 
+/** @param {RowProps} props */
 function Actions({ a, board, onChanged }) {
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [failed, setFailed] = useState(null)
+  const [failed, setFailed] = useState(/** @type {{ seen: string, error: Error } | null} */ (null))
   // An error belongs to the version of the board it was about: once the list brings another, it is gone.
   const error = failed?.seen === board.updated_at ? failed.error : null
   // The button to give focus back to once it is enabled again.
-  const refocus = useRef(null)
+  const refocus = useRef(/** @type {HTMLElement | null} */ (null))
   const removeButton = useReturnFocus(confirming)
   const waiting = isWaiting(board)
 
@@ -54,11 +61,15 @@ function Actions({ a, board, onChanged }) {
     refocus.current = null
   }, [busy])
 
+  /**
+   * @param {Parameters<typeof moderateBoard>[1]} action
+   * @param {HTMLElement} element
+   */
   async function decide(action, element) {
     setBusy(true)
     setFailed(null)
     // Taken now: the row may be gone from this list once it is fetched again.
-    const panel = element.closest('[role="tabpanel"]')
+    const panel = /** @type {HTMLElement | null} */ (element.closest('[role="tabpanel"]'))
     const { error: e } = await moderateBoard(board, action)
     if (e) {
       console.error('admin_moderate failed', e)
@@ -72,8 +83,9 @@ function Actions({ a, board, onChanged }) {
     setBusy(false)
   }
 
+  /** @param {HTMLElement} element */
   async function reload(element) {
-    const panel = element.closest('[role="tabpanel"]')
+    const panel = /** @type {HTMLElement | null} */ (element.closest('[role="tabpanel"]'))
     setBusy(true)
     if (await onChanged()) {
       panel?.focus()
@@ -84,7 +96,7 @@ function Actions({ a, board, onChanged }) {
     setBusy(false)
   }
 
-  const button = (action, label) => (
+  const button = (/** @type {Parameters<typeof moderateBoard>[1]} */ action, /** @type {string} */ label) => (
     <button type="button" onClick={(e) => decide(action, e.currentTarget)} disabled={busy} className={BTN}>
       {label}
     </button>
@@ -145,6 +157,7 @@ function Actions({ a, board, onChanged }) {
   )
 }
 
+/** @param {RowProps} props */
 export default function BoardRow({ a, board, onChanged }) {
   const removed = board.status === 'removed'
   const state = removed ? 'removed' : board.listed ? 'listed' : 'unlisted'
