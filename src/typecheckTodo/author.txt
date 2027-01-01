@@ -11,13 +11,7 @@ src/pages/author/EditorGrid.jsx
 src/pages/author/EditorOverlays.jsx
 src/pages/author/EditorToolbar.jsx
 src/pages/author/describeCell.jsx
-src/pages/author/useBoardChecks.js
-src/pages/author/useClueCommit.js
-src/pages/author/useEditorActions.js
-src/pages/author/useEditorFocus.js
-src/pages/author/useEditorSelection.js
 src/pages/author/useGridDrag.js
 src/pages/author/useGridWidth.js
 src/pages/author/useLeaveArea.js
 src/pages/author/usePaintStroke.js
-src/pages/author/useUploadReports.js

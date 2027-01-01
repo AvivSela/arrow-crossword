@@ -1,3 +1,4 @@
+// @ts-check
 // What the board editor works out from the draft on each render: the live validation, what the grid draws and what
 // the clue form and the picker are told about the selected clue. `board` is `toBoardRow(draft)`.
 
@@ -10,6 +11,25 @@ import { nextCells } from './cellClick'
 import { clashOf } from './crossings'
 import { withClueRequirement, withMissingPictures, withoutEditing } from './requireClue'
 
+/** @import { toBoardRow } from '../../boardSql' */
+/** @import { BankEntry, Draft, Placement } from '../../types.js' */
+
+/**
+ * @typedef {{
+ *   draft: Draft,
+ *   board: ReturnType<typeof toBoardRow>,
+ *   sel: number | null,
+ *   selected: Placement | null,
+ *   closed: boolean,
+ *   pending: string[],
+ *   requireClueId: boolean,
+ *   missingPictures: Set<string | undefined>,
+ *   bank?: BankEntry[],
+ *   readOnly: boolean,
+ * }} BoardChecksOptions
+ */
+
+/** @param {BoardChecksOptions} options */
 export function useBoardChecks({
   draft,
   board,
@@ -58,7 +78,10 @@ export function useBoardChecks({
   )
 
   // Memoized for the picker, which recomputes its list when either changes.
-  const pattern = useMemo(() => (selected ? gridPattern(draft.placements, sel) : []), [selected, draft.placements, sel])
+  const pattern = useMemo(
+    () => (selected ? gridPattern(draft.placements, /** @type {number} */ (sel)) : []),
+    [selected, draft.placements, sel]
+  )
   const usedHere = useMemo(
     () => new Set(draft.placements.flatMap((p, i) => (i !== sel && p.clueId != null ? [p.clueId] : []))),
     [draft.placements, sel]
@@ -79,3 +102,5 @@ export function useBoardChecks({
     sharedCell,
   }
 }
+
+/** @typedef {ReturnType<typeof useBoardChecks>} BoardChecks */
