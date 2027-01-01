@@ -31,15 +31,15 @@ for (const [lang, hint] of [
     // Nothing takes focus on load, so no keyboard opens.
     await expect(page.locator('body')).toBeFocused()
 
-    await clue(page, 'חנות שכונתית קטנה').click()
-    await expect(page.locator('.lp-demo__clue')).toHaveText('חנות שכונתית קטנה')
-    await page.keyboard.type('מכו')
-    await expect(letters(page)).toHaveText(['מ', 'כ', 'ו'])
+    await clue(page, 'עוף לילה חכם').click()
+    await expect(page.locator('.lp-demo__clue')).toHaveText('עוף לילה חכם')
+    await page.keyboard.type('ינש')
+    await expect(letters(page)).toHaveText(['י', 'נ', 'ש'])
     await page.keyboard.press('Backspace')
-    await expect(letters(page)).toHaveText(['מ', 'כ'])
+    await expect(letters(page)).toHaveText(['י', 'נ'])
     await board(page).locator('#sv-cell-3-3').click()
-    await page.keyboard.type('נ')
-    await expect(letters(page)).toHaveText(['מ', 'כ', 'נ'])
+    await page.keyboard.type('א')
+    await expect(letters(page)).toHaveText(['י', 'נ', 'א'])
     await page.waitForLoadState('networkidle')
     expect(writes).toEqual([])
     expect(sockets).toEqual([])
@@ -48,8 +48,8 @@ for (const [lang, hint] of [
   test(`axe: the home page with a letter typed (${lang})`, async ({ page }) => {
     await setLang(page, lang)
     await page.goto('/')
-    await clue(page, 'טבעת או שרשרת').click()
-    await page.keyboard.type('ת')
+    await clue(page, 'החודש הראשון').click()
+    await page.keyboard.type('י')
     const { violations } = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'])
       .analyze()
@@ -59,22 +59,22 @@ for (const [lang, hint] of [
 
 test('the squares no word uses have lines, as in a game', async ({ page }) => {
   await page.goto('/')
-  await expect(page.locator('.lp-demo .sv-cell--empty')).toHaveCount(10)
+  await expect(page.locator('.lp-demo .sv-cell--empty')).toHaveCount(3)
   await expect(page.locator('.lp-demo .sv-cell--block')).toHaveCount(0)
 })
 
 test('cells are labelled as in a game', async ({ page }) => {
   await page.goto('/')
   await expect(board(page)).toHaveAccessibleName('רשת התשבץ')
-  await expect(board(page).locator('#sv-cell-1-1')).toHaveAttribute(
+  await expect(board(page).locator('#sv-cell-1-4')).toHaveAttribute(
     'aria-label',
-    'שורה 2, עמודה 2, ריקה, הגדרה: חנות שכונתית קטנה; מקום בדירה תחת השמיים'
+    'שורה 2, עמודה 5, ריקה, הגדרה: בן הנכד; עוף לילה חכם'
   )
 })
 
 test('Tab leaves the board', async ({ page }) => {
   await page.goto('/')
-  await clue(page, 'חנות שכונתית קטנה').click()
+  await clue(page, 'עוף לילה חכם').click()
   await expect(page.locator('.lp-demo .sv-input')).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(page.getByRole('button', { name: 'השהיית ההדגמה' })).toBeFocused()
@@ -96,7 +96,7 @@ for (const lang of ['he', 'en']) {
       await expect(part).toBeInViewport({ ratio: 1 })
     }
     // 44px cells to tap.
-    expect((await board(page).locator('#sv-cell-1-1').boundingBox()).width).toBeGreaterThanOrEqual(44)
+    expect((await board(page).locator('#sv-cell-1-4').boundingBox()).width).toBeGreaterThanOrEqual(44)
   })
 }
 
@@ -125,18 +125,18 @@ test('the second player fills a word, and can be paused', async ({ page }) => {
   await page.goto('/')
   const theirs = board(page).locator('.sv-letter--theirs')
   await expect(board(page)).toBeVisible()
-  await page.clock.runFor(4000)
-  await expect(theirs).toHaveText(['נ', 'ח', 'ש'])
+  await page.clock.runFor(5000)
+  await expect(theirs).toHaveText(['ד', 'ר', 'ו', 'מ'])
   const pause = page.getByRole('button', { name: 'השהיית ההדגמה' })
   await pause.click()
   await expect(pause).toHaveAttribute('aria-pressed', 'true')
   await page.clock.runFor(20000)
-  await expect(theirs).toHaveText(['נ', 'ח', 'ש'])
+  await expect(theirs).toHaveText(['ד', 'ר', 'ו', 'מ'])
 })
 
 test('with reduced motion the word is simply there', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
-  await expect(board(page).locator('.sv-letter--theirs')).toHaveText(['נ', 'ח', 'ש'])
+  await expect(board(page).locator('.sv-letter--theirs')).toHaveText(['ד', 'ר', 'ו', 'מ'])
   await expect(page.getByRole('button', { name: 'השהיית ההדגמה' })).toHaveCount(0)
 })
