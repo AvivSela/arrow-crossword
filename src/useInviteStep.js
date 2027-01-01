@@ -1,14 +1,16 @@
+// @ts-check
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 
 // The invite step of an "open and invite" game; a solved game has its own dialog instead. The request, in router
 // state, is read once and cleared so a reload doesn't ask again. Closing gives focus to `buttonRef`.
+/** @param {boolean} solved */
 export function useInviteStep(solved) {
   const location = useLocation()
   const navigate = useNavigate()
   const [invited] = useState(() => !!location.state?.invite)
   const [closed, setClosed] = useState(false)
-  const buttonRef = useRef(null)
+  const buttonRef = useRef(/** @type {HTMLButtonElement | null} */ (null))
 
   useEffect(() => {
     const { pathname, search, hash } = location

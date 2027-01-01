@@ -1,13 +1,20 @@
+// @ts-check
 import { useCallback, useEffect, useState } from 'react'
 import { jumpDelta, visibleFraction } from './overviewMath'
 import { scrollViewBy, visibleArea } from './viewArea'
 
-const same = (a, b) => a === b || (!!a && !!b && a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h)
+/** @typedef {NonNullable<ReturnType<typeof visibleFraction>>} Viewport */
+
+/** @typedef {(fx: number, fy: number, smooth?: boolean) => void} Jump */
+
+const same = (/** @type {Viewport | null} */ a, /** @type {Viewport | null} */ b) =>
+  a === b || (!!a && !!b && a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h)
 
 // Which part of the grid the player can see, as fractions, plus a `jump` that scrolls the view to a board
 // point. `scroller` is the `.sv-scroll` element. Reads only; never touches the cursor.
+/** @param {Element} scroller @returns {{ viewport: Viewport | null, jump: Jump }} */
 export function useGridViewport(scroller) {
-  const [viewport, setViewport] = useState(null)
+  const [viewport, setViewport] = useState(/** @type {Viewport | null} */ (null))
 
   useEffect(() => {
     const grid = scroller.querySelector('.sv-grid')
@@ -47,8 +54,10 @@ export function useGridViewport(scroller) {
   }, [scroller])
 
   const jump = useCallback(
+    /** @type {Jump} */
     (fx, fy, smooth = true) => {
-      const g = scroller.querySelector('.sv-grid').getBoundingClientRect()
+      // Only the map calls this, and it is drawn from a measured grid.
+      const g = /** @type {Element} */ (scroller.querySelector('.sv-grid')).getBoundingClientRect()
       const v = visibleArea(scroller)
       const dx = jumpDelta(fx, g.left, g.width, v.left, v.right)
       const dy = jumpDelta(fy, g.top, g.height, v.top, v.bottom)
