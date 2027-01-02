@@ -1,3 +1,4 @@
+// @ts-check
 // The clue form's part for the bank: where the clue stands with it, why a save failed, and the picker, beside the
 // fields or on a phone in a sheet.
 
@@ -8,13 +9,29 @@ import Msg from './Msg'
 import PickerSheet from './PickerSheet'
 import { BTN_GHOST } from './ui'
 
+/** @import { ClueFormProps } from './ClueForm' */
+
+/**
+ * @typedef {Pick<ClueFormProps, 'commitError' | 'phone' | 'sheetOpen' | 'onSheetOpen' | 'onSheetClose' | 'pattern' |
+ *   'inputRef'> & {
+ *   status: ReturnType<typeof import('./clueFormState').bankStatus>,
+ *   linked: boolean,
+ *   picking: boolean,
+ *   combobox: import('./useBankCombobox').BankCombobox,
+ *   length: number,
+ *   dialogRef: import('react').RefObject<HTMLDialogElement | null>,
+ * }} BankSectionProps
+ */
+
+/** @param {BankSectionProps} props */
 export default function BankSection(props) {
   const { status, linked, commitError, picking, phone, sheetOpen, onSheetOpen, onSheetClose } = props
   const { combobox, length, pattern, dialogRef, inputRef } = props
   const { form: a } = useAuthorCopy()
   const writeNew = () => {
     dialogRef.current?.close() // first: closing hands focus back to whatever opened the sheet
-    inputRef.current.focus()
+    // The form's fields are rendered whenever the picker is, and one of them has the ref.
+    ;/** @type {HTMLInputElement} */ (inputRef.current).focus()
   }
   const list = <BankPicker combobox={combobox} length={length} pattern={pattern} onWriteNew={writeNew} />
   const sheet = (
