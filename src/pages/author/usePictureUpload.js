@@ -14,6 +14,7 @@ import { pictureArea } from './pictureArea'
 /**
  * @typedef {{ data: string, error?: undefined }
  *   | { data?: undefined, error: { reason: string, message?: string } }} UploadResult
+ * @typedef {(file: File) => Promise<UploadResult>} UploadImage
  * @typedef {ReturnType<typeof toMessage>} UploadMessage
  * @typedef {{ pos: Pos, image?: string, id?: string }} Target
  */
@@ -56,7 +57,7 @@ const warnBeforeUnload = (/** @type {Event} */ e) => e.preventDefault()
  *   boardId: string,
  *   latest: { current: Draft },
  *   emit: (draft: Draft) => unknown,
- *   onUploadImage: (file: File) => Promise<UploadResult>,
+ *   onUploadImage?: UploadImage,
  *   onPlaced: (index: number) => Promise<UploadMessage | undefined>,
  * }} options
  */
@@ -97,7 +98,8 @@ export function usePictureUpload({ boardId, latest, emit, onUploadImage, onPlace
   async function upload(file) {
     setUploading(true)
     try {
-      return await onUploadImage(file)
+      // Missing without uploads; then nothing offers to choose a file.
+      return await /** @type {UploadImage} */ (onUploadImage)(file)
     } catch (error) {
       console.error('picture upload failed', error)
       return { error: { reason: 'imageRefused' } }

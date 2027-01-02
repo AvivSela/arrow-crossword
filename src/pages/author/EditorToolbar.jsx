@@ -1,3 +1,4 @@
+// @ts-check
 // Around the editor's grid: above it the mode and zoom buttons and the hint for the mode, below it how to draw.
 
 import { cx } from '../../cx'
@@ -6,9 +7,22 @@ import { DEFAULT_ZOOM, stepZoom } from '../../zoomLevels'
 import { useAuthorCopy } from './authorCopy'
 import { BTN_GHOST } from './ui'
 
+/** @import { EditorFocus } from './useEditorFocus.js' */
+/** @import { EditorMode } from './useEditorSelection.js' */
+
+/**
+ * @param {{
+ *   mode: EditorMode,
+ *   onMode: (mode: EditorMode) => void,
+ *   zoom: EditorFocus['zoom'],
+ *   setZoom: EditorFocus['setZoom'],
+ *   readOnly: boolean,
+ *   hasSelection: boolean,
+ * }} props
+ */
 export default function EditorToolbar({ mode, onMode, zoom, setZoom, readOnly, hasSelection }) {
   const a = useAuthorCopy().editor
-  const modeButton = (value, label) => (
+  const modeButton = (/** @type {EditorMode} */ value, /** @type {string} */ label) => (
     <button
       type="button"
       disabled={readOnly}
