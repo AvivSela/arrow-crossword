@@ -1,4 +1,3 @@
-// @ts-check
 // The Pictures tab of /admin: storage use overall and per author, and a paged list of the files with the boards and
 // clues that use them. Only the page of the list on screen is read; each preview loads its own file.
 

@@ -1,4 +1,3 @@
-// @ts-check
 // The picker on phones: a modal sheet docked at the bottom. It is mounted only while open. Every way out goes
 // through dialog.close(), which hands focus back to where it was, and ends in `onClose`.
 

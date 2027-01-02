@@ -1,4 +1,3 @@
-// @ts-check
 // The heart: likes or unlikes one board. It renders its own sign-in prompt and failure message after the button,
 // as siblings for the parent to lay out. t is the site copy, likes is what useLikes() returns.
 

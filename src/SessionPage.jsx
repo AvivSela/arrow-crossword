@@ -1,4 +1,3 @@
-// @ts-check
 import { useEffect, useState } from 'react'
 import { Navigate, useLocation, useParams } from 'react-router-dom'
 import SiteShell from './landing/SiteShell'

@@ -1,4 +1,3 @@
-// @ts-check
 // The caller's likes, for the hearts and the Liked section. Signed out it asks the database nothing: a press only
 // opens the sign-in prompt for that board.
 

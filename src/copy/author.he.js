@@ -1,4 +1,3 @@
-// @ts-check
 // Hebrew copy for the author pages (the editor under /author, and My boards and My clues on /me).
 // Gender-neutral: nouns and infinitives rather than imperatives.
 import site from './he'

@@ -1,4 +1,3 @@
-// @ts-check
 // The session writer's requests. Replies from the injected transport are shaped like supabase-js's
 // `{ data, error, status }`.
 

@@ -1,4 +1,3 @@
-// @ts-check
 // Under the answer field: its clashes, the alphabet, the letter count and the key that leads back to the grid.
 
 import { answerLetters } from '../../boardRender'

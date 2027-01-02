@@ -1,4 +1,3 @@
-// @ts-check
 // Cursors arrive as `cursor` broadcasts from other browsers, so they are checked on arrival.
 
 import { isCellKey } from './flashKeys'

@@ -1,4 +1,3 @@
-// @ts-check
 // Boards to and from ipuz v2 ArrowWord (http://ipuz.org/v2). Runs under plain Node. A file being read is untrusted.
 // ipuz counts columns from the left of the screen, so they are flipped here. Stored coordinates never change.
 

@@ -49,7 +49,7 @@ Limits: these check UI behaviour and request shape only, not RLS. Use the SQL an
 
 Change the golden fixture only for an intended output change.
 
-`npm run typecheck` checks only the files that start with `// @ts-check`. Start a new plain module that way; the board and placement shapes are in `src/types.js`.
+`npm run typecheck` checks every app file under `src/` from its JSDoc types ([ADR 0079](../adr/0079-jsdoc-type-checking.md)); the board and placement shapes are in `src/types.js`. Tests, harnesses, fakes and fixtures are left out by the `exclude` patterns in `jsconfig.json`, so name a new support file to match one.
 
 ## 3. Live Supabase checks
 

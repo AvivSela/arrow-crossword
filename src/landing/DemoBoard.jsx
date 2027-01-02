@@ -1,4 +1,3 @@
-// @ts-check
 import { Grid } from '../components/Grid'
 import { keepFocus, useSolverCursor } from '../useSolverCursor'
 import { useDemoPartner } from './useDemoPartner'

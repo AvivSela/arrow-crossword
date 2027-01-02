@@ -1,4 +1,3 @@
-// @ts-check
 import { layoutClues } from '../boardRender'
 import { Arrow } from './Arrow'
 import { cx } from '../cx'

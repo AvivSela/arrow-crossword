@@ -1,4 +1,3 @@
-// @ts-check
 import { OverviewMap } from './OverviewMap'
 import { useGridViewport } from '../useGridViewport'
 import { overflows } from '../overviewMath'

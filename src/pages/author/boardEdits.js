@@ -1,4 +1,3 @@
-// @ts-check
 // The board editor's edits to a draft. Pure: what an edit does not touch stays the same object, as undo tells by
 // identity (useEditorUndo.js).
 

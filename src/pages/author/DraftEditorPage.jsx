@@ -1,4 +1,3 @@
-// @ts-check
 // Route /author/:boardId: edits a board the signed-in author owns and autosaves it (draftAutosave.js). A non-draft row
 // opens read-only. After an import (router state `imported`), the browser copy is applied without asking and a notice
 // says what was left out.

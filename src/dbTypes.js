@@ -1,4 +1,3 @@
-// @ts-check
 // The database as supabase-js sees it, written by hand from supabase/migrations/ (no runtime code): change it
 // with the SQL. Insert and Update list only the columns the API roles are granted.
 

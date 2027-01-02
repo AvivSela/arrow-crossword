@@ -1,4 +1,3 @@
-// @ts-check
 // What a retry round's read does to the solver's write queue, and whether one is wanted.
 
 import { applyWrite, put, pairOf, shows, isRevealed } from './solverState.js'

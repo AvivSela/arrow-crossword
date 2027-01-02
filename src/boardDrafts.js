@@ -1,4 +1,3 @@
-// @ts-check
 // Maps a `boards` row to and from the editor's draft. No Supabase import, so its test runs under plain Node.
 // A stored draft keeps a clue only as `clueId`. Pending text is not saved; a pending `image` is, so its file stays.
 // Published rows carry `snapshot`, which fromRow reads too: that is how a published board opens read-only.

@@ -1,4 +1,3 @@
-// @ts-check
 // The parts of an editor grid cell: words for screen readers, one clue's half of a clue cell, and the marks on top.
 
 import { cx } from '../../cx'

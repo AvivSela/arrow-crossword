@@ -1,4 +1,3 @@
-// @ts-check
 // The author's bank clues that fit the selected path (any length before one is drawn), with a search box.
 
 import { useRef } from 'react'

@@ -1,4 +1,3 @@
-// @ts-check
 import { useEffect, useState } from 'react'
 import { checkImage, imageUrl } from '../../boardImages'
 

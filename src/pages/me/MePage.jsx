@@ -1,4 +1,3 @@
-// @ts-check
 // /me/*: one URL per section; signed out (or anonymous), each only offers sign-in. Import no author code or copy
 // (src/pages/author/, Message.jsx) except via the lazy AuthorSection, so the Liked section loads none of it.
 

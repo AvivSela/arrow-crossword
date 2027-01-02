@@ -1,4 +1,3 @@
-// @ts-check
 // Where a clue goes when it is moved, and what happens to its answer path. Pure.
 
 import { cellKey, imageCells, isAdjacent } from '../../boardRender'

@@ -1,4 +1,3 @@
-// @ts-check
 // What floats over the board editor: the clue dock of the open form, and the toast with the undo offer or why a
 // click or move was refused.
 

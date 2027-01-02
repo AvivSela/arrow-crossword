@@ -1,4 +1,3 @@
-// @ts-check
 import { Fragment, useId, useLayoutEffect, useRef, useState } from 'react'
 
 /** @import { SiteCopy } from '../types.js' */

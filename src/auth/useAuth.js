@@ -1,4 +1,3 @@
-// @ts-check
 import { createContext, useContext } from 'react'
 
 /** @import { AuthError, OAuthResponse, User } from '@supabase/supabase-js' */

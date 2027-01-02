@@ -1,4 +1,3 @@
-// @ts-check
 // The editor's copy of the clue bank, and the entries this editor session added to it, so that a correction archives
 // the attempt it replaced (ADR 0070). Entries from before the session are never archived. `draft` reads the draft as
 // it is now; `left` is set once the editor closed.

@@ -1,4 +1,3 @@
-// @ts-check
 // Saves the board editor's typed clues to the bank and links them. Typing unlinks a placement (it becomes pending);
 // pressing Enter or "Done", or focus leaving the fields and picker, commits the pair, once the answer fits
 // (`readyToSave`). The commit applies to the unlinked placements that still hold that text, and only the forms of

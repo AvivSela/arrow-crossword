@@ -1,4 +1,3 @@
-// @ts-check
 // Which typed clues the board editor saves to the bank, which are still on their way, and how a saved entry reaches
 // the draft. Pure (useClueCommit.js saves). A save is named by its text, not its place in the list: that shifts on
 // delete, resize and undo.

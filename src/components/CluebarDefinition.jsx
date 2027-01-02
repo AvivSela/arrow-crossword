@@ -1,4 +1,3 @@
-// @ts-check
 import { wordLengths } from '../boardRender'
 import { imageUrl } from '../boardImages'
 import { keepFocus } from '../useSolverCursor'

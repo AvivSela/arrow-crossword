@@ -1,4 +1,3 @@
-// @ts-check
 // The only caller of the moderation functions (supabase/migrations/0015_admin.sql). The database decides who is a
 // moderator; see docs/architecture.md.
 

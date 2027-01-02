@@ -1,4 +1,3 @@
-// @ts-check
 // Reveals used to be kept per browser; they are now part of the session (ADR 0064). Removes what was kept.
 export function dropOldReveals() {
   try {

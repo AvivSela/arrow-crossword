@@ -1,4 +1,3 @@
-// @ts-check
 // What the draft page does with the browser copy on arrival: offer it, or apply the one an import just wrote.
 
 import { useEffect, useState } from 'react'

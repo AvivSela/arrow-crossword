@@ -1,4 +1,3 @@
-// @ts-check
 import { useCallback, useEffect, useState } from 'react'
 import { jumpDelta, visibleFraction } from './overviewMath'
 import { scrollViewBy, visibleArea } from './viewArea'

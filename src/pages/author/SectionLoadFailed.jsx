@@ -1,4 +1,3 @@
-// @ts-check
 // A list in a section of the personal area that failed to load: what failed, the server's own words and a retry. The
 // section links above are the way out.
 

@@ -1,4 +1,3 @@
-// @ts-check
 import { getCellInfo, imageCells } from '../boardRender'
 import { imageUrl } from '../boardImages'
 import { Arrow } from './Arrow'

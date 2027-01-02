@@ -1,4 +1,3 @@
-// @ts-check
 // The full text of a clue cell's clue, or both of them, for a cell too small to show it. It is fixed to the screen
 // beside its cell, outside the grid's scroll box. Hidden from screen readers: the cell's name already holds the text.
 

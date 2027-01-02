@@ -1,4 +1,3 @@
-// @ts-check
 // One of the clue form's text fields, which also drives the bank picker's list when it is shown beside them.
 
 import { useAuthorCopy } from './authorCopy'

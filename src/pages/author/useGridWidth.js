@@ -1,4 +1,3 @@
-// @ts-check
 // The width of the editor grid's frame, from the element the returned ref is put on.
 
 import { useLayoutEffect, useRef, useState } from 'react'

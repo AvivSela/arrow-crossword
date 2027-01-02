@@ -1,4 +1,3 @@
-// @ts-check
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTypingLayout } from './useTypingLayout'
 import { scrollViewBy, visibleArea } from './viewArea'

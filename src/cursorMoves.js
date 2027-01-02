@@ -1,4 +1,3 @@
-// @ts-check
 import { cellKey } from './boardRender'
 
 /** @typedef {import('./types.js').Placement} Placement */

@@ -1,4 +1,3 @@
-// @ts-check
 // The editor's grid, right-to-left like the solver. Presentational: all edits go out through the callbacks.
 // It is one tab stop, and arrows move between cells as seen on screen. On touch a second clue is added from the
 // clue form, and tapping the selected half of a cell selects the other one.

@@ -1,4 +1,3 @@
-// @ts-check
 // SiteShell provides the site name in the page language, so every caller sits inside it. A title stays until the
 // next page sets its own, so every page sets one.
 import { createContext, useContext, useEffect } from 'react'

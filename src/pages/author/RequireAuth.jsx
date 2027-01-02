@@ -1,4 +1,3 @@
-// @ts-check
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../auth/useAuth'
 import PageMessage from '../../landing/PageMessage'

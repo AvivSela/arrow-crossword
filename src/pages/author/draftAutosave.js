@@ -1,4 +1,3 @@
-// @ts-check
 // Saves one draft, debounced and guarded by `updated_at`. A save that updates zero rows, when the row does not already
 // hold what was sent, stops autosave: the row was deleted, or changed elsewhere and the author must reload or overwrite.
 // Every change is also mirrored to the browser copy, a safety net for failed saves and closed tabs. The transport and

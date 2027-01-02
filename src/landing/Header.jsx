@@ -1,4 +1,3 @@
-// @ts-check
 import { useState } from 'react'
 import { Link, useMatch } from 'react-router-dom'
 import { gamePath, getLastGame } from '../lastGame'

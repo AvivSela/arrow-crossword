@@ -1,4 +1,3 @@
-// @ts-check
 // The editor's one level of undo (ADR 0069): the last offer that still applies to the draft, or null.
 // `{ kind: 'pick', index, pickedId, before }`, `{ kind: 'add', index, placement, previous }` (`previous` is the selection
 // before the tap), `{ kind: 'delete', index, placement, already }` or

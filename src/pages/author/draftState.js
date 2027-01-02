@@ -1,4 +1,3 @@
-// @ts-check
 // Decisions about the draft page's state, as plain values.
 
 import { sameValue, toRow } from '../../boardDrafts'

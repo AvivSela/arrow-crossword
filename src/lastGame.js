@@ -1,4 +1,3 @@
-// @ts-check
 // The last unfinished game started in this browser, so the site can offer a way back to it (ADR 0057).
 // One entry: a new game replaces it. Only sessions.js writes it. Blocked storage means no link.
 export const LAST_GAME_KEY = 'solver:last-game:v1'

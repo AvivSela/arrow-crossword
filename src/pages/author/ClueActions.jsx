@@ -1,4 +1,3 @@
-// @ts-check
 // The bar under the clue form: its path, deleting it, the cell's other clue and closing the form.
 
 import { MAX_CLUES_PER_CELL } from '../../boardRender'

@@ -1,4 +1,3 @@
-// @ts-check
 // Dev-only editor (/author/local, `vite dev` only): the draft stays in localStorage, and the output is a
 // paste-into-Supabase SQL script (src/boardSql.js) like supabase/boards/add_board_2_4x4.sql.
 

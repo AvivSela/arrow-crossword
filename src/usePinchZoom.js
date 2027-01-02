@@ -1,4 +1,3 @@
-// @ts-check
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { pinchSteps } from './zoomLevels'
 import { scrollViewBy } from './viewArea'

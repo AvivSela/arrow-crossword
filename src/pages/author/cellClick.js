@@ -1,4 +1,3 @@
-// @ts-check
 // What a click and F2 on a grid cell mean in the board editor. Pure: useEditorActions.js applies the decision.
 
 import { cellKey, imageCells, isAdjacent, pictureAt } from '../../boardRender'

@@ -1,4 +1,3 @@
-// @ts-check
 // The clue form's definition: the choice between text and picture, and the fields of the one chosen.
 
 import { cx } from '../../cx'

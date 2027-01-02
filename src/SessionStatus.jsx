@@ -1,4 +1,3 @@
-// @ts-check
 import { Link } from 'react-router-dom'
 import PageMessage from './landing/PageMessage'
 import { useStartSession } from './sessions'

@@ -1,4 +1,3 @@
-// @ts-check
 // What the owner of a published board can do from its read-only editor: fork it, and refresh a stale clue.
 
 import { useState } from 'react'

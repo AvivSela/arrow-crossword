@@ -1,4 +1,3 @@
-// @ts-check
 // A file chosen for import, as the preview shows it. Nothing is saved.
 
 import { imageSrc } from '../../boardImages'

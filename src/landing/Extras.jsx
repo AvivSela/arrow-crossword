@@ -1,4 +1,3 @@
-// @ts-check
 import { lazy, Suspense } from 'react'
 import { SHOW_GIFT, SHOW_PLAYER_COLORS, WHATSAPP_NUMBER } from '../siteConfig'
 import ErrorBoundary from '../components/ErrorBoundary'

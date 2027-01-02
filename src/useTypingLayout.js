@@ -1,4 +1,3 @@
-// @ts-check
 import { useEffect, useState } from 'react'
 
 /** @typedef {import('react').RefObject<HTMLInputElement | null>} InputRef */

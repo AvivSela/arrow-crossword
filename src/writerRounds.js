@@ -1,4 +1,3 @@
-// @ts-check
 // When the session writer's retry rounds run: at once or after the backoff.
 
 import { retryTimer } from './writerTimers.js'

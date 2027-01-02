@@ -1,4 +1,3 @@
-// @ts-check
 import { keepFocus } from '../useSolverCursor'
 import { fillNotice, showsCheckLine } from '../solverView'
 import { CluebarDefinition } from './CluebarDefinition'

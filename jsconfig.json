@@ -1,6 +1,6 @@
 {
   "compilerOptions": {
-    "checkJs": false,
+    "checkJs": true,
     "noEmit": true,
     "allowJs": true,
     "jsx": "react-jsx",
@@ -11,5 +11,16 @@
     "skipLibCheck": true,
     "strict": true
   },
-  "include": ["src"]
+  "include": ["src"],
+  "exclude": [
+    "src/**/*.test.js",
+    "src/**/*.test.jsx",
+    "src/**/*Harness.js",
+    "src/**/*Harness.jsx",
+    "src/**/*.harness.jsx",
+    "src/**/*.fakeSupabase.js",
+    "src/**/*Follows.js",
+    "src/**/*.fixtures.js",
+    "src/__fixtures__"
+  ]
 }

@@ -1,4 +1,3 @@
-// @ts-check
 // Above a board that is no longer a draft: why it is read-only, the owner's fork button and stale clues.
 
 import { useAuthorCopy } from './authorCopy'

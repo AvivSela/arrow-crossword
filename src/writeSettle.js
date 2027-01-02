@@ -1,4 +1,3 @@
-// @ts-check
 // What happens to the solver's write queue while requests are out, and when they end.
 
 import {

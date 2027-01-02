@@ -1,4 +1,3 @@
-// @ts-check
 // The board editing UI. Controlled: `value` is the draft, `onChange(nextDraft)` replaces it. It knows nothing about
 // storage, routing or files. `children` render under the validation list and `notice` above the grid. `readOnly` still
 // draws the grid and the list but disables every editing control and click handler. `textFields` replaces the title and

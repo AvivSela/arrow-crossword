@@ -1,4 +1,3 @@
-// @ts-check
 // Which cells an answer path may take next. A clue cell draws one arrow, straight or bent
 // once, so the first leg is one cell long: a path is straight, or turns once, right after
 // its first cell. Pure and total: malformed input gives an answer, never an exception.

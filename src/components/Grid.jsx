@@ -1,4 +1,3 @@
-// @ts-check
 import { cellKey, getCellInfo } from '../boardRender'
 import { AnswerCell } from './AnswerCell'
 import { ClueCell } from './ClueCell'

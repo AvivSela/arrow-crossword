@@ -1,4 +1,3 @@
-// @ts-check
 // Route /admin: catalog moderation (docs/architecture.md), in the site frame. The database refuses
 // non-moderators; here they only get a not-found page.
 

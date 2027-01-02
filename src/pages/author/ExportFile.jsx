@@ -1,4 +1,3 @@
-// @ts-check
 import { imageUrl } from '../../boardImages'
 import { toIpuz } from '../../ipuz'
 import { useAuthorCopy } from './authorCopy'

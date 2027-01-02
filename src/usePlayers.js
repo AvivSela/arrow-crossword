@@ -1,4 +1,3 @@
-// @ts-check
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from './supabaseClient'
 import { CURSOR_MS, readCursor, throttle, withCursor } from './cursorSignal'

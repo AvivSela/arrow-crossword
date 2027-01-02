@@ -1,4 +1,3 @@
-// @ts-check
 import { useEffect, useState } from 'react'
 import { cellKey } from '../boardRender'
 import { DEMO_BOARD } from './demoPuzzle'

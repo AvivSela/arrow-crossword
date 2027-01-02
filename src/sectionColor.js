@@ -1,4 +1,3 @@
-// @ts-check
 // `board.section` (no column yet), else picked by board id. Sunshine and tomato stay out of the hash pool:
 // the grid uses them for the active word and the cursor.
 const DARK = { ink: 'var(--paper-light)', shadow: '3px 3px 0 var(--navy)' }

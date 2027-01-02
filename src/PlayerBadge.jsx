@@ -1,4 +1,3 @@
-// @ts-check
 import { useEffect, useRef, useState } from 'react'
 import { MAX_NAME } from './usePlayers'
 

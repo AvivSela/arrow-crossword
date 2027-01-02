@@ -1,4 +1,3 @@
-// @ts-check
 // The session writer's pure side.
 
 import * as q from './writeQueue.js'

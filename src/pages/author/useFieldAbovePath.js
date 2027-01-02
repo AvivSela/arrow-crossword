@@ -1,4 +1,3 @@
-// @ts-check
 // On a phone, a focused clue field is scrolled so that the selected path's cells stay just above it, where they
 // fit; where they do not, the field sits at the bottom with as much of them as there is room for. Scrolls after
 // the browser's own scroll to the field, and again when the on-screen keyboard resizes the viewport.

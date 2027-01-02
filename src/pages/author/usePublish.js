@@ -1,4 +1,3 @@
-// @ts-check
 // Publishing a draft: the inline confirmation, then save what is unsaved, then the publish RPC.
 
 import { useState } from 'react'

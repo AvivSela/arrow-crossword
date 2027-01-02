@@ -1,4 +1,3 @@
-// @ts-check
 import '../solver.css'
 
 /** @import { SiteCopy } from '../types.js' */

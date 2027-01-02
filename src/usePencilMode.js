@@ -1,4 +1,3 @@
-// @ts-check
 import { useEffect, useState } from 'react'
 
 /** @typedef {[pencilMode: boolean, toggle: () => void]} PencilMode */

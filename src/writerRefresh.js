@@ -1,4 +1,3 @@
-// @ts-check
 // The session read after a `state` broadcast or channel join: one at a time, at least `GAP` ms apart.
 // A failed read is retried, as that message does not come again. Not before the session has loaded:
 // there may be no such row, and the page's own load reports it.

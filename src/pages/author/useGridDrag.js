@@ -1,4 +1,3 @@
-// @ts-check
 // Dragging clues and pictures in the editor grid: the props that cells start and take a drag with.
 
 import { useState } from 'react'

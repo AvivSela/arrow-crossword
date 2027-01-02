@@ -1,4 +1,3 @@
-// @ts-check
 // The cell keys of a `flash` broadcast, which another player's browser sends.
 
 const KEY = /^[0-9]{1,3},[0-9]{1,3}$/

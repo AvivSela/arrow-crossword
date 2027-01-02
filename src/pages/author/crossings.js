@@ -1,4 +1,3 @@
-// @ts-check
 // Crossing clashes as the editor shows them: on the grid, in the validation list and under the answer field.
 // Pure.
 

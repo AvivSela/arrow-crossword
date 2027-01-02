@@ -1,4 +1,3 @@
-// @ts-check
 // Errors and notices are kept in state as { key } into copy.messages, so they follow a language switch,
 // or as { raw } text from the server. <Msg> renders either.
 
