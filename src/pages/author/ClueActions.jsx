@@ -1,3 +1,4 @@
+// @ts-check
 // The bar under the clue form: its path, deleting it, the cell's other clue and closing the form.
 
 import { MAX_CLUES_PER_CELL } from '../../boardRender'
@@ -5,11 +6,22 @@ import { cx } from '../../cx'
 import { useAuthorCopy } from './authorCopy'
 import { BTN_GHOST } from './ui'
 
+/** @import { ClueFormProps } from './ClueForm' */
+
+/**
+ * @typedef {Pick<ClueFormProps, 'onClearPath' | 'finished' | 'extending' | 'onToggleExtend' | 'onDelete' |
+ *   'sharedCell' | 'onAddSecond' | 'otherClueRef' | 'onOtherClue' | 'onDone'> & {
+ *   deleteButton: import('react').RefObject<HTMLButtonElement | null>,
+ *   onPicture: boolean,
+ * }} ClueActionsProps
+ */
+
+/** @param {ClueActionsProps} props */
 export default function ClueActions(props) {
   const { onClearPath, finished, extending, onToggleExtend, deleteButton, onDelete } = props
   const { onPicture, sharedCell, onAddSecond, otherClueRef, onOtherClue, onDone } = props
   const { form: a } = useAuthorCopy()
-  const action = (label, onClick) => (
+  const action = (/** @type {string} */ label, /** @type {() => void} */ onClick) => (
     <button type="button" onClick={onClick} className={BTN_GHOST}>
       {label}
     </button>

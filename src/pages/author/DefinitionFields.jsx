@@ -1,3 +1,4 @@
+// @ts-check
 // The clue form's definition: the choice between text and picture, and the fields of the one chosen.
 
 import { cx } from '../../cx'
@@ -7,13 +8,28 @@ import ClueField from './ClueField'
 import PictureFields from './PictureFields'
 import { BTN_GHOST } from './ui'
 
+/** @import { Placement, Pos } from '../../types.js' */
+/** @import { ClueFormProps } from './ClueForm' */
+/** @import { TextField } from './ClueField' */
+
+/**
+ * @typedef {Pick<ClueFormProps, 'selected' | 'inputRef' | 'uploading' | 'uploadStatus' | 'pictureProblem' |
+ *   'onChoosePicture' | 'onRemovePicture' | 'canMovePicture' | 'onMovePicture'> & { textField: TextField }
+ * } DefinitionFieldsProps
+ */
+
+/** @param {DefinitionFieldsProps} props */
 export default function DefinitionFields(props) {
   const { selected, inputRef, uploading, uploadStatus, pictureProblem, textField } = props
   const { onChoosePicture, onRemovePicture, canMovePicture, onMovePicture } = props
   const { form: a } = useAuthorCopy()
   const { keys, onEdit, onCommit } = textField
   const onPicture = Boolean(selected.pictureAt)
-  const kind = (label, pressed, onClick) => (
+  const kind = (
+    /** @type {string} */ label,
+    /** @type {boolean} */ pressed,
+    /** @type {(() => void) | undefined} */ onClick
+  ) => (
     <button
       type="button"
       aria-pressed={pressed}
@@ -35,7 +51,8 @@ export default function DefinitionFields(props) {
       {!onPicture && uploadStatus}
       {onPicture ? (
         <PictureFields
-          placement={selected}
+          // `onPicture` says it has `pictureAt`.
+          placement={/** @type {Placement & { pictureAt: Pos }} */ (selected)}
           uploading={uploading}
           uploadStatus={uploadStatus}
           problem={pictureProblem}

@@ -1,3 +1,4 @@
+// @ts-check
 // The selected placement's form: its definition (text or picture) and answer, bank status, picker and path actions.
 // The editor owns the draft, the selection and the bank-commit state. It keys this form by selection, which resets the
 // picker's combobox state, the only state kept here.
@@ -15,8 +16,59 @@ import DefinitionFields from './DefinitionFields'
 import { useBankCombobox } from './useBankCombobox'
 import { useLeaveArea } from './useLeaveArea'
 
+/** @import { BankEntry, Placement, Pos } from '../../types.js' */
+/** @import { CommitClue } from './useClueCommit.js' */
+/** @import { UploadMessage } from './usePictureUpload.js' */
+
+/**
+ * @typedef {{
+ *   selected: Placement,
+ *   index: number,
+ *   sharedCell: number[],
+ *   uploading: boolean,
+ *   uploadStatus: import('react').ReactNode,
+ *   pictureProblem: import('./requireClue').PictureProblem | null,
+ *   onChoosePicture?: () => void,
+ *   onRemovePicture: () => void,
+ *   canMovePicture: (anchor: Pos) => boolean,
+ *   onMovePicture: (anchor: Pos) => void,
+ *   readOnly: boolean,
+ *   inputRef: import('react').RefObject<HTMLInputElement | null>,
+ *   onFieldFocus: (input: HTMLInputElement) => void,
+ *   bank?: BankEntry[],
+ *   pattern: (string | null)[],
+ *   usedHere: Set<string>,
+ *   clashes: { sides: import('./crossings.js').Side[] }[],
+ *   placements: Placement[],
+ *   lastUsed?: Map<string, string>,
+ *   onCommitClue?: CommitClue,
+ *   ready: boolean,
+ *   committing: boolean,
+ *   commitError?: UploadMessage,
+ *   onEdit: (field: 'clue' | 'answer', text: string) => void,
+ *   onCommit: () => void,
+ *   onPick: (entry: BankEntry) => void,
+ *   onClearPath: () => void,
+ *   finished: boolean,
+ *   extending: boolean,
+ *   onToggleExtend: () => void,
+ *   onDelete: () => void,
+ *   onAddSecond: () => void,
+ *   onOtherClue: () => void,
+ *   otherClueRef: import('react').RefObject<HTMLButtonElement | null>,
+ *   onDone: () => void,
+ *   onBackToGrid: () => void,
+ *   phone: boolean,
+ *   sheetOpen: boolean,
+ *   onSheetOpen: () => void,
+ *   onSheetClose: () => void,
+ * }} ClueFormProps
+ */
+
+/** @type {BankEntry[]} */
 const EMPTY_BANK = []
 
+/** @param {ClueFormProps} props */
 export default function ClueForm({
   selected,
   index,
@@ -67,7 +119,7 @@ export default function ClueForm({
   const notHebrew = checkAnswer(selected.snapshot.answer).reason === 'answerNotHebrew'
   const linked = isLinked(selected, pictureProblem)
   const length = selected.path.length
-  const dialog = useRef(null)
+  const dialog = useRef(/** @type {HTMLDialogElement | null} */ (null))
   const combobox = useBankCombobox({
     bank: bank ?? EMPTY_BANK,
     length,
@@ -86,6 +138,8 @@ export default function ClueForm({
   const keys = readOnly ? {} : { 'aria-describedby': hintId, 'aria-keyshortcuts': 'F2' }
   // F2 goes back to the clue's cell, and so does an Escape that nothing else used (an open suggestion list takes the
   // first one). In the picker, its sheet or its search box, Escape means something else.
+  // The target is whichever element the key bubbled up from; not all of them have a `type`.
+  /** @param {import('react').KeyboardEvent<HTMLFieldSetElement> & { target: Element & { type?: string } }} e */
   const backToGrid = (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey || e.nativeEvent.isComposing || dialog.current?.contains(e.target)) return
     const escape = e.key === 'Escape' && !e.defaultPrevented && e.target.type !== 'search'
@@ -96,7 +150,6 @@ export default function ClueForm({
   const picking = Boolean(bank && onCommitClue && !readOnly)
   const suggesting = picking && !phone
   const describedBy = answerDescribedBy(problems.length > 0 && problemsId, notHebrew && errorId, keys)
-  // What the two text fields have in common.
   const textField = { keys, combobox, suggesting, onEdit, onCommit }
   return (
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- keys bubbling up from its fields

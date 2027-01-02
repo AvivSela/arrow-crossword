@@ -1,3 +1,4 @@
+// @ts-check
 // Under the answer field: its clashes, the alphabet, the letter count and the key that leads back to the grid.
 
 import { answerLetters } from '../../boardRender'
@@ -5,6 +6,18 @@ import { cx } from '../../cx'
 import { useAuthorCopy } from './authorCopy'
 import Msg from './Msg'
 
+/**
+ * @param {{
+ *   problems: string[],
+ *   problemsId: string,
+ *   notHebrew: boolean,
+ *   errorId: string,
+ *   answer: string,
+ *   length: number,
+ *   readOnly: boolean,
+ *   hintId: string,
+ * }} props
+ */
 export default function AnswerNotes(props) {
   const { problems, problemsId, notHebrew, errorId, answer, length, readOnly, hintId } = props
   const { form: a } = useAuthorCopy()
