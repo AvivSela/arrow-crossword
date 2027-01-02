@@ -138,8 +138,8 @@ export default function ClueForm({
   const keys = readOnly ? {} : { 'aria-describedby': hintId, 'aria-keyshortcuts': 'F2' }
   // F2 goes back to the clue's cell, and so does an Escape that nothing else used (an open suggestion list takes the
   // first one). In the picker, its sheet or its search box, Escape means something else.
-  // The target is any element the key bubbled up from: one that is not an input has no `type`, so not "search".
-  /** @param {import('react').KeyboardEvent<HTMLFieldSetElement> & { target: HTMLInputElement }} e */
+  // The target is whichever element the key bubbled up from; not all of them have a `type`.
+  /** @param {import('react').KeyboardEvent<HTMLFieldSetElement> & { target: Element & { type?: string } }} e */
   const backToGrid = (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey || e.nativeEvent.isComposing || dialog.current?.contains(e.target)) return
     const escape = e.key === 'Escape' && !e.defaultPrevented && e.target.type !== 'search'

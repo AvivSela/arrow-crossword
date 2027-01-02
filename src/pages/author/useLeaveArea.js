@@ -22,11 +22,15 @@ export function useLeaveArea({ onCommit, onFieldFocus }) {
   // Pressing anything here but an input must not move focus out of the area.
   const onMouseDown = (/** @type {import('react').MouseEvent} */ e) =>
     /** @type {Element} */ (e.target).tagName !== 'INPUT' && e.preventDefault()
-  // Any element in the area, but `type` is read only once `tagName` says it is an input.
-  const onFocus = (/** @type {import('react').FocusEvent<HTMLDivElement> & { target: HTMLInputElement }} */ e) => {
+  const onFocus = (/** @type {import('react').FocusEvent} */ e) => {
     holdsFocus.current = true
     // Not the picker's search box, which has its own list to show.
-    if (e.target.tagName === 'INPUT' && e.target.type !== 'search') onFieldFocus(e.target)
+    // `type` is read, and the element passed on, only once `tagName` says it is an input.
+    if (
+      /** @type {Element} */ (e.target).tagName === 'INPUT' &&
+      /** @type {HTMLInputElement} */ (e.target).type !== 'search'
+    )
+      onFieldFocus(/** @type {HTMLInputElement} */ (e.target))
   }
   const onBlur = (/** @type {import('react').FocusEvent} */ e) => {
     if (e.currentTarget.contains(/** @type {Node | null} */ (e.relatedTarget))) return
