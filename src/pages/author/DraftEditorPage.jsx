@@ -3,7 +3,7 @@
 // opens read-only. After an import (router state `imported`), the browser copy is applied without asking and a notice
 // says what was left out.
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { supabase } from '../../supabaseClient'
 import { useAuth } from '../../auth/useAuth'
@@ -83,6 +83,8 @@ function Loader({ boardId }) {
   const a = useAuthorCopy()
   const [state, setState] = useState(/** @type {LoadState} */ ({ phase: 'loading' }))
   const [loadKey, setLoadKey] = useState(0)
+  // What the reloaded editor says about why it was reloaded.
+  const [reloadMessage, setReloadMessage] = useState(/** @type {Message | null} */ (null))
 
   useEffect(() => {
     let active = true
@@ -133,7 +135,9 @@ function Loader({ boardId }) {
       row={state.row}
       initialBank={state.bank}
       removed={state.removed}
-      onReload={() => {
+      initialMessage={reloadMessage}
+      onReload={(message) => {
+        setReloadMessage(message ?? null)
         setState({ phase: 'loading' })
         setLoadKey((k) => k + 1)
       }}
@@ -141,8 +145,22 @@ function Loader({ boardId }) {
   )
 }
 
-/** @param {{ row: BoardsRow, initialBank: ClueBankRow[], removed: Removed, onReload: () => void }} props */
-function Editor({ row, initialBank, removed, onReload }) {
+// The page's message line. A reloaded page opens at the top, far above the line that says why it was reloaded.
+/** @param {Message | null} initialMessage */
+function useMessageLine(initialMessage) {
+  const [message, setMessage] = useState(initialMessage)
+  const messageRef = useRef(/** @type {HTMLParagraphElement | null} */ (null))
+  useEffect(() => {
+    if (initialMessage) messageRef.current?.scrollIntoView({ block: 'center' })
+  }, [initialMessage])
+  return { message, setMessage, messageRef }
+}
+
+/**
+ * @param {{ row: BoardsRow, initialBank: ClueBankRow[], removed: Removed, initialMessage: Message | null,
+ *   onReload: (message?: Message) => void }} props
+ */
+function Editor({ row, initialBank, removed, initialMessage, onReload }) {
   const a = useAuthorCopy()
   const id = row.id
   const readOnly = row.status !== 'draft'
@@ -187,7 +205,7 @@ function Editor({ row, initialBank, removed, onReload }) {
     initialDraft
   )
   const { bank, commitClue, dropClue, reviveClues } = useSessionClues(initialBank, autosave.draftRef, autosave.closed)
-  const [message, setMessage] = useState(/** @type {Message | null} */ (null))
+  const { message, setMessage, messageRef } = useMessageLine(initialMessage)
   const { confirming, setConfirming, publishing, publish, buttonRef } = usePublish({
     id,
     flush: autosave.flush,
@@ -300,7 +318,7 @@ function Editor({ row, initialBank, removed, onReload }) {
         />
       )}
       {message && (
-        <p role="status">
+        <p ref={messageRef} role="status">
           <Msg m={message} />
         </p>
       )}

@@ -12,7 +12,7 @@ import { useReturnFocus } from './useReturnFocus'
  * @param {{
  *   id: string,
  *   flush: () => Promise<boolean>,
- *   onReload: () => void,
+ *   onReload: (message?: import('./Msg').Message) => void,
  *   setMessage: (message: import('./Msg').Message | null) => void,
  * }} options
  */
@@ -41,8 +41,11 @@ export function usePublish({ id, flush, onReload, setMessage }) {
       return
     }
     stop()
-    if (error.message.includes('only a draft can be published')) onReload()
-    else setMessage(publishMessage(error))
+    if (error.message.includes('only a draft can be published')) return onReload()
+    const message = publishMessage(error)
+    // The bank this page read is out of date: read again, its errors name the clue.
+    if (message.key === 'publishClueGone') onReload(message)
+    else setMessage(message)
   }
 
   return { confirming, setConfirming, publishing, publish, buttonRef }

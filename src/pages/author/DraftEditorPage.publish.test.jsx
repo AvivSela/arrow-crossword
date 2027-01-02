@@ -88,6 +88,7 @@ describe('publish', () => {
   })
 
   it('loads the board again when it is no longer a draft', async () => {
+    const scroll = vi.spyOn(Element.prototype, 'scrollIntoView')
     server.rpc = () => {
       server.row = { ...server.row, status: 'published' }
       return refuse('only a draft can be published')()
@@ -96,6 +97,26 @@ describe('publish', () => {
     await press(e.publish)
     expect(server.loads).toBe(2)
     expect(screen.getByText(e.publishedReadOnly(false))).toBeTruthy()
+    expect(player()).toBeNull()
+    expect(scroll).not.toHaveBeenCalled()
+  })
+
+  it('loads the board again when a clue has left the bank, says why and shows its errors', async () => {
+    server.rpc = () => {
+      server.bank = []
+      return refuse('a clue was not found in your clue bank')()
+    }
+    const scroll = vi.spyOn(Element.prototype, 'scrollIntoView')
+    await confirming()
+    typeTitle('חדש')
+    await press(e.publish)
+    expect(server.loads).toBe(2)
+    expect(scroll.mock.contexts).toEqual([screen.getByText(en.messages.publishClueGone).closest('[role="status"]')])
+    expect(scroll).toHaveBeenCalledWith({ block: 'center' })
+    expect(server.patches.map(({ patch }) => patch.title)).toEqual(['חדש'])
+    expect(screen.getByText(en.messages.publishClueGone)).toBeTruthy()
+    expect(screen.getByText(/clue text is missing/)).toBeTruthy()
+    expect(button(e.publish).disabled).toBe(true)
     expect(player()).toBeNull()
   })
 })
