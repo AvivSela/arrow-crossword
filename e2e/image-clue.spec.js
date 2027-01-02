@@ -198,7 +198,7 @@ const draftRow = (placements) => ({
 const entry = { id: 'pic1', clue: '', answer: 'א', length: 1, image: 'u/pic.webp', archived_at: null }
 
 // The editor on a draft of this 3 x 4 board, with `bank` as the author's clue bank.
-async function openEditor(page, draft, bank = []) {
+async function openEditor(page, draft, bank = [], removed) {
   await fakeSignIn(page)
   const seen = await stubSupabase(page, {
     list: (req) => ({ body: req.headers().accept?.includes('vnd.pgrst.object') ? draft : [draft] }),
@@ -212,6 +212,7 @@ async function openEditor(page, draft, bank = []) {
   await page.route('**/storage/v1/object/public/board-images/**', (route) =>
     route.fulfill({ contentType: 'image/png', body: PIXEL })
   )
+  if (removed) await page.route('**/rest/v1/removed_clues*', (route) => route.fulfill({ headers: CORS, ...removed }))
   await page.goto('/author/b1')
   return {
     seen,
@@ -271,6 +272,64 @@ test('a picture without a file is reported and blocks Publish until it is replac
   await kind(page, 'טקסט').click()
   await expect(issue).toHaveCount(0)
   await expect(page.locator('.au-missing')).toHaveCount(0)
+})
+
+// What a picture take-down leaves in a draft: a link to a bank entry that is gone.
+const takenDown = () =>
+  draftRow([
+    {
+      clueCellPos: { r: 0, c: 1 },
+      pictureAt: { r: 0, c: 0 },
+      path: [
+        { r: 0, c: 2 },
+        { r: 0, c: 3 },
+      ],
+      clueId: 'gone',
+    },
+  ])
+
+test('a removed picture clue keeps its answer, and another picture publishes', async ({ page }) => {
+  const { seen, saved } = await openEditor(page, takenDown(), [], { json: [{ id: 'gone', answer: 'אב' }] })
+  await page.route('**/storage/v1/object/board-images/**', (route) =>
+    route.fulfill({ json: { Key: 'k' }, headers: CORS })
+  )
+  const published = []
+  await page.route('**/rest/v1/rpc/publish_board', (route) => {
+    if (route.request().method() === 'POST') published.push(route.request().postDataJSON())
+    return route.fulfill({ status: 204, headers: CORS })
+  })
+  const publish = page.getByRole('button', { name: 'פרסום', exact: true })
+  const issue = page.getByRole('button', { name: /מנחה הסיר את התמונה/ })
+  await expect(issue).toBeVisible()
+  await expect(page.locator('.au-issues--error li')).toHaveCount(1)
+  await expect(publish).toBeDisabled()
+
+  await issue.click()
+  await expect(page.locator('.au-error')).toContainText('התשובה נשמרה')
+  await expect(page.getByLabel('תשובה', { exact: true })).toHaveValue('אב')
+
+  const chooser = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'החלפת התמונה' }).click()
+  await (await chooser).setFiles({ name: 'photo.png', mimeType: 'image/png', buffer: PIXEL })
+  await expect(page.locator('.au-picture')).toBeVisible()
+  await expect(issue).toHaveCount(0)
+  await expect.poll(() => saved()?.[0].clueId).toBe('pic1')
+  expect(seen.find((r) => r.method === 'POST' && r.table === 'clue_bank').body).toMatchObject([{ answer: 'אב' }])
+
+  await publish.click()
+  await publish.click()
+  await expect.poll(() => published).toEqual([{ p_board_id: 'b1' }])
+})
+
+test('a removed clue whose answer cannot be read asks for it again', async ({ page }) => {
+  // As before migration 0038: there is no such table.
+  await openEditor(page, takenDown(), [], { status: 404, json: { message: 'relation does not exist' } })
+  const issue = page.getByRole('button', { name: /ההגדרה הוסרה ממאגר ההגדרות/ })
+  await expect(issue).toBeVisible()
+  await expect(page.locator('.au-issues--error li')).toHaveCount(1)
+  await issue.click()
+  await expect(page.getByLabel('תשובה', { exact: true })).toHaveValue('')
+  await expect(page.locator('.au-error')).toContainText('צריך להקליד שוב את התשובה')
 })
 
 test('a definition can be a picture: uploaded, saved to the bank, moved and turned back to text', async ({ page }) => {

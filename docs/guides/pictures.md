@@ -6,11 +6,16 @@ Picture files live in the public `board-images` bucket, under `<author uid>/`. A
 
 ## Take a picture down
 
-On `/admin`, **Pictures**: find the file (the list shows what uses it) and choose **Take down**, then confirm. One action takes down the published boards that use it, deletes the clues that carry it from the clue bank, and deletes the file; each board and the file get a row in `moderation_log`. If the message says the file was not deleted, press it again: the first step can be repeated.
+On `/admin`, **Pictures**: find the file (the list shows what uses it) and choose **Take down**, then confirm. One action takes down the published boards that use it, deletes the clues that carry it from the clue bank (keeping each answer for its author, [ADR 0078](../adr/0078-removed-clues-keep-their-answer.md)), and deletes the file; each board and the file get a row in `moderation_log`. If the message says the file was not deleted, press it again: the first step can be repeated.
 
 Afterwards, check the address: `curl -sI <project-url>/storage/v1/object/public/board-images/<name>` must not answer `200`. A cached copy can last as long as the file's cache time: one hour for files the app uploads, a year for files uploaded before this app version was deployed (or from a tab still running it), and whatever the uploader chose for a file sent outside the app. Browsers that already loaded it keep their copy. A removed name is not reused, and publishing checks picture files ([ADR 0077](../adr/0077-publishing-checks-picture-files.md), migration `0037`). If the upload was deliberate, delete the account ([account deletion](account-deletion.md)).
 
-The same steps in SQL, if `/admin` is not available: find the use with `select id, title, status from boards where placements::text like '%<name>%'` and `select id from clue_bank where image = '<name>'`, take the boards down, `delete from clue_bank where image = '<name>'`, and delete the file under **Storage** (deleting its row with SQL does not delete the file).
+The same steps in SQL, if `/admin` is not available: find the use with `select id, title, status from boards where placements::text like '%<name>%'` and `select id from clue_bank where image = '<name>'`, take the boards down, run the statement below, and delete the file under **Storage** (deleting its row with SQL does not delete the file). It deletes the clues and keeps their answers for their authors:
+
+```sql
+with d as (delete from clue_bank where image = '<name>' returning id, owner_id, answer)
+insert into removed_clues (id, owner_id, answer) select id, owner_id, answer from d on conflict (id) do nothing;
+```
 
 ## Check the files
 

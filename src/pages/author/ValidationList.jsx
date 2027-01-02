@@ -12,14 +12,15 @@ import { clashOf, clashText, clueName } from './crossings'
 /** @typedef {(index: number, cell?: Pos) => void} Select */
 
 // What an issue's wording may mention, read from the placement it is about.
-/** @param {Placement | undefined} p */
-function details(p) {
+/** @param {Placement | undefined} p @param {Issue} issue */
+function details(p, { kept }) {
   return {
     letters: answerLetters(p?.snapshot?.answer ?? '').length,
     cells: p?.path?.length ?? 0,
     noPath: p != null && !(p.path?.length > 0),
     maxAnswer: MAX_ANSWER_LENGTH,
     maxPerCell: MAX_CLUES_PER_CELL,
+    kept,
   }
 }
 
@@ -39,7 +40,7 @@ function Issues({ items, placements, onSelect, className }) {
         const clash = clashOf(e, placements)
         const text = clash
           ? clashText(a.issues, placements, .../** @type {[Side, Side]} one per side */ (clash.sides))
-          : (/** @type {Wording} */ (a.issues.rules[/** @type {Rule} */ (e.rule)])?.(details(placements[at])) ??
+          : (/** @type {Wording} */ (a.issues.rules[/** @type {Rule} */ (e.rule)])?.(details(placements[at], e)) ??
             e.message)
         const fallback = a.issues.rules[/** @type {Rule} */ (e.rule)] == null
         const body = fallback ? (

@@ -19,13 +19,18 @@ export const clashTexts = (issues, placements, clashes, index) =>
     return mine < 0 ? [] : [clashText(issues, placements, sides[mine], sides[1 - mine])]
   })
 
-// A link whose bank entry was not read has no text to show, so it is not reported as "from bank".
-/** @param {Placement} selected */
-export const isLinked = (selected) => selected.clueId != null && selected.snapshot.answer !== ''
+/** @typedef {import('./requireClue').PictureProblem | null} Problem */
+
+// A link whose bank entry was not read or was removed is not reported as "from bank".
+/** @param {Placement} selected @param {Problem} [problem] */
+export const isLinked = (selected, problem) =>
+  selected.clueId != null && selected.snapshot.answer !== '' && problem?.rule !== 'clue-removed'
 
 // The key of the author copy that says where the clue stands with the bank.
-/** @param {{ linked: boolean, committing: boolean, commitError: unknown, readOnly: boolean, ready: boolean }} state */
-export function bankStatus({ linked, committing, commitError, readOnly, ready }) {
+/** @param {{ problem?: Problem, linked: boolean, committing: boolean, commitError: unknown, readOnly: boolean,
+ *   ready: boolean }} state */
+export function bankStatus({ problem, linked, committing, commitError, readOnly, ready }) {
+  if (problem?.rule === 'clue-removed') return 'notSaved'
   if (linked) return 'fromBank'
   if (committing) return 'saving'
   if (commitError || readOnly) return 'notSaved'

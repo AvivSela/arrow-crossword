@@ -73,12 +73,13 @@ Then, as needed:
 | `0029_session_table_grants` | `anon` and `authenticated` keep only the column inserts on `solver_sessions` | No frontend deploy needed |
 | `0030_moderation_quotas_picture_checks` | `unlist` and `remove` need no current version; board and like limits lock per user; `publish_board` checks picture positions; lists published boards that fail | No frontend deploy needed. Re-run after re-running `0002`, `0013`, `0015` or `0026` |
 | `0031_picture_limit` | A trigger on `storage.objects` holds the 200-picture limit at insert, one folder at a time | No frontend deploy needed. Re-running `0020` keeps it |
-| `0032_admin_pictures` | Moderators manage uploaded pictures: storage use, list, take-down and delete, with every file deletion logged | Run before deploying the frontend that uses it. Re-running it restores the old picture functions: re-run `0033`, `0034` and `0035` after |
+| `0032_admin_pictures` | Moderators manage uploaded pictures: storage use, list, take-down and delete, with every file deletion logged | Run before deploying the frontend that uses it. Re-running it restores the old picture functions: re-run `0033`, `0034`, `0035` and `0038` after |
 | `0033_admin_author_names` | `admin_boards`, `admin_picture_stats` and `admin_pictures` also return `owner_name` and `owner_email`, read from `auth.users` after the moderator check | Run before the frontend deploy; the old frontend ignores the new columns. Re-running `0024` or `0032` restores the old versions. Re-running it requires re-running `0034` and `0035` |
 | `0034_admin_pictures_drafts` | A picture that a draft board holds counts as in use | No frontend change. Re-running `0032` or `0033` restores the old `admin_pictures`: re-run `0034` and `0035` after |
 | `0035_admin_picture_audit` | `admin_pictures` returns a `drafts` count; `admin_log_picture_removals` names the moderator on logged file deletions | Run before deploying the frontend that uses it. Re-running `0032`, `0033` or `0034` restores the old `admin_pictures`: re-run `0035` after |
 | `0036_shared_reveals` | `revealed_cells` on sessions and `reveal_cell`; `set_cell` refuses to change a revealed letter | Run **before** deploying. Re-running `0000` or `0023` restores a `set_cell` without the lock: re-run it after |
 | `0037_picture_files` | Publishing checks picture files, and removed picture names are not reused | No frontend deploy needed. Ends with a report: published boards and bank clues whose picture has no file, and removed names that have a file |
+| `0038_removed_clues` | `removed_clues`, readable by its owner: `admin_take_down_picture` keeps the answer of each clue it deletes | Run **before** deploying. Re-running `0032` restores a take-down that keeps nothing: re-run `0033`, `0034`, `0035` and then this one |
 
 ## Operator queries
 

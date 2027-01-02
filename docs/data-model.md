@@ -43,6 +43,8 @@ Table `clue_bank`, private to its owner ([ADR 0003](adr/0003-immutable-clue-answ
 
 `(owner_id, clue, answer)` is unique.
 
+A moderator's picture take-down is the one thing that deletes an entry. Table `removed_clues` then keeps its `id`, `owner_id`, `answer` and `created_at`, readable by the owner only ([ADR 0078](adr/0078-removed-clues-keep-their-answer.md)).
+
 ## Data model: Board
 
 A board holds pure geometry and cosmetics — no clue text, no letters.
@@ -138,12 +140,13 @@ Implemented in `src/validateBoard.js` and run by the editor and `scripts/validat
 | `clue-in-path` | A clue cell is not also an answer cell | Error |
 | `description` | A string of at most 300 characters with no control or bidi-override characters | Error |
 | `clue-uncommitted` | With `requireClueId`: every placement has a `clueId` | Error |
+| `clue-removed` | Editor only: a take-down deleted the clue's bank entry and it has no new picture or text definition; replaces the errors that follow from it | Error |
 | `clue-long` | A clue over 40 characters, which may not fit in its grid cell | Warning |
 | `image-no-description` | A picture clue with no visible description (screen readers have only this text; [ADR 0055](adr/0055-picture-descriptions-warn.md)) | Warning |
 | `image-*` | Picture clues: at most 6, inside the grid, on open cells, apart from each other, from every path and from other clues, with their clue cell under them, a plain file name and a short description | Error |
 | `clue-duplicate` | The same `clueId` used twice on a board | Warning |
 
-A clue whose `clueId` is no longer in the bank loads blank and is caught by `clue-text` and `answer-charset`. `validate-board.mjs --legacy` drops `answer-charset` errors, for the English `board-1`. Incremental scripts such as `supabase/boards/add_vertical_placement.sql` are skipped, because their result depends on existing rows; check those with `--board <id>` after running them.
+A clue whose `clueId` is no longer in the bank loads without description or picture. A picture clue gets the answer `removed_clues` kept, and the editor reports `clue-removed`. `validate-board.mjs` has no bank: such a clue fails its picture or text rules. `validate-board.mjs --legacy` drops `answer-charset` errors, for the English `board-1`. Incremental scripts such as `supabase/boards/add_vertical_placement.sql` are skipped, because their result depends on existing rows; check those with `--board <id>` after running them.
 
 **Dual intersection** (every answer cell shared by two words) is a stated goal, not enforced: existing boards have cells on a single path.
 

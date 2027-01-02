@@ -32,7 +32,7 @@ A new ADR lists what it supersedes or adds to, and marks the older records in th
 
 | ADR | Decision | Status |
 | --- | --- | --- |
-| [0003](0003-immutable-clue-answers.md) | Clue answers are immutable; clues are archived, not deleted | accepted; superseded in part by 0011; added to by 0070 |
+| [0003](0003-immutable-clue-answers.md) | Clue answers are immutable; clues are archived, not deleted | accepted; superseded in part by 0011; added to by 0070; added to by 0078 |
 | [0007](0007-author-area-frame-and-editor.md) | Author area in the site frame; 32px editor cells and keyboard grid | accepted; superseded in part by 0011, 0073 |
 | [0020](0020-clue-picker-combobox.md) | The clue picker is an always-visible combobox list | accepted; superseded in part by 0022, 0023; added to by 0021 |
 | [0021](0021-picker-fits-the-grid.md) | The clue picker follows the grid: crossings filter it and use ranks it | accepted; adds to 0020 |
@@ -54,7 +54,8 @@ A new ADR lists what it supersedes or adds to, and marks the older records in th
 | [0035](0035-picture-source-not-owner-bound.md) | A picture's file is not bound to its owner's folder | accepted |
 | [0045](0045-picture-limit-on-insert.md) | The picture limit is held by a trigger | accepted |
 | [0046](0046-pictures-are-checked-at-review.md) | Pictures are checked at review, not at upload | accepted; superseded in part by 0053 |
-| [0053](0053-moderators-manage-pictures.md) | Moderators manage pictures on /admin | accepted; added to by 0077; supersedes in part 0046; adds to 0010, 0028 |
+| [0053](0053-moderators-manage-pictures.md) | Moderators manage pictures on /admin | accepted; added to by 0077, 0078; supersedes in part 0046; adds to 0010, 0028 |
+| [0078](0078-removed-clues-keep-their-answer.md) | A removed clue keeps its answer for its author | accepted; adds to 0053, 0003 |
 
 ## Solver and sessions
 

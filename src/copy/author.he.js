@@ -8,7 +8,8 @@ import { MAX_PLACEMENTS } from '../validateBoard'
 
 /**
  * What a rule's wording may mention, read from the placement it is about.
- * @typedef {{ letters: number, cells: number, noPath: boolean, maxAnswer: number, maxPerCell: number }} RuleDetails
+ * @typedef {{ letters: number, cells: number, noPath: boolean, maxAnswer: number, maxPerCell: number,
+ *   kept?: boolean }} RuleDetails
  */
 
 const he = {
@@ -347,7 +348,11 @@ const he = {
       /** @returns {string} */
       'clue-uncommitted': () =>
         'ההגדרה עוד לא נשמרה במאגר ההגדרות שלכם. היא נשמרת רק כשהתשובה מתאימה לנתיב ולאותיות החוצות: פתחו אותה ולחצו על "סיום".',
-      /** @returns {string} */
+      /** @param {RuleDetails} x @returns {string} */
+      'clue-removed': (x) =>
+        x.kept
+          ? 'מנחה הסיר את התמונה של ההגדרה. התשובה נשמרה: אפשר להעלות תמונה אחרת או לעבור להגדרה בטקסט.'
+          : 'ההגדרה הוסרה ממאגר ההגדרות שלכם, כנראה משום שמנחה הסיר את התמונה שלה. צריך להקליד שוב את התשובה, ואז להעלות תמונה אחרת או לעבור להגדרה בטקסט.',
       'clue-duplicate': () => 'אותה הגדרה משמשת בלוח יותר מפעם אחת.',
       /** @returns {string} */
       'no-clues': () => 'בלוח צריכה להיות לפחות הגדרה אחת.',

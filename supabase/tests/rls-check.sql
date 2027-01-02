@@ -16,7 +16,7 @@
 -- the session write limit blocks (letter and key limits) need 0023; the unlist-on-change checks need 0025; the board structure block needs 0026;
 -- the rate limit block needs 0027; the reveal block needs 0036;
 -- the stale unlist and take down, per-user lock and picture rules need 0030; the picture limit needs 0031; picture management needs 0032;
--- the picture file checks at the end need 0037.
+-- the picture file checks need 0037; removed clues need 0038.
 -- publish_board is created by 0003 (bank-only since 0008): before it exists the anon call fails with
 -- "function does not exist", afterwards with "permission denied"; both pass.
 
@@ -2313,5 +2313,51 @@ begin;
     end if;
   end $$;
   -- INSERT 0 1 (a new name), DO
+
+  ---------------------------------------------------------------- removed clues (0038)
+  reset role;
+  insert into clue_bank (id, owner_id, clue, answer, image) values
+    ('rls-removed', '00000000-0000-0000-0000-0000000000f4', 'תיאור', 'אריה',
+     '00000000-0000-0000-0000-0000000000f4/00000000-0000-0000-0000-0000000000a4.webp');
+  set local role authenticated;
+  select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000f3","role":"authenticated"}', true);
+  do $$ declare n int; begin
+    select clues into n from admin_take_down_picture(
+      '00000000-0000-0000-0000-0000000000f4/00000000-0000-0000-0000-0000000000a4.webp');
+    if n <> 1 then raise exception 'expected 1 clue taken down, got %', n; end if;
+    -- not even the moderator reads another author's row
+    select count(*) into n from removed_clues where id = 'rls-removed';
+    if n <> 0 then raise exception 'UNEXPECTED SUCCESS: a moderator read an author''s removed clue'; end if;
+  end $$;
+  select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000f4","role":"authenticated"}', true);
+  do $$ declare n int; stmt text; begin
+    select count(*) into n from removed_clues where id = 'rls-removed' and answer = 'אריה';
+    if n <> 1 then raise exception 'the owner should read the removed clue, found % rows', n; end if;
+    foreach stmt in array array[
+      'insert into removed_clues (id, owner_id, answer) values (''x'', ''00000000-0000-0000-0000-0000000000f4'', ''א'')',
+      'update removed_clues set answer = ''א''',
+      'delete from removed_clues'
+    ] loop
+      begin
+        execute stmt;
+        raise exception 'UNEXPECTED SUCCESS: %', stmt;
+      exception when insufficient_privilege then null;
+      end;
+    end loop;
+  end $$;
+  set local role anon;
+  select set_config('request.jwt.claims', '', true);
+  do $$ begin
+    perform 1 from removed_clues;
+    raise exception 'UNEXPECTED SUCCESS: anon read removed_clues';
+  exception when insufficient_privilege then null;
+  end $$;
+  reset role;
+  do $$ declare n int; begin
+    delete from auth.users where id = '00000000-0000-0000-0000-0000000000f4';
+    select count(*) into n from removed_clues where id = 'rls-removed';
+    if n <> 0 then raise exception 'removed clues should go with their owner'; end if;
+  end $$;
+  -- DO (a take-down keeps the answer for its owner only)
 
 rollback;

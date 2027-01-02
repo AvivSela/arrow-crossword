@@ -8,7 +8,7 @@ import { useParams } from 'react-router-dom'
 import { supabase } from '../../supabaseClient'
 import { useAuth } from '../../auth/useAuth'
 import { fromRow } from '../../boardDrafts'
-import { listAllForResolution } from '../../clueBank'
+import { listAllForResolution, listRemovedClues } from '../../clueBank'
 import { uploadImage } from '../../boardImages'
 import { lastUsedById } from '../../clueBankRules'
 import { localKey, removeConflictCopy } from '../../localDrafts'
@@ -39,9 +39,38 @@ import { BTN_GHOST } from './ui'
 /** @import { Message } from './Msg' */
 
 /**
- * @typedef {{ phase: 'loading' } | { phase: 'missing' } | { phase: 'error' }
- *   | { phase: 'ready', row: BoardsRow, bank: ClueBankRow[] }} LoadState
+ * @typedef {Map<string, string | null>} Removed clueId -> the answer of a deleted entry, null if unknown
  */
+
+/**
+ * @typedef {{ phase: 'loading' } | { phase: 'missing' } | { phase: 'error' }
+ *   | { phase: 'ready', row: BoardsRow, bank: ClueBankRow[],
+ *       removed: Removed }} LoadState
+ */
+
+// The draft's picture links that the bank lacks, which a moderator's take-down leaves, each with the answer it kept (null if
+// there is none or it could not be read). Asked only when there is such a link.
+/**
+ * @param {BoardsRow} row
+ * @param {ClueBankRow[]} bank
+ * @returns {Promise<Removed>}
+ */
+async function removedFrom(row, bank) {
+  const known = new Set(bank.map((c) => c.id))
+  const ids = (row.placements ?? []).flatMap((p) =>
+    !p.snapshot && p.pictureAt && p.clueId != null && !known.has(p.clueId) ? [p.clueId] : []
+  )
+  const removed = /** @type {Removed} */ (new Map(ids.map((id) => [id, null])))
+  if (!ids.length) return removed
+  try {
+    const { data, error } = await listRemovedClues(ids)
+    if (error) console.error('reading the removed clues failed', error)
+    for (const { id, answer } of data ?? []) removed.set(id, answer)
+  } catch (error) {
+    console.error('reading the removed clues failed', error)
+  }
+  return removed
+}
 
 // Keyed on boardId so a different board remounts in the loading state.
 export default function DraftEditorPage() {
@@ -65,11 +94,12 @@ function Loader({ boardId }) {
         return releaseBoard(boardId)
       })
       .then(() => Promise.all([supabase.from('boards').select('*').eq('id', boardId).single(), listAllForResolution()]))
-      .then(([board, bank]) => {
+      .then(async ([board, bank]) => {
+        const removed = board.data && bank.data ? await removedFrom(board.data, bank.data) : new Map()
         if (!active) return
         if (board.error?.code === 'PGRST116')
           setState({ phase: 'missing' }) // zero rows (RLS hides foreign drafts)
-        else if (board.data && bank.data) setState({ phase: 'ready', row: board.data, bank: bank.data })
+        else if (board.data && bank.data) setState({ phase: 'ready', row: board.data, bank: bank.data, removed })
         else setState({ phase: 'error' })
       })
       .catch(() => active && setState({ phase: 'error' }))
@@ -102,6 +132,7 @@ function Loader({ boardId }) {
       key={`${boardId}:${loadKey}`}
       row={state.row}
       initialBank={state.bank}
+      removed={state.removed}
       onReload={() => {
         setState({ phase: 'loading' })
         setLoadKey((k) => k + 1)
@@ -110,15 +141,18 @@ function Loader({ boardId }) {
   )
 }
 
-/** @param {{ row: BoardsRow, initialBank: ClueBankRow[], onReload: () => void }} props */
-function Editor({ row, initialBank, onReload }) {
+/** @param {{ row: BoardsRow, initialBank: ClueBankRow[], removed: Removed, onReload: () => void }} props */
+function Editor({ row, initialBank, removed, onReload }) {
   const a = useAuthorCopy()
   const id = row.id
   const readOnly = row.status !== 'draft'
   // RequireAuth (AuthorRoutes) renders this page only for a signed-in user.
   const { user } = /** @type {{ user: User }} */ (useAuth())
   const canFork = row.status === 'published' && row.owner_id === user.id
-  const serverDraft = useMemo(() => fromRow(row, new Map(initialBank.map((c) => [c.id, c]))), [row, initialBank])
+  const serverDraft = useMemo(
+    () => fromRow(row, new Map(initialBank.map((c) => [c.id, c])), removed),
+    [row, initialBank, removed]
+  )
 
   // For ranking the picker only, so the editor doesn't wait for it and a failure is ignored. The owner
   // filter matters: row-level security also lets this user read other people's published boards.
@@ -194,7 +228,7 @@ function Editor({ row, initialBank, onReload }) {
 
   const restore = () => restoreCopy({ halted: autosave.halted, holdAt: autosave.holdAt, change: onChange })
 
-  const { errors, missing, checking } = usePublishChecks({ draft, readOnly, pending })
+  const { errors, missing, checking } = usePublishChecks({ draft, readOnly, pending, removedClues: removed })
   const { confirmDisabled, blocked } = publishGate({
     errors: errors.length,
     pending: pending.length,
@@ -220,6 +254,7 @@ function Editor({ row, initialBank, onReload }) {
       onUploading={setUploading}
       onPending={setPending}
       missingPictures={missing}
+      removedClues={removed}
       requireClueId={!readOnly}
       notice={
         <DraftNotice

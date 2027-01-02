@@ -34,6 +34,8 @@ export function resetServer(row) {
     loads: 0,
     patches: [],
     rpcs: [],
+    removedReads: [],
+    removed: () => ({ data: [], error: null }),
     patch: () => ({ data: [{ updated_at: stamp(++saves) }], error: null, status: 200 }),
     reread: () => ({ data: server.row, error: null }),
     rpc: () => ({ data: null, error: null }),
@@ -42,6 +44,10 @@ export function resetServer(row) {
 
 function answer({ table, patch, columns, filters, end, from }) {
   if (table === 'clue_bank') return { data: from ? [] : [clue], error: null }
+  if (table === 'removed_clues') {
+    server.removedReads.push(filters.id)
+    return server.removed()
+  }
   if (patch) {
     server.patches.push({ patch, filters })
     return server.patch()
@@ -61,6 +67,7 @@ function query(table) {
     update: (patch) => ((q.patch = patch), chain),
     eq: (column, value) => ((q.filters[column] = value), chain),
     neq: () => chain,
+    in: (column, values) => ((q.filters[column] = values), chain),
     order: () => chain,
     range: (from) => ((q.from = from), chain),
     single: () => ((q.end = 'single'), chain),
