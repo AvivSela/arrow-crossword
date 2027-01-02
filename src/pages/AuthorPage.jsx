@@ -12,12 +12,6 @@ import { BTN, BTN_GHOST } from './author/ui'
 
 /** @import { Draft } from '../types.js' */
 
-// Only the props this page passes: BoardEditor is not typed yet, so all its other props read as required.
-const Editor =
-  /** @type {import('react').ComponentType<{ value: Draft, onChange: (next: Draft) => void, children: import('react').ReactNode }>} */ (
-    BoardEditor
-  )
-
 const STORAGE_KEY = 'author:draft'
 
 /** @returns {Draft} */
@@ -125,7 +119,7 @@ export default function AuthorPage() {
 
   // The shared editor follows the page language; this dev-only page's own controls stay English.
   return (
-    <Editor value={draft} onChange={setDraft}>
+    <BoardEditor value={draft} onChange={setDraft}>
       <div className="au-bar" lang="en" dir="ltr">
         <button type="button" onClick={copySql} disabled={errors.length > 0} className={BTN}>
           Copy SQL
@@ -159,6 +153,6 @@ export default function AuthorPage() {
         SQL script
         <textarea readOnly value={sql} dir="ltr" rows={14} className="au-input au-sql" />
       </label>
-    </Editor>
+    </BoardEditor>
   )
 }

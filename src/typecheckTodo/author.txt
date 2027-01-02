@@ -1,4 +1,0 @@
-src/pages/author/BoardEditor.jsx
-src/pages/author/BoardFields.jsx
-src/pages/author/EditorOverlays.jsx
-src/pages/author/EditorToolbar.jsx

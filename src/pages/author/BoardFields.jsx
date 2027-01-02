@@ -1,3 +1,4 @@
+// @ts-check
 // The board's own fields: id (left out with `fixedId`), title and description (`textFields` replaces them) and size.
 // `onResize` returns false when the new size is declined.
 
@@ -5,6 +6,18 @@ import { useAuthorCopy } from './authorCopy'
 import BoardTextFields from './BoardTextFields'
 import SizeInput from './SizeInput'
 
+/** @import { Draft } from '../../types.js' */
+
+/**
+ * @param {{
+ *   draft: Draft,
+ *   readOnly: boolean,
+ *   fixedId: boolean,
+ *   textFields?: import('react').ReactNode,
+ *   onChange: (change: { id?: string, title?: string, description?: string }) => void,
+ *   onResize: (rows: number, cols: number) => boolean | void,
+ * }} props
+ */
 export default function BoardFields({ draft, readOnly, fixedId, textFields, onChange, onResize }) {
   const a = useAuthorCopy().editor
   const { rows, cols } = draft

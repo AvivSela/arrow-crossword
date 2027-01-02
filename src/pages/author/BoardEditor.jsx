@@ -1,3 +1,4 @@
+// @ts-check
 // The board editing UI. Controlled: `value` is the draft, `onChange(nextDraft)` replaces it. It knows nothing about
 // storage, routing or files. `children` render under the validation list and `notice` above the grid. `readOnly` still
 // draws the grid and the list but disables every editing control and click handler. `textFields` replaces the title and
@@ -36,8 +37,39 @@ import ValidationList from './ValidationList'
 import { NONE_REMOVED, pictureProblem } from './requireClue'
 import { DocumentTitle } from '../../useDocumentTitle'
 
+/** @import { BankEntry, Draft, Placement } from '../../types.js' */
+/** @import { ClueFormProps } from './ClueForm.jsx' */
+/** @import { CommitClue, DropClue } from './useClueCommit.js' */
+/** @import { DraftChange } from './useEditorSelection.js' */
+/** @import { OnUploading } from './useUploadReports.js' */
+/** @import { UploadImage } from './usePictureUpload.js' */
+
+/**
+ * @typedef {{
+ *   value: Draft,
+ *   onChange: DraftChange,
+ *   readOnly?: boolean,
+ *   fixedId?: boolean,
+ *   bank?: BankEntry[],
+ *   lastUsed?: ClueFormProps['lastUsed'],
+ *   onCommitClue?: CommitClue,
+ *   onDropClue?: DropClue,
+ *   onUploadImage?: UploadImage,
+ *   onUploading?: OnUploading,
+ *   onPending?: (ids: string[]) => void,
+ *   missingPictures?: Set<string | undefined>,
+ *   removedClues?: Map<string, string | null>,
+ *   requireClueId?: boolean,
+ *   notice?: import('react').ReactNode,
+ *   textFields?: import('react').ReactNode,
+ *   children?: import('react').ReactNode,
+ * }} BoardEditorProps
+ */
+
+/** @type {Set<string | undefined>} */
 const NONE_MISSING = new Set()
 
+/** @param {BoardEditorProps} props */
 export default function BoardEditor({
   value: draft,
   onChange,
@@ -175,16 +207,17 @@ export default function BoardEditor({
         {formOpen && (
           <ClueForm
             key={sel}
-            selected={selected}
-            index={sel}
+            // An open form has a selected clue, hence the casts of `sel` and `selected`.
+            selected={/** @type {Placement} */ (selected)}
+            index={/** @type {number} */ (sel)}
             sharedCell={checks.sharedCell}
             uploading={uploading}
             uploadStatus={uploadStatus}
-            pictureProblem={pictureProblem(selected, missingPictures, removedClues)}
-            onChoosePicture={onUploadImage && (() => upload.choose(sel))}
+            pictureProblem={pictureProblem(/** @type {Placement} */ (selected), missingPictures, removedClues)}
+            onChoosePicture={onUploadImage && (() => upload.choose(/** @type {number} */ (sel)))}
             onRemovePicture={actions.removePicture}
-            canMovePicture={(anchor) => actions.canMovePicture(sel, anchor)}
-            onMovePicture={(anchor) => actions.movePicture(sel, anchor)}
+            canMovePicture={(anchor) => actions.canMovePicture(/** @type {number} */ (sel), anchor)}
+            onMovePicture={(anchor) => actions.movePicture(/** @type {number} */ (sel), anchor)}
             readOnly={readOnly}
             inputRef={clueInput}
             onFieldFocus={focus.revealPath}
@@ -199,18 +232,19 @@ export default function BoardEditor({
             onSheetOpen={() => setSheetOpen(true)}
             onSheetClose={() => setSheetOpen(false)}
             onCommitClue={onCommitClue}
-            ready={readyToSave(draft.placements, sel)}
-            committing={committing.includes(selKey)}
-            commitError={commitErrors[selKey]}
+            ready={readyToSave(draft.placements, /** @type {number} */ (sel))}
+            // A pair with no key yet is in neither.
+            committing={committing.includes(/** @type {string} */ (selKey))}
+            commitError={commitErrors[/** @type {string} */ (selKey)]}
             onEdit={actions.editSnapshot}
-            onCommit={() => commit(sel)}
+            onCommit={() => commit(/** @type {number} */ (sel))}
             onPick={actions.pick}
             onClearPath={actions.clearPath}
             finished={extend.finished}
             extending={extend.extending}
             onToggleExtend={extend.toggle}
             onDelete={actions.remove}
-            onAddSecond={() => actions.addSecondClue(selected.clueCellPos)}
+            onAddSecond={() => actions.addSecondClue(/** @type {Placement} */ (selected).clueCellPos)}
             otherClueRef={otherClueButton}
             onOtherClue={actions.otherClue}
             onBackToGrid={actions.focusSelectedCell}
