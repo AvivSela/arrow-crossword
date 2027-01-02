@@ -1,4 +1,3 @@
-// @ts-check
 import { MAX_ANSWER_LENGTH } from '../../clueBankRules'
 import { answerLetters, MAX_CLUES_PER_CELL } from '../../boardRender'
 import { useAuthorCopy } from './authorCopy'

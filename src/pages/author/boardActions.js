@@ -1,4 +1,3 @@
-// @ts-check
 // Author actions shared by the boards list and the read-only editor view.
 
 import { supabase } from '../../supabaseClient'

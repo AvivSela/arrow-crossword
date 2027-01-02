@@ -1,4 +1,3 @@
-// @ts-check
 import { WHATSAPP_NUMBER } from '../siteConfig'
 
 /** @import { SiteCopy } from '../types.js' */

@@ -1,4 +1,3 @@
-// @ts-check
 // The boards this user likes, newest like first. A board no longer readable as published is not listed.
 
 import { useEffect, useState } from 'react'

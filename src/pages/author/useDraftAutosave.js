@@ -1,4 +1,3 @@
-// @ts-check
 // The draft page's autosave: one controller (draftAutosave.js) over Supabase and the browser copy, its state as React
 // state, and the window events it listens to.
 

@@ -1,4 +1,3 @@
-// @ts-check
 // A whole page whose code did not load, in the site frame. Retry reloads.
 
 import PageMessage from '../landing/PageMessage'

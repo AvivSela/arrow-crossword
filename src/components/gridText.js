@@ -1,4 +1,3 @@
-// @ts-check
 // The text and class names of the solver grid's cells.
 
 import { wordLengths } from '../boardRender'

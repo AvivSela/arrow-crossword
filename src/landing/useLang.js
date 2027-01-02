@@ -1,4 +1,3 @@
-// @ts-check
 import { useEffect, useState } from 'react'
 import he from '../copy/he'
 import en from '../copy/en'

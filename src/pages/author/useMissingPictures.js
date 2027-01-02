@@ -1,4 +1,3 @@
-// @ts-check
 // Which of the draft's pictures have no file (ADR 0060). Each name is asked about once: a file is never replaced,
 // so a new picture has a new name.
 

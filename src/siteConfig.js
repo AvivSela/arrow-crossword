@@ -1,4 +1,3 @@
-// @ts-check
 // Fill these in once: pages read them at runtime, index.html, robots.txt and sitemap.xml at build time
 // (scripts/siteMetaPlugin.js). Until then the literal {{TOKENS}} stay visible, and the build warns.
 export const GAME_NAME = '{{GAME_NAME}}' // Hebrew name

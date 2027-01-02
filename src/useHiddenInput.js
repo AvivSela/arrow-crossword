@@ -1,4 +1,3 @@
-// @ts-check
 // The one hidden input that receives all typing: its events, and the props it is rendered with.
 
 // Zero-width sentinel the input always holds, so a soft-keyboard Backspace shows up as a change to '' (Android

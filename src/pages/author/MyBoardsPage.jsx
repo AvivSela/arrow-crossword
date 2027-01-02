@@ -1,4 +1,3 @@
-// @ts-check
 // The "My boards" section of /me/boards. RLS also returns public rows, so the query filters by owner.
 
 import { useEffect, useRef, useState } from 'react'

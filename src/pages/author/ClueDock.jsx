@@ -1,4 +1,3 @@
-// @ts-check
 // A bar docked at the bottom, below the desktop layout, while the selected clue's field is off screen. It has no live
 // region: it comes and goes with scrolling. The editor keys it by the field, so what was seen is never of another.
 

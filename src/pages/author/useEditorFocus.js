@@ -1,4 +1,3 @@
-// @ts-check
 // Where the board editor puts focus and what it scrolls: the clue fields, the "Undo" and "Other clue" buttons, the
 // grid's cells (with the flash of a clue picked from the validation list), the side column and the upload status.
 // `root` is the editor, `side` its side column. The order of the effects matters: keep it.

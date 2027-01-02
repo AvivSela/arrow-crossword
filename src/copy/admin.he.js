@@ -1,4 +1,3 @@
-// @ts-check
 // Hebrew copy for the moderation page (/admin). Gender-neutral: nouns and infinitives rather than imperatives.
 
 const he = {

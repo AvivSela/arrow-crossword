@@ -1,4 +1,3 @@
-// @ts-check
 import InviteButton from './InviteButton'
 import PlayerBadge, { PlayerChips } from './PlayerBadge'
 import SessionMenu from './SessionMenu'

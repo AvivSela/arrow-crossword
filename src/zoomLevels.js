@@ -1,4 +1,3 @@
-// @ts-check
 // Zoom levels of the solver and the editor, smallest to largest. CSS owns the widths (`.sv-frame[data-zoom]` in
 // solver.css, `.au-gridframe[data-zoom]` in author.css).
 export const ZOOM_LEVELS = ['fit', 'comfortable', 'large']

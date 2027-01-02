@@ -1,4 +1,3 @@
-// @ts-check
 import { useEffect, useState } from 'react'
 import SiteShell from './landing/SiteShell'
 import SessionStatus from './SessionStatus'

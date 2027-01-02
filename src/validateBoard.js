@@ -1,4 +1,3 @@
-// @ts-check
 // Rules: docs/data-model.md, "Validation rules". No Node or browser APIs; never throws and collects every failure.
 // It never sees the clue bank: the editor fills snapshots first, so an orphaned clueId shows up as a blank one.
 

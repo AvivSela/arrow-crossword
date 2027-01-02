@@ -105,6 +105,7 @@ A new ADR lists what it supersedes or adds to, and marks the older records in th
 | [0013](0013-fonts-woff2-hebrew-latin.md) | Self-hosted fonts ship as `woff2`, Hebrew and Latin only | accepted; supersedes in part 0006 |
 | [0024](0024-component-tests-for-screen-states.md) | Screen states are tested as components, starting with `/admin` | accepted |
 | [0074](0074-home-page-leads-with-a-board.md) | The home page leads with a board you can type in, and starts a game in one tap | accepted; supersedes in part 0006, 0066 |
+| [0079](0079-jsdoc-type-checking.md) | App code is type-checked from JSDoc, with no TypeScript sources | accepted |
 
 ## CI, hosting and operations
 

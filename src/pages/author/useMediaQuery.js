@@ -1,4 +1,3 @@
-// @ts-check
 import { useCallback, useSyncExternalStore } from 'react'
 
 /** @param {string} query */

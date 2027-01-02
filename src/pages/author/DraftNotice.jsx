@@ -1,4 +1,3 @@
-// @ts-check
 // Above the grid of a draft page: the way back, what an import left out, edits found in this browser, and the
 // save state or the conflict warning.
 

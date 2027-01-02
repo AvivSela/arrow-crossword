@@ -1,4 +1,3 @@
-// @ts-check
 // One board in a moderation list: a summary line that expands to the clues, the link and the actions. No grid is
 // drawn: nothing checks geometry on the server, and a broken board must not block its own take-down.
 

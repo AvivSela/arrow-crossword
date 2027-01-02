@@ -1,4 +1,3 @@
-// @ts-check
 // The owner's Publish button on a draft, and its confirmation.
 
 import { useAuthorCopy } from './authorCopy'

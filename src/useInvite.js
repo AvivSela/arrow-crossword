@@ -1,4 +1,3 @@
-// @ts-check
 import { useEffect, useRef, useState } from 'react'
 
 // Copying the game's link, and what to do when the clipboard refuses. `copied` holds for 3 seconds;

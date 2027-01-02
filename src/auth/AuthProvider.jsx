@@ -1,4 +1,3 @@
-// @ts-check
 import { useEffect, useMemo, useState } from 'react'
 import { allowDrafts, clearDrafts } from '../localDrafts'
 import { supabase } from '../supabaseClient'

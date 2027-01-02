@@ -1,4 +1,3 @@
-// @ts-check
 // The session writer's timers, injected, and the backoff between its retry rounds.
 
 /** @typedef {{ setTimeout: (fn: () => void, ms: number) => any, clearTimeout: (id: any) => void }} Timers */

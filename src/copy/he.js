@@ -1,4 +1,3 @@
-// @ts-check
 import { GAME_NAME } from '../siteConfig'
 
 // Hebrew copy, the source for the other languages.

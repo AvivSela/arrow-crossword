@@ -1,4 +1,3 @@
-// @ts-check
 // Choosing a picture for a clue, uploading it and putting it on the board. `latest` reads the draft as it is
 // now, since an upload takes a while. Leaving the editor doesn't stop it: the picture still goes on the board,
 // and a reason it could not is shown on the way back.

@@ -1,4 +1,3 @@
-// @ts-check
 // Which clue cell's full text is shown (CluePeek.jsx), and when it opens and closes. A mouse opens it after a
 // short rest on a cell, the keyboard at once. Not on touch, where the clue form shows the full text.
 

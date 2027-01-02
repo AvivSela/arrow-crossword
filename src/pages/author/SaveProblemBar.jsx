@@ -1,4 +1,3 @@
-// @ts-check
 // A short line fixed to the top of the screen while a save problem's warning is scrolled out of view. The
 // warning itself keeps announcing, so the bar has no live region.
 

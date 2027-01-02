@@ -1,4 +1,3 @@
-// @ts-check
 // State of the bank picker's combobox: one list, driven by the clue, answer and search inputs. The query is
 // whatever was typed last in any of them; DOM focus never leaves the input.
 

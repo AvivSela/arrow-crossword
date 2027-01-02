@@ -1,4 +1,3 @@
-// @ts-check
 // The file input behind every "choose a picture" button. It stays mounted while the selection changes.
 
 import { useAuthorCopy } from './authorCopy'

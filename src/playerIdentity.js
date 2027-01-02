@@ -1,4 +1,3 @@
-// @ts-check
 // Pure rules for a player's name and identity in a shared session; usePlayers.js owns the storage and presence I/O.
 
 export const MAX_NAME = 12

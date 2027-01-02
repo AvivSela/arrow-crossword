@@ -1,4 +1,3 @@
-// @ts-check
 // The clue form's part for the bank: where the clue stands with it, why a save failed, and the picker, beside the
 // fields or on a phone in a sheet.
 

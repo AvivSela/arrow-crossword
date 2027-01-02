@@ -1,4 +1,3 @@
-// @ts-check
 // What a key on an editor grid cell does.
 
 /** @typedef {{ key: string, shiftKey?: boolean, altKey?: boolean, ctrlKey?: boolean, metaKey?: boolean }} Key */

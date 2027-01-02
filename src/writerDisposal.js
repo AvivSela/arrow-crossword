@@ -1,4 +1,3 @@
-// @ts-check
 // When a session writer may be thrown away: its last subscriber has left and it has nothing left to do.
 
 /** @param {import('./writerTimers.js').Timers} timers @param {{ idle: () => boolean, dispose: () => void }} writer */

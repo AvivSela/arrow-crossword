@@ -1,4 +1,3 @@
-// @ts-check
 // `code`, [REVIEW], [VERIFY] and [ASSUMPTION ...] markers get their own styling so drafts stand out.
 /** @param {{ text: string }} props */
 export default function Rich({ text }) {

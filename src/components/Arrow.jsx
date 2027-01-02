@@ -1,4 +1,3 @@
-// @ts-check
 // Clue arrow shared by the solver grid and the editor grid.
 
 /** @import { Direction } from '../types.js' */

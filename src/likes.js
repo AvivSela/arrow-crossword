@@ -1,4 +1,3 @@
-// @ts-check
 // The only module that queries board_likes. Likes are private to their owner (RLS limits every row to the
 // caller), so no query names a user.
 

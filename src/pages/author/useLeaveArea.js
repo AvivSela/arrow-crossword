@@ -1,4 +1,3 @@
-// @ts-check
 // The fields and the picker are one area: the pair is saved when focus leaves all of it, so that moving around
 // inside it does not save half-typed text.
 

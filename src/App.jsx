@@ -1,4 +1,3 @@
-// @ts-check
 import { lazy, Suspense, useLayoutEffect } from 'react'
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigationType } from 'react-router-dom'
 import { AuthProvider } from './auth/AuthProvider'

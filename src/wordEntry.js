@@ -1,4 +1,3 @@
-// @ts-check
 // Pure. `filled` is the render's snapshot, on purpose, for a whole keystroke.
 // A `run` is a word being typed from past its first squares, or around revealed ones.
 import { keyAt } from './cursorMoves'

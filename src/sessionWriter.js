@@ -1,4 +1,3 @@
-// @ts-check
 // Owns one solver session's server state and unsaved writes. No React or Supabase here: the transport and
 // timers are injected. The queue rules are in writeQueue.js.
 

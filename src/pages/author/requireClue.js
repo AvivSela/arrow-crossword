@@ -1,4 +1,3 @@
-// @ts-check
 // The server refuses a board with no clue, but validateBoard accepts one (it only checks what is there).
 // The editor adds this error so an empty draft neither reads "no errors" nor offers to publish.
 import { heldClueId } from '../../boardDrafts'

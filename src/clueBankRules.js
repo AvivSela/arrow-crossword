@@ -1,4 +1,3 @@
-// @ts-check
 // Pure rules for clue bank entries (no Supabase import).
 // They mirror clue_bank_text_check (last set by migration 0021) and validateBoard.js (clue-text, answer-charset);
 // the database stays the authority.

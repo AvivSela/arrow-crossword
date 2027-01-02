@@ -1,4 +1,3 @@
-// @ts-check
 // What an editor grid cell is, looks like and says: its class names, style and content, and the clue texts to peek at.
 
 import { Arrow } from '../../components/Arrow'

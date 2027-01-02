@@ -1,4 +1,3 @@
-// @ts-check
 // Turns an authored board into a paste-into-Supabase script like supabase/boards/add_board_2_4x4.sql, the export of
 // the dev-only author page. Pure. toBoardRow is also what the editor validates.
 

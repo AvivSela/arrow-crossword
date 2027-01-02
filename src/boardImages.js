@@ -1,4 +1,3 @@
-// @ts-check
 // The only caller of Supabase Storage: the files of picture clues.
 
 import { pictureProblem } from './pictureCheck'

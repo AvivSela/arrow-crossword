@@ -1,4 +1,3 @@
-// @ts-check
 /**
  * @param {number} rows @param {number} cols @param {import('../../types.js').Cell[][]} [old]
  * @returns {import('../../types.js').Cell[][]}

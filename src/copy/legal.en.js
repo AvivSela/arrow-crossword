@@ -1,4 +1,3 @@
-// @ts-check
 import { CONTACT_EMAIL, GAME_NAME_EN, OPERATOR_ADDRESS, OPERATOR_NAME } from '../siteConfig'
 /** @import { LegalCopy } from '../types.js' */
 

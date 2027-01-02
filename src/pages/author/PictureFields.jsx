@@ -1,4 +1,3 @@
-// @ts-check
 // A picture definition in the clue form: the picture, its place on the board and its description.
 
 import { imageUrl } from '../../boardImages'

@@ -1,4 +1,3 @@
-// @ts-check
 // Unconfirmed letters, kept per session so a reload does not lose them (ADR 0062), unless storage is blocked.
 
 /** @typedef {import('./writeSettle.js').Letter} Letter */

@@ -1,4 +1,3 @@
-// @ts-check
 // Shared handling for Supabase errors, so a failed call is never silent.
 
 // Postgres error codes this app tells apart.

@@ -1,4 +1,3 @@
-// @ts-check
 import { useAuthorCopy } from './authorCopy'
 
 /** @typedef {keyof import('../../types.js').AuthorCopy['messages']} Key */

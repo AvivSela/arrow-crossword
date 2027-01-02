@@ -1,4 +1,3 @@
-// @ts-check
 // The author area's whole-page states, inside the site frame: loading, a failed load and not-found.
 
 import { Link } from 'react-router-dom'

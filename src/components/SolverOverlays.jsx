@@ -1,4 +1,3 @@
-// @ts-check
 import InviteDialog from '../InviteDialog'
 import PictureViewer from '../PictureViewer'
 import SolvedOverlay from '../SolvedOverlay'

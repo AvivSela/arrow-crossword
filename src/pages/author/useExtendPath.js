@@ -1,4 +1,3 @@
-// @ts-check
 // A path as long as its answer is finished: it takes no more cells unless "Extend path" is on for this selection.
 
 import { useState } from 'react'

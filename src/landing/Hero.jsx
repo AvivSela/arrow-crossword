@@ -1,4 +1,3 @@
-// @ts-check
 import { lazy, Suspense, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { gamePath, getLastGame } from '../lastGame'

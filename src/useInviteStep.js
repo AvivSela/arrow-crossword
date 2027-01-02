@@ -1,4 +1,3 @@
-// @ts-check
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 

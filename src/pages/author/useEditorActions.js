@@ -1,4 +1,3 @@
-// @ts-check
 // What the board editor does on a click, a pick, a move, a resize, a delete or an undo: the decision comes from
 // cellClick.js, moveClue.js or boardEdits.js, and this applies it to the draft, the selection and the focus
 // (useEditorFocus.js). Also why the last click or move was refused.

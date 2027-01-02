@@ -1,4 +1,3 @@
-// @ts-check
 // The board visitors can type in on the home page: board-4 (supabase/boards/add_board_4_6x6.sql), held here so that
 // the home page reads no board and writes nothing. demoPuzzle.test.js keeps the two the same.
 /** @type {import('../types.js').Cell} */

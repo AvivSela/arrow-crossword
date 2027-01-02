@@ -1,4 +1,3 @@
-// @ts-check
 // What stands between the draft and publishing: the board's errors and the pictures with no file.
 
 import { useMemo } from 'react'

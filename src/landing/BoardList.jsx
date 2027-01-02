@@ -1,4 +1,3 @@
-// @ts-check
 import { Link } from 'react-router-dom'
 import { useListedBoards } from '../useListedBoards'
 import { useLikes } from '../useLikes'

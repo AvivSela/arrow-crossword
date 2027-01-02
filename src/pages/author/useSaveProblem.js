@@ -1,4 +1,3 @@
-// @ts-check
 // What the bar at the top reports (SaveProblemBar.jsx), or null. It stays until a save is accepted: a retry, or
 // the next keystroke, puts `status` back to 'saving', and the bar must not blink.
 

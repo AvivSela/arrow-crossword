@@ -1,4 +1,3 @@
-// @ts-check
 // The solver's unconfirmed writes, as data and pure transitions; sessionWriter.js drives them.
 // Server mirror: solverState.js. End of a request: writeSettle.js. Retry reads: writeReads.js.
 

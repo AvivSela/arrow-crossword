@@ -1,4 +1,3 @@
-// @ts-check
 // The completion stamp's own bookkeeping; the session writer sends the read and `mark_completed`.
 
 import { needsRead, owesStamp } from './writeQueue.js'

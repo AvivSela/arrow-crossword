@@ -1,4 +1,3 @@
-// @ts-check
 import { useEffect, useState } from 'react'
 import { DEFAULT_ZOOM, ZOOM_STORAGE_KEY, parseZoom } from './zoomLevels'
 

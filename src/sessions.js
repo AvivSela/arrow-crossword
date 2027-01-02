@@ -1,4 +1,3 @@
-// @ts-check
 import { useCallback, useState } from 'react'
 import { supabase } from './supabaseClient'
 import { gamePath, setLastGame } from './lastGame'

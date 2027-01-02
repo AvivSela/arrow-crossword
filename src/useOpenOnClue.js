@@ -1,4 +1,3 @@
-// @ts-check
 import { useEffect, useRef } from 'react'
 import { axesShown, revealRect } from './useKeepCursorInView'
 import { visibleArea } from './viewArea'

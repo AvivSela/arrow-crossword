@@ -1,4 +1,3 @@
-// @ts-check
 import { useDocumentTitle } from '../useDocumentTitle'
 
 // A whole-page state (load error, not found) inside the site frame. children are the ways out. The page is named

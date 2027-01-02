@@ -1,4 +1,3 @@
-// @ts-check
 import { useEffect, useRef, useState } from 'react'
 
 // The solved dialog, then the "solved" line that takes its place. The dialog is for a game that finishes while the

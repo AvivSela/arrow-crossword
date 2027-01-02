@@ -1,4 +1,3 @@
-// @ts-check
 // What the board editor does as a picture upload moves on: the page hears whether one is in progress, and a failure
 // is dropped when another clue is selected.
 

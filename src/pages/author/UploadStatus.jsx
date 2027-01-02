@@ -1,4 +1,3 @@
-// @ts-check
 // How the picture upload is going, or why it failed. The editor renders one copy, beside the buttons that start
 // an upload while a clue form is open.
 

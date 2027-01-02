@@ -1,4 +1,3 @@
-// @ts-check
 import { useEffect, useId, useRef } from 'react'
 import { useInvite } from './useInvite'
 

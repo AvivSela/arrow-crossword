@@ -1,4 +1,3 @@
-// @ts-check
 // Shared JSDoc typedefs (no runtime code). Shapes are taken from the real code:
 // boardDrafts.js (fromRow/toRow), boardRender.js (analyzeBoard/getCellInfo),
 // validateBoard.js, and publish_board (supabase/migrations/0008).

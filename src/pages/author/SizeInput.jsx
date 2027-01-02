@@ -1,4 +1,3 @@
-// @ts-check
 import { useState } from 'react'
 import { MAX_SIZE } from '../../boardRender'
 

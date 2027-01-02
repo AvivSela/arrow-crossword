@@ -1,4 +1,3 @@
-// @ts-check
 // The "My clues" section of /me/clues: the author's clue bank. The answer is read-only after creation (a different
 // answer is a new clue).
 

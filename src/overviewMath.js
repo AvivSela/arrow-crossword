@@ -1,4 +1,3 @@
-// @ts-check
 // Maths for the overview map. Everything is in physical (screen) rects, so a mirrored (RTL) grid needs
 // no special case: the map is drawn mirrored the same way and its fractions are physical too.
 

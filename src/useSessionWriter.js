@@ -1,4 +1,3 @@
-// @ts-check
 import { useState, useSyncExternalStore } from 'react'
 import { supabase } from './supabaseClient'
 import { createSessionWriter } from './sessionWriter'

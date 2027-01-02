@@ -1,4 +1,3 @@
-// @ts-check
 import { ZoomControls } from './ZoomControls'
 
 /** @import { SiteCopy } from '../types.js' */

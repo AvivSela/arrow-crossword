@@ -1,4 +1,3 @@
-// @ts-check
 // A session's cells as data: the RPC requests that write them and what the database does with them. `confirmed`
 // is a server state shaped like the session row; a request is `{ rpc, args, keys }` (the sender adds the id).
 

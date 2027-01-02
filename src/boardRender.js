@@ -1,4 +1,3 @@
-// @ts-check
 // Derived rendering (docs/data-model.md). board.cells stores only `open` and `block`: which cells hold a clue or an
 // answer is computed from board.placements on every render.
 

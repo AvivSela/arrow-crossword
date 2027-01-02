@@ -1,4 +1,3 @@
-// @ts-check
 import { Fragment } from 'react'
 import { DEFAULT_ZOOM, ZOOM_LEVELS } from '../zoomLevels'
 

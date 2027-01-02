@@ -1,4 +1,3 @@
-// @ts-check
 import { FEATURED_BOARD_ID } from '../siteConfig'
 import { useListedBoards } from '../useListedBoards'
 

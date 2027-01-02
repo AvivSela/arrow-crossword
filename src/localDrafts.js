@@ -1,4 +1,3 @@
-// @ts-check
 // Local draft copies: `author:draft:<id>` (DraftEditorPage, file import) and `author:draft` (dev-only editor).
 // Removed on sign-out (ADR 0034), so the next person on a shared computer cannot read them; other keys stay.
 

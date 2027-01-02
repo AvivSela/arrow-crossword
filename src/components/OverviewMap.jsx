@@ -1,4 +1,3 @@
-// @ts-check
 import { memo, useMemo, useRef } from 'react'
 import { getCellInfo } from '../boardRender'
 

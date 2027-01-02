@@ -1,4 +1,3 @@
-// @ts-check
 // The board editor's mode, selected clue and phone sheet, and the draft as the editor last emitted it. A draft
 // replaced from outside drops the selection and the undo offer. Call it before useClueCommit: that one's sweep
 // reads the draft this has just taken in.

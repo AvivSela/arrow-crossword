@@ -1,4 +1,3 @@
-// @ts-check
 // An author section of the personal area: the author copy and styles around one author page. Loaded lazily, so only
 // a visitor who opens such a section gets any of it.
 

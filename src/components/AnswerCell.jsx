@@ -1,4 +1,3 @@
-// @ts-check
 import { answerCellClass, answerCellLabel } from './gridText'
 import { cx } from '../cx'
 

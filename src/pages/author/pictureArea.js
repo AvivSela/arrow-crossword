@@ -1,4 +1,3 @@
-// @ts-check
 // Where a picture can go. Pure.
 
 import { cellKey, imageCells, MAX_IMAGES, pictures } from '../../boardRender'

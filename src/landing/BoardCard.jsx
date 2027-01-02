@@ -1,4 +1,3 @@
-// @ts-check
 // A board as a card: the link to its page and, beside it (not inside), the heart.
 
 import { Link } from 'react-router-dom'

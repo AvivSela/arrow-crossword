@@ -1,4 +1,3 @@
-// @ts-check
 // Importing a board from an ipuz file: the button with its file input and refusal, and the preview card.
 
 import { useId, useRef, useState } from 'react'

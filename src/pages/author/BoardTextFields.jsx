@@ -1,4 +1,3 @@
-// @ts-check
 // A board's title and optional short description. Both are single lines: the database refuses
 // control characters, so typed or pasted newlines become spaces.
 

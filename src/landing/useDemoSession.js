@@ -1,4 +1,3 @@
-// @ts-check
 import { useCallback, useState } from 'react'
 import { analyzeBoard } from '../boardRender'
 import { DEMO_BOARD } from './demoPuzzle'

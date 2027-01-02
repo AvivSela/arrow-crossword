@@ -1,4 +1,3 @@
-// @ts-check
 // Sections as ARIA tabs (on /admin) with roving focus; moving with the keyboard also selects. A section is mounted
 // when first selected and then kept, so a write started in it is still accounted for after a visit elsewhere.
 

@@ -1,4 +1,3 @@
-// @ts-check
 // Around the editor's grid: above it the mode and zoom buttons and the hint for the mode, below it how to draw.
 
 import { cx } from '../../cx'

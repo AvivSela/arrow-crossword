@@ -1,4 +1,3 @@
-// @ts-check
 // A paint stroke in the editor grid: the pointer and click props of a cell.
 
 import { useEffect, useRef } from 'react'

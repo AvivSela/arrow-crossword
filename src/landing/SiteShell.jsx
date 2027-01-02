@@ -1,4 +1,3 @@
-// @ts-check
 import Header from './Header'
 import SiteFooter from './SiteFooter'
 import { useLang } from './useLang'

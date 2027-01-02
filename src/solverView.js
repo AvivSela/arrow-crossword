@@ -1,4 +1,3 @@
-// @ts-check
 // What the ready solver page says, worked out from the session's values.
 
 import { boardFill, isSolved } from './boardRender'

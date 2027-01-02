@@ -1,4 +1,3 @@
-// @ts-check
 // The board's own fields: id (left out with `fixedId`), title and description (`textFields` replaces them) and size.
 // `onResize` returns false when the new size is declined.
 

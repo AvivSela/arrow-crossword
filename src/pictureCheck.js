@@ -1,4 +1,3 @@
-// @ts-check
 // Judges a `board-images` file by its header: the bucket trusts the declared type, and an animated picture can show
 // a moderator one frame and players another. Used by /admin and scripts/check-pictures.mjs.
 

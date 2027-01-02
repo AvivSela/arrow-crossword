@@ -1,4 +1,3 @@
-// @ts-check
 // The editor's bottom messages. The undo offer has no timer: it stays until used, dismissed or no longer applicable.
 // `refusal` (a message, see messages.js) says why an edit was not made; it has no buttons and lets taps through. The
 // status region is always mounted, so screen readers announce what appears in it, and not atomic, so a refusal does

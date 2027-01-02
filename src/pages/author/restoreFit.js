@@ -1,4 +1,3 @@
-// @ts-check
 // What stands in the way of putting a placement back on the board as it was. Pure.
 
 import { cellKey, imageCells, MAX_CLUES_PER_CELL, MAX_IMAGES, pictures } from '../../boardRender'

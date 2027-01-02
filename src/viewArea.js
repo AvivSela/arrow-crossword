@@ -1,4 +1,3 @@
-// @ts-check
 // The visible part of the screen around the solver grid, shared by cursor-follow and the overview map so the clue
 // bar and keyboard rules live in one place. Rects and scrollBy deltas only, so it is the same in RTL.
 

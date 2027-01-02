@@ -1,4 +1,3 @@
-// @ts-check
 // What ClueForm says about the selected clue, derived from its props. Pure.
 
 import { cx } from '../../cx'

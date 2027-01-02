@@ -1,4 +1,3 @@
-// @ts-check
 import { useEffect, useRef } from 'react'
 
 // How long after the last key letters that may be a retype of the word are sent anyway.

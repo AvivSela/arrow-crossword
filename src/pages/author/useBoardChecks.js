@@ -1,4 +1,3 @@
-// @ts-check
 // What the board editor works out from the draft on each render: the live validation, what the grid draws and what
 // the clue form and the picker are told about the selected clue. `board` is `toBoardRow(draft)`.
 

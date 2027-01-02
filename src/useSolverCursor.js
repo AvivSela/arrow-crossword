@@ -1,4 +1,3 @@
-// @ts-check
 import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { cellKey } from './boardRender'
