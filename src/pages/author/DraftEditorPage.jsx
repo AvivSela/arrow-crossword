@@ -3,7 +3,7 @@
 // opens read-only. After an import (router state `imported`), the browser copy is applied without asking and a notice
 // says what was left out.
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { supabase } from '../../supabaseClient'
 import { useAuth } from '../../auth/useAuth'
@@ -145,6 +145,17 @@ function Loader({ boardId }) {
   )
 }
 
+// The page's message line. A reloaded page opens at the top, far above the line that says why it was reloaded.
+/** @param {Message | null} initialMessage */
+function useMessageLine(initialMessage) {
+  const [message, setMessage] = useState(initialMessage)
+  const messageRef = useRef(/** @type {HTMLParagraphElement | null} */ (null))
+  useEffect(() => {
+    if (initialMessage) messageRef.current?.scrollIntoView({ block: 'center' })
+  }, [initialMessage])
+  return { message, setMessage, messageRef }
+}
+
 /**
  * @param {{ row: BoardsRow, initialBank: ClueBankRow[], removed: Removed, initialMessage: Message | null,
  *   onReload: (message?: Message) => void }} props
@@ -194,7 +205,7 @@ function Editor({ row, initialBank, removed, initialMessage, onReload }) {
     initialDraft
   )
   const { bank, commitClue, dropClue, reviveClues } = useSessionClues(initialBank, autosave.draftRef, autosave.closed)
-  const [message, setMessage] = useState(initialMessage)
+  const { message, setMessage, messageRef } = useMessageLine(initialMessage)
   const { confirming, setConfirming, publishing, publish, buttonRef } = usePublish({
     id,
     flush: autosave.flush,
@@ -307,7 +318,7 @@ function Editor({ row, initialBank, removed, initialMessage, onReload }) {
         />
       )}
       {message && (
-        <p role="status">
+        <p ref={messageRef} role="status">
           <Msg m={message} />
         </p>
       )}

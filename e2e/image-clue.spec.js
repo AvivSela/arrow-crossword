@@ -339,7 +339,7 @@ test('a clue removed while the board was open reloads it, with a notice and the 
 
   await publish.click()
   await publish.click()
-  await expect(page.getByRole('status').filter({ hasText: 'כבר לא נמצאת במאגר' })).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: 'כבר לא נמצאת במאגר' })).toBeInViewport({ ratio: 1 })
   await expect(issue).toBeVisible()
   await expect(publish).toBeDisabled()
 })
