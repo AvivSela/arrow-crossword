@@ -53,4 +53,12 @@ describe('usePublish', () => {
     expect(onReload).toHaveBeenCalled()
     expect(setMessage).toHaveBeenCalledTimes(1) // only the clearing one
   })
+
+  it('reloads with a notice when a clue has left the bank', async () => {
+    supabase.rpc.mockResolvedValue({ error: { message: 'a clue was not found in your clue bank' } })
+    const { result, onReload, setMessage } = await run()
+    expect(onReload).toHaveBeenCalledWith({ key: 'publishClueGone' })
+    expect(setMessage).toHaveBeenCalledTimes(1)
+    expect(result.current).toMatchObject({ confirming: false, publishing: false })
+  })
 })

@@ -83,6 +83,8 @@ function Loader({ boardId }) {
   const a = useAuthorCopy()
   const [state, setState] = useState(/** @type {LoadState} */ ({ phase: 'loading' }))
   const [loadKey, setLoadKey] = useState(0)
+  // What the reloaded editor says about why it was reloaded.
+  const [reloadMessage, setReloadMessage] = useState(/** @type {Message | null} */ (null))
 
   useEffect(() => {
     let active = true
@@ -133,7 +135,9 @@ function Loader({ boardId }) {
       row={state.row}
       initialBank={state.bank}
       removed={state.removed}
-      onReload={() => {
+      initialMessage={reloadMessage}
+      onReload={(message) => {
+        setReloadMessage(message ?? null)
         setState({ phase: 'loading' })
         setLoadKey((k) => k + 1)
       }}
@@ -141,8 +145,11 @@ function Loader({ boardId }) {
   )
 }
 
-/** @param {{ row: BoardsRow, initialBank: ClueBankRow[], removed: Removed, onReload: () => void }} props */
-function Editor({ row, initialBank, removed, onReload }) {
+/**
+ * @param {{ row: BoardsRow, initialBank: ClueBankRow[], removed: Removed, initialMessage: Message | null,
+ *   onReload: (message?: Message) => void }} props
+ */
+function Editor({ row, initialBank, removed, initialMessage, onReload }) {
   const a = useAuthorCopy()
   const id = row.id
   const readOnly = row.status !== 'draft'
@@ -187,7 +194,7 @@ function Editor({ row, initialBank, removed, onReload }) {
     initialDraft
   )
   const { bank, commitClue, dropClue, reviveClues } = useSessionClues(initialBank, autosave.draftRef, autosave.closed)
-  const [message, setMessage] = useState(/** @type {Message | null} */ (null))
+  const [message, setMessage] = useState(initialMessage)
   const { confirming, setConfirming, publishing, publish, buttonRef } = usePublish({
     id,
     flush: autosave.flush,

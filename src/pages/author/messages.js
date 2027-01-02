@@ -29,7 +29,9 @@ export const publishMessage = (error) =>
         key: error.message.startsWith('invalid board: picture-missing: ') ? 'publishPictureGone' : 'publishInvalid',
         clues: clueNumbers(error.message),
       }
-    : toMessage(error)
+    : error.message?.includes('a clue was not found in your clue bank')
+      ? { key: 'publishClueGone' }
+      : toMessage(error)
 
 /** @param {string} text */
 const clueNumbers = (text) =>

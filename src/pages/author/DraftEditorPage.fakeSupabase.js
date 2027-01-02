@@ -31,6 +31,7 @@ export function resetServer(row) {
   let saves = 0
   Object.assign(server, {
     row,
+    bank: [clue],
     loads: 0,
     patches: [],
     rpcs: [],
@@ -43,7 +44,7 @@ export function resetServer(row) {
 }
 
 function answer({ table, patch, columns, filters, end, from }) {
-  if (table === 'clue_bank') return { data: from ? [] : [clue], error: null }
+  if (table === 'clue_bank') return { data: from ? [] : server.bank, error: null }
   if (table === 'removed_clues') {
     server.removedReads.push(filters.id)
     return server.removed()

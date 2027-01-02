@@ -321,6 +321,29 @@ test('a removed picture clue keeps its answer, and another picture publishes', a
   await expect.poll(() => published).toEqual([{ p_board_id: 'b1' }])
 })
 
+test('a clue removed while the board was open reloads it, with a notice and the error', async ({ page }) => {
+  const bank = [{ ...entry, answer: 'אב', length: 2 }]
+  const draft = takenDown()
+  draft.placements[0].clueId = 'pic1'
+  await openEditor(page, draft, bank, { json: [{ id: 'pic1', answer: 'אב' }] })
+  await page.route('**/rest/v1/rpc/publish_board', (route) => {
+    if (route.request().method() !== 'POST') return route.fulfill({ status: 204, headers: CORS })
+    // The take-down happened after the editor read the bank.
+    bank.length = 0
+    return route.fulfill({ status: 400, headers: CORS, json: { message: 'a clue was not found in your clue bank' } })
+  })
+  const publish = page.getByRole('button', { name: 'פרסום', exact: true })
+  const issue = page.getByRole('button', { name: /מנחה הסיר את התמונה/ })
+  await expect(publish).toBeEnabled()
+  await expect(issue).toHaveCount(0)
+
+  await publish.click()
+  await publish.click()
+  await expect(page.getByRole('status').filter({ hasText: 'כבר לא נמצאת במאגר' })).toBeVisible()
+  await expect(issue).toBeVisible()
+  await expect(publish).toBeDisabled()
+})
+
 test('a removed clue whose answer cannot be read asks for it again', async ({ page }) => {
   // As before migration 0038: there is no such table.
   await openEditor(page, takenDown(), [], { status: 404, json: { message: 'relation does not exist' } })

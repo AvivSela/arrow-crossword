@@ -24,6 +24,11 @@ describe('publishMessage', () => {
       raw: 'a board needs at least one clue',
     })
   })
+
+  it('names a clue that has left the bank', () => {
+    const message = 'a clue was not found in your clue bank'
+    expect(publishMessage({ message })).toEqual({ key: 'publishClueGone' })
+  })
 })
 
 describe('toMessage', () => {

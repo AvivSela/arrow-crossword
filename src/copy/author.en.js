@@ -343,6 +343,8 @@ const en = {
       `The board was not published: a picture file is missing. Replace the picture, or switch the clue to text${
         clues.length ? `: ${clues.length > 1 ? 'Clues' : 'Clue'} ${clues.join(', ')}` : '.'
       }`,
+    publishClueGone:
+      'The board was not published: one of its clues is no longer in your clue bank. The board was reloaded, and its errors show which clue.',
     flushFailed: 'Could not save the latest edits; fix that before publishing',
     imageType: 'This file could not be read as a picture.',
     imageTooBig: 'The picture is too large even after resizing. Try another one.',
